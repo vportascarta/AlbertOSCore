@@ -4,6 +4,7 @@ description = "Visage animé d'AlbertOS, d'après BoopFace"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license = "GPL-3.0-only AND MIT" # porté de BoopFace, MIT
 publish.workspace = true
 
 [lints]

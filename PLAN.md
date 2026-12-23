@@ -69,6 +69,7 @@ scripts/run-qemu.sh --neuf
 - **Pas d’écran de moins de 800 px de large :** la disposition en portrait est abandonnée.
 - **Mise à jour sans droits pour l’interface :** elle dépose une demande dans `/run/albertos/requests`, un service root la vérifie et l’exécute.
 - **Installation de nuit désactivée par défaut :** la recherche a lieu, l’installation attend un accord.
+- **Projet ouvert sous GPLv3** (`LICENSE`) : Slint embarqué, slint-kit et SlintPlot l’imposent sans licence payante. « GPLv3 seulement », comme Slint et SlintPlot. Qui reçoit une image doit pouvoir en obtenir les sources ; `make legal-info` de Buildroot les réunit. Un appareil vendu à des particuliers devra aussi permettre d’installer une version modifiée, malgré la signature des mises à jour.
 - **Pas de clavier à l’écran :** sans clavier branché, on parle ou on passe par l’administration.
 
 ## Principes
@@ -299,4 +300,3 @@ flowchart TD
 - [ ] Quel Pi ou mini PC, et quel écran ?
 - [ ] Quel micro et quel haut-parleur ?
 - [ ] Quoi afficher en premier ?
-- [ ] Projet ouvert (GPLv3) ou produit fermé ? slint-kit n’existe qu’en GPLv3, sa licence commerciale est annoncée mais pas sortie : distribuer un produit fermé obligerait à le remplacer. Slint embarqué et SlintPlot demandent aussi la GPLv3 ou une licence payante.

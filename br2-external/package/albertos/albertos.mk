@@ -7,10 +7,12 @@
 ALBERTOS_VERSION = local
 ALBERTOS_SITE = $(BR2_EXTERNAL_ALBERTOS_PATH)/..
 ALBERTOS_SITE_METHOD = local
+ALBERTOS_LICENSE = GPL-3.0
+ALBERTOS_LICENSE_FILES = LICENSE
 ALBERTOS_DEPENDENCIES = host-pkgconf host-rustc libinput libxkbcommon systemd xkeyboard-config
 # Seulement ce qui se compile : le dépôt contient aussi Buildroot et ses sorties.
 ALBERTOS_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = \
-	--include=/Cargo.toml --include=/Cargo.lock --include=/crates --include=/crates/** \
+	--include=/LICENSE --include=/Cargo.toml --include=/Cargo.lock --include=/crates --include=/crates/** \
 	--include=/wit --include=/wit/** --include=/vendor --include=/vendor/** --exclude=*
 
 ALBERTOS_CARGO = \
