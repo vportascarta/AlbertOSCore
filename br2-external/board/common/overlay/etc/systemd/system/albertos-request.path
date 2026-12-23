@@ -1,0 +1,11 @@
+[Unit]
+Description=Attend une demande de mise à jour
+
+[Path]
+PathExists=/run/albertos/requests/check
+PathExists=/run/albertos/requests/install
+PathExists=/run/albertos/requests/nightly
+PathExists=/run/albertos/requests/restart
+
+[Install]
+WantedBy=paths.target

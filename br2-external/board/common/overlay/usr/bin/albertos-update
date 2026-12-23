@@ -1,24 +1,100 @@
 #!/bin/sh
-# Installe la version publiée si elle diffère de celle-ci, puis redémarre.
-# /data/ota/url contient l'adresse du dossier publié. RAUC vérifie la signature.
-set -eu
-base=$(cat /data/ota/url)
+# Traite les demandes de mise à jour déposées par l'interface, qui n'a aucun droit.
+#   check    cherche une version      install  la télécharge et l'installe
+#   restart  redémarre                nightly  recherche de la nuit, voir le minuteur
+# L'avancement est écrit dans /run/albertos/update. RAUC vérifie la signature.
+set -u
+etat=/run/albertos/update
+demandes=/run/albertos/requests
+bundle=/data/ota/bundle.raucb
 cible=$(sed -n 's/^compatible=//p' /etc/rauc/system.conf)
 actuelle=$(cat /etc/albertos-version)
-publiee=$(curl -fsS --max-time 60 "$base/$cible.version")
-case $publiee in
-    *[!A-Za-z0-9.-]* | "") echo "version publiée invalide" >&2; exit 1 ;;
-esac
-if [ "$publiee" = "$actuelle" ] || [ "$publiee" = "$(cat /data/ota/refusee 2>/dev/null)" ]; then
-    exit 0
-fi
-bundle=/data/ota/bundle.raucb
-trap 'rm -f "$bundle"' EXIT
-curl -fsS --retry 3 -o "$bundle" "$base/$cible-$publiee.raucb"
-rauc install "$bundle"
-# Le redémarrage arrive avant la fin du script : le ménage n'attend pas.
-rm -f "$bundle"
-# Notée d'avance : si elle ne tient pas, elle ne sera pas réinstallée chaque nuit.
-echo "$publiee" > /data/ota/refusee
-sync
-systemctl reboot
+publiee=
+
+dire() { # étape [pourcentage] [message]
+    printf 'step=%s\nversion=%s\nprogress=%s\nmessage=%s\n' "$1" "$publiee" "${2:-0}" "${3:-}" > "$etat.new"
+    mv "$etat.new" "$etat"
+}
+echouer() {
+    rm -f "$bundle"
+    echo "$1" >&2
+    dire failed 0 "$1"
+    return 1
+}
+etape() { sed -n 's/^step=//p' "$etat" 2>/dev/null; }
+reglage() { sed -n "s/^$1=//p" /data/albertos/update.conf 2>/dev/null | head -n 1; }
+telecharger() { curl -fsSL --proto =http,https --connect-timeout 20 "$@"; }
+
+chercher() {
+    base=$(reglage url)
+    # Ce fichier vient de l'interface : son contenu est revérifié ici.
+    case $base in
+        *[!A-Za-z0-9:/.~%_-]*) echouer "Adresse des mises à jour invalide."; return ;;
+        http://* | https://*) ;;
+        *) echouer "Aucune adresse de mise à jour."; return ;;
+    esac
+    dire checking
+    publiee=$(telecharger --max-time 60 "$base/$cible.version") ||
+        { publiee=; echouer "Serveur de mises à jour injoignable."; return; }
+    case $publiee in
+        *[!A-Za-z0-9.-]* | "") publiee=; echouer "Le serveur annonce une version invalide."; return ;;
+    esac
+    if [ "$publiee" = "$actuelle" ]; then
+        dire latest
+    elif [ "$publiee" = "$(cat /data/ota/refusee 2>/dev/null)" ]; then
+        dire available 0 "Cette version n’a pas tenu au dernier essai."
+    else
+        dire available
+    fi
+}
+
+installer() {
+    chercher || return
+    [ "$(etape)" = available ] || return 0
+    dire downloading
+    adresse=$base/$cible-$publiee.raucb
+    taille=$(telecharger --max-time 60 -I "$adresse" | tr -d '\r' | tr A-Z a-z |
+        sed -n 's/^content-length: *//p' | tail -n 1)
+    : > "$bundle"
+    telecharger --retry 3 --speed-limit 1000 --speed-time 60 -o "$bundle" "$adresse" &
+    transfert=$!
+    while kill -0 "$transfert" 2>/dev/null; do
+        recu=$(wc -c < "$bundle" 2>/dev/null || echo 0)
+        [ "${taille:-0}" -le 0 ] || dire downloading $((recu * 100 / taille))
+        sleep 1
+    done
+    wait "$transfert" || { echouer "Le téléchargement a échoué."; return; }
+    dire installing
+    rauc install "$bundle" || { echouer "La mise à jour a été refusée."; return; }
+    rm -f "$bundle"
+    # Notée d'avance : si elle ne tient pas, elle ne sera pas réinstallée chaque nuit.
+    echo "$publiee" > /data/ota/refusee
+    sync
+    dire ready
+}
+
+nuit() {
+    [ -n "$(reglage url)" ] || return 0
+    if [ "$(etape)" != ready ]; then
+        chercher || return
+        [ "$(reglage nightly)" = yes ] || return 0
+        [ "$publiee" != "$(cat /data/ota/refusee 2>/dev/null)" ] || return 0
+        installer || return
+    fi
+    if [ "$(reglage nightly)" = yes ] && [ "$(etape)" = ready ]; then
+        systemctl reboot
+    fi
+}
+
+for demande in check install nightly restart; do
+    [ -e "$demandes/$demande" ] || continue
+    rm -f "$demandes/$demande"
+    case $demande in
+        check) chercher ;;
+        install) installer ;;
+        nightly) nuit ;;
+        restart) systemctl reboot ;;
+    esac
+done
+# L'échec est affiché à l'écran ; le service, lui, a fait son travail.
+exit 0

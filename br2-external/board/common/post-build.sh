@@ -5,6 +5,7 @@ certificat=${ALBERTOS_KEYS:?}/ota.cert.pem
 [ -f "$certificat" ] || { echo "Certificat absent : lance scripts/gen-keys.sh" >&2; exit 1; }
 install -D -m 0644 "$certificat" "$TARGET_DIR/etc/rauc/ota.pem"
 echo "${ALBERTOS_IMAGE_VERSION:?}" > "$TARGET_DIR/etc/albertos-version"
+echo "${ALBERTOS_IMAGE_BUILD:?}" > "$TARGET_DIR/etc/albertos-build"
 mkdir -p "$TARGET_DIR/data" "$TARGET_DIR/efi"
 
 # Clés SSH sur /data : elles survivent aux mises à jour.
@@ -21,3 +22,5 @@ for unite in albertos-health.timer albertos-update.timer; do
     mkdir -p "$TARGET_DIR/etc/systemd/system/timers.target.wants"
     ln -sf "/etc/systemd/system/$unite" "$TARGET_DIR/etc/systemd/system/timers.target.wants/$unite"
 done
+mkdir -p "$TARGET_DIR/etc/systemd/system/paths.target.wants"
+ln -sf /etc/systemd/system/albertos-request.path "$TARGET_DIR/etc/systemd/system/paths.target.wants/albertos-request.path"

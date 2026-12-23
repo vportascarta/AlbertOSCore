@@ -1,10 +1,7 @@
 [Unit]
-Description=Recherche une mise à jour
-Wants=network-online.target
-After=network-online.target
-RequiresMountsFor=/data
-ConditionPathExists=/data/ota/url
+Description=Demande la recherche de la nuit
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/albertos-update
+# Une seule porte d'entrée : deux mises à jour ne peuvent pas se croiser.
+ExecStart=/bin/touch /run/albertos/requests/nightly

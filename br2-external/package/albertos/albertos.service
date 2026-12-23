@@ -20,7 +20,7 @@ TimeoutStartSec=60
 
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/data/albertos
+ReadWritePaths=/data/albertos -/run/albertos/requests
 ProtectHome=yes
 PrivateTmp=yes
 ProtectKernelTunables=yes

@@ -12,6 +12,7 @@ shift
 racine=$(cd "$(dirname "$0")/.." && pwd)
 cles=${ALBERTOS_KEYS:-$HOME/.config/albertos/ota}
 version=${ALBERTOS_VERSION:-$(git -C "$racine" describe --tags --always --dirty | tr -c 'A-Za-z0-9.\n-' -)}
+construction="$(date '+%Y-%m-%d %H:%M') ($(git -C "$racine" rev-parse --short HEAD))"
 sortie=$racine/output/$cible
 [ -f "$racine/buildroot/Makefile" ] || git -C "$racine" submodule update --init
 [ -f "$cles/ota.key.pem" ] || { echo "Clé absente : lance scripts/gen-keys.sh" >&2; exit 1; }
@@ -30,7 +31,7 @@ construire() {
     # shellcheck disable=SC2086
     docker run --rm $options --user "$(id -u):$(id -g)" \
         -v "$racine:$racine" -v "$cles:/cles:ro" \
-        -e ALBERTOS_KEYS=/cles -e ALBERTOS_IMAGE_VERSION="$version" -e BR2_DL_DIR="$racine/output/dl" \
+        -e ALBERTOS_KEYS=/cles -e ALBERTOS_IMAGE_VERSION="$version" -e ALBERTOS_IMAGE_BUILD="$construction" -e BR2_DL_DIR="$racine/output/dl" \
         -e BR2_CCACHE_DIR="$racine/output/ccache" \
         albertos-build make -C "$racine/buildroot" O="$sortie" \
         BR2_EXTERNAL="$racine/br2-external" "$@"
