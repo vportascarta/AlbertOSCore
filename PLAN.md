@@ -83,7 +83,7 @@ Le core ne parle qu’à quatre interfaces Rust : `LanguageModel`, `SpeechToText
 ```text
 AlbertOS/
   AGENTS.md      consignes pour les agents et les contributeurs
-  docs/          règles Rust
+  .claude/skills/  skills des agents, dont les règles Rust
   crates/
     wyoming/     client Whisper, Piper, openWakeWord (écrit)
     core/        agent LLM, voix, outils, état, configuration
@@ -218,7 +218,7 @@ flowchart TD
 ## Façon de travailler
 
 - **Commite souvent :** un commit par changement cohérent qui compile et passe les tests, plusieurs par étape.
-- **Règles Rust :** les [Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/agents/all.txt) sont copiées dans `docs/rust-guidelines.txt` et citées dans `AGENTS.md`.
+- **Règles Rust :** les [Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/agents/all.txt) forment le skill `rust-guidelines`.
 - **Avant chaque commit :** `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 - **Tests Wyoming :** `cargo test -- --ignored`, avec la bibliothèque Python `wyoming`.
 

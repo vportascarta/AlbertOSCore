@@ -10,18 +10,10 @@ quand une décision ou l'état d'avancement change.
 Commite souvent : un commit par changement cohérent qui compile et passe les tests,
 avec un message qui dit ce qui change et pourquoi. N'attends pas la fin d'une étape.
 
-## Rust
-
-Avant d'écrire ou de relire du Rust, lis `docs/rust-guidelines.txt`
-(Pragmatic Rust Guidelines de Microsoft, licence MIT) et applique-les.
-Un écart volontaire est noté avec sa raison (`#[expect(..., reason = "...")]` pour un lint).
-
-Source : https://microsoft.github.io/rust-guidelines/agents/all.txt
-
 ## Skills
 
 Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).
-Lis `slint` avant de toucher à un fichier `.slint`, et `better-motion` et
+Lis `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, et `better-motion` et
 `better-accessibility` avant d'ajouter une animation. Ceux de Jakub Krehel visent
 le web : reprends les principes, pas les recettes CSS.
 
