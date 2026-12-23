@@ -6,11 +6,13 @@
 //! - [`widget`] décrit ce qui s'affiche ;
 //! - [`conversation`] garde la trace des dernières demandes ;
 //! - [`journal`] garde la trace des échanges ;
+//! - [`clock`] donne l'heure dans le fuseau choisi ;
 //! - [`config`] lit et enregistre la configuration.
 //!
 //! Le core ne connaît aucun service domotique : tout passe par les outils.
 
 mod assistant;
+pub mod clock;
 pub mod config;
 pub mod conversation;
 mod error;

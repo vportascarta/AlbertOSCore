@@ -220,7 +220,7 @@ impl<'a> Camera<'a> {
 fn pretend(ui: &MainWindow, section: Section) {
     let state = ui.global::<State>();
     match section {
-        Section::Widgets | Section::Themes => {}
+        Section::Widgets | Section::Themes | Section::Time => {}
         Section::Network => state.set_network(groups(&[
             (
                 "Wi-Fi (wlan0)",

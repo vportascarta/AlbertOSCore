@@ -1,0 +1,334 @@
+//! Accueil du premier démarrage, Wi-Fi, horloge et adresse de l'administration.
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use albertos_admin::Backend;
+use albertos_core::config::Secret;
+use albertos_core::{Error, clock};
+use albertos_ui::{
+    Keys, Logic, MainWindow, Page, Section, State, WelcomeStep, WifiNetwork, WifiStep, Zone,
+};
+use jiff::{Span, ZonedDateTime};
+use qrcodegen::{QrCode, QrCodeEcc};
+use slint::platform::WindowEvent;
+use slint::{
+    ComponentHandle, Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel,
+};
+
+use crate::control::{Control, check_code};
+use crate::helper::Helper;
+use crate::{system, wifi, zones};
+
+/// Marge blanche d'un code QR, en modules : sans elle, des téléphones ne le voient pas.
+const QUIET: i32 = 4;
+/// Temps que met l'horloge du système à suivre un réglage.
+const SETTLE: Duration = Duration::from_secs(3);
+
+fn list<T: Clone + 'static>(items: impl Iterator<Item = T>) -> ModelRc<T> {
+    ModelRc::from(Rc::new(items.collect::<VecModel<T>>()))
+}
+
+/// Relie l'accueil, le clavier et les réglages du système.
+pub fn connect(window: &MainWindow, control: &Control) {
+    let state = window.global::<State>();
+    let logic = window.global::<Logic>();
+    // Un appareil au mur n'a que son écran ; ALBERTOS_KEYBOARD l'essaie sur un PC.
+    state.set_keyboard(cfg!(feature = "device") || std::env::var_os("ALBERTOS_KEYBOARD").is_some());
+    if !control.config().welcomed {
+        state.set_page(Page::Welcome);
+        state.set_welcome_step(WelcomeStep::Code);
+    }
+    window.global::<Keys>().on_pressed({
+        let window = window.as_weak();
+        move |text| {
+            if let Some(window) = window.upgrade() {
+                let window = window.window();
+                window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+                window.dispatch_event(WindowEvent::KeyReleased { text });
+            }
+        }
+    });
+    logic.on_set_code({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |code| {
+            let code = code.trim().to_ascii_uppercase();
+            let result = check_code(&code)
+                .and_then(|()| control.change(|config| config.admin.code = Secret::new(code)));
+            let message = result.as_ref().err().map_or("", Error::message);
+            if let Some(window) = window.upgrade() {
+                window.global::<State>().set_code_error(message.into());
+            }
+            result.is_ok()
+        }
+    });
+    logic.on_prepare_address({
+        let (window, control) = (window.as_weak(), control.clone());
+        move || {
+            if let Some(window) = window.upgrade() {
+                show_address(&window, &control);
+            }
+        }
+    });
+    logic.on_finish_welcome({
+        let (window, control) = (window.as_weak(), control.clone());
+        move || {
+            if let Err(error) = control.change(|config| config.welcomed = true) {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                window.global::<State>().set_page(Page::Home);
+            }
+        }
+    });
+    connect_wifi(window, control);
+    connect_clock(window, control);
+    show_wifi(window);
+    show_clock(window, control);
+}
+
+fn connect_wifi(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
+    logic.on_scan_wifi({
+        let window = window.as_weak();
+        move || {
+            // Sans service, la page dit déjà que le Wi-Fi ne se règle pas ici.
+            drop(Helper::default().ask("wifi-scan", &[]));
+            if let Some(window) = window.upgrade() {
+                show_wifi(&window);
+            }
+        }
+    });
+    logic.on_join_wifi({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |network, password| {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            let state = window.global::<State>();
+            let mut fields = vec![
+                ("path", network.path.as_str()),
+                ("name", network.name.as_str()),
+            ];
+            let written = wifi::passphrase(&password);
+            if !password.is_empty() {
+                let Some(written) = &written else {
+                    state.set_wifi_step(WifiStep::Failed);
+                    state.set_wifi_message(
+                        "Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent.".into(),
+                    );
+                    return;
+                };
+                fields.push(("passphrase", written));
+            }
+            state.set_wifi_step(WifiStep::Connecting);
+            if let Err(error) = Helper::default().ask("wifi-join", &fields) {
+                control.report(&error);
+            }
+        }
+    });
+}
+
+fn connect_clock(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
+    let state = window.global::<State>();
+    state.set_zone_regions(list(zones::regions().map(SharedString::from)));
+    state.set_clock_adjustable(Helper::default().is_available());
+    logic.on_list_zones({
+        let window = window.as_weak();
+        move |region| {
+            if let Some(window) = window.upgrade() {
+                let cities = zones::cities(&region).into_iter().map(|(id, name)| Zone {
+                    id: id.into(),
+                    name: name.into(),
+                });
+                window.global::<State>().set_zones(list(cities));
+            }
+        }
+    });
+    let changed = |control: &Control, window: &slint::Weak<MainWindow>, result| {
+        if let Err(error) = result {
+            control.report(&error);
+        }
+        if let Some(window) = window.upgrade() {
+            show_clock(&window, control);
+        }
+    };
+    logic.on_choose_zone({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |id| {
+            let result = control.change(|config| config.clock.zone = id.to_string());
+            changed(&control, &window, result);
+        }
+    });
+    logic.on_clock_automatic({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |on| {
+            let result = control.change(|config| config.clock.automatic = on);
+            changed(&control, &window, result);
+        }
+    });
+    logic.on_move_clock({
+        let (window, control) = (window.as_weak(), control.clone());
+        // Des touchers rapprochés s'ajoutent, sans attendre que l'horloge suive.
+        let pending: Cell<Option<(jiff::Timestamp, Instant)>> = Cell::new(None);
+        move |part, by| {
+            let now = clock::now();
+            let base = match pending.get() {
+                Some((time, asked)) if asked.elapsed() < SETTLE => {
+                    time.to_zoned_datetime(now.time_zone().clone())
+                }
+                _ => now,
+            };
+            let Some(time) = moved(&base, part, by) else {
+                return;
+            };
+            pending.set(Some((time.timestamp(), Instant::now())));
+            let seconds = time.timestamp().as_second().to_string();
+            let result = Helper::default().ask("clock", &[("automatic", "no"), ("time", &seconds)]);
+            if let Err(error) = result {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show_parts(&window, &time);
+            }
+        }
+    });
+}
+
+/// Avance ou recule une partie de la date : année, mois, jour, heure ou minute.
+fn moved(time: &ZonedDateTime, part: i32, by: i32) -> Option<ZonedDateTime> {
+    let span = Span::new();
+    let span = match part {
+        0 => span.try_years(by),
+        1 => span.try_months(by),
+        2 => span.try_days(by),
+        3 => span.try_hours(by),
+        _ => span.try_minutes(by),
+    };
+    let time = time.checked_add(span.ok()?).ok()?;
+    // Hors de ces bornes, plus aucun certificat ne serait valable.
+    (2025..2100).contains(&time.year()).then_some(time)
+}
+
+/// Rafraîchit ce qui change seul ; à appeler chaque seconde.
+pub fn refresh(window: &MainWindow, control: &Control) {
+    let state = window.global::<State>();
+    let (page, section) = (state.get_page(), state.get_section());
+    let settings = page == Page::Settings;
+    if page == Page::Welcome || settings && section == Section::Network {
+        show_wifi(window);
+    }
+    if settings && section == Section::Time {
+        show_clock(window, control);
+    }
+}
+
+fn show_wifi(window: &MainWindow) {
+    let state = window.global::<State>();
+    state.set_connected(system::is_connected());
+    let helper = Helper::default();
+    let report = helper.read("wifi");
+    let step = match report.get("step") {
+        // Pas encore de réponse : la première recherche est en route.
+        "" if helper.is_available() => WifiStep::Scanning,
+        "" | "unavailable" => WifiStep::Unavailable,
+        "scanning" => WifiStep::Scanning,
+        "connecting" => WifiStep::Connecting,
+        "failed" => WifiStep::Failed,
+        _ => WifiStep::Idle,
+    };
+    state.set_wifi_step(step);
+    state.set_wifi_message(report.get("message").into());
+    let networks: Vec<WifiNetwork> = wifi::networks(&report)
+        .into_iter()
+        .map(|network| WifiNetwork {
+            name: network.name.into(),
+            path: network.path.into(),
+            signal: network.signal,
+            secured: network.secured,
+            known: network.known,
+            connected: network.connected,
+        })
+        .collect();
+    // Remplacer une liste identique interromprait un toucher en cours.
+    let shown = state.get_wifi();
+    if !slint::Model::iter(&shown).eq(networks.iter().cloned()) {
+        state.set_wifi(list(networks.into_iter()));
+    }
+}
+
+fn show_clock(window: &MainWindow, control: &Control) {
+    let state = window.global::<State>();
+    let clock = control.config().clock;
+    let now = clock::now();
+    let zone = now.time_zone().iana_name().unwrap_or("UTC").to_owned();
+    state.set_zone_name(zones::city(&zone).into());
+    state.set_zone(zone.into());
+    state.set_clock_automatic(clock.automatic);
+    show_parts(window, &now);
+}
+
+fn show_parts(window: &MainWindow, time: &ZonedDateTime) {
+    let parts = [
+        time.year().to_string(),
+        format!("{:02}", time.month()),
+        format!("{:02}", time.day()),
+        format!("{:02}", time.hour()),
+        format!("{:02}", time.minute()),
+    ];
+    window
+        .global::<State>()
+        .set_clock_parts(list(parts.into_iter().map(SharedString::from)));
+}
+
+/// Montre l'adresse de l'administration, en texte et en code QR.
+pub fn show_address(window: &MainWindow, control: &Control) {
+    let state = window.global::<State>();
+    let (address, code) = control.access();
+    state.set_admin_qr(qr(&address).unwrap_or_default());
+    state.set_admin_address(address.into());
+    state.set_admin_code(code.into());
+    state.set_admin_fingerprint(control.fingerprint().into());
+}
+
+fn qr(text: &str) -> Option<Image> {
+    let code = QrCode::encode_text(text, QrCodeEcc::Medium).ok()?;
+    let side = code.size() + 2 * QUIET;
+    let mut pixels =
+        SharedPixelBuffer::<Rgb8Pixel>::new(u32::try_from(side).ok()?, u32::try_from(side).ok()?);
+    let places = (0..side).flat_map(|y| (0..side).map(move |x| (x, y)));
+    for (pixel, (x, y)) in pixels.make_mut_slice().iter_mut().zip(places) {
+        // Hors du code, `get_module` répond « clair » : c'est la marge.
+        let shade = if code.get_module(x - QUIET, y - QUIET) {
+            0
+        } else {
+            255
+        };
+        *pixel = Rgb8Pixel::new(shade, shade, shade);
+    }
+    Some(Image::from_rgb8(pixels))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn regle_l_horloge_sans_sortir_du_calendrier() {
+        let time: ZonedDateTime = "2027-01-31T10:00[America/Toronto]".parse().unwrap();
+        let month = moved(&time, 1, 1).unwrap();
+        assert_eq!((month.month(), month.day()), (2, 28));
+        assert_eq!(moved(&time, 4, -1).unwrap().hour(), 9);
+        assert!(moved(&time, 0, 100).is_none());
+    }
+
+    #[test]
+    fn dessine_un_code_avec_sa_marge() {
+        let image = qr("https://192.168.1.42:8080").unwrap();
+        assert!(image.size().width > 25);
+        let pixels = image.to_rgb8().unwrap();
+        assert_eq!(pixels.as_slice()[0].r, 255);
+    }
+}

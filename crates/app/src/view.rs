@@ -292,7 +292,8 @@ impl View {
 
     fn open_talk(&mut self, window: &MainWindow) {
         let state = window.global::<State>();
-        if state.get_page() != Page::Talk {
+        // L'accueil se finit avant toute conversation.
+        if !matches!(state.get_page(), Page::Talk | Page::Welcome) {
             state.set_page(Page::Talk);
         }
         self.active = (self.clock)();

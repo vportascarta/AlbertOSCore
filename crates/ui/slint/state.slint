@@ -1,8 +1,22 @@
 import { Phase } from "look.slint";
 import { Card } from "cards.slint";
 
-export enum Page { home, talk, settings }
-export enum Section { widgets, themes, network, update, about }
+export enum Page { home, talk, settings, welcome }
+export enum Section { widgets, themes, network, time, update, about }
+export enum WelcomeStep { code, wifi, finish }
+
+export enum WifiStep { unavailable, idle, scanning, connecting, failed }
+export struct WifiNetwork {
+    name: string,
+    // Désigne le réseau auprès du service Wi-Fi.
+    path: string,
+    // De 0 à 4.
+    signal: int,
+    secured: bool,
+    known: bool,
+    connected: bool,
+}
+export struct Zone { id: string, name: string }
 export enum EntryKind { request, reply, cards, notice }
 
 // Élément d'une conversation, dans l'ordre où il arrive.
@@ -37,6 +51,9 @@ export global State {
     in-out property <Page> page;
     in-out property <Section> section;
     in-out property <bool> typing;
+    in-out property <WelcomeStep> welcome-step;
+    // Vrai si l'on tape au doigt : les champs ouvrent alors le clavier de l'écran.
+    in property <bool> keyboard;
 
     in property <Phase> phase;
     in property <float> level;
@@ -59,6 +76,22 @@ export global State {
     in property <[FactGroup]> about;
     in property <string> admin-address;
     in property <string> admin-code;
+    in property <string> admin-fingerprint;
+    in property <image> admin-qr;
+    in property <string> code-error;
+    in property <bool> connected;
+    in property <[WifiNetwork]> wifi;
+    in property <WifiStep> wifi-step;
+    in property <string> wifi-message;
+    in property <string> zone;
+    in property <string> zone-name;
+    in property <[string]> zone-regions;
+    in property <[Zone]> zones;
+    // Vrai sur un appareil, dont le système se règle ici.
+    in property <bool> clock-adjustable;
+    in property <bool> clock-automatic;
+    // Année, mois, jour, heure et minute, prêts à afficher.
+    in property <[string]> clock-parts;
     in property <UpdateInfo> update;
 }
 
@@ -82,5 +115,17 @@ export global Logic {
     callback check-update();
     callback install-update();
     callback restart();
+    callback factory-reset();
     callback nightly(on: bool);
+
+    // Accueil, réseau et horloge.
+    callback set-code(code: string) -> bool;
+    callback prepare-address();
+    callback finish-welcome();
+    callback scan-wifi();
+    callback join-wifi(network: WifiNetwork, password: string);
+    callback list-zones(region: string);
+    callback choose-zone(id: string);
+    callback clock-automatic(on: bool);
+    callback move-clock(part: int, by: int);
 }

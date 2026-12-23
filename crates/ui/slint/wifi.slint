@@ -1,0 +1,141 @@
+import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitIcon, KitSpinner, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { ActionButton } from "action.slint";
+import { EntryField } from "entry.slint";
+import { Logic, State, WifiNetwork, WifiStep } from "state.slint";
+
+component Quiet inherits Text {
+    color: KitThemeContext.current.text-secondary;
+    font-size: 15px;
+    wrap: word-wrap;
+}
+
+component NetworkRow inherits Rectangle {
+    in property <WifiNetwork> network;
+    callback chosen();
+    min-height: 52px;
+    border-radius: 12px;
+    background: touch.pressed ? KitThemeContext.current.pressed
+        : root.network.connected ? KitThemeContext.current.accent-subtle : transparent;
+    accessible-role: button;
+    accessible-label: root.network.name;
+    accessible-description: root.network.connected ? "Connecté" : root.network.secured ? "Protégé" : "Ouvert";
+    accessible-action-default => { root.chosen(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            KitIcon {
+                control-size: ControlSize.comfortable;
+                glyph: root.network.signal >= 3 ? LucideIcons.wifi() : root.network.signal == 2 ? LucideIcons.wifi-high()
+                    : root.network.signal == 1 ? LucideIcons.wifi-low() : LucideIcons.wifi-zero();
+                ink: root.network.connected ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
+            }
+        }
+        Text {
+            text: root.network.name;
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: root.network.connected ? 600 : 400;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+        }
+        if root.network.connected || root.network.known: Text {
+            text: root.network.connected ? "Connecté" : "Enregistré";
+            color: KitThemeContext.current.text-secondary;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+        if root.network.secured: VerticalLayout {
+            alignment: center;
+            KitIcon { glyph: LucideIcons.lock(); ink: KitThemeContext.current.text-secondary; }
+        }
+    }
+    touch := TouchArea { clicked => { root.chosen(); } }
+}
+
+// Choix d'un réseau : la liste, puis le mot de passe à sa place.
+export component WifiPicker inherits VerticalLayout {
+    private property <WifiNetwork> chosen;
+    private property <bool> asking;
+    private property <bool> busy: State.wifi-step == WifiStep.scanning || State.wifi-step == WifiStep.connecting;
+    spacing: 12px;
+
+    if State.wifi-step == WifiStep.unavailable: Quiet { text: "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."; }
+    if State.wifi-step != WifiStep.unavailable && State.wifi-message != "": Text {
+        text: State.wifi-message;
+        color: State.wifi-step == WifiStep.failed ? KitThemeContext.current.danger : KitThemeContext.current.text-secondary;
+        font-size: 15px;
+        wrap: word-wrap;
+    }
+    if root.asking: VerticalLayout {
+        spacing: 12px;
+        Text {
+            text: "Mot de passe de « \{root.chosen.name} »";
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            password := EntryField {
+                horizontal-stretch: 1;
+                name: "Mot de passe de « \{root.chosen.name} »";
+                placeholder: "Mot de passe";
+                secret: true;
+                init => { self.edit(); }
+                submitted => { join.activated(); }
+            }
+            ActionButton {
+                glyph: LucideIcons.x();
+                label: "Annuler";
+                activated => { root.asking = false; }
+            }
+            join := ActionButton {
+                intent: ButtonIntent.primary;
+                glyph: LucideIcons.check();
+                label: "Se connecter";
+                activated => {
+                    if password.text != "" {
+                        Logic.join-wifi(root.chosen, password.text);
+                        password.text = "";
+                        root.asking = false;
+                    }
+                }
+            }
+        }
+    }
+    if !root.asking && State.wifi-step != WifiStep.unavailable: VerticalLayout {
+        spacing: 4px;
+        for network in State.wifi: NetworkRow {
+            network: network;
+            chosen => {
+                if network.connected || root.busy { return; }
+                if network.secured && !network.known {
+                    root.chosen = network;
+                    root.asking = true;
+                } else {
+                    Logic.join-wifi(network, "");
+                }
+            }
+        }
+    }
+    if !root.asking && State.wifi-step != WifiStep.unavailable: HorizontalLayout {
+        alignment: start;
+        spacing: 12px;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            disabled: root.busy;
+            leading-icon: LucideIcons.refresh-cw();
+            text: "Chercher les réseaux";
+            activated => { Logic.scan-wifi(); }
+        }
+        if root.busy: VerticalLayout { alignment: center; KitSpinner { } }
+    }
+}

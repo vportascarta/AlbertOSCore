@@ -6,7 +6,7 @@ import { Logic, Page, Section, State } from "state.slint";
 
 // Le visage de l'assistant. Rust calcule le tracé des yeux ; la couleur et le
 // libellé voisin redisent l'état pour qui ne lit pas les expressions.
-component Face inherits Rectangle {
+export component Face inherits Rectangle {
     private property <color> tint: Look.phase(State.phase);
     animate tint { duration: 350ms; easing: ease-out; }
 

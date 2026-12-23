@@ -7,15 +7,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use albertos::control::Control;
+use albertos::helper::Helper;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::settings;
 use albertos::view::View;
-use albertos_core::Event;
 use albertos_core::config::data_folder;
 use albertos_core::voice::Command;
+use albertos_core::{Event, clock};
 use albertos_ui::{Logic, MainWindow, State};
 use anyhow::Context;
-use jiff::ZonedDateTime;
 use jiff::civil::Weekday;
 use mimalloc::MiMalloc;
 use slint::ComponentHandle;
@@ -62,11 +62,13 @@ fn main() -> anyhow::Result<()> {
         // Prêt au premier battement : la boucle d'affichage tourne alors pour vrai.
         let notifier = Notifier::from_env();
         let mut state = READY;
+        let mut night = None;
         move || {
             if let Some(window) = window.upgrade() {
                 show_time(&window);
                 view.borrow_mut().tick(&window);
                 settings::refresh(&window, &control);
+                look_at_night(&mut night);
             }
             notifier.send(state);
             state = ALIVE;
@@ -157,8 +159,18 @@ fn connect(
     Ok(view)
 }
 
+/// Demande la recherche de la nuit, une fois par jour, à l'heure de la maison.
+fn look_at_night(last: &mut Option<i8>) {
+    let now = clock::now();
+    if now.hour() == 3 && now.minute() == 30 && *last != Some(now.day()) {
+        *last = Some(now.day());
+        // Sur un PC, il n'y a rien à mettre à jour.
+        drop(Helper::default().ask("nightly", &[]));
+    }
+}
+
 fn show_time(window: &MainWindow) {
-    let now = ZonedDateTime::now();
+    let now = clock::now();
     let state = window.global::<State>();
     state.set_clock(format!("{:02}:{:02}", now.hour(), now.minute()).into());
     let day = match now.weekday() {

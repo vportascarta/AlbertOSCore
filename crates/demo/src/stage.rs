@@ -46,6 +46,7 @@ pub async fn prepare(module: &Path, admin: &str, pace: Pace) -> anyhow::Result<T
         },
         stt: speech("ecoute"),
         tts: speech("voix"),
+        welcomed: true,
         admin: Admin {
             listen: admin.to_owned(),
             code: Secret::new(CODE),

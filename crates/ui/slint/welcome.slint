@@ -1,0 +1,152 @@
+import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitScrollArea, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Look } from "look.slint";
+import { EntryField } from "entry.slint";
+import { Logic, State, WelcomeStep, WifiStep } from "state.slint";
+import { Face } from "voice.slint";
+import { WifiPicker } from "wifi.slint";
+
+component Title inherits Text {
+    color: KitThemeContext.current.text-primary;
+    font-size: 27px;
+    font-weight: 600;
+    wrap: word-wrap;
+}
+
+component Note inherits Text {
+    color: KitThemeContext.current.text-secondary;
+    font-size: 17px;
+    wrap: word-wrap;
+}
+
+component CodeStep inherits VerticalLayout {
+    alignment: center;
+    spacing: 12px;
+    Title { text: "Bonjour, je suis Albert."; }
+    Note {
+        text: "Choisis d’abord un code d’au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste.";
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        code := EntryField {
+            horizontal-stretch: 1;
+            name: "Code d’administration";
+            placeholder: "Par exemple LUNE42";
+            submitted => { next.activated(); }
+        }
+        next := KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
+            disabled: code.text.character-count < 6;
+            text: "Continuer";
+            activated => {
+                if code.text.character-count >= 6 && Logic.set-code(code.text) {
+                    State.welcome-step = WelcomeStep.wifi;
+                    Logic.scan-wifi();
+                }
+            }
+        }
+    }
+    if State.code-error != "": Text {
+        text: State.code-error;
+        color: KitThemeContext.current.danger;
+        font-size: 15px;
+        wrap: word-wrap;
+    }
+}
+
+component WifiStepPage inherits VerticalLayout {
+    spacing: 12px;
+    Title { text: "Choisis ton réseau"; }
+    Note {
+        text: State.connected ? "L’appareil est déjà connecté. Tu peux continuer, ou choisir un Wi-Fi."
+            : "Le réseau sert à joindre tes services et la page d’administration.";
+    }
+    KitScrollArea {
+        overlay-scrollbars: true;
+        vertical-stretch: 1;
+        VerticalLayout {
+            alignment: start;
+            padding-right: 12px;
+            WifiPicker { }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            leading-icon: LucideIcons.chevron-left();
+            text: "Retour";
+            activated => { State.welcome-step = WelcomeStep.code; }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: State.connected ? ButtonIntent.primary : ButtonIntent.secondary;
+            text: State.connected ? "Continuer" : "Plus tard";
+            activated => { Logic.prepare-address(); State.welcome-step = WelcomeStep.finish; }
+        }
+    }
+}
+
+component FinishStep inherits HorizontalLayout {
+    spacing: 28px;
+    VerticalLayout {
+        alignment: center;
+        spacing: 10px;
+        Rectangle {
+            width: Look.compact ? 200px : 280px;
+            height: self.width;
+            border-radius: 14px;
+            background: #ffffff;
+            Image {
+                source: State.admin-qr;
+                width: 100%;
+                height: 100%;
+                image-rendering: pixelated;
+                accessible-role: image;
+                accessible-label: "Code QR vers \{State.admin-address}";
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 12px;
+        horizontal-stretch: 1;
+        Title { text: "Il reste à me brancher"; }
+        Note { text: "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."; }
+        Text { text: State.admin-address; color: KitThemeContext.current.accent-ink; font-size: 19px; font-weight: 600; wrap: char-wrap; }
+        Text {
+            text: "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer ».";
+            color: KitThemeContext.current.text-secondary;
+            font-size: 15px;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.primary;
+                text: "Commencer";
+                activated => { Logic.finish-welcome(); }
+            }
+        }
+    }
+}
+
+// Premier démarrage : un code, un réseau, puis l'adresse de l'administration.
+export component WelcomePage inherits HorizontalLayout {
+    padding: 24px;
+    spacing: 28px;
+    if State.welcome-step != WelcomeStep.finish: VerticalLayout {
+        alignment: center;
+        Face {
+            width: Look.compact ? 200px : 320px;
+            height: self.width;
+        }
+    }
+    if State.welcome-step == WelcomeStep.code: CodeStep { horizontal-stretch: 1; }
+    if State.welcome-step == WelcomeStep.wifi: WifiStepPage { horizontal-stretch: 1; }
+    if State.welcome-step == WelcomeStep.finish: FinishStep { }
+}

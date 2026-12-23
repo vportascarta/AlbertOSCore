@@ -11,10 +11,11 @@ use albertos::view::View;
 use albertos_core::config::Display;
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
-    EntryKind, Fact, FactGroup, Logic, MainWindow, Page, Section, State, UpdateInfo, UpdateStep,
+    EntryKind, Fact, FactGroup, Keys, Logic, MainWindow, Page, Section, State, UpdateInfo,
+    UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
-use slint::platform::{Platform, WindowAdapter};
+use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
     ComponentHandle, Model, ModelRc, PhysicalSize, PlatformError, Rgb8Pixel, SharedPixelBuffer,
 };
@@ -101,6 +102,20 @@ impl Bench {
             image::save_buffer(path, pixels.as_bytes(), width, height, color).unwrap();
         }
         pixels.as_bytes().to_vec()
+    }
+
+    /// Pose et lève un doigt.
+    fn tap(&self, x: f32, y: f32) {
+        let position = slint::LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        for event in [
+            WindowEvent::PointerMoved { position },
+            WindowEvent::PointerPressed { position, button },
+            WindowEvent::PointerReleased { position, button },
+            WindowEvent::PointerExited,
+        ] {
+            self.window.dispatch_event(event);
+        }
     }
 
     fn kinds(&self) -> Vec<EntryKind> {
@@ -198,6 +213,7 @@ fn parcours_complet() {
     bench.view.borrow_mut().leave_talk(&bench.ui);
 
     parametres(&bench);
+    accueil(&bench);
 }
 
 fn parametres(bench: &Bench) {
@@ -252,6 +268,7 @@ fn parametres(bench: &Bench) {
         ("widgets", Section::Widgets),
         ("themes", Section::Themes),
         ("reseau", Section::Network),
+        ("heure", Section::Time),
         ("maj", Section::Update),
         ("apropos", Section::About),
     ] {
@@ -275,4 +292,95 @@ fn parametres(bench: &Bench) {
         );
         themes.push(picture);
     }
+}
+
+/// Premier démarrage au doigt, sur le plus petit écran.
+fn accueil(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    state.set_keyboard(true);
+    bench.ui.global::<Keys>().on_pressed({
+        let ui = bench.ui.as_weak();
+        move |text| {
+            let ui = ui.unwrap();
+            let window = ui.window();
+            window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            window.dispatch_event(WindowEvent::KeyReleased { text });
+        }
+    });
+    let chosen = Rc::new(RefCell::new(String::new()));
+    bench.ui.global::<Logic>().on_set_code({
+        let chosen = Rc::clone(&chosen);
+        move |code| {
+            *chosen.borrow_mut() = code.into();
+            true
+        }
+    });
+    state.set_page(Page::Welcome);
+    bench.draw("accueil-code", 1280, 720);
+    bench.draw("accueil-code", 800, 480);
+
+    // Le champ ouvre le clavier ; ce qui est tapé n'y entre qu'à la validation.
+    bench.tap(400.0, FIELD);
+    bench.draw("clavier-vide", 800, 480);
+    for key in "albert".chars() {
+        let (x, y) = place(key);
+        bench.tap(x, y);
+    }
+    bench.draw("clavier-saisie", 800, 480);
+    bench.tap(750.0, 452.0);
+    bench.draw("accueil-saisi", 800, 480);
+    bench.tap(700.0, FIELD);
+    assert_eq!(chosen.borrow().as_str(), "albert");
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Wifi);
+
+    let network = |name: &str, signal, secured, connected| WifiNetwork {
+        name: name.into(),
+        path: name.into(),
+        signal,
+        secured,
+        connected,
+        ..WifiNetwork::default()
+    };
+    state.set_wifi_step(WifiStep::Idle);
+    state.set_wifi(ModelRc::from([
+        network("Maison", 4, true, false),
+        network("Voisin du dessus avec un nom interminable", 2, true, false),
+        network("Café", 1, false, false),
+    ]));
+    bench.draw("accueil-wifi", 1280, 720);
+    bench.draw("accueil-wifi", 800, 480);
+    state.set_admin_address("https://192.168.1.42:8080".into());
+    state.set_welcome_step(WelcomeStep::Finish);
+    bench.draw("accueil-fin", 1280, 720);
+    bench.draw("accueil-fin", 800, 480);
+}
+
+/// Hauteur du champ du code, à 800 × 480.
+const FIELD: f32 = 310.0;
+
+/// Centre d'une touche, à 800 × 480.
+fn place(key: char) -> (f32, f32) {
+    let rows = ["qwertyuiop", "asdfghjklé"];
+    let (row, column) = rows
+        .iter()
+        .enumerate()
+        .find_map(|(row, keys)| Some((row, keys.chars().position(|other| other == key)?)))
+        .or_else(|| {
+            "zxcvbnm"
+                .chars()
+                .position(|other| other == key)
+                .map(|column| (2, column))
+        })
+        .unwrap();
+    let count = f32::from(u16::try_from(column).unwrap());
+    let (x, y) = if row == 2 {
+        // La touche des majuscules, une fois et demie plus large, ouvre la rangée.
+        (135.0 + 66.3 * count, 392.0)
+    } else {
+        (
+            8.0 + 79.0 * count + 36.0,
+            if row == 0 { 280.0 } else { 336.0 },
+        )
+    };
+    (x, y)
 }

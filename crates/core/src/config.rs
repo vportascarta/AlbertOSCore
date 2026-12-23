@@ -228,6 +228,35 @@ pub enum ToolMode {
     Off,
 }
 
+/// Date et heure.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Clock {
+    /// Fuseau, comme `America/Toronto` ; vide, celui du système.
+    pub zone: String,
+    /// Demande l'heure à Internet.
+    pub automatic: bool,
+}
+
+impl Default for Clock {
+    fn default() -> Self {
+        Self {
+            zone: String::new(),
+            automatic: true,
+        }
+    }
+}
+
+/// Accès de dépannage, fermé par défaut.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ssh {
+    /// Ouvre le port 22.
+    pub enabled: bool,
+    /// Clés publiques, une par ligne ; il n'y a pas de mot de passe.
+    pub keys: String,
+}
+
 /// Configuration complète.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -252,10 +281,22 @@ pub struct Config {
     pub display: Display,
     /// Mises à jour.
     pub update: Update,
+    /// Date et heure.
+    pub clock: Clock,
+    /// Accès de dépannage.
+    pub ssh: Ssh,
+    /// Faux tant que l'accueil du premier démarrage n'est pas fini. Une
+    /// configuration d'avant l'accueil n'y repasse pas.
+    #[serde(default = "yes")]
+    pub welcomed: bool,
     /// Page d'administration.
     pub admin: Admin,
     /// Modules, par nom de fichier sans extension.
     pub modules: BTreeMap<String, Module>,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for Config {
@@ -271,6 +312,9 @@ impl Default for Config {
             audio: Audio::default(),
             display: Display::default(),
             update: Update::default(),
+            clock: Clock::default(),
+            ssh: Ssh::default(),
+            welcomed: false,
             admin: Admin::default(),
             modules: BTreeMap::new(),
         }

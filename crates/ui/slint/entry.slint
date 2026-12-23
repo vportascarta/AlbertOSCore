@@ -1,0 +1,164 @@
+import { ControlSize, KitKeyResult, KitPasswordField, KitTextField, KitThemeContext } from "@kit";
+import { Look } from "look.slint";
+import { Keyboard, Keys } from "keyboard.slint";
+import { State } from "state.slint";
+
+// Saisie en cours au clavier de l'écran. Le champ touché n'est changé qu'à la
+// validation : fermer le clavier le laisse comme il était.
+global Entry {
+    in-out property <bool> open;
+    in-out property <string> name;
+    in-out property <string> text;
+    in-out property <bool> secret;
+    // Numéro du champ qui attend, puis de celui qui reçoit.
+    in-out property <int> last-id;
+    in-out property <int> target;
+    in-out property <int> done;
+
+    public function start(id: int, name: string, text: string, secret: bool) {
+        root.target = id;
+        root.name = name;
+        root.text = text;
+        root.secret = secret;
+        root.open = true;
+    }
+    public function finish() {
+        // Repasse par zéro : le même champ peut être rempli deux fois de suite.
+        root.done = 0;
+        root.done = root.target;
+        root.open = false;
+    }
+    public function cancel() {
+        root.open = false;
+        root.text = "";
+    }
+}
+
+// Champ de texte de l'interface. Avec un vrai clavier on tape dedans ; sinon, le
+// toucher ouvre celui de l'écran.
+export component EntryField inherits VerticalLayout {
+    in property <string> name;
+    in property <string> placeholder;
+    in property <bool> secret;
+    in-out property <string> text;
+    // Entrée sur un vrai clavier.
+    callback submitted();
+    private property <int> id;
+
+    init => {
+        Entry.last-id += 1;
+        root.id = Entry.last-id;
+    }
+    public function edit() {
+        if State.keyboard { Entry.start(root.id, root.name, root.text, root.secret); }
+    }
+    private property <int> done: Entry.done;
+    changed done => {
+        if root.done == root.id && root.id != 0 {
+            root.text = Entry.text;
+            Entry.text = "";
+        }
+    }
+    function pressed(key: string) -> KitKeyResult {
+        if key == Key.Return { root.submitted(); return KitKeyResult.accept; }
+        return KitKeyResult.reject;
+    }
+
+    if !State.keyboard && !root.secret: KitTextField {
+        control-size: ControlSize.comfortable;
+        accessible-name: root.name;
+        placeholder: root.placeholder;
+        text <=> root.text;
+        init => { self.take-focus(); }
+        key-pressed(event) => { return root.pressed(event.text); }
+    }
+    if !State.keyboard && root.secret: KitPasswordField {
+        control-size: ControlSize.comfortable;
+        accessible-name: root.name;
+        placeholder: root.placeholder;
+        text <=> root.text;
+        init => { self.take-focus(); }
+        key-pressed(event) => { return root.pressed(event.text); }
+    }
+    if State.keyboard: Rectangle {
+        min-height: 52px;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: KitThemeContext.current.field-border;
+        background: touch.pressed ? KitThemeContext.current.pressed : KitThemeContext.current.field-background;
+        accessible-role: button;
+        accessible-label: root.name;
+        accessible-value: root.secret ? "" : root.text;
+        accessible-action-default => { root.edit(); }
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            Text {
+                text: root.text == "" ? root.placeholder : root.secret ? "••••••••" : root.text;
+                color: root.text == "" ? KitThemeContext.current.placeholder : KitThemeContext.current.text-primary;
+                font-size: 17px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        touch := TouchArea { clicked => { root.edit(); } }
+    }
+}
+
+component Panel inherits Rectangle {
+    private property <float> arrival;
+    init => { self.arrival = 1; }
+    animate arrival { duration: Look.reduce-motion ? 0ms : 180ms; easing: ease-out; }
+
+    background: #000000.with-alpha(0.55 * root.arrival);
+    // Un doigt à côté ne ferme rien : on perdrait ce qui est écrit.
+    TouchArea { }
+    Rectangle {
+        y: root.height - self.height * root.arrival;
+        height: content.preferred-height;
+        background: KitThemeContext.current.surface;
+        content := VerticalLayout {
+            VerticalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 10px;
+                padding-bottom: 4px;
+                spacing: 6px;
+                Text {
+                    text: Entry.name;
+                    color: KitThemeContext.current.text-secondary;
+                    font-size: 14px;
+                    overflow: elide;
+                }
+                if !Entry.secret: KitTextField {
+                    control-size: ControlSize.comfortable;
+                    accessible-name: Entry.name;
+                    text <=> Entry.text;
+                    init => { self.take-focus(); }
+                    key-pressed(event) => { return root.pressed(event.text); }
+                }
+                if Entry.secret: KitPasswordField {
+                    control-size: ControlSize.comfortable;
+                    accessible-name: Entry.name;
+                    text <=> Entry.text;
+                    init => { self.take-focus(); }
+                    key-pressed(event) => { return root.pressed(event.text); }
+                }
+            }
+            Keyboard {
+                accept => { Entry.finish(); }
+                hide => { Entry.cancel(); }
+            }
+        }
+    }
+    function pressed(key: string) -> KitKeyResult {
+        if key == Key.Return { Entry.finish(); return KitKeyResult.accept; }
+        if key == Key.Escape { Entry.cancel(); return KitKeyResult.accept; }
+        return KitKeyResult.reject;
+    }
+}
+
+// À poser en dernier dans la fenêtre : il couvre tout.
+export component EntryPanel inherits Rectangle {
+    if Entry.open: Panel { }
+}

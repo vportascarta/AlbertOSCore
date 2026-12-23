@@ -9,9 +9,10 @@ use albertos_ui::{
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::control::Control;
+use crate::helper::Helper;
 use crate::system;
-use crate::update::Updater;
 use crate::view::choose;
+use crate::{update, welcome};
 use albertos_admin::Backend;
 use albertos_admin::device::{Facts, Request, Step};
 
@@ -74,7 +75,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
     let ask = |request: Request| {
         let (window, control) = (window.as_weak(), control.clone());
         move || {
-            report(&control, Updater::default().send(request));
+            report(&control, update::send(&Helper::default(), request));
             if let Some(window) = window.upgrade() {
                 refresh(&window, &control);
             }
@@ -83,11 +84,23 @@ pub fn connect(window: &MainWindow, control: &Control) {
     logic.on_check_update(ask(Request::Check));
     logic.on_install_update(ask(Request::Install));
     logic.on_restart(ask(Request::Restart));
+    logic.on_factory_reset({
+        let control = control.clone();
+        // Seulement d'ici : une session volée dans un navigateur ne doit pas pouvoir
+        // tout effacer.
+        move || {
+            if let Err(error) = Helper::default().ask("reset", &[]) {
+                control.report(&error);
+            }
+        }
+    });
     fill(window, control, Section::Update);
+    welcome::connect(window, control);
 }
 
 /// Met à jour la page de paramètres ouverte ; à appeler chaque seconde.
 pub fn refresh(window: &MainWindow, control: &Control) {
+    welcome::refresh(window, control);
     let state = window.global::<State>();
     if state.get_page() != Page::Settings {
         return;
@@ -103,16 +116,17 @@ pub fn refresh(window: &MainWindow, control: &Control) {
 fn fill(window: &MainWindow, control: &Control, section: Section) {
     let state = window.global::<State>();
     match section {
-        Section::Widgets | Section::Themes => {}
-        Section::Network => state.set_network(groups(system::network())),
+        Section::Widgets | Section::Themes | Section::Time => {}
+        Section::Network => {
+            state.set_network(groups(system::network()));
+            window.global::<Logic>().invoke_scan_wifi();
+        }
         Section::About => {
-            let (address, code) = control.access();
-            state.set_admin_address(address.into());
-            state.set_admin_code(code.into());
+            welcome::show_address(window, control);
             state.set_about(groups(system::about()));
         }
         Section::Update => {
-            let status = Updater::default().status();
+            let status = update::status(&Helper::default());
             let update = control.config().update;
             state.set_update(UpdateInfo {
                 step: match status.step {

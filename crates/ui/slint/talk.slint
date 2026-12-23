@@ -1,6 +1,7 @@
-import { ButtonIntent, ChatBubbleTone, ChatSide, ControlSize, KitChatBubble, KitKeyResult, KitTextField, KitThemeContext } from "@kit";
+import { ButtonIntent, ChatBubbleTone, ChatSide, KitChatBubble, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
+import { EntryField } from "entry.slint";
 import { Look } from "look.slint";
 import { CardView } from "cards.slint";
 import { Entry, EntryKind, Logic, Page, State } from "state.slint";
@@ -105,18 +106,12 @@ export component TalkPage inherits VerticalLayout {
     }
     if State.typing: HorizontalLayout {
         spacing: 8px;
-        input := KitTextField {
+        input := EntryField {
             horizontal-stretch: 1;
-            control-size: ControlSize.comfortable;
-            accessible-name: "Demande écrite";
+            name: "Demande écrite";
             placeholder: "Écrire une demande";
-            key-pressed(event) => {
-                if event.text == Key.Return {
-                    send.activated();
-                    return KitKeyResult.accept;
-                }
-                return KitKeyResult.reject;
-            }
+            init => { self.edit(); }
+            submitted => { send.activated(); }
         }
         send := ActionButton {
             intent: ButtonIntent.primary;

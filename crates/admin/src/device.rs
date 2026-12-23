@@ -79,4 +79,6 @@ pub struct Device {
     pub about: Vec<Facts>,
     /// Mise à jour en cours.
     pub update: Update,
+    /// Vrai si l'appareil règle lui-même son horloge et son accès SSH.
+    pub adjustable: bool,
 }

@@ -30,6 +30,8 @@ if-addrs = { workspace = true }
 image = { workspace = true, features = ["png", "jpeg"] }
 getrandom = { workspace = true }
 jiff = { workspace = true }
+qrcodegen = { workspace = true }
+serde_json = { workspace = true }
 mimalloc = { workspace = true }
 slint = { workspace = true, features = ["std", "compat-1-2"] }
 tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }

@@ -1,3 +1,6 @@
 # Réglages de départ d'un appareil ; la page d'administration les remplace.
+# Le premier démarrage passe par l'accueil.
+welcomed = false
+
 [admin]
 listen = "0.0.0.0:8080"

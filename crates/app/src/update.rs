@@ -1,80 +1,45 @@
-//! Mises à jour, demandées à un service privilégié de l'image.
+//! Mises à jour, demandées au service privilégié de l'image.
 //!
-//! L'interface tourne sans droits. Elle dépose une demande dans
-//! `/run/albertos/requests` ; `albertos-update`, lancé par systemd, la traite et
-//! décrit son avancement dans `/run/albertos/update`. Il n'accepte que ces
-//! demandes-là, et RAUC vérifie la signature de ce qu'il installe.
+//! RAUC vérifie la signature de ce qu'il installe et refuse de reculer.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use albertos_admin::device::{Request, Step, Update as Status};
 use albertos_core::Error;
 use albertos_core::config::Update;
 
-const FOLDER: &str = "/run/albertos";
+use crate::helper::{Helper, Report};
 
-/// Accès au service de mise à jour.
-#[derive(Debug, Clone)]
-pub struct Updater {
-    folder: PathBuf,
-}
-
-impl Default for Updater {
-    fn default() -> Self {
-        Self::new(FOLDER)
-    }
-}
-
-impl Updater {
-    /// Utilise le service qui écoute dans `folder`.
-    pub fn new(folder: impl Into<PathBuf>) -> Self {
-        Self {
-            folder: folder.into(),
+/// État courant de la mise à jour.
+#[must_use]
+pub fn status(helper: &Helper) -> Status {
+    if helper.is_available() {
+        parse(&helper.read("update"))
+    } else {
+        Status {
+            step: Step::Unavailable,
+            ..Status::default()
         }
     }
-
-    fn requests(&self) -> PathBuf {
-        self.folder.join("requests")
-    }
-
-    /// Lit l'état courant.
-    #[must_use]
-    pub fn status(&self) -> Status {
-        if !self.requests().is_dir() {
-            return Status {
-                step: Step::Unavailable,
-                ..Status::default()
-            };
-        }
-        fs::read_to_string(self.folder.join("update"))
-            .map_or_else(|_| Status::default(), |text| parse(&text))
-    }
-
-    /// Dépose une demande.
-    ///
-    /// # Errors
-    ///
-    /// Échoue si le service n'existe pas sur cet appareil.
-    pub fn send(&self, request: Request) -> Result<(), Error> {
-        let name = match request {
-            Request::Check => "check",
-            Request::Install => "install",
-            Request::Restart => "restart",
-        };
-        fs::write(self.requests().join(name), "").map_err(|error| {
-            Error::config("Le service de mise à jour ne répond pas").with_source(error)
-        })
-    }
 }
 
-fn parse(text: &str) -> Status {
-    let field = |name: &str| {
-        text.lines()
-            .find_map(|line| line.strip_prefix(name)?.strip_prefix('='))
-            .unwrap_or_default()
-            .to_owned()
+/// Dépose une demande.
+///
+/// # Errors
+///
+/// Échoue si le service n'existe pas sur cet appareil.
+pub fn send(helper: &Helper, request: Request) -> Result<(), Error> {
+    let name = match request {
+        Request::Check => "check",
+        Request::Install => "install",
+        Request::Restart => "restart",
     };
+    helper.ask(name, &[])
+}
+
+fn parse(report: &Report) -> Status {
+    let field = |name: &str| report.get(name).to_owned();
     let percent: f32 = field("progress").parse().unwrap_or(0.0);
     Status {
         step: match field("step").as_str() {
@@ -125,16 +90,17 @@ mod tests {
     #[test]
     fn suit_le_service() {
         let folder = tempfile::tempdir().unwrap();
-        let updater = Updater::new(folder.path());
-        assert_eq!(updater.status().step, Step::Unavailable);
-        updater.send(Request::Check).unwrap_err();
+        let helper = Helper::new(folder.path());
+        assert_eq!(status(&helper).step, Step::Unavailable);
+        send(&helper, Request::Check).unwrap_err();
         fs::create_dir(folder.path().join("requests")).unwrap();
-        assert_eq!(updater.status(), Status::default());
-        updater.send(Request::Install).unwrap();
+        assert_eq!(status(&helper), Status::default());
+        send(&helper, Request::Install).unwrap();
         assert!(folder.path().join("requests/install").exists());
-        let status = "step=downloading\nversion=1.2.0\nprogress=40\n";
-        fs::write(folder.path().join("update"), status).unwrap();
-        let status = updater.status();
+        helper.ask("clock", &[("a", "b\nc")]).unwrap_err();
+        let text = "step=downloading\nversion=1.2.0\nprogress=40\n";
+        fs::write(folder.path().join("update"), text).unwrap();
+        let status = status(&helper);
         assert_eq!(status.step, Step::Downloading);
         assert_eq!(status.version, "1.2.0");
         assert!((status.progress - 0.4).abs() < 0.001);

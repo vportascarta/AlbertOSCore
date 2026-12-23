@@ -5,10 +5,10 @@
 //! un module ajouté à chaud est utilisable sans redémarrer.
 
 use async_trait::async_trait;
-use jiff::ZonedDateTime;
 use serde_json::{Value, json};
 
 use crate::Error;
+use crate::clock;
 use crate::provider::ToolSpec;
 use crate::widget::{self, Widget};
 
@@ -78,9 +78,7 @@ impl ToolProvider for Builtin {
     async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         match name {
             NOW => Ok(ToolOutput {
-                summary: ZonedDateTime::now()
-                    .strftime("%A %Y-%m-%d %H:%M %:z")
-                    .to_string(),
+                summary: clock::now().strftime("%A %Y-%m-%d %H:%M %:z").to_string(),
                 ..ToolOutput::default()
             }),
             SHOW => show_card(arguments),

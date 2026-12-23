@@ -192,6 +192,15 @@ pub fn network() -> Vec<Facts> {
     groups
 }
 
+/// Vrai si un réseau mène ailleurs que sur l'appareil.
+#[must_use]
+pub fn is_connected() -> bool {
+    read("/proc/net/route")
+        .as_deref()
+        .and_then(gateway)
+        .is_some()
+}
+
 /// Passerelle par défaut, écrite en hexadécimal petit-boutiste par le noyau.
 fn gateway(routes: &str) -> Option<String> {
     routes.lines().skip(1).find_map(|line| {

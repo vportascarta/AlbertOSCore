@@ -442,14 +442,24 @@ export function device(root) {
     }
   };
   const settings = h("div", { class: "wa-stack" });
+  const system = h("div", { class: "wa-stack wa-gap-l" });
+  // L'horloge et SSH sont ceux de l'appareil ; sur un PC, seul le fuseau compte.
+  const drawSystem = (adjustable) => system.replaceChildren(...[
+    group("Date et heure", null,
+      choice("Fuseau horaire", draft.clock.zone, [["", "Celui du système"], ...Intl.supportedValuesOf("timeZone").map((zone) => [zone, zone.replaceAll("_", " ")])], (zone) => set(["clock", "zone"], zone)),
+      adjustable && toggle(["clock", "automatic"], "Régler l’heure automatiquement", "L’appareil demande l’heure exacte sur Internet. Pour la régler à la main, utilise l’écran.")),
+    adjustable && group("Accès SSH", "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps.",
+      toggle(["ssh", "enabled"], "Ouvrir SSH"),
+      field(["ssh", "keys"], "Clés publiques autorisées", { tag: "wa-textarea", rows: 3, resize: "auto", placeholder: "ssh-ed25519 AAAA… moi@poste", hint: "Une par ligne. Il n’y a pas de mot de passe." })),
+  ].filter(Boolean));
   const draw = () => settings.replaceChildren(
     field(["update", "url"], "Adresse des versions", { type: "url", placeholder: "https://exemple.ca/albertos", hint: "Dossier où les versions sont publiées. La signature de chaque version est vérifiée." }),
     toggle(["update", "nightly"], "Installer la nuit", "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre."));
   draw();
-  refresh().then(draw).catch(() => {});
+  refresh().then(() => { draw(); return api("GET", "/api/device"); }).then((now) => drawSystem(now.adjustable)).catch(() => {});
   const access = group("Code d’accès", "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs.",
     secret(["admin", "code"], "Code", "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."));
-  root.append(heading("Appareil", "Mises à jour, accès, réseau et système."), group("Mise à jour", null, state, settings), access, facts);
+  root.append(heading("Appareil", "Mises à jour, accès, réseau et système."), group("Mise à jour", null, state, settings), access, system, facts);
   let failed = false;
   return every(2000, () => read().then(() => { failed = false; }, (error) => {
     // Pendant un redémarrage l'appareil ne répond pas : le dire une seule fois.

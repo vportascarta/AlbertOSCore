@@ -1,0 +1,174 @@
+import { IconGlyph, KitIcon, ControlSize, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Look } from "look.slint";
+
+// Les touches repartent vers la fenêtre comme celles d'un vrai clavier : Rust les
+// remet à Slint, qui les donne au champ actif.
+// Mécanisme de l'exemple « virtual_keyboard » de Slint (licence MIT).
+export global Keys {
+    callback pressed(key: string);
+}
+
+enum Layer { letters, symbols, accents }
+
+component KeyCap inherits Rectangle {
+    in property <string> label;
+    in property <IconGlyph> glyph;
+    in property <bool> has-glyph;
+    in property <string> name: root.label;
+    in property <bool> strong;
+    in property <bool> active;
+    // Effacer se répète tant que le doigt reste posé.
+    in property <bool> repeats;
+    in property <float> size: 1;
+    callback tapped();
+
+    horizontal-stretch: root.size;
+    preferred-width: 0px;
+    min-width: 0px;
+    border-radius: 10px;
+    background: touch.pressed ? KitThemeContext.current.accent
+        : root.active ? KitThemeContext.current.accent-subtle
+        : root.strong ? KitThemeContext.current.pressed
+        : KitThemeContext.current.control-fill;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.tapped(); }
+
+    if !root.has-glyph: Text {
+        text: root.label;
+        color: touch.pressed ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary;
+        font-size: root.label.character-count > 1 ? 16px : 21px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.has-glyph: HorizontalLayout {
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+            KitIcon {
+                control-size: ControlSize.comfortable;
+                glyph: root.glyph;
+                ink: touch.pressed ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary;
+            }
+        }
+    }
+    touch := TouchArea {
+        // À l'appui et non au relâchement : on tape plus vite qu'on ne lève le doigt.
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down { root.tapped(); }
+        }
+    }
+    private property <bool> held;
+    Timer {
+        interval: root.held ? 70ms : 450ms;
+        running: root.repeats && touch.pressed;
+        triggered => { root.held = true; root.tapped(); }
+    }
+    changed background => { if !touch.pressed { root.held = false; } }
+}
+
+export component Keyboard inherits Rectangle {
+    callback accept();
+    callback hide();
+    private property <Layer> layer;
+    private property <bool> shift;
+    private property <bool> locked;
+    private property <bool> upper: root.shift || root.locked;
+    private property <[[string]]> letters: [
+        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l", "é"],
+        ["z", "x", "c", "v", "b", "n", "m", ",", "."],
+    ];
+    private property <[[string]]> symbols: [
+        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+        ["@", "#", "$", "%", "&", "*", "-", "_", "+", "="],
+        ["(", ")", "/", "\\", ":", ";", "!", "?", "\""],
+    ];
+    private property <[[string]]> accents: [
+        ["é", "è", "ê", "ë", "à", "â", "ç", "ù", "û", "ü"],
+        ["î", "ï", "ô", "ö", "œ", "æ", "ñ", "«", "»", "°"],
+        ["[", "]", "{", "}", "<", ">", "|", "~", "€"],
+    ];
+    private property <[[string]]> rows: root.layer == Layer.letters ? root.letters
+        : root.layer == Layer.symbols ? root.symbols : root.accents;
+
+    function type(key: string) {
+        Keys.pressed(root.upper ? key.to-uppercase() : key);
+        root.shift = false;
+    }
+
+    height: 232px;
+    // Un doigt entre deux touches ne doit rien activer dessous.
+    TouchArea { }
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        for row[index] in root.rows: HorizontalLayout {
+            spacing: 6px;
+            if index == 2: KeyCap {
+                size: 1.5;
+                strong: true;
+                has-glyph: true;
+                active: root.upper;
+                name: root.locked ? "Majuscules verrouillées" : "Majuscule";
+                glyph: root.locked ? LucideIcons.arrow-big-up-dash() : LucideIcons.arrow-big-up();
+                tapped => {
+                    if root.locked { root.locked = false; root.shift = false; }
+                    else if root.shift { root.locked = true; }
+                    else { root.shift = true; }
+                }
+            }
+            for key in row: KeyCap {
+                label: root.upper ? key.to-uppercase() : key;
+                tapped => { root.type(key); }
+            }
+            if index == 2: KeyCap {
+                size: 1.5;
+                strong: true;
+                repeats: true;
+                has-glyph: true;
+                name: "Effacer";
+                glyph: LucideIcons.delete();
+                tapped => { Keys.pressed(Key.Backspace); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            KeyCap {
+                size: 1.5;
+                strong: true;
+                label: root.layer == Layer.letters ? "123" : "abc";
+                name: root.layer == Layer.letters ? "Chiffres et symboles" : "Lettres";
+                tapped => { root.layer = root.layer == Layer.letters ? Layer.symbols : Layer.letters; }
+            }
+            KeyCap {
+                size: 1.5;
+                strong: true;
+                label: root.layer == Layer.accents ? "123" : "àéç";
+                name: root.layer == Layer.accents ? "Chiffres et symboles" : "Accents";
+                tapped => { root.layer = root.layer == Layer.accents ? Layer.symbols : Layer.accents; }
+            }
+            KeyCap { label: "'"; name: "Apostrophe"; tapped => { root.type("'"); } }
+            KeyCap { size: 5; label: "espace"; tapped => { Keys.pressed(" "); root.shift = false; } }
+            KeyCap {
+                size: 1.5;
+                strong: true;
+                has-glyph: true;
+                name: "Fermer sans changer";
+                glyph: LucideIcons.keyboard-off();
+                tapped => { root.hide(); }
+            }
+            KeyCap {
+                size: 1.5;
+                strong: true;
+                has-glyph: true;
+                active: true;
+                name: "Valider";
+                glyph: LucideIcons.check();
+                tapped => { root.accept(); }
+            }
+        }
+    }
+}

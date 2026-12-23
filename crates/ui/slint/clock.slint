@@ -1,0 +1,92 @@
+import { ButtonIntent, ControlSize, KitButton, KitIconButton, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Logic, State } from "state.slint";
+
+// Une grandeur que l'on monte et descend du doigt, sans clavier.
+export component Stepper inherits VerticalLayout {
+    in property <string> name;
+    in property <string> value;
+    callback moved(by: int);
+    alignment: start;
+    spacing: 4px;
+    horizontal-stretch: 1;
+    KitIconButton {
+        control-size: ControlSize.comfortable;
+        glyph: LucideIcons.chevron-up();
+        accessible-name: "Augmenter : \{root.name}";
+        activated => { root.moved(1); }
+    }
+    Text {
+        text: root.value;
+        color: KitThemeContext.current.text-primary;
+        font-size: 24px;
+        font-weight: 600;
+        horizontal-alignment: center;
+    }
+    KitIconButton {
+        control-size: ControlSize.comfortable;
+        glyph: LucideIcons.chevron-down();
+        accessible-name: "Diminuer : \{root.name}";
+        activated => { root.moved(-1); }
+    }
+    Text {
+        text: root.name;
+        color: KitThemeContext.current.text-secondary;
+        font-size: 14px;
+        horizontal-alignment: center;
+    }
+}
+
+component Row inherits Rectangle {
+    in property <string> label;
+    in property <bool> current;
+    callback chosen();
+    min-height: 48px;
+    border-radius: 12px;
+    background: touch.pressed ? KitThemeContext.current.pressed : root.current ? KitThemeContext.current.accent-subtle : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.chosen(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Text { text: root.label; color: KitThemeContext.current.text-primary; font-size: 17px; vertical-alignment: center; overflow: elide; }
+    }
+    touch := TouchArea { clicked => { root.chosen(); } }
+}
+
+// Fuseau : une région, puis une ville.
+export component ZonePicker inherits VerticalLayout {
+    private property <bool> open;
+    private property <string> region;
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text { text: State.zone-name; color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 600; wrap: word-wrap; }
+        }
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            text: !root.open ? "Changer" : root.region == "" ? "Fermer" : "Régions";
+            activated => {
+                if root.open && root.region != "" { root.region = ""; } else { root.open = !root.open; }
+            }
+        }
+    }
+    if root.open && root.region == "": VerticalLayout {
+        for region in State.zone-regions: Row {
+            label: region;
+            chosen => { Logic.list-zones(region); root.region = region; }
+        }
+    }
+    if root.open && root.region != "": VerticalLayout {
+        for zone in State.zones: Row {
+            label: zone.name;
+            current: zone.id == State.zone;
+            chosen => { Logic.choose-zone(zone.id); root.open = false; root.region = ""; }
+        }
+    }
+}

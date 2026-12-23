@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_admin::device::{Device, Request};
 use albertos_admin::{Backend, Identity};
+use albertos_core::clock;
 use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::tool::Builtin;
@@ -19,8 +20,8 @@ use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
 use crate::audio::Alsa;
-use crate::update::Updater;
-use crate::{system, update};
+use crate::helper::Helper;
+use crate::{ssh, system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -149,6 +150,8 @@ impl Control {
             .map(albertos_llm::language_model)
             .transpose()?;
         let voice = albertos_llm::voice(config)?;
+        clock::set_zone(&config.clock.zone)?;
+        ssh::read_keys(&config.ssh.keys)?;
         update::save(&self.inner.folder, &config.update)?;
 
         let instructions = format!(
@@ -202,10 +205,13 @@ impl Control {
             .saving
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let mut config = self.config();
+        let before = self.config();
+        let mut config = before.clone();
         edit(&mut config);
+        clock::set_zone(&config.clock.zone)?;
         update::save(&self.inner.folder, &config.update)?;
         config.save(&self.inner.folder)?;
+        tell_system(&before, &config)?;
         self.show(&config);
         self.store(config);
         Ok(())
@@ -287,8 +293,9 @@ impl Backend for Control {
         check_code(config.admin.code.reveal())?;
         self.apply(&config)?;
         config.save(&self.inner.folder)?;
+        let told = tell_system(&self.config(), &config);
         self.store(config);
-        Ok(())
+        told
     }
 
     fn modules(&self) -> Vec<Status> {
@@ -310,17 +317,40 @@ impl Backend for Control {
                 .clone(),
             network: system::network(),
             about: system::about(),
-            update: Updater::default().status(),
+            update: update::status(&Helper::default()),
+            adjustable: Helper::default().is_available(),
         }
     }
 
     fn request(&self, request: Request) -> Result<(), Error> {
-        Updater::default().send(request)
+        update::send(&Helper::default(), request)
     }
 
     fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {
         self.inner.modules.install(id, content)
     }
+}
+
+/// Transmet au système ce qui vient de changer et qu'il est seul à pouvoir faire.
+fn tell_system(before: &Config, after: &Config) -> Result<(), Error> {
+    let helper = Helper::default();
+    if before.clock.automatic != after.clock.automatic {
+        let automatic = if after.clock.automatic { "yes" } else { "no" };
+        helper.ask("clock", &[("automatic", automatic)])?;
+    }
+    if before.ssh != after.ssh {
+        let keys = ssh::read_keys(&after.ssh.keys)?;
+        if after.ssh.enabled && keys.is_empty() {
+            return Err(Error::config(
+                "Ajoute ta clé publique avant d’ouvrir SSH : il n’y a pas de mot de passe",
+            ));
+        }
+        let enabled = if after.ssh.enabled { "yes" } else { "no" };
+        let mut fields = vec![("enabled", enabled)];
+        fields.extend(keys.iter().map(|key| ("key", key.as_str())));
+        helper.ask("ssh", &fields)?;
+    }
+    Ok(())
 }
 
 /// Le code se tape au doigt et se lit à voix haute : lettres et chiffres seulement.
