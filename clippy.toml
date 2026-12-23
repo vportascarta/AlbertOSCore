@@ -1,2 +1,2 @@
 # Noms propres qui ne sont pas du code ; « .. » garde la liste par défaut.
-doc-valid-idents = ["AlbertOS", "OpenAI", "OpenRouter", "openWakeWord", "WebSocket", "WebSockets", ".."]
+doc-valid-idents = ["AlbertOS", "BoopFace", "OpenAI", "OpenRouter", "openWakeWord", "WebSocket", "WebSockets", ".."]

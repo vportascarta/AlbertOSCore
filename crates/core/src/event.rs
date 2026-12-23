@@ -1,3 +1,4 @@
+use crate::config::Display;
 use crate::widget::Widget;
 
 /// Ce que fait l'assistant, montré par l'animation de l'interface.
@@ -25,9 +26,11 @@ pub enum Event {
     Level(f32),
     /// Nouvelle demande, telle que comprise.
     Request(String),
+    /// Nouveau tour du modèle : le texte suivant forme un autre message.
+    Turn,
     /// Suite de la réponse en cours.
     ReplyPart(String),
-    /// Réponse complète ; remplace les morceaux déjà reçus.
+    /// Texte complet du tour en cours ; remplace les morceaux déjà reçus.
     Reply(String),
     /// Widgets produits par l'outil `source` pour la demande en cours.
     Widgets {
@@ -51,7 +54,7 @@ pub enum Event {
         online: bool,
         /// Vrai si le bouton pour parler est utilisable.
         voice: bool,
-        /// Remplace les animations continues par des images fixes.
-        reduce_motion: bool,
+        /// Thème, animations et widgets masqués.
+        display: Display,
     },
 }

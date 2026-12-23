@@ -7,7 +7,7 @@
 use std::fmt;
 use std::pin::pin;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -18,6 +18,7 @@ use wyoming::AudioFormat;
 use crate::conversation::{Origin, StepKind, StepTrace, Trace};
 use crate::journal::Journal;
 use crate::provider::{SpeechToText, TextToSpeech, WakeWord};
+use crate::sentence::Sentences;
 use crate::{Assistant, Error, Event, Phase};
 
 /// Silence qui termine une phrase : plus court, il coupe les hésitations.
@@ -281,11 +282,27 @@ impl Session {
             return Ok(());
         }
         self.emit(Event::Phase(Phase::Thinking));
-        let reply = self.inner.assistant.ask(request, trace).await?;
-        match voice.tts {
-            Some(tts) => self.speak(tts.as_ref(), &reply, trace).await,
-            None => Ok(()),
-        }
+        let Some(tts) = voice.tts else {
+            return self
+                .inner
+                .assistant
+                .ask(request, trace, None)
+                .await
+                .map(drop);
+        };
+        // La voix lit chaque phrase dès qu'elle est complète, pendant que le modèle
+        // écrit la suite.
+        let (spoken, heard) = mpsc::unbounded_channel();
+        let answer = async move {
+            self.inner
+                .assistant
+                .ask(request, trace, Some(&spoken))
+                .await
+            // `spoken` est abandonné ici : la voix sait que la réponse est finie.
+        };
+        let (answer, speech) = tokio::join!(answer, self.speak(tts.as_ref(), heard, trace));
+        answer?;
+        speech
     }
 
     async fn listen(
@@ -358,46 +375,93 @@ impl Session {
         }
     }
 
-    async fn speak(&self, tts: &dyn TextToSpeech, text: &str, trace: &Trace) -> Result<(), Error> {
-        let step = trace.step(StepKind::Speak, tts.details());
-        step.input(text);
-        let (synthesized, mut received) = mpsc::channel::<(AudioFormat, Vec<u8>)>(QUEUE);
+    /// Lit `text` phrase par phrase, à mesure qu'il arrive.
+    async fn speak(
+        &self,
+        tts: &dyn TextToSpeech,
+        mut text: mpsc::UnboundedReceiver<String>,
+        trace: &Trace,
+    ) -> Result<(), Error> {
+        // Commence avec la première phrase : une réponse sans texte n'a pas d'étape.
+        let step = OnceLock::new();
+        let (synthesized, received) = mpsc::channel::<(AudioFormat, Vec<u8>)>(QUEUE);
         let (paced, audio) = mpsc::channel(QUEUE);
-        let step_ref = &step;
-        let forward = async move {
-            let mut played = Duration::ZERO;
-            let mut start = None;
-            while let Some((format, chunk)) = received.recv().await {
-                trace.hear(format, &chunk);
-                // Des blocs de 50 ms : l'animation suit la voix, pas les paquets du réseau.
-                for part in chunk.chunks(bytes_per(format, Duration::from_millis(50))) {
-                    let start = *start.get_or_insert_with(|| {
-                        step_ref.elapsed("Premier son après");
-                        step_ref.detail("Fréquence", format!("{} Hz", format.rate));
-                        self.emit(Event::Phase(Phase::Speaking));
-                        Instant::now()
-                    });
-                    if let Some(target) = played.checked_sub(PLAYBACK_LEAD) {
-                        sleep_until(start + target).await;
+        let synthesis = async {
+            let mut sentences = Sentences::default();
+            let mut read = String::new();
+            let mut result = Ok(());
+            let synthesized = synthesized;
+            loop {
+                let part = text.recv().await;
+                let ready = match &part {
+                    Some(part) => sentences.push(part),
+                    None => sentences.finish().into_iter().collect(),
+                };
+                for sentence in ready {
+                    let step = step.get_or_init(|| trace.step(StepKind::Speak, tts.details()));
+                    if !read.is_empty() {
+                        read.push(' ');
                     }
-                    played += duration(format, part.len());
-                    if format.width == 2 {
-                        self.emit(Event::Level(display_level(level(part))));
+                    read.push_str(&sentence);
+                    step.input(&read);
+                    if result.is_ok() {
+                        result = tts.synthesize(&sentence, synthesized.clone()).await;
                     }
-                    if paced.send((format, part.to_vec())).await.is_err() {
-                        return;
-                    }
+                }
+                if part.is_none() {
+                    return result;
                 }
             }
         };
         let (synthesis, (), playback) = tokio::join!(
-            tts.synthesize(text, synthesized),
-            forward,
+            synthesis,
+            self.pace(received, paced, &step, trace),
             self.inner.speaker.play(audio)
         );
         let result = synthesis.and(playback);
-        conclude(step, &result.as_ref().map(|()| "Réponse lue en entier"));
+        if let Some(step) = step.into_inner() {
+            conclude(step, &result.as_ref().map(|()| "Réponse lue en entier"));
+        }
         result
+    }
+
+    /// Transmet le son au rythme où il est joué, pour que l'animation suive la voix.
+    async fn pace(
+        &self,
+        mut received: mpsc::Receiver<(AudioFormat, Vec<u8>)>,
+        paced: mpsc::Sender<(AudioFormat, Vec<u8>)>,
+        step: &OnceLock<StepTrace>,
+        trace: &Trace,
+    ) {
+        let mut due: Option<Instant> = None;
+        while let Some((format, chunk)) = received.recv().await {
+            trace.hear(format, &chunk);
+            // Des blocs de 50 ms : l'animation suit la voix, pas les paquets du réseau.
+            for part in chunk.chunks(bytes_per(format, Duration::from_millis(50))) {
+                let now = Instant::now();
+                if due.is_none() {
+                    if let Some(step) = step.get() {
+                        step.elapsed("Premier son après");
+                        step.detail("Fréquence", format!("{} Hz", format.rate));
+                    }
+                    self.emit(Event::Phase(Phase::Speaking));
+                }
+                // Entre deux phrases le son a pu s'épuiser : on repart de maintenant.
+                let start = due.map_or(now, |due| due.max(now));
+                if let Some(early) = start.checked_sub(PLAYBACK_LEAD)
+                    && early > now
+                {
+                    sleep_until(early).await;
+                }
+                due = Some(start + duration(format, part.len()));
+                if format.width == 2 {
+                    self.emit(Event::Level(display_level(level(part))));
+                }
+                if paced.send((format, part.to_vec())).await.is_err() {
+                    return;
+                }
+            }
+        }
     }
 }
 

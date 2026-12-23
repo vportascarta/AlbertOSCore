@@ -145,11 +145,38 @@ impl Default for Audio {
 }
 
 /// Réglages de l'écran.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Display {
+    /// Nom du thème de couleurs.
+    pub theme: String,
     /// Remplace les animations continues par des images fixes.
     pub reduce_motion: bool,
+    /// Widgets retirés de la page de repos : leurs titres, par module.
+    ///
+    /// On note ce qui est masqué et non ce qui est montré, pour qu'un widget
+    /// nouveau apparaisse de lui-même.
+    pub hidden: BTreeMap<String, Vec<String>>,
+}
+
+impl Default for Display {
+    fn default() -> Self {
+        Self {
+            theme: "ocean".to_owned(),
+            reduce_motion: false,
+            hidden: BTreeMap::new(),
+        }
+    }
+}
+
+/// Mises à jour de l'appareil.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Update {
+    /// Dossier où les versions sont publiées ; vide, la recherche est désactivée.
+    pub url: String,
+    /// Installe une nouvelle version la nuit, sans demander.
+    pub nightly: bool,
 }
 
 /// Page d'administration.
@@ -206,6 +233,8 @@ pub struct Config {
     pub audio: Audio,
     /// Écran.
     pub display: Display,
+    /// Mises à jour.
+    pub update: Update,
     /// Page d'administration.
     pub admin: Admin,
     /// Modules, par nom de fichier sans extension.
@@ -224,6 +253,7 @@ impl Default for Config {
             wake: Wake::default(),
             audio: Audio::default(),
             display: Display::default(),
+            update: Update::default(),
             admin: Admin::default(),
             modules: BTreeMap::new(),
         }

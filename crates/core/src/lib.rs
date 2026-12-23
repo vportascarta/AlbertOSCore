@@ -17,6 +17,7 @@ mod error;
 mod event;
 pub mod journal;
 pub mod provider;
+mod sentence;
 pub mod tool;
 pub mod voice;
 pub mod widget;

@@ -51,7 +51,7 @@ impl LanguageModel for Script {
 
 async fn ask(assistant: &Assistant, text: &str) -> Result<String, Error> {
     let trace = Conversations::default().begin(Origin::Text);
-    assistant.ask(text, &trace).await
+    assistant.ask(text, &trace, None).await
 }
 
 fn say(text: &str) -> Completion {
@@ -278,4 +278,50 @@ async fn reprendre_la_parole_coupe_la_voix() {
     );
     assert_eq!(cut.reply, "Salut");
     assert_eq!(cut.steps.last().unwrap().status, Status::Interrupted);
+}
+
+/// Donne une phrase tout de suite, puis réfléchit longtemps avant la suivante.
+struct Slow;
+
+#[async_trait]
+impl LanguageModel for Slow {
+    async fn complete(
+        &self,
+        _messages: &[Message],
+        _tools: &[ToolSpec],
+        on_text: &mut OnText<'_>,
+    ) -> Result<Completion, Error> {
+        on_text("Voici une première phrase. Et ");
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        on_text("la suite.");
+        Ok(say("Voici une première phrase. Et la suite."))
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn la_voix_commence_avant_la_fin_de_la_reponse() {
+    let journal = Journal::default();
+    let (events, mut received) = mpsc::unbounded_channel();
+    let assistant = Assistant::new(Slow, tools(), events.clone(), &journal);
+    let voice = Voice {
+        tts: Some(Arc::new(Speech)),
+        ..Voice::default()
+    };
+    let output = Output::default();
+    let session = Session::new(assistant, voice, Mic, output.clone(), events, &journal);
+    let (commands, queue) = mpsc::channel(4);
+    tokio::spawn(session.run(queue));
+    let start = tokio::time::Instant::now();
+    commands
+        .send(Command::Ask("Raconte".to_owned()))
+        .await
+        .unwrap();
+    until(&mut received, Phase::Speaking).await;
+    assert!(start.elapsed().as_secs() < 1, "{:?}", start.elapsed());
+    until(&mut received, Phase::Idle).await;
+    // Deux phrases de dix secondes, lues l'une après l'autre.
+    assert_eq!(*output.0.lock().unwrap(), 640_000);
+    let seen = journal.conversations().get(1).unwrap();
+    let speech = seen.steps.last().unwrap();
+    assert_eq!(speech.input, "Voici une première phrase. Et la suite.");
 }

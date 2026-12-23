@@ -132,13 +132,20 @@ impl Assistant {
 
     /// Répond à `text` et note chaque étape dans `trace`, en exécutant les outils que le modèle demande.
     ///
+    /// `spoken` reçoit le texte au fil de l'eau, pour le lire sans attendre la fin.
+    ///
     /// Abandonner le futur interrompt la demande, qui ne laisse alors aucune
     /// trace dans la conversation.
     ///
     /// # Errors
     ///
     /// Échoue si aucun LLM ne répond ou si le modèle n'aboutit pas.
-    pub async fn ask(&self, text: &str, trace: &Trace) -> Result<String, Error> {
+    pub async fn ask(
+        &self,
+        text: &str,
+        trace: &Trace,
+        spoken: Option<&mpsc::UnboundedSender<String>>,
+    ) -> Result<String, Error> {
         let models = Arc::clone(
             &self
                 .inner
@@ -160,7 +167,9 @@ impl Assistant {
         let tools = self.tools();
         let specs: Vec<ToolSpec> = tools.iter().map(|(_, spec)| spec.clone()).collect();
         for _ in 0..MAX_ROUNDS {
-            let completion = self.complete(&models, &messages, &specs, trace).await?;
+            let completion = self
+                .complete(&models, &messages, &specs, trace, spoken)
+                .await?;
             let Completion { text, calls, state } = completion;
             messages.push(Message::Assistant {
                 text: text.clone(),
@@ -212,18 +221,25 @@ impl Assistant {
         messages: &[Message],
         specs: &[ToolSpec],
         trace: &Trace,
+        spoken: Option<&mpsc::UnboundedSender<String>>,
     ) -> Result<Completion, Error> {
-        // Efface le texte d'un tour précédent, ou d'un modèle tombé en panne.
-        self.emit(Event::Reply(String::new()));
+        self.emit(Event::Turn);
         let result = self
-            .turn(models.main.as_ref(), "LLM", messages, specs, trace)
+            .turn(models.main.as_ref(), "LLM", messages, specs, trace, spoken)
             .await;
         match (result, &models.fallback) {
             (Err(error), Some(fallback)) => {
                 tracing::warn!(%error, "LLM principal en panne, essai du repli");
                 self.emit(Event::Reply(String::new()));
-                self.turn(fallback.as_ref(), "LLM de repli", messages, specs, trace)
-                    .await
+                self.turn(
+                    fallback.as_ref(),
+                    "LLM de repli",
+                    messages,
+                    specs,
+                    trace,
+                    spoken,
+                )
+                .await
             }
             (result, _) => result,
         }
@@ -237,6 +253,7 @@ impl Assistant {
         messages: &[Message],
         specs: &[ToolSpec],
         trace: &Trace,
+        spoken: Option<&mpsc::UnboundedSender<String>>,
     ) -> Result<Completion, Error> {
         let step = trace.step(StepKind::Model, model.details());
         if let Some(Message::User(text) | Message::Tool { content: text, .. }) = messages.last() {
@@ -251,8 +268,11 @@ impl Assistant {
                 step.elapsed("Premier mot après");
             }
             self.emit(Event::ReplyPart(part.to_owned()));
+            say(spoken, part);
         };
         let result = model.complete(messages, specs, &mut show).await;
+        // Un tour fini est une phrase finie, même sans ponctuation.
+        say(spoken, "\n");
         self.note(name, start, &result);
         match &result {
             Ok(reply) => {
@@ -345,6 +365,13 @@ impl Assistant {
             content,
             failed,
         }
+    }
+}
+
+fn say(spoken: Option<&mpsc::UnboundedSender<String>>, text: &str) {
+    if let Some(spoken) = spoken {
+        // La voix a pu tomber en panne : la réponse écrite continue sans elle.
+        drop(spoken.send(text.to_owned()));
     }
 }
 
