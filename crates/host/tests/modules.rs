@@ -14,7 +14,7 @@ use albertos_host::{Limits, Modules, State};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 use tokio::time::{sleep, timeout};
 
@@ -23,7 +23,9 @@ fn wasm(name: &str) -> PathBuf {
         env!("CARGO_MANIFEST_DIR"),
         "/../../modules/target/wasm32-wasip2/release"
     );
-    let path = Path::new(folder).join(name).with_extension("wasm");
+    let path = Path::new(folder)
+        .join(name.replace('-', "_"))
+        .with_extension("wasm");
     assert!(path.exists(), "lance scripts/build-modules.sh");
     path
 }
@@ -51,8 +53,13 @@ struct Bench {
 
 impl Bench {
     fn new(config: &Config) -> Self {
+        Self::with("essai", config)
+    }
+
+    fn with(module: &str, config: &Config) -> Self {
         let folder = tempfile::tempdir().unwrap();
-        std::fs::copy(wasm("essai"), folder.path().join("essai.wasm")).unwrap();
+        let file = folder.path().join(module).with_extension("wasm");
+        std::fs::copy(wasm(module), file).unwrap();
         let (sender, events) = mpsc::unbounded_channel();
         let limits = Limits {
             call: Duration::from_millis(1_500),
@@ -258,15 +265,17 @@ async fn reseau_limite_aux_hotes_approuves() {
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "demande les modules compilés et Internet"]
 async fn meteo_reelle() {
-    let bench = Bench::new(&config(
+    let bench = Bench::with(
         "meteo",
-        &[
-            "api.open-meteo.com".to_owned(),
-            "geocoding-api.open-meteo.com".to_owned(),
-        ],
-        &[("city", "Québec")],
-    ));
-    std::fs::copy(wasm("meteo"), bench.folder.path().join("meteo.wasm")).unwrap();
+        &config(
+            "meteo",
+            &[
+                "api.open-meteo.com".to_owned(),
+                "geocoding-api.open-meteo.com".to_owned(),
+            ],
+            &[("city", "Québec")],
+        ),
+    );
     bench.until(State::Running).await;
     let modules = &bench.modules;
     let output = modules.call("meteo__forecast", &json!({})).await;
@@ -284,4 +293,159 @@ async fn meteo_reelle() {
         output.summary
     );
     println!("{}", output.summary);
+}
+
+/// Côté WebSocket du faux Home Assistant.
+async fn live(stream: TcpStream, states: Value, mut pushed: mpsc::Receiver<Value>) {
+    let mut socket = tokio_tungstenite::accept_async(stream).await.unwrap();
+    let hello = json!({ "type": "auth_required" });
+    socket.send(hello.to_string().into()).await.unwrap();
+    let auth = socket.next().await.unwrap().unwrap();
+    assert!(auth.to_text().unwrap().contains("\"jeton\""));
+    let ok = json!({ "type": "auth_ok" });
+    socket.send(ok.to_string().into()).await.unwrap();
+    let _get_states = socket.next().await.unwrap().unwrap();
+    let result = json!({ "id": 1, "type": "result", "success": true, "result": states });
+    socket.send(result.to_string().into()).await.unwrap();
+    while let Some(state) = pushed.recv().await {
+        let event = json!({ "id": 2, "type": "event", "event": { "data": {
+            "entity_id": state["entity_id"], "new_state": state } } });
+        socket.send(event.to_string().into()).await.unwrap();
+    }
+}
+
+/// Faux Home Assistant : états, services et direct sur un même port.
+async fn home_assistant() -> (String, mpsc::UnboundedReceiver<Value>, mpsc::Sender<Value>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let host = listener.local_addr().unwrap().to_string();
+    let (served, services) = mpsc::unbounded_channel();
+    let (push, pushed) = mpsc::channel::<Value>(4);
+    let mut pushed = Some(pushed);
+    let states = json!([
+        { "entity_id": "light.salon", "state": "off", "attributes": { "friendly_name": "Lampe salon" } },
+        { "entity_id": "lock.entree", "state": "locked", "attributes": { "friendly_name": "Porte" } },
+        { "entity_id": "sensor.secret", "state": "42", "attributes": {} },
+    ]);
+    tokio::spawn(async move {
+        loop {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut start = [0; 1024];
+            let count = stream.peek(&mut start).await.unwrap();
+            if start[..count].starts_with(b"GET /api/websocket") {
+                let live = live(stream, states.clone(), pushed.take().unwrap());
+                tokio::spawn(live);
+                continue;
+            }
+            let mut buffer = vec![0; 4096];
+            let count = stream.read(&mut buffer).await.unwrap();
+            let request = String::from_utf8_lossy(&buffer[..count]).into_owned();
+            assert!(
+                request
+                    .to_lowercase()
+                    .contains("authorization: bearer jeton")
+            );
+            let line = request.lines().next().unwrap().to_owned();
+            let body = if line.starts_with("POST") {
+                served.send(json!(line)).unwrap();
+                "[]".to_owned()
+            } else {
+                states.to_string()
+            };
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(reply.as_bytes()).await.unwrap();
+        }
+    });
+    (host, services, push)
+}
+
+fn buttons(widgets: &[Widget]) -> Vec<String> {
+    let actions = widgets.iter().filter_map(|widget| match widget {
+        Widget::Actions { actions, .. } => Some(actions),
+        _ => None,
+    });
+    actions.flatten().map(|action| action.id.clone()).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn maison() {
+    let (host, mut services, push) = home_assistant().await;
+    let settings = [
+        ("url", format!("http://{host}")),
+        ("token", "jeton".to_owned()),
+        ("controllable", "light.*, lock.*".to_owned()),
+        ("tiles", "light.salon".to_owned()),
+    ];
+    let settings: Vec<(&str, &str)> = settings.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let mut bench = Bench::with(
+        "home-assistant",
+        &config("home-assistant", std::slice::from_ref(&host), &settings),
+    );
+    bench.until(State::Running).await;
+    let modules = bench.modules.clone();
+    let call = async |tool: &str, args: Value| {
+        modules
+            .call(&format!("home-assistant__{tool}"), &args)
+            .await
+    };
+
+    // Une entité non permise est invisible.
+    let all = call("find", json!({})).await.unwrap();
+    assert!(all.summary.contains("light.salon") && !all.summary.contains("secret"));
+    call(
+        "control",
+        json!({ "entity_id": "sensor.secret", "action": "turn_on" }),
+    )
+    .await
+    .unwrap_err();
+
+    let light = json!({ "entity_id": "light.salon", "action": "turn_on" });
+    assert!(
+        call("control", light)
+            .await
+            .unwrap()
+            .summary
+            .starts_with("Fait.")
+    );
+    assert!(
+        services
+            .recv()
+            .await
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .contains("/light/turn_on ")
+    );
+
+    // La serrure attend un toucher ; un bouton périmé n'ouvre rien.
+    let unlock = json!({ "entity_id": "lock.entree", "action": "unlock" });
+    let first = buttons(&call("control", unlock.clone()).await.unwrap().widgets);
+    let second = buttons(&call("control", unlock).await.unwrap().widgets);
+    modules.action("Maison", &first[0]);
+    sleep(Duration::from_millis(300)).await;
+    services.try_recv().unwrap_err();
+    modules.action("Maison", &second[0]);
+    let served = timeout(Duration::from_secs(5), services.recv())
+        .await
+        .unwrap();
+    assert!(served.unwrap().as_str().unwrap().contains("/lock/unlock "));
+
+    // Un changement en direct met la tuile à jour.
+    push.send(json!({ "entity_id": "light.salon", "state": "on",
+        "attributes": { "friendly_name": "Lampe salon" } }))
+        .await
+        .unwrap();
+    let wait = async {
+        while let Some(event) = bench.events.recv().await {
+            if let Event::Tile { widgets, .. } = event
+                && format!("{widgets:?}").contains("Lampe salon : allumé")
+            {
+                return;
+            }
+        }
+    };
+    timeout(Duration::from_secs(10), wait).await.unwrap();
 }
