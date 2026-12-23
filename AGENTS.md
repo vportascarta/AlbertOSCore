@@ -13,7 +13,8 @@ avec un message qui dit ce qui change et pourquoi. N'attends pas la fin d'une é
 ## Skills
 
 Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).
-Lis `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, et `better-motion` et
+Lis `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
+d'administration (`crates/admin/web`), et `better-motion` et
 `better-accessibility` avant d'ajouter une animation. Ceux de Jakub Krehel visent
 le web : reprends les principes, pas les recettes CSS.
 
