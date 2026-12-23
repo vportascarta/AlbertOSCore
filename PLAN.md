@@ -10,7 +10,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | --- | --- |
 | Projet | `/home/vincent/Projets/AlbertOS`, dépôt git, branche `master` |
 | Langage | Rust, édition 2024, Pragmatic Rust Guidelines de Microsoft |
-| Interface | Slint, affichage direct KMS, adaptable à l’écran |
+| Interface | Slint avec slint-kit et SlintPlot, affichage direct KMS, à partir de 800×480 |
 | Assistant | Ollama par défaut, fournisseurs interchangeables, pilotés par le core |
 | Voix | Wyoming par défaut (Whisper, Piper, openWakeWord), services en ligne possibles |
 | Domotique | Home Assistant : entièrement dans un module, rien dans le core |
@@ -24,16 +24,16 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | Étape | État |
 | --- | --- |
 | 1. Wyoming sur tes services | Client testé contre la bibliothèque officielle ; **reste l’essai sur tes serveurs** |
-| 2. Interface adaptable | Faite, avec l’orbe ; dessinée aux quatre tailles par `crates/app/tests/rendu.rs` |
+| 2. Interface adaptable | Refaite : page de repos, conversation en bulles, paramètres par catégories, six thèmes et visage ; dessinée à trois tailles par `crates/app/tests/rendu.rs` |
 | 3. Assistant du core | Fait : quatre interfaces, adaptateurs compatible OpenAI et Claude, repli ; **reste l’essai avec ton Ollama** |
 | 4. Modules WASM | Fait : contrat WIT, réseau limité, rechargement à chaud, module météo |
 | 5. Home Assistant | Module testé contre un faux serveur ; **reste l’essai sur ta maison** |
 | 6. Voix | Faite : bouton, fin de parole, interruption ; **pas encore essayée avec un vrai micro** |
 | 7. Image x86\_64 | Démarre dans QEMU en quelques secondes ; **reste le mini PC** |
-| 8. Administration | Faite : réglages, modules, suivi des conversations, journal des modules |
+| 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, suivi des conversations, journal des modules |
 | 9. Image Raspberry Pi | À faire, avec le matériel |
 | 10. A/B et RAUC | Fait sur x86\_64, essayé dans QEMU : mise à jour, interface qui plante, noyau illisible, coupure pendant l’installation |
-| 11. OTA, mot de réveil, veille | Mot de réveil, VAD et recherche nocturne de mise à jour écrits ; à faire : publication par la CI, bouton de mise à jour, veille de l’écran |
+| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; à faire : publication par la CI, veille de l’écran |
 
 Le module calendrier de l’architecture n’est rattaché à aucune étape : il reste à écrire.
 
@@ -62,6 +62,13 @@ scripts/run-qemu.sh --neuf
 - **Traces de débogage en mémoire seulement :** 20 conversations, paroles comprises, et 300 échanges par module. L’enregistrement du micro n’est jamais gardé.
 - **Trois essais par version, et non un seul :** avec un seul, une coupure de courant dans les deux premières minutes ferait revenir en silence à l’ancienne version. Une interface qui plante est écartée sans attendre les trois essais.
 - **Racine compressée en gzip :** GRUB y lit le noyau et ne connaît pas zstd.
+- **Voix en flux :** la réponse est lue phrase par phrase pendant que le modèle l’écrit.
+- **slint-kit-core embarqué** (`vendor/`, refait par `scripts/vendor-slint-kit.sh`) : ses versions figées excluaient Wasmtime. À retirer quand slint-kit les assouplit.
+- **Visage BoopFace porté en Rust** (`crates/face`, licence MIT) : aucun moteur JavaScript.
+- **Boutons à icône seule sous 1000 px de large**, avec leur texte au-delà ; le libellé reste lu par un lecteur d’écran.
+- **Pas d’écran de moins de 800 px de large :** la disposition en portrait est abandonnée.
+- **Mise à jour sans droits pour l’interface :** elle dépose une demande dans `/run/albertos/requests`, un service root la vérifie et l’exécute.
+- **Installation de nuit désactivée par défaut :** la recherche a lieu, l’installation attend un accord.
 - **Pas de clavier à l’écran :** sans clavier branché, on parle ou on passe par l’administration.
 
 ## Principes
@@ -124,6 +131,7 @@ AlbertOS/
     core/        agent LLM, voix, outils, état, configuration
     llm/         adaptateurs compatible OpenAI et Claude
     host/        Wasmtime, chargement des modules
+    face/        visage animé, porté de BoopFace
     ui/          composants Slint et templates de widgets
     app/         programme : relie l’écran, le core, les modules et l’administration
     admin/       page web locale de configuration
@@ -131,7 +139,8 @@ AlbertOS/
   modules/       home-assistant/  meteo/  calendrier/
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
-  scripts/       build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-web.sh
+  scripts/       build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
+  vendor/        slint-kit-core aux versions assouplies
 ```
 
 - **Fils d’exécution :** Slint garde le fil principal, tokio et Wasmtime tournent à côté ; retour à l’écran par `slint::invoke_from_event_loop`.
@@ -189,31 +198,32 @@ world module {
 
 Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont le tactile n’est pas confirmé. La [licence gratuite « royalty-free » de Slint exclut l’embarqué](https://github.com/slint-ui/slint/blob/master/FAQ.md) : GPLv3 pour un projet ouvert, licence commerciale pour un produit fermé.
 
-| Largeur logique | Disposition |
-| --- | --- |
-| Moins de 800 px | 1 colonne |
-| De 800 à 1400 px | 2 ou 3 colonnes |
-| Plus de 1400 px | 4 colonnes ou plus |
+| Largeur logique | Panneau de la voix | Widgets | Boutons |
+| --- | --- | --- | --- |
+| De 800 à 999 px | 264 px | 2 colonnes | icône seule |
+| De 1000 à 1599 px | 340 px | 2 ou 3 colonnes | icône et texte |
+| 1600 px et plus | 420 px | jusqu’à 4 colonnes | icône et texte |
 
+- **Page de repos :** la voix à gauche, les widgets choisis à droite.
+- **Conversation :** elle remplace les widgets dès qu’on parle ou écrit. Les widgets des outils prennent place dans le fil. Retour au repos après une minute de calme.
+- **Paramètres :** Widgets, Thèmes, Réseau, Mise à jour, À propos. Le choix d’un réseau Wi-Fi reste à faire. Les mêmes réglages se changent dans l’administration.
 - **Tactile :** cibles d’au moins 48 px logiques.
-- **Réglages :** échelle et rotation dans l’administration ; paysage et portrait.
-- **Essais :** 800×480, 1280×720, 1920×1080 et 720×1280.
+- **Essais :** 800×480, 1280×720 et 1920×1080.
 
-### Animation du core
+### Visage
 
-Une petite animation montre ce que fait le core. Je propose un orbe en 2D avec un effet de profondeur : Slint n’a pas de moteur 3D intégré, et le Pi a peu de marge.
+Deux yeux animés sur un rond coloré montrent ce que fait le core ; le niveau du son s’affiche au-dessus.
 
-| État | Animation | Couleur |
+| État | Expression | Couleur |
 | --- | --- | --- |
-| En attente | respiration lente | bleu |
-| En écoute | anneaux qui suivent le volume du micro | vert |
-| En réflexion | particules en orbite, plus petites à l’arrière | violet |
-| En réponse | barres qui suivent la voix | orange |
-| En erreur | halo fixe et point d’exclamation | rouge |
+| En attente | regarde autour, cligne, s’endort après 5 min | celle du thème |
+| En écoute | un seul grand œil qui suit le volume du micro | vert |
+| En réflexion | forme qui tourne et respire | violet |
+| En réponse | yeux qui suivent la voix | orange |
+| En erreur | déçu | rouge |
 
-- **Lisibilité :** chaque état a aussi un libellé, pour ne dépendre ni de la couleur ni du mouvement.
-- **Sobriété :** une option réduit les animations ; mesurer le processeur au repos sur le Pi.
-- **Code :** un composant `.slint` dans `crates/ui`, piloté par l’état du core.
+- **Lisibilité :** chaque état a aussi un libellé, pour ne dépendre ni de la couleur ni du mouvement. Le contraste des thèmes est vérifié par un test.
+- **Sobriété :** une option fige le visage ; mesurer le processeur au repos sur le Pi.
 
 ## Image et cibles
 
@@ -250,7 +260,8 @@ flowchart TD
 - **Limite du Pi :** le firmware ne compte pas les tentatives de démarrage, d’où le watchdog et le contrôle de santé.
 - **Signature :** certificat dans l’image, clé privée hors du dépôt et sauvegardée.
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
-- **Déclencheur :** un timer systemd et un bouton dans l’interface.
+- **Déclencheur :** un bouton à l’écran ou dans l’administration, et un timer systemd la nuit.
+- **Dossier publié :** `albertos-x86_64.version` contient la version, `albertos-x86_64-<version>.raucb` est à côté.
 
 ## Façon de travailler
 
@@ -288,4 +299,4 @@ flowchart TD
 - [ ] Quel Pi ou mini PC, et quel écran ?
 - [ ] Quel micro et quel haut-parleur ?
 - [ ] Quoi afficher en premier ?
-- [ ] Projet ouvert (GPLv3) ou produit fermé ?
+- [ ] Projet ouvert (GPLv3) ou produit fermé ? slint-kit n’existe qu’en GPLv3, sa licence commerciale est annoncée mais pas sortie : distribuer un produit fermé obligerait à le remplacer. Slint embarqué et SlintPlot demandent aussi la GPLv3 ou une licence payante.
