@@ -54,6 +54,7 @@ pub async fn prepare(module: &Path, admin: &str, pace: Pace) -> anyhow::Result<T
             "demo".to_owned(),
             Module {
                 enabled: true,
+                approved: albertos_host::digest(&std::fs::read(module)?),
                 ..Module::default()
             },
         )]),

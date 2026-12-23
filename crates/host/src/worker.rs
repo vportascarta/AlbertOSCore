@@ -7,7 +7,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
 use wasmtime::component::Component;
 
-use crate::instance::{Failure, Instance, Runtime};
+use crate::instance::{Failure, Instance, MAX_MEMORY, Runtime};
 use crate::manifest::Manifest;
 use crate::network::Incoming;
 
@@ -49,6 +49,7 @@ impl Program {
             &self.id,
             &self.component,
             self.hosts.clone(),
+            MAX_MEMORY,
             self.recorder.clone(),
         );
         let (mut instance, inbox) = start.await?;

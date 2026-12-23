@@ -1,4 +1,5 @@
 use albertos_core::Error;
+use albertos_core::config::ToolMode;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -16,6 +17,53 @@ pub enum SettingKind {
     Secret,
     /// Adresse ; l'enregistrer approuve aussi son hôte.
     Url,
+    /// Une valeur parmi [`Setting::options`].
+    Choice,
+    /// `yes` ou `no`.
+    Toggle,
+}
+
+/// Valeur possible d'un réglage.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Choice {
+    /// Valeur transmise au module.
+    pub value: String,
+    /// Texte affiché.
+    pub label: String,
+}
+
+/// Hôte que le module demande à joindre.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "AccessForm")]
+pub struct Access {
+    /// Sous la forme `hôte` ou `hôte:port`.
+    pub host: String,
+    /// À quoi il sert, pour décider en connaissance de cause.
+    pub why: String,
+}
+
+/// Un module peut donner l'hôte seul.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum AccessForm {
+    Host(String),
+    Full {
+        host: String,
+        #[serde(default)]
+        why: String,
+    },
+}
+
+impl From<AccessForm> for Access {
+    fn from(form: AccessForm) -> Self {
+        match form {
+            AccessForm::Host(host) => Self {
+                host,
+                why: String::new(),
+            },
+            AccessForm::Full { host, why } => Self { host, why },
+        }
+    }
 }
 
 /// Réglage demandé par un module.
@@ -31,13 +79,25 @@ pub struct Setting {
     /// Valeur proposée.
     #[serde(default)]
     pub default: String,
+    /// Valeurs possibles d'un choix.
+    #[serde(default)]
+    pub options: Vec<Choice>,
+    /// Outil que ce réglage concerne ; vide pour tout le module.
+    #[serde(default)]
+    pub tool: String,
 }
 
 /// Outil offert au modèle.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Tool {
     pub(crate) name: String,
+    /// Nom affiché ; sinon, `name`.
+    #[serde(default)]
+    pub(crate) title: String,
     pub(crate) description: String,
+    /// Mode proposé par le module.
+    #[serde(default)]
+    pub(crate) mode: ToolMode,
     pub(crate) parameters: Value,
 }
 
@@ -55,9 +115,9 @@ pub struct Manifest {
     /// Réglages à saisir.
     #[serde(default)]
     pub settings: Vec<Setting>,
-    /// Hôtes à approuver, sous la forme `hôte` ou `hôte:port`.
+    /// Hôtes à approuver.
     #[serde(default)]
-    pub hosts: Vec<String>,
+    pub hosts: Vec<Access>,
     /// Secondes entre deux rafraîchissements de la tuile.
     #[serde(default = "default_refresh")]
     pub refresh_seconds: u64,

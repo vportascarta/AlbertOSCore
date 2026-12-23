@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 albertos = { path = "../app", version = "0.1.0" }
 albertos-core = { workspace = true }
+albertos-host = { workspace = true }
 albertos-face = { workspace = true }
 albertos-ui = { workspace = true }
 anyhow = { workspace = true }

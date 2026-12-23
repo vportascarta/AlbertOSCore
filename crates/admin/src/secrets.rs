@@ -1,6 +1,8 @@
+use std::collections::BTreeSet;
+
 use albertos_core::Error;
 use albertos_core::config::Config;
-use albertos_host::{SettingKind, Status};
+use albertos_host::{SettingKind, Status, host_of};
 use serde_json::{Map, Value, json};
 
 /// Remplace chaque secret par `{"set": bool}` avant l'envoi au navigateur.
@@ -15,11 +17,78 @@ pub(crate) fn hide(config: &Config, modules: &[Status]) -> Result<Value, Error> 
 
 /// Relit une configuration venue du navigateur : un secret resté à
 /// `{"set": …}` garde sa valeur actuelle, un texte la remplace.
-pub(crate) fn restore(mut value: Value, current: &Config) -> Result<Config, Error> {
+///
+/// Un secret ne suit pas un changement de destination : il est effacé, sinon une
+/// session volée suffirait à se le faire envoyer.
+pub(crate) fn restore(
+    mut value: Value,
+    current: &Config,
+    modules: &[Status],
+) -> Result<Config, Error> {
     let current = to_json(current)?;
+    for (part, address) in [
+        ("llm", "url"),
+        ("llm_fallback", "url"),
+        ("stt", "address"),
+        ("tts", "address"),
+    ] {
+        let moved = ["kind", address]
+            .iter()
+            .any(|field| value[part][field] != current[part][field]);
+        if moved && let Some(key) = value[part].get_mut("api_key") {
+            forget(key);
+        }
+    }
+    let mut none = Map::new();
+    for (id, module) in value["modules"].as_object_mut().unwrap_or(&mut none) {
+        let before = &current["modules"][id.as_str()];
+        let manifest = modules
+            .iter()
+            .find(|status| status.id == *id)
+            .and_then(|status| status.manifest.as_ref());
+        let urls: Option<Vec<&str>> = manifest.map(|manifest| {
+            let settings = manifest.settings.iter();
+            settings
+                .filter(|setting| setting.kind == SettingKind::Url)
+                .map(|setting| setting.key.as_str())
+                .collect()
+        });
+        let grown = !reach(module, urls.as_deref()).is_subset(&reach(before, urls.as_deref()));
+        if grown && let Some(settings) = module["settings"].as_object_mut() {
+            settings.values_mut().for_each(forget);
+        }
+    }
     keep(&mut value, &current);
     serde_json::from_value(value)
         .map_err(|error| Error::config("Configuration invalide").with_source(error))
+}
+
+/// Efface un secret gardé tel quel ; une valeur saisie reste.
+fn forget(secret: &mut Value) {
+    if is_kept(secret) {
+        *secret = json!("");
+    }
+}
+
+fn is_kept(value: &Value) -> bool {
+    value.get("set").is_some_and(Value::is_boolean)
+}
+
+/// Hôtes qu'un module peut joindre. Sans description (`urls` absent), tout texte
+/// pourrait être une adresse.
+fn reach(module: &Value, urls: Option<&[&str]>) -> BTreeSet<String> {
+    let listed = module["hosts"].as_array().into_iter().flatten();
+    let mut hosts: BTreeSet<String> = listed
+        .filter_map(Value::as_str)
+        .map(|host| host.trim().to_ascii_lowercase())
+        .collect();
+    let settings = module["settings"].as_object().into_iter().flatten();
+    hosts.extend(
+        settings
+            .filter(|(key, _)| urls.is_none_or(|urls| urls.contains(&key.as_str())))
+            .filter_map(|(_, value)| host_of(value.as_str()?)),
+    );
+    hosts
 }
 
 fn to_json(config: &Config) -> Result<Value, Error> {
@@ -64,7 +133,7 @@ fn keep(value: &mut Value, current: &Value) {
     let Value::Object(map) = value else { return };
     for (key, item) in map {
         let old = &current[key.as_str()];
-        if item.get("set").is_some_and(Value::is_boolean) {
+        if is_kept(item) {
             *item = if old.is_string() {
                 old.clone()
             } else {
@@ -99,18 +168,79 @@ mod tests {
                 enabled: true,
                 hosts: Vec::new(),
                 settings: BTreeMap::from([("token".to_owned(), Secret::new("jeton-1234"))]),
+                ..Module::default()
             },
         );
         let mut hidden = hide(&config, &[]).unwrap();
         assert!(!hidden.to_string().contains("1234"));
         assert_eq!(hidden["llm"]["api_key"]["set"], true);
-        assert_eq!(restore(hidden.clone(), &config).unwrap(), config);
+        assert_eq!(restore(hidden.clone(), &config, &[]).unwrap(), config);
 
         hidden["llm"]["api_key"] = json!("neuve");
         hidden["modules"]["ha"]["settings"]["token"] = json!("");
-        let changed = restore(hidden, &config).unwrap();
+        let changed = restore(hidden, &config, &[]).unwrap();
         assert_eq!(changed.llm.api_key.reveal(), "neuve");
         assert!(changed.modules["ha"].settings["token"].is_empty());
         assert_eq!(changed.admin.code, config.admin.code);
+    }
+
+    #[test]
+    fn un_secret_ne_suit_pas_une_nouvelle_adresse() {
+        let mut config = Config::default();
+        config.llm.api_key = Secret::new("cle");
+        config.stt.address = "https://un.exemple/v1".to_owned();
+        config.stt.api_key = Secret::new("cle");
+        let settings = [("url", "http://ha.local:8123"), ("token", "jeton")];
+        config.modules.insert(
+            "ha".to_owned(),
+            Module {
+                enabled: true,
+                hosts: vec!["api.exemple".to_owned()],
+                settings: settings
+                    .map(|(key, value)| (key.to_owned(), Secret::new(value)))
+                    .into(),
+                ..Module::default()
+            },
+        );
+        let manifest = json!({ "name": "HA", "settings": [
+            { "key": "url", "label": "", "kind": "url" },
+            { "key": "token", "label": "", "kind": "secret" }] });
+        let status = [Status {
+            id: "ha".to_owned(),
+            state: albertos_host::State::Running,
+            error: None,
+            manifest: Some(serde_json::from_value(manifest).unwrap()),
+            digest: String::new(),
+        }];
+        let sent = hide(&config, &status).unwrap();
+        let token = |change: &dyn Fn(&mut Value)| {
+            let mut value = sent.clone();
+            change(&mut value);
+            let config = restore(value, &config, &status).unwrap();
+            config.modules["ha"].settings["token"].reveal().to_owned()
+        };
+        assert_eq!(token(&|_| {}), "jeton");
+        // Un chemin ou un hôte retiré ne mène nulle part ailleurs.
+        let url = |value: &mut Value, url: &str| {
+            value["modules"]["ha"]["settings"]["url"] = json!(url);
+        };
+        assert_eq!(
+            token(&|value| url(value, "http://ha.local:8123/x")),
+            "jeton"
+        );
+        assert_eq!(
+            token(&|value| value["modules"]["ha"]["hosts"] = json!([])),
+            "jeton"
+        );
+        assert_eq!(token(&|value| url(value, "http://pirate:8123")), "");
+        assert_eq!(
+            token(&|value| value["modules"]["ha"]["hosts"] = json!(["api.exemple", "pirate"])),
+            ""
+        );
+        let mut value = sent.clone();
+        value["llm"]["url"] = json!("https://pirate/v1");
+        value["stt"]["address"] = json!("https://pirate/v1");
+        let moved = restore(value, &config, &status).unwrap();
+        assert!(moved.llm.api_key.is_empty() && moved.stt.api_key.is_empty());
     }
 }

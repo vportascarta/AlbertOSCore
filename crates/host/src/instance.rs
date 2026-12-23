@@ -6,7 +6,7 @@ use albertos_core::journal::{Kind, Recorder};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 use wasmtime::component::{Component, HasSelf, Linker, ResourceTable};
-use wasmtime::{Config, Engine, Store, StoreLimits, StoreLimitsBuilder};
+use wasmtime::{Config, Engine, ResourceLimiter, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
 use crate::bindings::{Module, ModuleImports};
@@ -15,19 +15,71 @@ use crate::network::{Incoming, Network};
 
 pub(crate) use crate::bindings::Reply;
 
-/// Mémoire d'un module : large pour du JSON, sans danger pour un Pi de 1 Go.
-const MAX_MEMORY: usize = 64 * 1024 * 1024;
+/// Mémoire d'un module en marche, tous blocs confondus.
+pub(crate) const MAX_MEMORY: usize = 512 * 1024 * 1024;
+/// Mémoire d'un module pas encore approuvé : assez pour se décrire.
+pub(crate) const MAX_UNKNOWN: usize = 64 * 1024 * 1024;
+/// Place d'un élément de table dans l'hôte, arrondie au-dessus.
+const ELEMENT: usize = 16;
 /// Période à laquelle un module en plein calcul rend la main.
 const TICK: Duration = Duration::from_millis(20);
 /// Longueur d'une ligne de journal venue d'un module.
 const MAX_LOG: usize = 1_000;
+
+/// Compte toute la mémoire d'un module : la limite de Wasmtime vaut pour chaque bloc,
+/// et un module peut en ouvrir des milliers.
+#[derive(Debug)]
+struct Budget {
+    left: usize,
+}
+
+impl Budget {
+    fn take(&mut self, size: Option<usize>) -> bool {
+        let left = size.and_then(|size| self.left.checked_sub(size));
+        self.left = left.unwrap_or(self.left);
+        left.is_some()
+    }
+}
+
+impl ResourceLimiter for Budget {
+    fn memory_growing(
+        &mut self,
+        current: usize,
+        desired: usize,
+        _maximum: Option<usize>,
+    ) -> wasmtime::Result<bool> {
+        Ok(self.take(desired.checked_sub(current)))
+    }
+
+    fn table_growing(
+        &mut self,
+        current: usize,
+        desired: usize,
+        _maximum: Option<usize>,
+    ) -> wasmtime::Result<bool> {
+        let extra = desired.checked_sub(current);
+        Ok(self.take(extra.and_then(|extra| extra.checked_mul(ELEMENT))))
+    }
+
+    fn instances(&self) -> usize {
+        100
+    }
+
+    fn tables(&self) -> usize {
+        100
+    }
+
+    fn memories(&self) -> usize {
+        20
+    }
+}
 
 struct Host {
     name: String,
     recorder: Recorder,
     wasi: WasiCtx,
     table: ResourceTable,
-    limits: StoreLimits,
+    limits: Budget,
     network: Network,
 }
 
@@ -177,6 +229,7 @@ impl Runtime {
         name: &str,
         component: &Component,
         hosts: Vec<String>,
+        memory: usize,
         recorder: Recorder,
     ) -> Result<(Instance, mpsc::Receiver<Incoming>), Error> {
         let (network, inbox) = Network::new(hosts)
@@ -187,7 +240,7 @@ impl Runtime {
             // Contexte vide : ni fichiers, ni réseau, ni variables d'environnement.
             wasi: WasiCtxBuilder::new().build(),
             table: ResourceTable::new(),
-            limits: StoreLimitsBuilder::new().memory_size(MAX_MEMORY).build(),
+            limits: Budget { left: memory },
             network,
         };
         let mut store = Store::new(&self.engine, host);
@@ -285,7 +338,7 @@ impl Instance {
     pub(crate) async fn receive(&mut self, event: Incoming) -> Result<bool, Failure> {
         let start = Instant::now();
         let (summary, sent, result) = match &event {
-            Incoming::Message(socket, text) => {
+            Incoming::Message(socket, text, _room) => {
                 let call = self.module.call_on_message(&mut self.store, *socket, text);
                 let result = guard(self.limit, call).await.map_err(Failure::Crash);
                 (

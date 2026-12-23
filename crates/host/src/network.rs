@@ -1,10 +1,11 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method};
-use tokio::sync::mpsc;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
@@ -19,11 +20,14 @@ const MAX_BODY: usize = 16 * 1024 * 1024;
 const MAX_SOCKETS: usize = 4;
 /// Messages en attente par connexion ; au-delà, on ralentit le serveur.
 const QUEUE: usize = 64;
+/// Kibioctets de messages en attente par module : assez pour deux des plus gros.
+const WAITING: u32 = 32 * 1024;
 
 /// Événement d'un WebSocket, destiné au module qui l'a ouvert.
 #[derive(Debug)]
 pub(crate) enum Incoming {
-    Message(u32, String),
+    /// Le message garde sa place réservée jusqu'à ce que le module l'ait lu.
+    Message(u32, String, OwnedSemaphorePermit),
     Closed(u32),
 }
 
@@ -32,7 +36,8 @@ pub(crate) enum Incoming {
 pub(crate) struct Network {
     http: Client,
     hosts: Vec<String>,
-    sockets: HashMap<u32, mpsc::Sender<String>>,
+    sockets: HashMap<u32, mpsc::Sender<(String, OwnedSemaphorePermit)>>,
+    room: Arc<Semaphore>,
     next: u32,
     inbox: mpsc::Sender<Incoming>,
 }
@@ -51,6 +56,7 @@ impl Network {
             http,
             hosts,
             sockets: HashMap::new(),
+            room: Arc::new(Semaphore::new(WAITING as usize)),
             next: 1,
             inbox,
         };
@@ -136,23 +142,29 @@ impl Network {
 
         let id = self.next;
         self.next += 1;
-        let (sender, mut outgoing) = mpsc::channel::<String>(QUEUE);
+        let (sender, mut outgoing) = mpsc::channel::<(String, OwnedSemaphorePermit)>(QUEUE);
         self.sockets.insert(id, sender);
         let inbox = self.inbox.clone();
+        let room = Arc::clone(&self.room);
         tokio::spawn(async move {
             let (mut write, mut read) = socket.split();
             loop {
                 tokio::select! {
                     message = outgoing.recv() => {
                         // Le module a été arrêté, ou l'envoi échoue : fermer.
-                        let Some(message) = message else { break };
+                        let Some((message, _room)) = message else { break };
                         if write.send(Message::text(message)).await.is_err() {
                             break;
                         }
                     }
                     message = read.next() => match message {
                         Some(Ok(Message::Text(text))) => {
-                            let event = Incoming::Message(id, text.as_str().to_owned());
+                            let size = room_for(text.as_str());
+                            // Le sémaphore n'est jamais fermé.
+                            let Ok(place) = Arc::clone(&room).acquire_many_owned(size).await else {
+                                break;
+                            };
+                            let event = Incoming::Message(id, text.as_str().to_owned(), place);
                             if inbox.send(event).await.is_err() {
                                 break;
                             }
@@ -169,17 +181,25 @@ impl Network {
     }
 
     pub(crate) fn send(&self, socket: u32, message: String) -> Result<(), String> {
+        let place = Arc::clone(&self.room)
+            .try_acquire_many_owned(room_for(&message))
+            .map_err(|_full| "trop de messages en attente".to_owned())?;
         self.sockets
             .get(&socket)
             .ok_or("connexion inconnue")?
             // Attendre ici bloquerait le module, qui ne lirait plus ses messages.
-            .try_send(message)
+            .try_send((message, place))
             .map_err(|_full_or_closed| "connexion fermée ou saturée".to_owned())
     }
 
     pub(crate) fn forget(&mut self, socket: u32) {
         self.sockets.remove(&socket);
     }
+}
+
+/// Place d'un message, en kibioctets ; il n'en réserve jamais plus que le total.
+fn room_for(message: &str) -> u32 {
+    u32::try_from(message.len() / 1024 + 1).map_or(WAITING, |size| size.min(WAITING))
 }
 
 /// Compare l'hôte et le port. Une entrée sans port n'approuve que le port habituel.

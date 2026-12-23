@@ -206,7 +206,7 @@ async fn read(State(admin): Shared) -> Response {
 }
 
 async fn write(State(admin): Shared, Json(value): Json<Value>) -> Response {
-    let config = secrets::restore(value, &admin.backend.config());
+    let config = secrets::restore(value, &admin.backend.config(), &admin.backend.modules());
     match config.and_then(|config| admin.backend.save(config)) {
         Ok(()) => read(State(admin)).await,
         Err(error) => refused(&error),

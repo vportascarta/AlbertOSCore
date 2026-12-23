@@ -7,11 +7,11 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use albertos_core::Event;
-use albertos_core::config::{Config, Module, Secret};
+use albertos_core::config::{Config, Module, Secret, ToolMode};
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
-use albertos_host::{Limits, Modules, State};
+use albertos_host::{Limits, Modules, State, digest};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -39,6 +39,8 @@ fn config(id: &str, hosts: &[String], settings: &[(&str, &str)]) -> Config {
             .iter()
             .map(|(key, value)| ((*key).to_owned(), Secret::new(*value)))
             .collect(),
+        approved: digest(&std::fs::read(wasm(id)).unwrap()),
+        ..Module::default()
     };
     Config {
         modules: BTreeMap::from([(id.to_owned(), module)]),
@@ -99,6 +101,20 @@ impl Bench {
         result
             .map(|output| output.summary)
             .map_err(|error| error.message().to_owned())
+    }
+
+    /// Attend la suite d'un bouton.
+    async fn outcome(&mut self, done: bool) {
+        let wait = async {
+            loop {
+                match self.events.recv().await {
+                    Some(Event::Acted) => return true,
+                    Some(Event::Failure(_)) => return false,
+                    _ => {}
+                }
+            }
+        };
+        assert_eq!(timeout(Duration::from_secs(5), wait).await.unwrap(), done);
     }
 
     /// Attend une tuile qui contient `text`.
@@ -472,4 +488,58 @@ async fn maison() {
             .any(|entry| entry.detail.contains("\"access_token\":\"•••\""))
     );
     assert!(!format!("{entries:?}").contains("jeton"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn une_autre_version_attend_un_nouvel_accord() {
+    let config = config("essai", &[], &[]);
+    let bench = Bench::new(&config);
+    bench.until(State::Running).await;
+    // Le module « demo » prend la place du fichier approuvé.
+    std::fs::copy(wasm("demo"), bench.folder.path().join("essai.wasm")).unwrap();
+    bench.until(State::Waiting).await;
+    assert_eq!(bench.modules.specs(), []);
+    let mut approved = config.clone();
+    let module = approved.modules.get_mut("essai").unwrap();
+    module.approved = bench.modules.status()[0].digest.clone();
+    bench.modules.set_config(&approved);
+    bench.until(State::Running).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn un_outil_peut_exiger_un_toucher() {
+    let mut config = config("essai", &[], &[]);
+    let modes = &mut config.modules.get_mut("essai").unwrap().tools;
+    modes.insert("compte".to_owned(), ToolMode::Ask);
+    modes.insert("http".to_owned(), ToolMode::Off);
+    let mut bench = Bench::new(&config);
+    bench.until(State::Running).await;
+    let specs = bench.modules.specs();
+    assert!(!specs.iter().any(|spec| spec.name == "essai__http"));
+    bench.call("http", json!("http://x")).await.unwrap_err();
+
+    let output = bench
+        .modules
+        .call("essai__compte", &json!({ "combien": 3 }))
+        .await
+        .unwrap();
+    assert!(output.summary.starts_with("Rien n'est encore fait"));
+    let [Widget::Text { body, .. }, Widget::Actions { actions, .. }] = output.widgets.as_slice()
+    else {
+        panic!("{:?}", output.widgets);
+    };
+    assert_eq!(body, "combien : 3");
+    // Le bouton d'un autre module, ou inventé, ne lance rien.
+    bench.modules.action("Autre", &actions[0].id);
+    bench.modules.action("Essai", "host-grant:abcd");
+    for _ in 0..2 {
+        bench.outcome(false).await;
+    }
+    bench.modules.action("Essai", &actions[0].id);
+    bench.outcome(true).await;
+    // Un accord ne sert qu'une fois.
+    bench.modules.action("Essai", &actions[0].id);
+    bench.outcome(false).await;
 }

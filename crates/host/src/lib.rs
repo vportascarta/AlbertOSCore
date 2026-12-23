@@ -5,6 +5,9 @@
 //!
 //! - Chaque module vit dans sa propre tâche et sa propre mémoire. Il ne voit que
 //!   ses réglages et les hôtes approuvés, jamais le disque ni les autres modules.
+//! - L'accord porte sur un fichier précis : une autre version attend le sien.
+//! - Un outil peut exiger un toucher à l'écran à chaque appel, quoi qu'en dise le
+//!   module.
 //! - Un appel trop long ou une panne relance le module sans toucher au reste.
 //! - Un fichier remplacé est rechargé à chaud ; si la nouvelle version échoue,
 //!   l'ancienne continue.
@@ -19,6 +22,6 @@ mod worker;
 #[doc(inline)]
 pub use instance::Limits;
 #[doc(inline)]
-pub use manifest::{Manifest, Setting, SettingKind};
+pub use manifest::{Access, Choice, Manifest, Setting, SettingKind};
 #[doc(inline)]
-pub use modules::{Modules, State, Status};
+pub use modules::{Modules, State, Status, digest, host_of};

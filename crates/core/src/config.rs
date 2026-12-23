@@ -209,6 +209,23 @@ pub struct Module {
     pub hosts: Vec<String>,
     /// Réglages du module, transmis à lui seul.
     pub settings: BTreeMap<String, Secret>,
+    /// Empreinte du fichier approuvé : une autre version attend un nouvel accord.
+    pub approved: String,
+    /// Mode choisi pour un outil ; sinon, celui que le module propose.
+    pub tools: BTreeMap<String, ToolMode>,
+}
+
+/// Ce que le modèle peut faire d'un outil.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ToolMode {
+    /// L'appeler librement.
+    #[default]
+    Free,
+    /// Le demander : un toucher à l'écran l'exécute.
+    Ask,
+    /// Ne pas le voir.
+    Off,
 }
 
 /// Configuration complète.
@@ -403,6 +420,8 @@ mod tests {
                 enabled: true,
                 hosts: vec!["ha:8123".to_owned()],
                 settings: BTreeMap::from([("token".to_owned(), Secret::new("jeton-1234"))]),
+                approved: "abcd".to_owned(),
+                tools: BTreeMap::from([("ouvrir".to_owned(), ToolMode::Ask)]),
             },
         );
         config.save(folder.path()).unwrap();

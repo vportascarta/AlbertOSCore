@@ -11,9 +11,11 @@ publish.workspace = true
 albertos-core = { workspace = true }
 async-trait = { workspace = true }
 futures-util = { workspace = true }
+getrandom = { workspace = true }
 reqwest = { workspace = true, features = ["rustls", "http2"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 tokio = { workspace = true, features = ["fs", "macros", "rt", "sync", "time"] }
 tokio-tungstenite = { workspace = true, features = ["connect", "rustls-tls-webpki-roots"] }
 tracing = { workspace = true }

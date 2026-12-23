@@ -59,7 +59,7 @@ impl Guest for Essai {
                 std::hint::black_box(());
             },
             "memoire" => {
-                let hog = vec![1_u8; 200 * 1024 * 1024];
+                let hog = vec![1_u8; 600 * 1024 * 1024];
                 std::hint::black_box(&hog).len().to_string()
             }
             "panique" => panic!("volontaire"),

@@ -2,21 +2,23 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
-use albertos_core::config::{Config, Module as Settings};
+use albertos_core::config::{Config, Module as Settings, ToolMode};
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::provider::ToolSpec;
 use albertos_core::tool::{ToolOutput, ToolProvider};
+use albertos_core::widget::{Action, Tone, Widget};
 use albertos_core::{Error, Event};
 use async_trait::async_trait;
 use serde::Serialize;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use tokio::sync::{Notify, mpsc, oneshot};
 use url::Url;
 use wasmtime::component::Component;
 
-use crate::instance::{Limits, Runtime};
+use crate::instance::{Limits, MAX_UNKNOWN, Runtime};
 use crate::manifest::{Manifest, SettingKind, is_identifier};
 use crate::worker::{Handle, Program, Request, spawn};
 
@@ -27,6 +29,14 @@ const SEPARATOR: &str = "__";
 const BAD_NAME: &str = "nom de module invalide : lettres, chiffres, « - » et « _ », 30 au plus";
 /// Taille maximale d'un fichier `.wasm`.
 const MAX_FILE: u64 = 64 * 1024 * 1024;
+
+/// Validité d'un accord : un bouton oublié à l'écran ne doit plus rien lancer.
+const CONSENT: Duration = Duration::from_mins(2);
+/// Accords en attente ; au-delà, le plus ancien est abandonné.
+const MAX_ASKED: usize = 8;
+/// Boutons d'accord de l'hôte ; un module ne peut pas deviner la suite.
+const GRANT: &str = "host-grant:";
+const DENY: &str = "cancel-host:";
 
 /// Situation d'un module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -53,6 +63,25 @@ pub struct Status {
     pub error: Option<String>,
     /// Description, si le fichier est lisible.
     pub manifest: Option<Manifest>,
+    /// Empreinte du fichier, à approuver.
+    pub digest: String,
+}
+
+/// Appel qui attend un toucher à l'écran.
+struct Asked {
+    token: String,
+    source: String,
+    name: String,
+    arguments: Value,
+    since: Instant,
+}
+
+/// Fichier compilé et ce qu'il dit de lui-même.
+#[derive(Clone)]
+struct Loaded {
+    component: Component,
+    manifest: Manifest,
+    digest: String,
 }
 
 /// Version d'un fichier, pour repérer un remplacement.
@@ -62,7 +91,7 @@ type Stamp = (SystemTime, u64);
 struct Slot {
     stamp: Option<Stamp>,
     settings: Option<(Settings, String)>,
-    component: Option<(Component, Manifest)>,
+    loaded: Option<Loaded>,
     handle: Option<Handle>,
     error: Option<String>,
 }
@@ -75,6 +104,7 @@ struct Inner {
     slots: Mutex<BTreeMap<String, Slot>>,
     wanted: Mutex<(BTreeMap<String, Settings>, String)>,
     changed: Notify,
+    asked: Mutex<Vec<Asked>>,
 }
 
 /// Ensemble des modules installés.
@@ -119,6 +149,7 @@ impl Modules {
                 slots: Mutex::default(),
                 wanted: Mutex::new((config.modules.clone(), config.language.clone())),
                 changed: Notify::new(),
+                asked: Mutex::default(),
             }),
         })
     }
@@ -151,22 +182,30 @@ impl Modules {
                     State::Failed
                 } else if slot.handle.is_some() {
                     State::Running
-                } else if slot.component.is_some() {
+                } else if slot.loaded.is_some() {
                     State::Waiting
                 } else {
                     State::Loading
                 },
                 error: slot.error.clone(),
-                manifest: slot
-                    .component
+                manifest: slot.loaded.as_ref().map(|loaded| loaded.manifest.clone()),
+                digest: slot
+                    .loaded
                     .as_ref()
-                    .map(|(_, manifest)| manifest.clone()),
+                    .map_or_else(String::new, |loaded| loaded.digest.clone()),
             })
             .collect()
     }
 
     /// Transmet un bouton touché au module affiché sous le nom `source`.
     pub fn action(&self, source: &str, id: &str) {
+        if let Some(token) = id.strip_prefix(GRANT) {
+            return self.grant(source, token);
+        }
+        if let Some(token) = id.strip_prefix(DENY) {
+            lock(&self.inner.asked).retain(|asked| asked.token != token);
+            return;
+        }
         let slots = lock(&self.inner.slots);
         let handle = slots
             .values()
@@ -250,7 +289,7 @@ impl Modules {
             // Noté d'emblée : une version fautive n'est pas réessayée en boucle.
             slot.stamp = Some(stamp);
             slot.settings = Some(settings.clone());
-            (new_file, slot.component.clone())
+            (new_file, slot.loaded.clone())
         };
         let loaded = match known {
             Some(known) if !new_file => Ok(known),
@@ -270,7 +309,7 @@ impl Modules {
             };
             match result {
                 Ok((loaded, handle)) => {
-                    slot.component = Some(loaded);
+                    slot.loaded = Some(loaded);
                     slot.error = None;
                     std::mem::replace(&mut slot.handle, handle)
                 }
@@ -304,7 +343,7 @@ impl Modules {
     }
 
     /// Compile le fichier et lui demande de se décrire, sans aucune permission.
-    async fn load(&self, id: &str) -> Result<(Component, Manifest), Error> {
+    async fn load(&self, id: &str) -> Result<Loaded, Error> {
         if !is_identifier(id) {
             return Err(Error::tool(BAD_NAME));
         }
@@ -313,20 +352,32 @@ impl Modules {
             .await
             .map_err(|error| Error::tool("fichier de module illisible").with_source(error))?;
         let runtime = &self.inner.runtime;
+        let digest = digest(&bytes);
         let component = runtime.compile(bytes).await?;
         let recorder = self.inner.journal.recorder(id, []);
-        let (mut instance, _inbox) = runtime.start(id, &component, Vec::new(), recorder).await?;
+        let (mut instance, _inbox) = runtime
+            .start(id, &component, Vec::new(), MAX_UNKNOWN, recorder)
+            .await?;
         let manifest = instance.describe().await?;
-        Ok((component, manifest))
+        Ok(Loaded {
+            component,
+            manifest,
+            digest,
+        })
     }
 
     async fn launch(
         &self,
         id: &str,
-        (component, manifest): &(Component, Manifest),
+        Loaded {
+            component,
+            manifest,
+            digest,
+        }: &Loaded,
         (settings, language): &(Settings, String),
     ) -> Result<Option<Handle>, Error> {
-        if !settings.enabled {
+        // L'accord vaut pour ce fichier, pas pour ce qui le remplacerait.
+        if !settings.enabled || settings.approved != *digest {
             return Ok(None);
         }
         let mut values: serde_json::Map<String, Value> = manifest
@@ -339,14 +390,15 @@ impl Modules {
                 values.insert(key.clone(), value.reveal().into());
             }
         }
-        // Saisir une adresse vaut approbation de son hôte.
+        // Saisir une adresse vaut approbation de son hôte. Une valeur proposée par le
+        // module, que personne n'a enregistrée, n'approuve rien.
         let mut hosts = settings.hosts.clone();
         hosts.extend(
             manifest
                 .settings
                 .iter()
                 .filter(|setting| setting.kind == SettingKind::Url)
-                .filter_map(|setting| host_of(values.get(&setting.key)?.as_str()?)),
+                .filter_map(|setting| host_of(settings.settings.get(&setting.key)?.reveal())),
         );
         values.insert("language".to_owned(), json!(language));
         // Un réglage que le module ne déclare pas pourrait être un ancien jeton.
@@ -373,6 +425,150 @@ impl Modules {
         spawn(program, manifest.clone(), self.inner.events.clone())
             .await
             .map(Some)
+    }
+
+    fn mode(&self, id: &str, tool: &str) -> Option<ToolMode> {
+        let chosen = lock(&self.inner.wanted)
+            .0
+            .get(id)
+            .and_then(|settings| settings.tools.get(tool).copied());
+        let slots = lock(&self.inner.slots);
+        let manifest = &slots.get(id)?.handle.as_ref()?.manifest;
+        let known = manifest.tools.iter().find(|known| known.name == tool)?;
+        Some(chosen.unwrap_or(known.mode))
+    }
+
+    /// Garde un appel de côté et prépare les boutons qui le lancent ou l'annulent.
+    fn hold(&self, id: &str, tool: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+        let (source, title) = {
+            let slots = lock(&self.inner.slots);
+            let handle = slots.get(id).and_then(|slot| slot.handle.as_ref());
+            let handle = handle.ok_or_else(|| Error::tool("le module s'est arrêté"))?;
+            let known = handle
+                .manifest
+                .tools
+                .iter()
+                .find(|known| known.name == tool);
+            let title = known.map_or(tool, |known| {
+                if known.title.is_empty() {
+                    tool
+                } else {
+                    &known.title
+                }
+            });
+            (handle.name.clone(), title.to_owned())
+        };
+        let mut token = [0; 16];
+        getrandom::fill(&mut token)
+            .map_err(|error| Error::tool("aléa indisponible").with_source(error.to_string()))?;
+        let token = digest(&token);
+        let mut asked = lock(&self.inner.asked);
+        asked.retain(|asked| asked.since.elapsed() < CONSENT);
+        if asked.len() >= MAX_ASKED {
+            asked.remove(0);
+        }
+        asked.push(Asked {
+            token: token.clone(),
+            source: source.clone(),
+            name: format!("{id}{SEPARATOR}{tool}"),
+            arguments: arguments.clone(),
+            since: Instant::now(),
+        });
+        drop(asked);
+        // Ce qui sera fait vient d'ici, pas du modèle : on accepte ce qu'on lit.
+        let details: Vec<String> = arguments
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(key, value)| match value {
+                Value::String(text) => format!("{key} : {text}"),
+                other => format!("{key} : {other}"),
+            })
+            .collect();
+        let mut widgets = Vec::new();
+        if !details.is_empty() {
+            widgets.push(Widget::Text {
+                title: title.clone(),
+                body: details.join("\n"),
+            });
+        }
+        widgets.push(Widget::Actions {
+            title: "Confirmation".to_owned(),
+            actions: vec![
+                Action {
+                    id: format!("{GRANT}{token}"),
+                    label: format!("Autoriser : {title}"),
+                    tone: Tone::Danger,
+                },
+                Action {
+                    id: format!("{DENY}{token}"),
+                    label: "Annuler".to_owned(),
+                    tone: Tone::Neutral,
+                },
+            ],
+        });
+        Ok(ToolOutput {
+            source,
+            summary: "Rien n'est encore fait : cet outil attend que la personne touche le bouton \
+                      à l'écran."
+                .to_owned(),
+            widgets,
+        })
+    }
+
+    /// Lance l'appel que la personne vient d'autoriser.
+    fn grant(&self, source: &str, token: &str) {
+        let asked = {
+            let mut asked = lock(&self.inner.asked);
+            let place = asked.iter().position(|asked| {
+                asked.token == token && asked.source == source && asked.since.elapsed() < CONSENT
+            });
+            place.map(|place| asked.remove(place))
+        };
+        let modules = self.clone();
+        tokio::spawn(async move {
+            let event = match asked {
+                None => Event::Failure("Cette confirmation a expiré".to_owned()),
+                Some(asked) => match modules.run(&asked.name, &asked.arguments).await {
+                    Ok(output) => {
+                        if !output.widgets.is_empty() {
+                            let (source, widgets) = (output.source, output.widgets);
+                            // L'interface a pu se fermer entre-temps.
+                            drop(
+                                modules
+                                    .inner
+                                    .events
+                                    .send(Event::Widgets { source, widgets }),
+                            );
+                        }
+                        Event::Acted
+                    }
+                    Err(error) => Event::Failure(error.message().to_owned()),
+                },
+            };
+            drop(modules.inner.events.send(event));
+        });
+    }
+
+    async fn run(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+        let unknown = || Error::tool(format!("outil inconnu : {name}"));
+        let (id, tool) = name.split_once(SEPARATOR).ok_or_else(unknown)?;
+        let requests = lock(&self.inner.slots)
+            .get(id)
+            .and_then(|slot| slot.handle.as_ref())
+            .map(|handle| handle.requests.clone())
+            .ok_or_else(unknown)?;
+        let (reply, answer) = oneshot::channel();
+        let request = Request::Call {
+            tool: tool.to_owned(),
+            args: arguments.to_string(),
+            reply,
+        };
+        let stopped = || Error::tool("le module s'est arrêté");
+        if requests.send(request).await.is_err() {
+            return Err(stopped());
+        }
+        answer.await.unwrap_or_else(|_closed| Err(stopped()))
     }
 
     /// Le nom sert à retrouver le module d'un bouton : il doit être unique.
@@ -403,13 +599,27 @@ impl Modules {
     }
 }
 
-fn host_of(address: &str) -> Option<String> {
+/// Hôte et port d'une adresse, sous la forme approuvée dans la configuration.
+#[must_use]
+pub fn host_of(address: &str) -> Option<String> {
     let url = Url::parse(address).ok()?;
     Some(format!(
         "{}:{}",
         url.host_str()?,
         url.port_or_known_default()?
     ))
+}
+
+/// Empreinte d'un fichier de module, celle que l'on approuve.
+#[must_use]
+pub fn digest(content: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut text = String::with_capacity(64);
+    for byte in Sha256::digest(content) {
+        // Écrire dans une chaîne n'échoue pas.
+        let _ = write!(text, "{byte:02x}");
+    }
+    text
 }
 
 async fn find(folder: &Path) -> std::io::Result<BTreeMap<String, Stamp>> {
@@ -438,13 +648,19 @@ async fn find(folder: &Path) -> std::io::Result<BTreeMap<String, Stamp>> {
 #[async_trait]
 impl ToolProvider for Modules {
     fn specs(&self) -> Vec<ToolSpec> {
+        let wanted = lock(&self.inner.wanted).0.clone();
         let slots = lock(&self.inner.slots);
         let running = slots
             .iter()
             .filter_map(|(id, slot)| Some((id, slot.handle.as_ref()?)));
         running
             .flat_map(|(id, handle)| {
-                handle.manifest.tools.iter().map(move |tool| ToolSpec {
+                let chosen = wanted.get(id).map(|settings| &settings.tools);
+                let offered = handle.manifest.tools.iter().filter(move |tool| {
+                    let mode = chosen.and_then(|modes| modes.get(&tool.name));
+                    *mode.unwrap_or(&tool.mode) != ToolMode::Off
+                });
+                offered.map(move |tool| ToolSpec {
                     name: format!("{id}{SEPARATOR}{}", tool.name),
                     description: format!("{} : {}", handle.name, tool.description),
                     parameters: tool.parameters.clone(),
@@ -456,21 +672,10 @@ impl ToolProvider for Modules {
     async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         let unknown = || Error::tool(format!("outil inconnu : {name}"));
         let (id, tool) = name.split_once(SEPARATOR).ok_or_else(unknown)?;
-        let requests = lock(&self.inner.slots)
-            .get(id)
-            .and_then(|slot| slot.handle.as_ref())
-            .map(|handle| handle.requests.clone())
-            .ok_or_else(unknown)?;
-        let (reply, answer) = oneshot::channel();
-        let request = Request::Call {
-            tool: tool.to_owned(),
-            args: arguments.to_string(),
-            reply,
-        };
-        let stopped = || Error::tool("le module s'est arrêté");
-        if requests.send(request).await.is_err() {
-            return Err(stopped());
+        match self.mode(id, tool).ok_or_else(unknown)? {
+            ToolMode::Free => self.run(name, arguments).await,
+            ToolMode::Ask => self.hold(id, tool, arguments),
+            ToolMode::Off => Err(unknown()),
         }
-        answer.await.unwrap_or_else(|_closed| Err(stopped()))
     }
 }
