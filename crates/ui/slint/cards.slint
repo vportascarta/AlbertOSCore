@@ -1,0 +1,209 @@
+import { Theme, Tone } from "theme.slint";
+import { TouchButton } from "button.slint";
+
+export enum CardKind { kpi, line, bar, table, timeline, text, actions, image }
+
+export struct Step { time: string, label: string, detail: string }
+export struct CardAction { id: string, label: string, tone: Tone }
+
+// Un widget prêt à dessiner ; seuls les champs de `kind` sont remplis.
+export struct Card {
+    kind: CardKind,
+    source: string,
+    title: string,
+    value: string,
+    unit: string,
+    detail: string,
+    tone: Tone,
+    // Graphique : hauteurs entre 0 et 1, et tracé dans une boîte de 100 × 40.
+    bars: [float],
+    labels: [string],
+    line: string,
+    low: string,
+    high: string,
+    columns: [string],
+    rows: [[string]],
+    steps: [Step],
+    actions: [CardAction],
+    picture: image,
+}
+
+component Muted inherits Text {
+    color: Theme.muted;
+    font-size: 15px;
+}
+
+component KpiBody inherits VerticalLayout {
+    in property <Card> card;
+    spacing: 4px;
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+        value := Text {
+            text: root.card.value;
+            color: Theme.tone(root.card.tone);
+            font-size: 38px;
+            font-weight: 600;
+        }
+        Muted {
+            text: root.card.unit;
+            font-size: 19px;
+            vertical-alignment: bottom;
+            // Aligne l'unité sur la ligne de base de la valeur.
+            height: value.preferred-height - 6px;
+        }
+    }
+    if root.card.detail != "": Muted {
+        text: root.card.detail;
+        wrap: word-wrap;
+    }
+}
+
+component ChartBody inherits VerticalLayout {
+    in property <Card> card;
+    spacing: 6px;
+    HorizontalLayout {
+        Muted { text: "max. " + root.card.high; horizontal-stretch: 1; }
+        Muted { text: "min. " + root.card.low; horizontal-alignment: right; }
+    }
+    plot := Rectangle {
+        height: self.width * 0.4;
+        Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+        if root.card.kind == CardKind.line: Path {
+            commands: root.card.line;
+            viewbox-width: 100;
+            viewbox-height: 40;
+            stroke: Theme.blue;
+            stroke-width: 3px;
+            stroke-line-cap: round;
+        }
+        if root.card.kind == CardKind.bar: HorizontalLayout {
+            spacing: root.card.bars.length > 30 ? 1px : 4px;
+            for bar in root.card.bars: Rectangle {
+                horizontal-stretch: 1;
+                Rectangle {
+                    height: max(2px, parent.height * bar);
+                    y: parent.height - self.height;
+                    border-top-left-radius: 4px;
+                    border-top-right-radius: 4px;
+                    background: Theme.blue;
+                }
+            }
+        }
+    }
+    // Rust ne garde que les étiquettes qui tiennent.
+    HorizontalLayout {
+        for label[index] in root.card.labels: Muted {
+            text: label;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+            horizontal-alignment: root.card.kind == CardKind.bar ? center
+                : index == 0 ? left
+                : index == root.card.labels.length - 1 ? right : center;
+        }
+    }
+}
+
+component TableRow inherits HorizontalLayout {
+    in property <[string]> cells;
+    in property <bool> header;
+    spacing: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    for cell in root.cells: Text {
+        text: cell;
+        color: root.header ? Theme.muted : Theme.text;
+        font-size: root.header ? 15px : 17px;
+        horizontal-stretch: 1;
+        // Largeurs égales : les colonnes restent alignées d'une ligne à l'autre.
+        preferred-width: 0px;
+        min-width: 0px;
+        wrap: word-wrap;
+    }
+}
+
+component TableBody inherits VerticalLayout {
+    in property <Card> card;
+    TableRow { cells: root.card.columns; header: true; }
+    for row in root.card.rows: VerticalLayout {
+        Rectangle { height: 1px; background: Theme.line; }
+        TableRow { cells: row; }
+    }
+}
+
+component TimelineBody inherits VerticalLayout {
+    in property <Card> card;
+    spacing: 12px;
+    for step in root.card.steps: HorizontalLayout {
+        spacing: 12px;
+        Muted { text: step.time; width: 72px; font-size: 17px; wrap: word-wrap; }
+        VerticalLayout {
+            alignment: start;
+            padding-top: 6px;
+            Rectangle { width: 10px; height: 10px; border-radius: 5px; background: Theme.blue; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Text { text: step.label; color: Theme.text; font-size: 17px; wrap: word-wrap; }
+            if step.detail != "": Muted { text: step.detail; wrap: word-wrap; }
+        }
+    }
+}
+
+export component CardView inherits Rectangle {
+    in property <Card> card;
+    callback action(source: string, id: string);
+
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    accessible-role: groupbox;
+    accessible-label: root.card.title != "" ? root.card.title : root.card.source;
+
+    VerticalLayout {
+        padding: Theme.gap;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 12px;
+            if root.card.title != "": Text {
+                text: root.card.title;
+                color: Theme.text;
+                font-size: 17px;
+                font-weight: 600;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                wrap: word-wrap;
+            }
+            if root.card.source != "": Muted {
+                text: root.card.source;
+                horizontal-alignment: root.card.title != "" ? right : left;
+                vertical-alignment: center;
+            }
+        }
+        if root.card.kind == CardKind.kpi: KpiBody { card: root.card; }
+        if root.card.kind == CardKind.line || root.card.kind == CardKind.bar: ChartBody { card: root.card; }
+        if root.card.kind == CardKind.table: TableBody { card: root.card; }
+        if root.card.kind == CardKind.timeline: TimelineBody { card: root.card; }
+        if root.card.kind == CardKind.text: Text {
+            text: root.card.detail;
+            color: Theme.text;
+            font-size: 17px;
+            wrap: word-wrap;
+        }
+        if root.card.kind == CardKind.image: Image {
+            source: root.card.picture;
+            height: self.source.width > 0 ? self.width * self.source.height / self.source.width : 0px;
+            image-fit: contain;
+            accessible-role: image;
+            accessible-label: root.card.detail;
+        }
+        if root.card.kind == CardKind.actions: VerticalLayout {
+            spacing: 8px;
+            for item in root.card.actions: TouchButton {
+                text: item.label;
+                accent: item.tone == Tone.neutral ? Theme.blue : Theme.tone(item.tone);
+                clicked => { root.action(root.card.source, item.id); }
+            }
+        }
+    }
+}

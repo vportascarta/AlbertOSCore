@@ -1,0 +1,24 @@
+[package]
+name = "albertos-ui"
+description = "Composants Slint d'AlbertOS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+# Fenêtre sur un PC.
+desktop = ["slint/backend-winit-x11", "slint/backend-winit-wayland", "slint/renderer-femtovg"]
+# Affichage direct sur l'appareil, sans serveur graphique.
+device = ["slint/backend-linuxkms-noseat", "slint/renderer-femtovg"]
+
+[dependencies]
+fontique = { workspace = true }
+slint = { workspace = true, features = ["std", "compat-1-2", "compat-1-18", "accessibility", "renderer-software", "software-renderer-systemfonts", "software-renderer-path"] }
+
+[build-dependencies]
+fontique = { workspace = true }
+slint-build = { workspace = true, features = ["compat-1-18"] }
+
+# Pas de lints du projet : Slint génère du code `unsafe`, que `forbid` refuserait.
+# Ce crate ne contient donc aucun code écrit à la main.
