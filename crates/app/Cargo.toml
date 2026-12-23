@@ -10,8 +10,10 @@ publish.workspace = true
 default = ["desktop"]
 # Fenêtre sur un PC.
 desktop = ["albertos-ui/desktop"]
-# Affichage direct sur l'appareil, sans serveur graphique.
+# Affichage direct sur l'appareil, sans serveur graphique ni pilote OpenGL.
 device = ["albertos-ui/device"]
+# Même chose avec le processeur graphique ; demande Mesa.
+device-gpu = ["albertos-ui/device-gpu"]
 
 [dependencies]
 albertos-admin = { workspace = true }

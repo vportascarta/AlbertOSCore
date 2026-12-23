@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::mpsc;
 
+use crate::journal::{Journal, Kind, Recorder};
 use crate::provider::{Completion, LanguageModel, Message, ToolCall, ToolSpec};
 use crate::tool::ToolProvider;
 use crate::{Error, Event};
@@ -39,6 +40,7 @@ struct Inner {
     tools: Vec<Arc<dyn ToolProvider>>,
     history: Mutex<History>,
     events: mpsc::UnboundedSender<Event>,
+    recorder: Recorder,
 }
 
 /// Agent qui répond aux demandes avec un LLM et des outils.
@@ -61,6 +63,7 @@ impl Assistant {
         model: impl LanguageModel + 'static,
         tools: Vec<Arc<dyn ToolProvider>>,
         events: mpsc::UnboundedSender<Event>,
+        journal: &Journal,
     ) -> Self {
         let models = Models {
             main: Arc::new(model),
@@ -73,6 +76,7 @@ impl Assistant {
                 tools,
                 history: Mutex::default(),
                 events,
+                recorder: journal.recorder("assistant", []),
             }),
         }
     }
@@ -208,17 +212,49 @@ impl Assistant {
         // Efface le texte d'un tour précédent, ou d'un modèle tombé en panne.
         self.emit(Event::Reply(String::new()));
         let mut show = |part: &str| self.emit(Event::ReplyPart(part.to_owned()));
-        match (
-            models.main.complete(messages, specs, &mut show).await,
-            &models.fallback,
-        ) {
+        let start = Instant::now();
+        let result = models.main.complete(messages, specs, &mut show).await;
+        self.note("LLM", start, &result);
+        match (result, &models.fallback) {
             (Err(error), Some(fallback)) => {
                 tracing::warn!(%error, "LLM principal en panne, essai du repli");
                 self.emit(Event::Reply(String::new()));
-                fallback.complete(messages, specs, &mut show).await
+                let start = Instant::now();
+                let result = fallback.complete(messages, specs, &mut show).await;
+                self.note("LLM de repli", start, &result);
+                result
             }
             (result, _) => result,
         }
+    }
+
+    /// Journalise un appel au LLM, sans les paroles : les outils demandés suffisent.
+    fn note(&self, name: &str, start: Instant, result: &Result<Completion, Error>) {
+        let (summary, detail) = match result {
+            Ok(reply) if reply.calls.is_empty() => (
+                format!(
+                    "{name} : réponse de {} caractères",
+                    reply.text.chars().count()
+                ),
+                String::new(),
+            ),
+            Ok(reply) => {
+                let calls = reply.calls.iter();
+                let names: Vec<&str> = calls.clone().map(|call| call.name.as_str()).collect();
+                let details: Vec<String> = calls
+                    .map(|call| format!("{} {}", call.name, call.arguments))
+                    .collect();
+                (
+                    format!("{name} demande : {}", names.join(", ")),
+                    details.join("\n"),
+                )
+            }
+            Err(error) => (format!("{name} : {}", error.message()), error.to_string()),
+        };
+        let duration = Some(start.elapsed());
+        self.inner
+            .recorder
+            .record(Kind::Model, &summary, &detail, result.is_err(), duration);
     }
 
     /// Exécute un appel ; un échec est rendu au modèle, qui peut se corriger ou l'expliquer.

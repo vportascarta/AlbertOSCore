@@ -71,7 +71,7 @@ component Exchange inherits ScrollView {
             wrap: word-wrap;
             horizontal-alignment: root.alignment;
         }
-        if State.failure == "" && State.reply != "": Text {
+        if State.reply != "": Text {
             text: State.reply;
             color: Theme.text;
             font-size: 19px;

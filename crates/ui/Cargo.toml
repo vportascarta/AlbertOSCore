@@ -9,8 +9,10 @@ publish.workspace = true
 [features]
 # Fenêtre sur un PC.
 desktop = ["slint/backend-winit-x11", "slint/backend-winit-wayland", "slint/renderer-femtovg"]
-# Affichage direct sur l'appareil, sans serveur graphique.
-device = ["slint/backend-linuxkms-noseat", "slint/renderer-femtovg"]
+# Affichage direct sur l'appareil, sans serveur graphique ni pilote OpenGL.
+device = ["slint/backend-linuxkms-noseat"]
+# Même chose avec le processeur graphique ; demande Mesa.
+device-gpu = ["device", "slint/renderer-femtovg"]
 
 [dependencies]
 i-slint-common = { workspace = true }

@@ -1,0 +1,234 @@
+//! Journal des échanges, pour comprendre ce que font les modules et l'assistant.
+//!
+//! Il reste en mémoire : il contient des états de la maison et disparaît au
+//! redémarrage. Les paroles n'y sont jamais écrites. Un [`Recorder`] masque les
+//! secrets de sa source avant d'enregistrer quoi que ce soit.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use serde::Serialize;
+
+/// Entrées gardées par source : un module bavard n'efface pas celles des autres.
+const MAX_ENTRIES: usize = 300;
+/// Longueur d'un détail ; au-delà, une liste d'états remplirait la mémoire.
+const MAX_DETAIL: usize = 4_000;
+/// Longueur d'un résumé, sur une ligne de la page.
+const MAX_SUMMARY: usize = 300;
+/// Début de secret assez long pour être reconnaissable en fin de texte coupé.
+const MIN_FRAGMENT: usize = 4;
+const MASK: &str = "•••";
+
+/// Nature d'un échange.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Kind {
+    /// Démarrage, réglage, panne ou relance.
+    Lifecycle,
+    /// Ligne écrite par le module.
+    Log,
+    /// Outil appelé par le modèle.
+    Tool,
+    /// Requête HTTP.
+    Http,
+    /// Message ou état d'un WebSocket.
+    Socket,
+    /// Bouton touché à l'écran.
+    Action,
+    /// Tuile rafraîchie.
+    Tile,
+    /// Appel au LLM.
+    Model,
+}
+
+/// Échange enregistré.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Entry {
+    /// Numéro croissant, unique depuis le démarrage.
+    pub id: u64,
+    /// Moment, en millisecondes depuis 1970.
+    pub time: u64,
+    /// Module, ou `assistant`.
+    pub source: String,
+    /// Nature de l'échange.
+    pub kind: Kind,
+    /// Résumé sur une ligne.
+    pub summary: String,
+    /// Contenu échangé, coupé s'il est long.
+    pub detail: String,
+    /// Vrai si l'échange a échoué.
+    pub failed: bool,
+    /// Durée en millisecondes, si elle a un sens.
+    pub duration: Option<u64>,
+}
+
+#[derive(Debug, Default)]
+struct Store {
+    next: u64,
+    entries: BTreeMap<String, VecDeque<Entry>>,
+}
+
+/// Journal partagé ; les clones écrivent au même endroit.
+#[derive(Debug, Clone, Default)]
+pub struct Journal {
+    store: Arc<Mutex<Store>>,
+}
+
+impl Journal {
+    fn lock(&self) -> MutexGuard<'_, Store> {
+        self.store.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Crée l'accès de `source`, qui masquera `secrets` partout.
+    pub fn recorder(
+        &self,
+        source: impl Into<String>,
+        secrets: impl IntoIterator<Item = String>,
+    ) -> Recorder {
+        let mut secrets: Vec<String> = secrets.into_iter().filter(|s| !s.is_empty()).collect();
+        // Le plus long d'abord : un secret peut en contenir un autre.
+        secrets.sort_by_key(|secret| std::cmp::Reverse(secret.len()));
+        Recorder {
+            journal: self.clone(),
+            source: source.into(),
+            secrets: secrets.into(),
+        }
+    }
+
+    /// Entrées postérieures à `after`, dans l'ordre. Zéro les donne toutes.
+    #[must_use]
+    pub fn since(&self, after: u64) -> Vec<Entry> {
+        let store = self.lock();
+        let mut entries: Vec<Entry> = store
+            .entries
+            .values()
+            .flatten()
+            .filter(|entry| entry.id > after)
+            .cloned()
+            .collect();
+        entries.sort_by_key(|entry| entry.id);
+        entries
+    }
+
+    /// Efface tout ; les numéros continuent.
+    pub fn clear(&self) {
+        self.lock().entries.clear();
+    }
+}
+
+/// Accès au journal pour une source, avec ses secrets à masquer.
+#[derive(Clone)]
+pub struct Recorder {
+    journal: Journal,
+    source: String,
+    secrets: Arc<[String]>,
+}
+
+impl fmt::Debug for Recorder {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Recorder")
+            .field("source", &self.source)
+            .field("secrets", &self.secrets.len())
+            .finish_non_exhaustive()
+    }
+}
+
+impl Recorder {
+    /// Enregistre un échange réussi ou, si `failed`, échoué.
+    pub fn record(
+        &self,
+        kind: Kind,
+        summary: &str,
+        detail: &str,
+        failed: bool,
+        duration: Option<Duration>,
+    ) {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH);
+        let millis = |length: Duration| u64::try_from(length.as_millis()).unwrap_or(u64::MAX);
+        let mut entry = Entry {
+            id: 0,
+            time: now.map_or(0, millis),
+            source: self.source.clone(),
+            kind,
+            summary: self.clean(summary, MAX_SUMMARY),
+            detail: self.clean(detail, MAX_DETAIL),
+            failed,
+            duration: duration.map(millis),
+        };
+        let mut store = self.journal.lock();
+        store.next += 1;
+        entry.id = store.next;
+        let entries = store.entries.entry(self.source.clone()).or_default();
+        if entries.len() >= MAX_ENTRIES {
+            entries.pop_front();
+        }
+        entries.push_back(entry);
+    }
+
+    /// Coupe puis masque. Couper d'abord évite de parcourir des mégaoctets.
+    fn clean(&self, text: &str, max: usize) -> String {
+        let end = text.char_indices().nth(max).map(|(index, _)| index);
+        let mut kept = text[..end.unwrap_or(text.len())].to_owned();
+        for secret in self.secrets.iter() {
+            kept = kept.replace(secret.as_str(), MASK);
+        }
+        if end.is_some() {
+            // La coupure a pu tomber au milieu d'un secret.
+            for secret in self.secrets.iter() {
+                let fragment = (MIN_FRAGMENT..secret.len())
+                    .rev()
+                    .filter_map(|length| secret.get(..length))
+                    .find(|fragment| kept.ends_with(fragment));
+                if let Some(fragment) = fragment {
+                    kept.truncate(kept.len() - fragment.len());
+                }
+            }
+            kept.push('…');
+        }
+        kept
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn masque_les_secrets_meme_coupes() {
+        let journal = Journal::default();
+        let secret = "jeton-tres-secret".to_owned();
+        let recorder = journal.recorder("maison", [secret.clone(), String::new()]);
+        recorder.record(Kind::Http, &secret, &format!("a {secret} b"), false, None);
+        for padding in (MAX_DETAIL - 20)..=MAX_DETAIL {
+            let detail = format!("{}{secret}{}", "x".repeat(padding), "y".repeat(50));
+            recorder.record(Kind::Socket, "", &detail, false, None);
+        }
+        let entries = journal.since(0);
+        assert_eq!(entries[0].detail, "a ••• b");
+        for entry in &entries {
+            let text = format!("{}{}", entry.summary, entry.detail);
+            assert!(!text.contains("jeton"), "{}", &text[text.len() - 40..]);
+        }
+        assert!(!format!("{recorder:?}").contains("jeton"));
+    }
+
+    #[test]
+    fn borne_par_source() {
+        let journal = Journal::default();
+        journal
+            .recorder("calme", [])
+            .record(Kind::Log, "seul", "", false, None);
+        let chatty = journal.recorder("bavard", []);
+        for _ in 0..MAX_ENTRIES + 10 {
+            chatty.record(Kind::Log, "bla", "", false, None);
+        }
+        let entries = journal.since(0);
+        assert_eq!(entries.len(), MAX_ENTRIES + 1);
+        assert_eq!(entries[0].summary, "seul");
+        assert_eq!(journal.since(entries.last().unwrap().id), []);
+        journal.clear();
+        assert_eq!(journal.since(0), []);
+    }
+}

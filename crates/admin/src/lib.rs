@@ -9,6 +9,7 @@ mod server;
 
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
+use albertos_core::journal::Journal;
 use albertos_host::Status;
 
 #[doc(inline)]
@@ -28,6 +29,9 @@ pub trait Backend: Send + Sync {
 
     /// Situation des modules installés.
     fn modules(&self) -> Vec<Status>;
+
+    /// Journal des échanges, montré par la page de débogage.
+    fn journal(&self) -> &Journal;
 
     /// Installe ou remplace le module `id`, sans l'approuver.
     ///

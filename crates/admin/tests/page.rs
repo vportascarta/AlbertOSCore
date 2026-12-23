@@ -5,12 +5,13 @@ use std::sync::{Arc, Mutex};
 use albertos_admin::{Backend, new_code, serve};
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
+use albertos_core::journal::{Journal, Kind};
 use albertos_host::Status;
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
 
-struct Fake(Mutex<Config>);
+struct Fake(Mutex<Config>, Journal);
 
 impl Backend for Fake {
     fn config(&self) -> Config {
@@ -29,6 +30,10 @@ impl Backend for Fake {
         Vec::new()
     }
 
+    fn journal(&self) -> &Journal {
+        &self.1
+    }
+
     fn install(&self, _id: &str, _content: &[u8]) -> Result<(), Error> {
         Ok(())
     }
@@ -39,7 +44,7 @@ async fn entree_lecture_et_enregistrement() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
     config.llm.api_key = Secret::new("cle-1234");
-    let backend = Arc::new(Fake(Mutex::new(config)));
+    let backend = Arc::new(Fake(Mutex::new(config), Journal::default()));
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let served: Arc<dyn Backend> = Arc::<Fake>::clone(&backend);
@@ -50,7 +55,7 @@ async fn entree_lecture_et_enregistrement() {
     let page = http.get(url("/")).send().await.unwrap();
     assert!(page.headers().contains_key("content-security-policy"));
     for cookie in ["", "albertos=", "albertos=x"] {
-        for path in ["/api/config", "/api/modules"] {
+        for path in ["/api/config", "/api/modules", "/api/journal"] {
             let reply = http
                 .get(url(path))
                 .header("cookie", cookie)
@@ -86,6 +91,20 @@ async fn entree_lecture_et_enregistrement() {
     assert_eq!(save(&value).await, StatusCode::OK);
     assert_eq!(backend.config().language, "en");
     assert_eq!(backend.config().llm.api_key.reveal(), "cle-1234");
+    let recorder = backend.journal().recorder("maison", []);
+    recorder.record(Kind::Tool, "un", "", false, None);
+    recorder.record(Kind::Tool, "deux", "", true, None);
+    let journal = async |query: &str| -> Vec<Value> {
+        let request = http.get(url(&format!("/api/journal{query}")));
+        let reply = request.header("cookie", cookie).send().await.unwrap();
+        reply.json().await.unwrap()
+    };
+    assert_eq!(journal("").await.len(), 2);
+    assert_eq!(journal("?after=1").await[0]["summary"], "deux");
+    let clear = http.delete(url("/api/journal")).header("cookie", cookie);
+    assert_eq!(clear.send().await.unwrap().status(), StatusCode::OK);
+    assert_eq!(journal("").await.len(), 0);
+
     value["llm"]["model"] = json!("");
     assert_eq!(save(&value).await, StatusCode::BAD_REQUEST);
 }

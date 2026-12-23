@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use albertos_core::Error;
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Path, Request, State};
+use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
@@ -48,6 +48,7 @@ pub async fn serve(listener: TcpListener, backend: Arc<dyn Backend>) -> std::io:
     let private = Router::new()
         .route("/api/config", get(read).put(write))
         .route("/api/modules", get(modules))
+        .route("/api/journal", get(journal).delete(clear_journal))
         .route(
             "/api/modules/{id}",
             put(install).layer(DefaultBodyLimit::max(MAX_MODULE)),
@@ -65,6 +66,14 @@ pub async fn serve(listener: TcpListener, backend: Arc<dyn Backend>) -> std::io:
         .route(
             "/style.css",
             get(|| file("text/css", include_str!("../web/style.css"))),
+        )
+        .route(
+            "/debug",
+            get(|| file("text/html", include_str!("../web/debug.html"))),
+        )
+        .route(
+            "/debug.js",
+            get(|| file("text/javascript", include_str!("../web/debug.js"))),
         )
         .route("/api/login", post(login))
         .merge(private)
@@ -174,6 +183,21 @@ async fn write(State(admin): Shared, Json(value): Json<Value>) -> Response {
 
 async fn modules(State(admin): Shared) -> Response {
     Json(admin.backend.modules()).into_response()
+}
+
+#[derive(Deserialize)]
+struct Since {
+    #[serde(default)]
+    after: u64,
+}
+
+async fn journal(State(admin): Shared, Query(since): Query<Since>) -> Response {
+    Json(admin.backend.journal().since(since.after)).into_response()
+}
+
+async fn clear_journal(State(admin): Shared) -> Response {
+    admin.backend.journal().clear();
+    Json(json!({})).into_response()
 }
 
 async fn install(State(admin): Shared, Path(id): Path<String>, content: Bytes) -> Response {

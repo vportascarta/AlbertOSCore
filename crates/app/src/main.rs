@@ -7,6 +7,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use albertos::control::Control;
+use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
 use albertos_core::config::data_folder;
 use albertos_core::voice::Command;
@@ -45,10 +46,15 @@ fn main() -> anyhow::Result<()> {
     show_time(&window);
     clock.start(slint::TimerMode::Repeated, Duration::from_secs(1), {
         let window = window.as_weak();
+        // Prêt au premier battement : la boucle d'affichage tourne alors pour vrai.
+        let notifier = Notifier::from_env();
+        let mut state = READY;
         move || {
             if let Some(window) = window.upgrade() {
                 show_time(&window);
             }
+            notifier.send(state);
+            state = ALIVE;
         }
     });
 

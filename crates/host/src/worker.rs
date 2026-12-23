@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use albertos_core::journal::{Kind, Recorder};
 use albertos_core::tool::ToolOutput;
 use albertos_core::{Error, Event, widget};
 use tokio::sync::{mpsc, oneshot};
@@ -37,15 +38,19 @@ pub(crate) struct Program {
     pub(crate) component: Component,
     pub(crate) hosts: Vec<String>,
     pub(crate) settings: String,
+    pub(crate) recorder: Recorder,
 }
 
 type Running = (Instance, mpsc::Receiver<Incoming>);
 
 impl Program {
     async fn start(&self) -> Result<Running, Error> {
-        let start = self
-            .runtime
-            .start(&self.id, &self.component, self.hosts.clone());
+        let start = self.runtime.start(
+            &self.id,
+            &self.component,
+            self.hosts.clone(),
+            self.recorder.clone(),
+        );
         let (mut instance, inbox) = start.await?;
         instance.init(&self.settings).await?;
         Ok((instance, inbox))
@@ -138,6 +143,15 @@ impl Worker {
             match result {
                 Err(Failure::Crash(error)) => {
                     tracing::warn!(module = %self.program.id, %error, "module arrêté");
+                    let delay = self.program.runtime.limits.restart.as_secs();
+                    let summary = format!("module arrêté, relance dans {delay} s");
+                    self.program.recorder.record(
+                        Kind::Lifecycle,
+                        &summary,
+                        &error.to_string(),
+                        true,
+                        None,
+                    );
                 }
                 Err(Failure::Refused(message)) => {
                     tracing::warn!(module = %self.program.id, message, "module en échec");

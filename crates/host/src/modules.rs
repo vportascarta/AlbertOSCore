@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use albertos_core::config::{Config, Module as Settings};
+use albertos_core::journal::{Journal, Kind};
 use albertos_core::provider::ToolSpec;
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::{Error, Event};
@@ -70,6 +71,7 @@ struct Inner {
     folder: PathBuf,
     runtime: Runtime,
     events: mpsc::UnboundedSender<Event>,
+    journal: Journal,
     slots: Mutex<BTreeMap<String, Slot>>,
     wanted: Mutex<(BTreeMap<String, Settings>, String)>,
     changed: Notify,
@@ -106,12 +108,14 @@ impl Modules {
         config: &Config,
         limits: Limits,
         events: mpsc::UnboundedSender<Event>,
+        journal: &Journal,
     ) -> Result<Self, Error> {
         Ok(Self {
             inner: Arc::new(Inner {
                 folder: folder.into(),
                 runtime: Runtime::new(limits)?,
                 events,
+                journal: journal.clone(),
                 slots: Mutex::default(),
                 wanted: Mutex::new((config.modules.clone(), config.language.clone())),
                 changed: Notify::new(),
@@ -272,6 +276,16 @@ impl Modules {
                 }
                 Err(error) => {
                     tracing::warn!(module = id, %error, "module refusé");
+                    // Les réglages refusés peuvent être cités : masquer leurs valeurs.
+                    let values = settings.0.settings.values();
+                    let secrets = values.map(|value| value.reveal().to_owned());
+                    self.inner.journal.recorder(id, secrets).record(
+                        Kind::Lifecycle,
+                        "module refusé",
+                        &error.to_string(),
+                        true,
+                        None,
+                    );
                     slot.error = Some(error.message().to_owned());
                     // L'ancienne version continue, sauf si on vient de la désactiver.
                     if settings.0.enabled {
@@ -300,7 +314,8 @@ impl Modules {
             .map_err(|error| Error::tool("fichier de module illisible").with_source(error))?;
         let runtime = &self.inner.runtime;
         let component = runtime.compile(bytes).await?;
-        let (mut instance, _inbox) = runtime.start(id, &component, Vec::new()).await?;
+        let recorder = self.inner.journal.recorder(id, []);
+        let (mut instance, _inbox) = runtime.start(id, &component, Vec::new(), recorder).await?;
         let manifest = instance.describe().await?;
         Ok((component, manifest))
     }
@@ -334,7 +349,20 @@ impl Modules {
                 .filter_map(|setting| host_of(values.get(&setting.key)?.as_str()?)),
         );
         values.insert("language".to_owned(), json!(language));
+        // Un réglage que le module ne déclare pas pourrait être un ancien jeton.
+        let public = |key: &str| {
+            manifest
+                .settings
+                .iter()
+                .any(|setting| setting.key == key && setting.kind != SettingKind::Secret)
+        };
+        let secrets = settings
+            .settings
+            .iter()
+            .filter(|(key, _)| !public(key))
+            .map(|(_, value)| value.reveal().to_owned());
         let program = Program {
+            recorder: self.inner.journal.recorder(id, secrets),
             runtime: self.inner.runtime.clone(),
             id: id.to_owned(),
             name: self.display_name(id, manifest),

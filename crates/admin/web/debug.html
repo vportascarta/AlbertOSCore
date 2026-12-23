@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlbertOS – Débogage</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script src="/debug.js" defer></script>
+</head>
+<body>
+<main class="wide">
+  <h1>Débogage</h1>
+  <nav><a href="/">Retour aux réglages</a></nav>
+  <p class="hint">Échanges des modules et de l'assistant depuis le démarrage. Les secrets sont masqués et rien n'est écrit sur le disque. Le texte de tes demandes n'est pas noté, mais les outils peuvent en reprendre des mots et montrer l'état de ta maison : relis le journal avant de le partager.</p>
+  <section aria-label="Filtres" class="filters">
+    <label>Source<select id="source"><option value="">Toutes</option></select></label>
+    <label>Type<select id="kind">
+      <option value="">Tous</option>
+      <option value="tool">Outils</option>
+      <option value="http">HTTP</option>
+      <option value="socket">WebSocket</option>
+      <option value="action">Boutons</option>
+      <option value="tile">Tuiles</option>
+      <option value="log">Messages du module</option>
+      <option value="lifecycle">Démarrages et pannes</option>
+      <option value="model">LLM</option>
+    </select></label>
+    <label>Contient<input id="text" type="search"></label>
+    <label class="check"><input type="checkbox" id="failed"> Échecs seulement</label>
+  </section>
+  <div class="tools">
+    <button type="button" id="pause">Mettre en pause</button>
+    <button type="button" id="save">Télécharger ce qui est affiché</button>
+    <button type="button" id="clear">Effacer le journal</button>
+  </div>
+  <p id="status" role="status"></p>
+  <ol id="entries" class="entries"></ol>
+</main>
+</body>
+</html>

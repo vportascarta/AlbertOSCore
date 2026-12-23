@@ -24,6 +24,7 @@ async function api(method, path, body) {
 function show(open) {
   $("#login").hidden = open;
   $("#settings").hidden = !open;
+  $("#nav").hidden = !open;
   if (!open) $("#code").focus();
 }
 

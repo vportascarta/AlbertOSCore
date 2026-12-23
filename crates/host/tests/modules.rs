@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use albertos_core::Event;
 use albertos_core::config::{Config, Module, Secret};
+use albertos_core::journal::{Journal, Kind};
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
 use albertos_host::{Limits, Modules, State};
@@ -48,6 +49,7 @@ fn config(id: &str, hosts: &[String], settings: &[(&str, &str)]) -> Config {
 struct Bench {
     folder: tempfile::TempDir,
     modules: Modules,
+    journal: Journal,
     events: mpsc::UnboundedReceiver<Event>,
 }
 
@@ -65,12 +67,14 @@ impl Bench {
             call: Duration::from_millis(1_500),
             restart: Duration::from_millis(50),
         };
-        let modules = Modules::new(folder.path(), config, limits, sender).unwrap();
+        let journal = Journal::default();
+        let modules = Modules::new(folder.path(), config, limits, sender, &journal).unwrap();
         let watched = modules.clone();
         tokio::spawn(async move { watched.watch().await });
         Self {
             folder,
             modules,
+            journal,
             events,
         }
     }
@@ -449,4 +453,23 @@ async fn maison() {
         }
     };
     timeout(Duration::from_secs(10), wait).await.unwrap();
+
+    // Le journal montre chaque échange, sans le jeton d'accès.
+    let entries = bench.journal.since(0);
+    for kind in [
+        Kind::Lifecycle,
+        Kind::Tool,
+        Kind::Http,
+        Kind::Socket,
+        Kind::Action,
+        Kind::Tile,
+    ] {
+        assert!(entries.iter().any(|entry| entry.kind == kind), "{kind:?}");
+    }
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry.detail.contains("\"access_token\":\"•••\""))
+    );
+    assert!(!format!("{entries:?}").contains("jeton"));
 }

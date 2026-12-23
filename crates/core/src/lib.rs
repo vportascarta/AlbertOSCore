@@ -4,6 +4,7 @@
 //! - [`provider`] définit les quatre interfaces des fournisseurs ;
 //! - [`tool`] définit ce qu'un outil (intégré ou module) doit offrir ;
 //! - [`widget`] décrit ce qui s'affiche ;
+//! - [`journal`] garde la trace des échanges ;
 //! - [`config`] lit et enregistre la configuration.
 //!
 //! Le core ne connaît aucun service domotique : tout passe par les outils.
@@ -12,6 +13,7 @@ mod assistant;
 pub mod config;
 mod error;
 mod event;
+pub mod journal;
 pub mod provider;
 pub mod tool;
 pub mod voice;

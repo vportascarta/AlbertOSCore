@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_admin::Backend;
 use albertos_core::config::{Config, Secret};
+use albertos_core::journal::Journal;
 use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
 use albertos_core::widget::Widget;
@@ -26,6 +27,7 @@ struct Inner {
     session: Session,
     modules: Modules,
     audio: Alsa,
+    journal: Journal,
     events: mpsc::UnboundedSender<Event>,
 }
 
@@ -68,16 +70,19 @@ impl Control {
             config.save(folder)?;
         }
         let model = albertos_llm::OpenAi::new("http://localhost", Secret::default())?;
+        let journal = Journal::default();
         let modules = Modules::new(
             folder.join("modules"),
             &config,
             Limits::default(),
             events.clone(),
+            &journal,
         )?;
         let assistant = Assistant::new(
             model,
             vec![Arc::new(Builtin), Arc::new(modules.clone())],
             events.clone(),
+            &journal,
         );
         let audio = Alsa::new(config.audio.clone());
         let session = Session::new(
@@ -96,6 +101,7 @@ impl Control {
                 session,
                 modules,
                 audio,
+                journal,
                 events,
             }),
         };
@@ -225,6 +231,10 @@ impl Backend for Control {
 
     fn modules(&self) -> Vec<Status> {
         self.inner.modules.status()
+    }
+
+    fn journal(&self) -> &Journal {
+        &self.inner.journal
     }
 
     fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {

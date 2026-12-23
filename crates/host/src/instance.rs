@@ -1,7 +1,8 @@
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use albertos_core::Error;
+use albertos_core::journal::{Kind, Recorder};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 use wasmtime::component::{Component, HasSelf, Linker, ResourceTable};
@@ -23,6 +24,7 @@ const MAX_LOG: usize = 1_000;
 
 struct Host {
     name: String,
+    recorder: Recorder,
     wasi: WasiCtx,
     table: ResourceTable,
     limits: StoreLimits,
@@ -46,6 +48,7 @@ impl ModuleImports for Host {
     async fn log(&mut self, message: String) {
         let message: String = message.chars().take(MAX_LOG).collect();
         tracing::info!(module = %self.name, message, "module");
+        self.recorder.record(Kind::Log, &message, "", false, None);
     }
 
     async fn http_request(
@@ -55,15 +58,51 @@ impl ModuleImports for Host {
         headers: Vec<(String, String)>,
         body: Option<String>,
     ) -> Result<String, String> {
-        self.network.request(&method, &url, headers, body).await
+        let start = Instant::now();
+        let sent = body.clone().unwrap_or_default();
+        let result = self.network.request(&method, &url, headers, body).await;
+        let (Ok(answer) | Err(answer)) = &result;
+        // Les en-têtes portent souvent un jeton : la page ne les montre pas.
+        let detail = if sent.is_empty() {
+            answer.clone()
+        } else {
+            format!("→ {sent}\n← {answer}")
+        };
+        self.recorder.record(
+            Kind::Http,
+            &format!("{method} {url}"),
+            &detail,
+            result.is_err(),
+            Some(start.elapsed()),
+        );
+        result
     }
 
     async fn ws_connect(&mut self, url: String) -> Result<u32, String> {
-        self.network.connect(&url).await
+        let start = Instant::now();
+        let result = self.network.connect(&url).await;
+        let detail = match &result {
+            Ok(socket) => format!("connexion {socket}"),
+            Err(error) => error.clone(),
+        };
+        self.recorder.record(
+            Kind::Socket,
+            &format!("ouverture de {url}"),
+            &detail,
+            result.is_err(),
+            Some(start.elapsed()),
+        );
+        result
     }
 
     async fn ws_send(&mut self, socket: u32, message: String) -> Result<(), String> {
-        self.network.send(socket, message)
+        let summary = format!("envoi sur la connexion {socket}");
+        let detail = message.clone();
+        let result = self.network.send(socket, message);
+        let failed = result.is_err();
+        self.recorder
+            .record(Kind::Socket, &summary, &detail, failed, None);
+        result
     }
 }
 
@@ -138,11 +177,13 @@ impl Runtime {
         name: &str,
         component: &Component,
         hosts: Vec<String>,
+        recorder: Recorder,
     ) -> Result<(Instance, mpsc::Receiver<Incoming>), Error> {
         let (network, inbox) = Network::new(hosts)
             .map_err(|error| Error::tool("réseau du module indisponible").with_source(error))?;
         let host = Host {
             name: name.to_owned(),
+            recorder: recorder.clone(),
             // Contexte vide : ni fichiers, ni réseau, ni variables d'environnement.
             wasi: WasiCtxBuilder::new().build(),
             table: ResourceTable::new(),
@@ -160,6 +201,7 @@ impl Runtime {
             store,
             module,
             limit,
+            recorder,
         };
         Ok((instance, inbox))
     }
@@ -170,6 +212,7 @@ pub(crate) struct Instance {
     store: Store<Host>,
     module: Module,
     limit: Duration,
+    recorder: Recorder,
 }
 
 /// Échec d'un appel.
@@ -199,45 +242,98 @@ impl Instance {
     }
 
     pub(crate) async fn init(&mut self, config: &str) -> Result<(), Failure> {
-        flatten(guard(self.limit, self.module.call_init(&mut self.store, config)).await)
+        let start = Instant::now();
+        let call = self.module.call_init(&mut self.store, config);
+        let result = flatten(guard(self.limit, call).await);
+        self.note(Kind::Lifecycle, "démarrage", "", start, &result, |()| {
+            String::new()
+        });
+        result
     }
 
     pub(crate) async fn call(&mut self, tool: &str, args: &str) -> Result<Reply, Failure> {
-        flatten(
-            guard(
-                self.limit,
-                self.module.call_call(&mut self.store, tool, args),
-            )
-            .await,
-        )
+        let start = Instant::now();
+        let call = self.module.call_call(&mut self.store, tool, args);
+        let result = flatten(guard(self.limit, call).await);
+        let summary = format!("outil {tool}");
+        self.note(Kind::Tool, &summary, args, start, &result, |reply| {
+            format!("{}\n{}", reply.summary, reply.widgets)
+        });
+        result
     }
 
     pub(crate) async fn refresh(&mut self) -> Result<String, Failure> {
-        flatten(guard(self.limit, self.module.call_refresh(&mut self.store)).await)
+        let start = Instant::now();
+        let call = self.module.call_refresh(&mut self.store);
+        let result = flatten(guard(self.limit, call).await);
+        self.note(Kind::Tile, "tuile", "", start, &result, Clone::clone);
+        result
     }
 
     pub(crate) async fn action(&mut self, id: &str) -> Result<(), Failure> {
-        flatten(guard(self.limit, self.module.call_on_action(&mut self.store, id)).await)
+        let start = Instant::now();
+        let call = self.module.call_on_action(&mut self.store, id);
+        let result = flatten(guard(self.limit, call).await);
+        let summary = format!("bouton {id}");
+        self.note(Kind::Action, &summary, "", start, &result, |()| {
+            String::new()
+        });
+        result
     }
 
     /// Transmet un événement réseau ; vrai si la tuile doit changer.
     pub(crate) async fn receive(&mut self, event: Incoming) -> Result<bool, Failure> {
-        match event {
+        let start = Instant::now();
+        let (summary, sent, result) = match &event {
             Incoming::Message(socket, text) => {
-                let call = self.module.call_on_message(&mut self.store, socket, &text);
-                guard(self.limit, call).await.map_err(Failure::Crash)
+                let call = self.module.call_on_message(&mut self.store, *socket, text);
+                let result = guard(self.limit, call).await.map_err(Failure::Crash);
+                (
+                    format!("reçu sur la connexion {socket}"),
+                    text.as_str(),
+                    result,
+                )
             }
             Incoming::Closed(socket) => {
-                self.store.data_mut().network.forget(socket);
-                guard(
-                    self.limit,
-                    self.module.call_on_close(&mut self.store, socket),
+                self.store.data_mut().network.forget(*socket);
+                let call = self.module.call_on_close(&mut self.store, *socket);
+                let result = guard(self.limit, call).await.map_err(Failure::Crash);
+                (
+                    format!("connexion {socket} fermée"),
+                    "",
+                    result.map(|()| true),
                 )
-                .await
-                .map_err(Failure::Crash)?;
-                Ok(true)
             }
-        }
+        };
+        self.note(Kind::Socket, &summary, sent, start, &result, |_| {
+            String::new()
+        });
+        result
+    }
+
+    /// Journalise un appel au module, avec ce qui est entré et sorti.
+    fn note<T>(
+        &self,
+        kind: Kind,
+        summary: &str,
+        sent: &str,
+        start: Instant,
+        result: &Result<T, Failure>,
+        show: impl FnOnce(&T) -> String,
+    ) {
+        let answer = match result {
+            Ok(value) => show(value),
+            Err(Failure::Refused(message)) => message.clone(),
+            Err(Failure::Crash(error)) => error.to_string(),
+        };
+        let detail = match (sent.is_empty(), answer.is_empty()) {
+            (false, false) => format!("→ {sent}\n← {answer}"),
+            (false, true) => sent.to_owned(),
+            (true, _) => answer,
+        };
+        let duration = Some(start.elapsed());
+        self.recorder
+            .record(kind, summary, &detail, result.is_err(), duration);
     }
 }
 

@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use albertos_core::journal::Journal;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
 };
@@ -82,7 +83,7 @@ async fn un_outil_affiche_et_le_modele_conclut() {
         say("De rien."),
     ]);
     let (events, mut received) = mpsc::unbounded_channel();
-    let assistant = Assistant::new(script.clone(), tools(), events);
+    let assistant = Assistant::new(script.clone(), tools(), events, &Journal::default());
     assert_eq!(assistant.ask("Une recette ?").await.unwrap(), "Voilà.");
     assistant.ask("Merci").await.unwrap();
 
@@ -100,7 +101,7 @@ async fn un_outil_affiche_et_le_modele_conclut() {
 #[tokio::test]
 async fn le_repli_prend_le_relais() {
     let (events, _received) = mpsc::unbounded_channel();
-    let assistant = Assistant::new(Script::default(), tools(), events);
+    let assistant = Assistant::new(Script::default(), tools(), events, &Journal::default());
     assert!(assistant.ask("Bonjour").await.unwrap_err().is_provider());
     assistant.set_models(
         Arc::new(Script::default()),
@@ -114,7 +115,7 @@ async fn le_repli_prend_le_relais() {
 async fn un_modele_qui_boucle_est_arrete() {
     let (events, _received) = mpsc::unbounded_channel();
     let loops = (0..50).map(|_| call("current_time", json!({})));
-    let assistant = Assistant::new(Script::new(loops), tools(), events);
+    let assistant = Assistant::new(Script::new(loops), tools(), events, &Journal::default());
     assistant.ask("Heure ?").await.unwrap_err();
 }
 
@@ -176,7 +177,7 @@ impl TextToSpeech for Speech {
 fn session(output: &Output) -> (mpsc::Sender<Command>, mpsc::UnboundedReceiver<Event>) {
     let (events, received) = mpsc::unbounded_channel();
     let model = Script::new([say("Salut"), say("Encore")]);
-    let assistant = Assistant::new(model, tools(), events.clone());
+    let assistant = Assistant::new(model, tools(), events.clone(), &Journal::default());
     let voice = Voice {
         stt: Some(Arc::new(Speech)),
         tts: Some(Arc::new(Speech)),
