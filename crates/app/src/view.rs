@@ -34,6 +34,9 @@ const WHOLE: &str = "*";
 /// Début du nom d'un bouton qui annule, voir `wit/module.wit`.
 const CANCEL: &str = "cancel";
 
+/// Temps écoulé depuis une origine quelconque.
+type Clock = Box<dyn Fn() -> Duration>;
+
 /// État affiché par une fenêtre.
 pub struct View {
     columns: usize,
@@ -42,9 +45,9 @@ pub struct View {
     entries: Rc<VecModel<Entry>>,
     phase: CorePhase,
     avatar: Avatar,
-    born: Instant,
+    clock: Clock,
     /// Dernier geste ou dernière parole.
-    active: Instant,
+    active: Duration,
 }
 
 impl std::fmt::Debug for View {
@@ -60,6 +63,13 @@ impl View {
     /// Prépare l'état de `window`.
     #[must_use]
     pub fn new(window: &MainWindow) -> Self {
+        let born = Instant::now();
+        Self::with_clock(window, move || born.elapsed())
+    }
+
+    /// Même chose avec une autre horloge, pour filmer image par image.
+    #[must_use]
+    pub fn with_clock(window: &MainWindow, clock: impl Fn() -> Duration + 'static) -> Self {
         let entries = Rc::new(VecModel::default());
         window
             .global::<State>()
@@ -73,8 +83,8 @@ impl View {
             phase: CorePhase::Idle,
             // Deux appareils n'ont pas à cligner des yeux ensemble.
             avatar: Avatar::new(std::process::id()),
-            born: Instant::now(),
-            active: Instant::now(),
+            active: clock(),
+            clock: Box::new(clock),
         };
         theme::apply(window, &view.display.theme, view.display.reduce_motion);
         view
@@ -87,7 +97,7 @@ impl View {
             Event::Phase(phase) => self.set_phase(window, phase),
             Event::Level(level) => {
                 state.set_level(level);
-                self.avatar.set_level(level, self.born.elapsed());
+                self.avatar.set_level(level, (self.clock)());
             }
             Event::Request(text) => {
                 self.open_talk(window);
@@ -116,12 +126,12 @@ impl View {
                     self.entries.set_row_data(row, entry);
                 }
             }
-            Event::ToolStarted => self.avatar.tool_started(self.born.elapsed()),
-            Event::ToolEnded { failed } => self.avatar.tool_ended(failed, self.born.elapsed()),
-            Event::Acted => self.avatar.approve(self.born.elapsed()),
+            Event::ToolStarted => self.avatar.tool_started((self.clock)()),
+            Event::ToolEnded { failed } => self.avatar.tool_ended(failed, (self.clock)()),
+            Event::Acted => self.avatar.approve((self.clock)()),
             Event::Widgets { source, widgets } => {
                 if asks(&widgets) {
-                    self.avatar.ask(self.born.elapsed());
+                    self.avatar.ask((self.clock)());
                 }
                 self.open_talk(window);
                 self.settle_all();
@@ -139,7 +149,7 @@ impl View {
                 let before = self.tiles.get(&source);
                 let same = before == Some(&widgets);
                 if asks(&widgets) && !before.is_some_and(|before| asks(before)) {
-                    self.avatar.ask(self.born.elapsed());
+                    self.avatar.ask((self.clock)());
                 }
                 if widgets.is_empty() {
                     self.tiles.remove(&source);
@@ -152,11 +162,11 @@ impl View {
                 }
             }
             Event::Failure(message) => {
-                self.avatar.fail(self.born.elapsed());
+                self.avatar.fail((self.clock)());
                 self.open_talk(window);
                 self.settle_all();
                 self.push(self.entry(EntryKind::Notice, &message));
-                self.active = Instant::now();
+                self.active = (self.clock)();
             }
             Event::Settings {
                 online,
@@ -183,8 +193,8 @@ impl View {
             state.set_level(0.0);
         }
         self.phase = phase;
-        self.avatar.set_phase(phase, self.born.elapsed());
-        self.active = Instant::now();
+        self.avatar.set_phase(phase, (self.clock)());
+        self.active = (self.clock)();
         match phase {
             CorePhase::Listening => {
                 self.open_talk(window);
@@ -214,20 +224,20 @@ impl View {
 
     /// Note un geste : repousse le retour au repos et réveille le visage.
     pub fn touch(&mut self, _window: &MainWindow) {
-        self.active = Instant::now();
-        self.avatar.touch(self.born.elapsed());
+        self.active = (self.clock)();
+        self.avatar.touch((self.clock)());
     }
 
     /// Note un toucher sur le visage.
     pub fn pet(&mut self, _window: &MainWindow) {
-        self.active = Instant::now();
-        self.avatar.pet(self.born.elapsed());
+        self.active = (self.clock)();
+        self.avatar.pet((self.clock)());
     }
 
     /// Note un bouton touché dans un widget.
     pub fn press(&mut self, id: &str) {
-        self.active = Instant::now();
-        let now = self.born.elapsed();
+        self.active = (self.clock)();
+        let now = (self.clock)();
         self.avatar.touch(now);
         if id.starts_with(CANCEL) {
             self.avatar.cancel(now);
@@ -254,7 +264,7 @@ impl View {
             return;
         }
         let state = window.global::<State>();
-        let calm = self.active.elapsed();
+        let calm = (self.clock)().saturating_sub(self.active);
         let waiting = self.entries.iter().any(|entry| {
             entry
                 .cards
@@ -275,7 +285,7 @@ impl View {
     pub fn animate(&mut self, window: &MainWindow) {
         let typing = window.global::<State>().get_typing();
         let still = self.display.reduce_motion;
-        if let Some(eyes) = self.avatar.draw(self.born.elapsed(), typing, still) {
+        if let Some(eyes) = self.avatar.draw((self.clock)(), typing, still) {
             show_eyes(window, &eyes.left, &eyes.right);
         }
     }
@@ -285,7 +295,7 @@ impl View {
         if state.get_page() != Page::Talk {
             state.set_page(Page::Talk);
         }
-        self.active = Instant::now();
+        self.active = (self.clock)();
     }
 
     #[expect(clippy::unused_self, reason = "se lit comme les autres gestes du fil")]

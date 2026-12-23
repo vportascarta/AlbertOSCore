@@ -1,0 +1,3 @@
+#!/bin/sh
+# Faux micro : une phrase factice puis du silence, au rythme d'un vrai.
+exec "$ALBERTOS_DEMO" micro

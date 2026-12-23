@@ -178,7 +178,9 @@ export component CardView inherits Rectangle {
                 control-size: ControlSize.comfortable;
                 control-width: ControlWidth.fill;
                 text-wrap: word-wrap;
-                intent: item.tone == Tone.danger ? ButtonIntent.destructive : ButtonIntent.secondary;
+                intent: item.tone == Tone.danger ? ButtonIntent.destructive
+                    : item.tone == Tone.success ? ButtonIntent.success
+                    : item.tone == Tone.warning ? ButtonIntent.warning : ButtonIntent.secondary;
                 text: item.label;
                 activated => { root.action(root.card.source, item.id); }
             }

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Faux haut-parleur.
+exec cat >/dev/null

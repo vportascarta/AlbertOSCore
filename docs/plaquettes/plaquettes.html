@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AlbertOS, plaquettes</title>
+<!-- Fait en PDF par scripts/demo.sh plaquettes. Images : albertos-demo images. -->
+<style>
+@page { size: 210mm 297mm; margin: 0; }
+:root { --fond: #0a1018; --carte: #141d2a; --trait: #2b3a4f; --texte: #e9eef5; --doux: #a3b0c2; --bleu: #63a8ff; --vert: #43d99b; --violet: #ae92ff; --orange: #ffb060; --rouge: #ff7b7b; }
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { background: #05080c; color: var(--texte); font: 400 10.5pt/1.5 Inter, sans-serif; }
+.page { position: relative; width: 210mm; height: 297mm; padding: 16mm 15mm 15mm; overflow: hidden; background: var(--fond); break-after: page; display: flex; flex-direction: column; }
+h1 { font-size: 35pt; line-height: 1.06; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { font-size: 12.5pt; line-height: 1.3; font-weight: 600; margin-bottom: 1mm; }
+.chapeau { margin-top: 4mm; max-width: 150mm; font-size: 13pt; line-height: 1.45; color: var(--doux); text-wrap: pretty; }
+p { text-wrap: pretty; }
+.doux, .cases p, figcaption { color: var(--doux); }
+.ecran { display: block; width: 100%; border: 1.6mm solid #232d3c; border-radius: 5mm; background: #232d3c; }
+.ecran img { display: block; width: 100%; border-radius: 3.6mm; }
+.cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7mm 8mm; }
+.deux { grid-template-columns: repeat(2, 1fr); }
+.bas { margin-top: auto; }
+img { display: block; max-width: 100%; }
+.rond { border-radius: 50%; }
+.pied { position: absolute; right: 15mm; bottom: 7mm; font-size: 8pt; color: #6d7a8d; }
+
+.une { padding-top: 0; }
+.une .tete { width: 128mm; margin: 13mm auto 0; }
+.une h1 { font-size: 64pt; text-align: center; margin-top: 7mm; }
+.une .chapeau { text-align: center; margin: 3mm auto 0; font-size: 15pt; }
+.une .ecran { width: 150mm; margin: 11mm auto 0; margin-bottom: -40mm; }
+
+.temps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin: 9mm 0; }
+.temps img { width: 30mm; margin-bottom: 3mm; }
+
+.blocs { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 7mm; margin-top: 8mm; align-items: start; }
+.blocs > div { display: grid; gap: 6mm; }
+figure img { border-radius: 2mm; }
+figcaption { margin-top: 1.6mm; font-size: 9.5pt; }
+figcaption b { color: var(--texte); font-weight: 600; }
+.coupe { overflow: hidden; border-radius: 2mm; }
+.coupe img { border-radius: 0; }
+
+.visages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5.5mm 6mm; margin: 9mm 0 0; }
+.visages img { width: 100%; }
+.visages figcaption { text-align: center; }
+
+pre { font: 8.6pt/1.55 "JetBrains Mono", monospace; background: var(--carte); border: .3mm solid var(--trait); border-radius: 3mm; padding: 4.5mm 5mm; white-space: pre-wrap; color: var(--doux); }
+pre b { color: var(--bleu); font-weight: 400; }
+.rangee { display: grid; grid-template-columns: 1.15fr 1fr; gap: 9mm; align-items: center; }
+
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 8mm; }
+.themes img { border-radius: 2mm; border: .3mm solid var(--trait); }
+
+table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+td { padding: 2.4mm 0; border-top: .3mm solid var(--trait); vertical-align: top; }
+td:first-child { width: 42mm; color: var(--doux); padding-right: 5mm; }
+.etat { display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: 50%; margin-right: 2.2mm; }
+ol.maj { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; counter-reset: n; }
+ol.maj li { counter-increment: n; border-top: .8mm solid var(--vert); padding-top: 3mm; font-size: 9.8pt; color: var(--doux); }
+ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<section class="page une">
+  <img class="tete rond" src="IMG/visage-idle.png" alt="">
+  <h1>AlbertOS</h1>
+  <p class="chapeau">L’assistant vocal de la maison, sur un écran à toi, avec les services que tu choisis.</p>
+  <div class="ecran"><img src="IMG/repos.png" alt="Page de repos avec le visage et les widgets"></div>
+</section>
+
+<section class="page">
+  <h1>Tu parles. Il écoute, réfléchit et répond.</h1>
+  <p class="chapeau">Touche Parler, dis son nom ou écris. La réponse est lue à voix haute pendant qu’elle s’écrit.</p>
+  <div class="temps">
+    <div><img class="rond" src="IMG/visage-listening.png" alt=""><h2>Il écoute</h2><p class="doux">La fin de ta phrase est détectée toute seule.</p></div>
+    <div><img class="rond" src="IMG/visage-thinking.png" alt=""><h2>Il réfléchit</h2><p class="doux">Le modèle choisit les outils utiles.</p></div>
+    <div><img class="rond" src="IMG/visage-speaking.png" alt=""><h2>Il répond</h2><p class="doux">Phrase par phrase, sans attendre la fin.</p></div>
+    <div><img class="rond" src="IMG/visage-happy.png" alt=""><h2>C’est fait</h2><p class="doux">Coupe-le quand tu veux, il s’arrête.</p></div>
+  </div>
+  <div class="ecran"><img src="IMG/conversation-meteo.png" alt="Conversation sur la météo, avec ses widgets"></div>
+  <div class="cases bas">
+    <div><h2>Tes services</h2><p>Whisper, Piper et openWakeWord sur ton réseau, par le protocole Wyoming.</p></div>
+    <div><h2>Ton modèle</h2><p>Ollama par défaut. Claude, OpenAI, Gemini ou OpenRouter si tu préfères.</p></div>
+    <div><h2>Un repli</h2><p>Un second modèle prend le relais si le premier est en panne.</p></div>
+  </div>
+</section>
+
+<section class="page">
+  <h1>Voir vaut mieux qu’écouter.</h1>
+  <p class="chapeau">Sept sortes de widgets, sur la page de repos ou au milieu de la conversation. Leurs valeurs viennent des modules, pas du modèle.</p>
+  <div class="blocs">
+    <div>
+      <figure><img src="IMG/bloc-meteo.png" alt=""><figcaption><b>Valeur et courbe</b> pour un coup d’œil</figcaption></figure>
+      <figure><img src="IMG/bloc-pieces.png" alt=""><figcaption><b>Tableau</b> pour comparer</figcaption></figure>
+      <figure><img src="IMG/bloc-boutons.png" alt=""><figcaption><b>Boutons</b> pour agir du doigt</figcaption></figure>
+      <figure><img src="IMG/bloc-agenda.png" alt=""><figcaption><b>Chronologie</b> pour la journée</figcaption></figure>
+    </div>
+    <div>
+      <figure><img src="IMG/bloc-camera.png" alt=""><figcaption><b>Image</b> pour savoir qui sonne</figcaption></figure>
+      <figure><img src="IMG/bloc-energie.png" alt=""><figcaption><b>Barres et tons</b> pour ce qui presse</figcaption></figure>
+      <figure><div class="coupe"><img src="IMG/bloc-recette.png" style="margin-top:-52.7%" alt=""></div><figcaption><b>Texte</b> et cartes écrites par le modèle</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <h1>Un visage qui en dit long.</h1>
+  <p class="chapeau">Quarante et une expressions. Il s’occupe quand la maison est calme, puis s’endort. Touche-le, il réagit.</p>
+  <div class="visages">
+    <figure><img class="rond" src="IMG/visage-idle.png" alt=""><figcaption><b>Prêt</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-winking.png" alt=""><figcaption><b>Complice</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-happy.png" alt=""><figcaption><b>Content</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-smug.png" alt=""><figcaption><b>Fier</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-listening.png" alt=""><figcaption><b>À l’écoute</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-thinking.png" alt=""><figcaption><b>En réflexion</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-speaking.png" alt=""><figcaption><b>En réponse</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-sad.png" alt=""><figcaption><b>Déçu</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-wary.png" alt=""><figcaption><b>Méfiant</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-loving.png" alt=""><figcaption><b>Amoureux</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-dizzy.png" alt=""><figcaption><b>Étourdi</b></figcaption></figure>
+    <figure><img class="rond" src="IMG/visage-asleep.png" alt=""><figcaption><b>Endormi</b></figcaption></figure>
+  </div>
+  <div class="cases bas">
+    <div><h2>Il suit la voix</h2><p>Son œil grandit avec ta voix, puis ses yeux suivent la sienne.</p></div>
+    <div><h2>Il reste lisible</h2><p>Chaque état a aussi sa couleur et son libellé.</p></div>
+    <div><h2>Il sait se calmer</h2><p>Une option fige le visage : l’expression change sans bouger.</p></div>
+  </div>
+  <p class="pied">Expressions portées de BoopFace, licence MIT</p>
+</section>
+
+<section class="page">
+  <h1>Des modules qui restent à leur place.</h1>
+  <p class="chapeau">Chaque module est un programme WebAssembly isolé. Il ne voit que ses réglages et les adresses que tu lui permets.</p>
+  <div class="ecran" style="margin-top:9mm"><img src="IMG/conversation-accord.png" alt="Demande de confirmation avant de déverrouiller la porte"></div>
+  <div class="cases" style="margin-top:8mm">
+    <div><h2>Rien de sensible sans toi</h2><p>Serrures, alarmes et portes attendent ton doigt. Le modèle ne peut pas confirmer à ta place.</p></div>
+    <div><h2>Home Assistant</h2><p>Un module parmi d’autres : le modèle ne voit que les appareils que tu permets.</p></div>
+    <div><h2>Un module fautif ?</h2><p>Il est arrêté puis relancé, et le reste de l’appareil continue.</p></div>
+  </div>
+  <div class="rangee bas">
+<pre>{ <b>"type"</b>: "kpi",
+  <b>"title"</b>: "Québec",
+  <b>"value"</b>: "−3", <b>"unit"</b>: "°C",
+  <b>"detail"</b>: "Peu nuageux" }</pre>
+    <div><h2>Écris le tien</h2><p class="doux">Un outil rend un résumé pour le modèle et des widgets en JSON pour l’écran. Dépose le fichier dans l’administration, autorise-le, et il répond sans redémarrer.</p></div>
+  </div>
+</section>
+
+<section class="page">
+  <h1>Tout se règle, au mur ou au clavier.</h1>
+  <p class="chapeau">Les réglages de l’écran se retrouvent dans une page web, protégée par le code affiché sur l’appareil.</p>
+  <div class="themes">
+    <img src="IMG/theme-ocean.png" alt="Océan"><img src="IMG/theme-foret.png" alt="Forêt"><img src="IMG/theme-amethyste.png" alt="Améthyste">
+    <img src="IMG/theme-braise.png" alt="Braise"><img src="IMG/theme-framboise.png" alt="Framboise"><img src="IMG/theme-clair.png" alt="Plein jour">
+  </div>
+  <p class="doux" style="margin-top:2.5mm">Six thèmes, tous vérifiés pour rester lisibles.</p>
+  <div class="blocs" style="margin-top:7mm">
+    <figure><img src="IMG/reglages-widgets.png" alt=""><figcaption><b>Sur l’appareil</b> : widgets, thèmes, réseau, mises à jour, infos</figcaption></figure>
+    <figure><img src="IMG/admin-modules.png" alt=""><figcaption><b>Dans le navigateur</b> : modules, voix, modèle, et le reste</figcaption></figure>
+  </div>
+  <div class="rangee bas" style="grid-template-columns:1.5fr 1fr">
+    <img src="IMG/admin-conversations.png" style="border-radius:2mm" alt="Suivi d’une conversation, étape par étape">
+    <div><h2>Comprendre une réponse</h2><p class="doux">Chaque conversation se relit étape par étape : écoute, modèle, outils, voix, avec les durées. Les 20 dernières restent en mémoire, et disparaissent au redémarrage.</p></div>
+  </div>
+</section>
+
+<section class="page">
+  <h1>Fait pour rester allumé.</h1>
+  <p class="chapeau">Un système complet, en lecture seule, qui démarre droit sur son écran.</p>
+  <div class="rangee" style="margin-top:9mm">
+    <div class="ecran"><img src="IMG/petit-repos.png" alt="Interface sur un écran de 800 par 480"></div>
+    <div><h2>Dès 800 × 480</h2><p class="doux">Sur un petit écran, les boutons gardent leur icône et laissent la place au contenu. Au-delà, les textes et les colonnes reviennent.</p></div>
+  </div>
+  <h2 style="margin:10mm 0 4mm;font-size:15pt">Une mise à jour ratée ne bloque pas l’appareil</h2>
+  <ol class="maj">
+    <li><b>Signée</b>Une version sans la bonne signature est refusée.</li>
+    <li><b>À côté</b>Elle s’installe dans le second emplacement, sans toucher au premier.</li>
+    <li><b>À l’essai</b>Elle a deux minutes et trois démarrages pour faire ses preuves.</li>
+    <li><b>Réversible</b>Si elle ne tient pas, l’appareil revient seul à l’ancienne.</li>
+  </ol>
+  <div class="rangee" style="margin-top:9mm;grid-template-columns:1fr 1.5fr">
+    <div><h2>Quand tu veux</h2><p class="doux">Cherche et installe depuis l’écran ou le navigateur, ou laisse l’appareil s’en charger la nuit.</p></div>
+    <div class="coupe" style="border:.3mm solid var(--trait)"><img src="IMG/reglages-mise-a-jour.png" style="margin-bottom:-28%" alt="Mise à jour en cours de téléchargement"></div>
+  </div>
+  <table class="bas">
+    <tr><td>Socle</td><td>Rust, Slint, Wasmtime, Linux sur Buildroot, mises à jour RAUC</td></tr>
+    <tr><td>Licence</td><td>Logiciel libre, GPLv3</td></tr>
+    <tr><td>Essayé</td><td><span class="etat" style="background:var(--vert)"></span>PC et image x86_64 en machine virtuelle</td></tr>
+    <tr><td>À valider</td><td><span class="etat" style="background:var(--orange)"></span>Mini PC réel, vrais services vocaux et vraie installation Home Assistant</td></tr>
+    <tr><td>Prévu</td><td><span class="etat" style="background:var(--bleu)"></span>Image Raspberry Pi 4 et 5, choix du Wi-Fi à l’écran, module calendrier</td></tr>
+  </table>
+</section>
+</body>
+</html>

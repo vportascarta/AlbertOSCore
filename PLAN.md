@@ -51,6 +51,14 @@ ALBERTOS_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build.sh x86_64
 scripts/run-qemu.sh --neuf
 ```
 
+### Démonstration
+
+`scripts/demo.sh` montre tout sans service externe : une maison imaginaire (`modules/demo`), un faux modèle et une fausse voix (`crates/demo`) derrière la même API que les vrais.
+
+- `scripts/demo.sh` ouvre l’application ; `--sans-son` évite le vrai micro et le vrai haut-parleur.
+- `scripts/demo.sh verifier` joue 17 demandes et 6 gestes de bout en bout : chaque widget, plusieurs outils, échecs, confirmation, voix. À relancer après un changement du core ou de l’interface.
+- `scripts/demo.sh film` et `scripts/demo.sh plaquettes` refont la vidéo et le PDF dans `output/demo`, avec la vraie interface. Les versions à montrer sont dans `docs/`.
+
 ### Décisions prises en route
 
 - **Dernières versions partout :** Rust 1.98 au minimum (exigé par Wasmtime 52) et dernière version stable de Buildroot plutôt que la LTS. Buildroot 2026.11 fournit Rust 1.99, donc il compile l’application lui-même.
@@ -132,15 +140,17 @@ AlbertOS/
     core/        agent LLM, voix, outils, état, configuration
     llm/         adaptateurs compatible OpenAI et Claude
     host/        Wasmtime, chargement des modules
+    demo/        démonstration : vérification, film et images
     face/        visage animé, porté de BoopFace
     ui/          composants Slint et templates de widgets
     app/         programme : relie l’écran, le core, les modules et l’administration
     admin/       page web locale de configuration
   wit/           contrat core <-> module
-  modules/       home-assistant/  meteo/  calendrier/
+  modules/       home-assistant/  meteo/  demo/  calendrier/
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
-  scripts/       build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
+  docs/          plaquettes et vidéo
+  scripts/       demo.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
   vendor/        slint-kit-core aux versions assouplies
 ```
 
