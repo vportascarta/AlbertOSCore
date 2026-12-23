@@ -1,0 +1,50 @@
+use crate::widget::Widget;
+
+/// Ce que fait l'assistant, montré par l'animation de l'interface.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Phase {
+    /// Rien en cours.
+    #[default]
+    Idle,
+    /// Le micro est ouvert.
+    Listening,
+    /// Transcription, LLM ou outil en cours.
+    Thinking,
+    /// La réponse est lue à voix haute.
+    Speaking,
+    /// La dernière demande a échoué.
+    Error,
+}
+
+/// Changement à montrer à l'écran.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Event {
+    /// Nouvelle activité de l'assistant.
+    Phase(Phase),
+    /// Volume du micro ou de la voix, entre 0 et 1.
+    Level(f32),
+    /// Nouvelle demande, telle que comprise.
+    Request(String),
+    /// Suite de la réponse en cours.
+    ReplyPart(String),
+    /// Réponse complète ; remplace les morceaux déjà reçus.
+    Reply(String),
+    /// Widgets produits par l'outil `source` pour la demande en cours.
+    Widgets {
+        /// Nom du module ou de l'outil.
+        source: String,
+        /// Blocs à afficher.
+        widgets: Vec<Widget>,
+    },
+    /// Tuile permanente de `source` ; une liste vide la retire.
+    Tile {
+        /// Nom du module.
+        source: String,
+        /// Blocs à afficher.
+        widgets: Vec<Widget>,
+    },
+    /// Message d'erreur destiné à l'utilisateur.
+    Failure(String),
+    /// Indique si la voix ou le texte part vers un service en ligne.
+    Online(bool),
+}

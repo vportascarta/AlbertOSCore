@@ -1,0 +1,25 @@
+//! Cœur d'AlbertOS : le seul à parler au LLM et à gérer la voix.
+//!
+//! - [`Assistant`] mène la conversation et appelle les outils ;
+//! - [`provider`] définit les quatre interfaces des fournisseurs ;
+//! - [`tool`] définit ce qu'un outil (intégré ou module) doit offrir ;
+//! - [`widget`] décrit ce qui s'affiche ;
+//! - [`config`] lit et enregistre la configuration.
+//!
+//! Le core ne connaît aucun service domotique : tout passe par les outils.
+
+mod assistant;
+pub mod config;
+mod error;
+mod event;
+pub mod provider;
+pub mod tool;
+pub mod voice;
+pub mod widget;
+
+#[doc(inline)]
+pub use assistant::Assistant;
+#[doc(inline)]
+pub use error::Error;
+#[doc(inline)]
+pub use event::{Event, Phase};

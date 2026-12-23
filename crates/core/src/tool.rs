@@ -1,0 +1,137 @@
+//! Outils que le modèle peut appeler.
+//!
+//! Un [`ToolProvider`] offre un ou plusieurs outils : les outils intégrés
+//! ([`Builtin`]) ou les modules WASM. La liste est relue à chaque demande, donc
+//! un module ajouté à chaud est utilisable sans redémarrer.
+
+use async_trait::async_trait;
+use jiff::Zoned;
+use serde_json::{Value, json};
+
+use crate::Error;
+use crate::provider::ToolSpec;
+use crate::widget::{self, Widget};
+
+/// Résultat d'un outil.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ToolOutput {
+    /// Nom affiché de l'origine des widgets.
+    pub source: String,
+    /// Texte rendu au modèle.
+    pub summary: String,
+    /// Blocs affichés tels quels : les chiffres ne passent pas par le modèle.
+    pub widgets: Vec<Widget>,
+}
+
+/// Source d'outils.
+#[async_trait]
+pub trait ToolProvider: Send + Sync {
+    /// Outils disponibles maintenant.
+    fn specs(&self) -> Vec<ToolSpec>;
+
+    /// Exécute l'outil `name`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'outil est inconnu, refuse ses arguments ou n'aboutit pas.
+    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error>;
+}
+
+/// Outils intégrés au core : l'heure et l'affichage de cartes.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Builtin;
+
+const NOW: &str = "current_time";
+const SHOW: &str = "show_card";
+
+#[async_trait]
+impl ToolProvider for Builtin {
+    fn specs(&self) -> Vec<ToolSpec> {
+        vec![
+            ToolSpec {
+                name: NOW.to_owned(),
+                description: "Donne la date, l'heure et le fuseau horaire locaux.".to_owned(),
+                parameters: json!({ "type": "object", "properties": {} }),
+            },
+            ToolSpec {
+                name: SHOW.to_owned(),
+                description: "Affiche une carte à l'écran quand aucun autre outil ne montre déjà \
+                              l'information : recette, liste, comparaison, étapes."
+                    .to_owned(),
+                parameters: json!({
+                    "type": "object",
+                    "properties": {
+                        "title": { "type": "string", "description": "Titre court" },
+                        "body": { "type": "string", "description": "Texte de la carte" },
+                        "columns": { "type": "array", "items": { "type": "string" },
+                            "description": "En-têtes, pour un tableau" },
+                        "rows": { "type": "array",
+                            "items": { "type": "array", "items": { "type": "string" } },
+                            "description": "Lignes du tableau" }
+                    },
+                    "required": ["title"]
+                }),
+            },
+        ]
+    }
+
+    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+        match name {
+            NOW => Ok(ToolOutput {
+                summary: Zoned::now().strftime("%A %Y-%m-%d %H:%M %:z").to_string(),
+                ..ToolOutput::default()
+            }),
+            SHOW => show_card(arguments),
+            _ => Err(Error::tool(format!("outil inconnu : {name}"))),
+        }
+    }
+}
+
+fn show_card(arguments: &Value) -> Result<ToolOutput, Error> {
+    let title = arguments["title"].as_str().unwrap_or_default();
+    let body = arguments["body"].as_str().unwrap_or_default();
+    let mut blocks = Vec::new();
+    if arguments["columns"]
+        .as_array()
+        .is_some_and(|c| !c.is_empty())
+    {
+        blocks.push(json!({
+            "type": "table", "title": title,
+            "columns": arguments["columns"], "rows": arguments["rows"],
+        }));
+    }
+    if !body.is_empty() {
+        // Un tableau porte déjà le titre : ne pas le répéter.
+        let title = if blocks.is_empty() { title } else { "" };
+        blocks.push(json!({ "type": "text", "title": title, "body": body }));
+    }
+    if blocks.is_empty() {
+        return Err(Error::tool(
+            "carte vide : donne « body » ou « columns » et « rows »",
+        ));
+    }
+    Ok(ToolOutput {
+        source: "Assistant".to_owned(),
+        summary: "Carte affichée.".to_owned(),
+        // Repasse par la validation commune : le modèle peut se tromper de format.
+        widgets: widget::parse(&Value::Array(blocks).to_string())?,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn carte_du_modele() {
+        let table = json!({ "title": "Prix", "columns": ["a"], "rows": [["1"]], "body": "note" });
+        assert_eq!(show_card(&table).unwrap().widgets.len(), 2);
+        for wrong in [
+            json!({ "title": "vide" }),
+            json!({ "title": "t", "columns": ["a", "b"], "rows": [["1"]] }),
+            json!({ "title": "t", "columns": ["a"] }),
+        ] {
+            assert!(show_card(&wrong).unwrap_err().is_tool());
+        }
+    }
+}

@@ -1,0 +1,420 @@
+//! Configuration, un fichier TOML dans le dossier de données.
+//!
+//! Le fichier contient des clés et des jetons : il est écrit avec des droits
+//! réservés à son propriétaire, et remplacé d'un seul coup pour survivre à une
+//! coupure de courant.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::fs;
+use std::io::Write;
+use std::net::IpAddr;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use url::{Host, Url};
+
+use crate::Error;
+
+const FILE: &str = "config.toml";
+
+/// Valeur secrète : jamais montrée par `Debug`.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Secret(String);
+
+impl Secret {
+    /// Enveloppe une valeur secrète.
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    /// Donne la valeur en clair.
+    #[must_use]
+    pub fn reveal(&self) -> &str {
+        &self.0
+    }
+
+    /// Indique qu'aucune valeur n'est enregistrée.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(if self.is_empty() {
+            "Secret(vide)"
+        } else {
+            "Secret(…)"
+        })
+    }
+}
+
+/// Adaptateur de LLM.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum LlmKind {
+    /// API compatible OpenAI : Ollama, OpenAI, OpenRouter, Gemini.
+    #[default]
+    OpenAi,
+    /// API Messages de Claude.
+    Claude,
+}
+
+/// Accès à un LLM.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Llm {
+    /// Adaptateur à utiliser.
+    pub kind: LlmKind,
+    /// Adresse de base de l'API.
+    pub url: String,
+    /// Nom du modèle.
+    pub model: String,
+    /// Clé d'API, vide pour un service local.
+    pub api_key: Secret,
+}
+
+impl Default for Llm {
+    fn default() -> Self {
+        Self {
+            kind: LlmKind::OpenAi,
+            url: "http://localhost:11434/v1".to_owned(),
+            model: "qwen3:8b".to_owned(),
+            api_key: Secret::default(),
+        }
+    }
+}
+
+/// Adaptateur d'un service vocal.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SpeechKind {
+    /// Service Wyoming ; l'adresse a la forme `hôte:port`.
+    #[default]
+    Wyoming,
+    /// API audio compatible OpenAI ; l'adresse est une URL.
+    OpenAi,
+}
+
+/// Accès à un service vocal.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Speech {
+    /// Adaptateur à utiliser.
+    pub kind: SpeechKind,
+    /// Adresse du service ; vide, l'étape vocale est désactivée.
+    pub address: String,
+    /// Modèle, pour l'adaptateur OpenAI.
+    pub model: String,
+    /// Voix de synthèse.
+    pub voice: String,
+    /// Clé d'API, vide pour un service local.
+    pub api_key: Secret,
+}
+
+/// Mot de réveil, toujours par Wyoming.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Wake {
+    /// Adresse `hôte:port` ; vide, seul le bouton ouvre le micro.
+    pub address: String,
+    /// Modèles écoutés ; vide, tous ceux du service.
+    pub names: Vec<String>,
+}
+
+/// Programmes qui lisent le micro et jouent le son.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Audio {
+    /// Périphérique ALSA du micro.
+    pub input: String,
+    /// Périphérique ALSA du haut-parleur.
+    pub output: String,
+}
+
+impl Default for Audio {
+    fn default() -> Self {
+        Self {
+            input: "default".to_owned(),
+            output: "default".to_owned(),
+        }
+    }
+}
+
+/// Réglages de l'écran.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Display {
+    /// Remplace les animations continues par des images fixes.
+    pub reduce_motion: bool,
+}
+
+/// Page d'administration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Admin {
+    /// Adresse d'écoute ; vide, la page est désactivée.
+    pub listen: String,
+    /// Code d'accès, créé au premier démarrage.
+    pub code: Secret,
+}
+
+impl Default for Admin {
+    fn default() -> Self {
+        Self {
+            // Le poste seulement : l'image de l'appareil ouvre le réseau local.
+            listen: "127.0.0.1:8080".to_owned(),
+            code: Secret::default(),
+        }
+    }
+}
+
+/// Autorisations et réglages d'un module.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Module {
+    /// Un module n'est lancé qu'une fois approuvé.
+    pub enabled: bool,
+    /// Hôtes joignables, sous la forme `hôte` ou `hôte:port`.
+    pub hosts: Vec<String>,
+    /// Réglages du module, transmis à lui seul.
+    pub settings: BTreeMap<String, Secret>,
+}
+
+/// Configuration complète.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    /// Langue de la voix et des réponses.
+    pub language: String,
+    /// Consignes ajoutées à celles du core.
+    pub instructions: String,
+    /// LLM principal.
+    pub llm: Llm,
+    /// LLM de repli quand le principal est en panne.
+    pub llm_fallback: Option<Llm>,
+    /// Transcription.
+    pub stt: Speech,
+    /// Synthèse.
+    pub tts: Speech,
+    /// Mot de réveil.
+    pub wake: Wake,
+    /// Micro et haut-parleur.
+    pub audio: Audio,
+    /// Écran.
+    pub display: Display,
+    /// Page d'administration.
+    pub admin: Admin,
+    /// Modules, par nom de fichier sans extension.
+    pub modules: BTreeMap<String, Module>,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            language: "fr".to_owned(),
+            instructions: String::new(),
+            llm: Llm::default(),
+            llm_fallback: None,
+            stt: Speech::default(),
+            tts: Speech::default(),
+            wake: Wake::default(),
+            audio: Audio::default(),
+            display: Display::default(),
+            admin: Admin::default(),
+            modules: BTreeMap::new(),
+        }
+    }
+}
+
+impl Config {
+    /// Lit la configuration de `folder` ; un fichier absent donne les valeurs par défaut.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le fichier est illisible ou invalide.
+    pub fn load(folder: &Path) -> Result<Self, Error> {
+        let path = folder.join(FILE);
+        let text = match fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(Self::default());
+            }
+            Err(error) => {
+                return Err(
+                    Error::config(format!("{} est illisible", path.display())).with_source(error)
+                );
+            }
+        };
+        // Le message de `toml` cite la ligne fautive, qui peut contenir une clé.
+        toml::from_str(&text).map_err(|error: toml::de::Error| {
+            let line = error
+                .span()
+                .map_or(0, |span| text[..span.start].matches('\n').count() + 1);
+            Error::config(format!("{} est invalide, ligne {line}", path.display()))
+        })
+    }
+
+    /// Enregistre la configuration dans `folder`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le dossier n'est pas accessible en écriture.
+    pub fn save(&self, folder: &Path) -> Result<(), Error> {
+        let text = toml::to_string_pretty(self).map_err(|error| {
+            Error::config("configuration impossible à écrire").with_source(error)
+        })?;
+        write_private(&folder.join(FILE), text.as_bytes())
+            .map_err(|error| Error::config("configuration non enregistrée").with_source(error))
+    }
+
+    /// Indique si la voix ou le texte part vers un service en ligne.
+    #[must_use]
+    pub fn is_online(&self) -> bool {
+        let fallback = self.llm_fallback.as_ref();
+        !is_local(&self.llm.url)
+            || fallback.is_some_and(|llm| !is_local(&llm.url))
+            || [&self.stt, &self.tts]
+                .iter()
+                .any(|speech| !speech.address.is_empty() && !is_local(&speech.address))
+    }
+}
+
+/// Dossier de données : `ALBERTOS_DATA`, sinon le dossier XDG de l'utilisateur.
+#[must_use]
+pub fn data_folder() -> PathBuf {
+    let from = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
+    from("ALBERTOS_DATA").map_or_else(
+        || {
+            from("XDG_DATA_HOME")
+                .map(PathBuf::from)
+                .or_else(|| from("HOME").map(|home| PathBuf::from(home).join(".local/share")))
+                .unwrap_or_default()
+                .join("albertos")
+        },
+        PathBuf::from,
+    )
+}
+
+fn write_private(path: &Path, content: &[u8]) -> std::io::Result<()> {
+    let folder = path.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(folder)?;
+    let temporary = path.with_extension("tmp");
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600)
+    };
+    let mut file = options.open(&temporary)?;
+    file.write_all(content)?;
+    file.sync_all()?;
+    fs::rename(&temporary, path)?;
+    // Le renommage n'est durable qu'une fois le dossier écrit sur le disque.
+    fs::File::open(folder)?.sync_all()
+}
+
+/// Reconnaît une adresse du réseau local, donnée en URL ou en `hôte:port`.
+///
+/// Un nom sans point ou en `.local`, `.lan`, `.home.arpa` est local. En cas de
+/// doute la réponse est `false` : mieux vaut un avertissement de trop.
+#[must_use]
+pub fn is_local(address: &str) -> bool {
+    let url = if address.contains("://") {
+        Url::parse(address)
+    } else {
+        Url::parse(&format!("tcp://{address}"))
+    };
+    let Ok(url) = url else { return false };
+    let ip = match url.host() {
+        Some(Host::Ipv4(ip)) => IpAddr::V4(ip),
+        Some(Host::Ipv6(ip)) => IpAddr::V6(ip),
+        Some(Host::Domain(name)) => {
+            // Hors http(s), `url` laisse les adresses IPv4 sous forme de nom.
+            let Ok(ip) = name.parse() else {
+                return is_local_name(name);
+            };
+            ip
+        }
+        None => return false,
+    };
+    match ip {
+        IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
+        IpAddr::V6(ip) => ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local(),
+    }
+}
+
+fn is_local_name(name: &str) -> bool {
+    let name = name.trim_end_matches('.').to_ascii_lowercase();
+    !name.contains('.')
+        || [".local", ".lan", ".home.arpa", ".localhost"]
+            .iter()
+            .any(|suffix| name.ends_with(suffix))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aller_retour_prive() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut config = Config::load(folder.path()).unwrap();
+        assert_eq!(config, Config::default());
+        config.llm.api_key = Secret::new("sk-1234");
+        config.llm_fallback = Some(Llm::default());
+        config.modules.insert(
+            "ha".to_owned(),
+            Module {
+                enabled: true,
+                hosts: vec!["ha:8123".to_owned()],
+                settings: BTreeMap::from([("token".to_owned(), Secret::new("jeton-1234"))]),
+            },
+        );
+        config.save(folder.path()).unwrap();
+        assert_eq!(Config::load(folder.path()).unwrap(), config);
+        assert!(!format!("{config:?}").contains("1234"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(folder.path().join(FILE))
+                .unwrap()
+                .permissions();
+            assert_eq!(mode.mode() & 0o777, 0o600);
+        }
+    }
+
+    #[test]
+    fn erreur_sans_secret() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(folder.path().join(FILE), "\n[llm]\napi_key = sk-1234\n").unwrap();
+        let message = Config::load(folder.path()).unwrap_err().to_string();
+        assert!(message.contains("ligne 3"), "{message}");
+        assert!(!message.contains("1234"), "{message}");
+    }
+
+    #[test]
+    fn distingue_local_et_en_ligne() {
+        for local in [
+            "http://localhost:11434/v1",
+            "192.168.1.10:10300",
+            "serveur:10200",
+            "http://ollama.lan",
+            "[::1]:10300",
+        ] {
+            assert!(is_local(local), "{local}");
+        }
+        for online in [
+            "https://api.openai.com/v1",
+            "8.8.8.8:10300",
+            "",
+            "https://local.example.com",
+        ] {
+            assert!(!is_local(online), "{online}");
+        }
+    }
+}

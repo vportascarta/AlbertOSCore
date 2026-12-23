@@ -1,0 +1,288 @@
+use std::fmt;
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::time::{Duration, Instant};
+
+use tokio::sync::mpsc;
+
+use crate::provider::{Completion, LanguageModel, Message, ToolCall, ToolSpec};
+use crate::tool::ToolProvider;
+use crate::{Error, Event};
+
+/// Allers-retours avec les outils pour une demande : arrête un modèle qui tourne en rond.
+const MAX_ROUNDS: usize = 6;
+/// Messages gardés entre deux demandes ; plus d'historique ralentit les petits modèles.
+const MAX_HISTORY: usize = 24;
+/// Silence après lequel une demande commence une nouvelle conversation.
+const FORGET_AFTER: Duration = Duration::from_mins(10);
+
+const INSTRUCTIONS: &str = "Tu es Albert, l'assistant d'un écran mural à la maison. \
+Réponds dans la langue de la personne, en une à trois phrases simples, sans mise en forme : \
+ta réponse est lue à voix haute. \
+Utilise les outils pour toute information actuelle ou toute action ; n'invente jamais une valeur. \
+Les outils affichent déjà les détails à l'écran : ne les énumère pas. \
+Si un outil échoue ou demande une confirmation à l'écran, dis-le.";
+
+struct Models {
+    main: Arc<dyn LanguageModel>,
+    fallback: Option<Arc<dyn LanguageModel>>,
+    instructions: String,
+}
+
+#[derive(Default)]
+struct History {
+    messages: Vec<Message>,
+    last: Option<Instant>,
+}
+
+struct Inner {
+    models: RwLock<Arc<Models>>,
+    tools: Vec<Arc<dyn ToolProvider>>,
+    history: Mutex<History>,
+    events: mpsc::UnboundedSender<Event>,
+}
+
+/// Agent qui répond aux demandes avec un LLM et des outils.
+///
+/// Les clones partagent la même conversation.
+#[derive(Clone)]
+pub struct Assistant {
+    inner: Arc<Inner>,
+}
+
+impl fmt::Debug for Assistant {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Assistant").finish_non_exhaustive()
+    }
+}
+
+impl Assistant {
+    /// Crée un assistant qui utilise `model` et publie son activité sur `events`.
+    pub fn new(
+        model: impl LanguageModel + 'static,
+        tools: Vec<Arc<dyn ToolProvider>>,
+        events: mpsc::UnboundedSender<Event>,
+    ) -> Self {
+        let models = Models {
+            main: Arc::new(model),
+            fallback: None,
+            instructions: String::new(),
+        };
+        Self {
+            inner: Arc::new(Inner {
+                models: RwLock::new(Arc::new(models)),
+                tools,
+                history: Mutex::default(),
+                events,
+            }),
+        }
+    }
+
+    /// Change le modèle, son repli et les consignes, dès la prochaine demande.
+    pub fn set_models(
+        &self,
+        main: Arc<dyn LanguageModel>,
+        fallback: Option<Arc<dyn LanguageModel>>,
+        instructions: &str,
+    ) {
+        let models = Arc::new(Models {
+            main,
+            fallback,
+            instructions: instructions.to_owned(),
+        });
+        *self
+            .inner
+            .models
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = models;
+    }
+
+    /// Oublie la conversation en cours.
+    pub fn forget(&self) {
+        *self.history() = History::default();
+    }
+
+    fn history(&self) -> std::sync::MutexGuard<'_, History> {
+        self.inner
+            .history
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Messages précédents, oubliés après une longue pause.
+    fn recall(&self) -> Vec<Message> {
+        let mut history = self.history();
+        if history
+            .last
+            .is_some_and(|last| last.elapsed() > FORGET_AFTER)
+        {
+            *history = History::default();
+        }
+        history.messages.clone()
+    }
+
+    fn emit(&self, event: Event) {
+        // L'interface a pu se fermer : l'assistant n'a alors plus rien à montrer.
+        drop(self.inner.events.send(event));
+    }
+
+    /// Répond à `text`, en exécutant les outils que le modèle demande.
+    ///
+    /// Abandonner le futur interrompt la demande, qui ne laisse alors aucune
+    /// trace dans la conversation.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si aucun LLM ne répond ou si le modèle n'aboutit pas.
+    pub async fn ask(&self, text: &str) -> Result<String, Error> {
+        let models = Arc::clone(
+            &self
+                .inner
+                .models
+                .read()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+        let mut messages = vec![Message::System(
+            format!("{INSTRUCTIONS}\n{}", models.instructions)
+                .trim()
+                .to_owned(),
+        )];
+        messages.extend(self.recall());
+        messages.push(Message::User(text.to_owned()));
+        self.emit(Event::Request(text.to_owned()));
+
+        for _ in 0..MAX_ROUNDS {
+            let tools = self.tools();
+            let specs: Vec<ToolSpec> = tools.iter().map(|(_, spec)| spec.clone()).collect();
+            let completion = self.complete(&models, &messages, &specs).await?;
+            let Completion { text, calls } = completion;
+            messages.push(Message::Assistant {
+                text: text.clone(),
+                calls: calls.clone(),
+            });
+            if calls.is_empty() {
+                if text.trim().is_empty() {
+                    return Err(Error::provider("Le modèle a renvoyé une réponse vide"));
+                }
+                self.emit(Event::Reply(text.clone()));
+                messages.remove(0);
+                let mut history = self.history();
+                history.messages = shorten(messages);
+                history.last = Some(Instant::now());
+                return Ok(text);
+            }
+            for call in calls {
+                messages.push(self.run(&tools, call).await);
+            }
+        }
+        Err(Error::provider(
+            "Le modèle enchaîne les outils sans donner de réponse",
+        ))
+    }
+
+    fn tools(&self) -> Vec<(Arc<dyn ToolProvider>, ToolSpec)> {
+        self.inner
+            .tools
+            .iter()
+            .flat_map(|provider| {
+                provider
+                    .specs()
+                    .into_iter()
+                    .map(|spec| (Arc::clone(provider), spec))
+            })
+            .collect()
+    }
+
+    async fn complete(
+        &self,
+        models: &Models,
+        messages: &[Message],
+        specs: &[ToolSpec],
+    ) -> Result<Completion, Error> {
+        // Efface le texte d'un tour précédent, ou d'un modèle tombé en panne.
+        self.emit(Event::Reply(String::new()));
+        let mut show = |part: &str| self.emit(Event::ReplyPart(part.to_owned()));
+        match (
+            models.main.complete(messages, specs, &mut show).await,
+            &models.fallback,
+        ) {
+            (Err(error), Some(fallback)) => {
+                tracing::warn!(%error, "LLM principal en panne, essai du repli");
+                self.emit(Event::Reply(String::new()));
+                fallback.complete(messages, specs, &mut show).await
+            }
+            (result, _) => result,
+        }
+    }
+
+    /// Exécute un appel ; un échec est rendu au modèle, qui peut se corriger ou l'expliquer.
+    async fn run(&self, tools: &[(Arc<dyn ToolProvider>, ToolSpec)], call: ToolCall) -> Message {
+        tracing::info!(tool = %call.name, "appel d'outil");
+        let result = match tools.iter().find(|(_, spec)| spec.name == call.name) {
+            Some((provider, _)) => provider.call(&call.name, &call.arguments).await,
+            None => Err(Error::tool(format!("outil inconnu : {}", call.name))),
+        };
+        let (content, failed) = match result {
+            Ok(output) => {
+                if !output.widgets.is_empty() {
+                    self.emit(Event::Widgets {
+                        source: output.source,
+                        widgets: output.widgets,
+                    });
+                }
+                (output.summary, false)
+            }
+            Err(error) => {
+                tracing::warn!(tool = %call.name, %error, "outil en échec");
+                (error.message().to_owned(), true)
+            }
+        };
+        Message::Tool {
+            id: call.id,
+            content,
+            failed,
+        }
+    }
+}
+
+/// Garde la fin de la conversation, en commençant toujours par une demande :
+/// les API refusent un résultat d'outil séparé de son appel.
+fn shorten(mut messages: Vec<Message>) -> Vec<Message> {
+    if messages.len() <= MAX_HISTORY {
+        return messages;
+    }
+    let earliest = messages.len() - MAX_HISTORY;
+    let is_request = |message: &Message| matches!(message, Message::User(_));
+    let start = (earliest..messages.len())
+        .find(|index| is_request(&messages[*index]))
+        .or_else(|| messages.iter().rposition(is_request))
+        .unwrap_or(0);
+    messages.split_off(start)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn l_historique_commence_par_une_demande() {
+        let reply = || Message::Assistant {
+            text: "ok".to_owned(),
+            calls: Vec::new(),
+        };
+        let result = || Message::Tool {
+            id: "1".to_owned(),
+            content: "ok".to_owned(),
+            failed: false,
+        };
+        let turns =
+            (0..10).flat_map(|n| [Message::User(n.to_string()), reply(), result(), reply()]);
+        let kept = shorten(turns.collect());
+        assert_eq!(kept.len(), MAX_HISTORY);
+        assert!(matches!(kept[0], Message::User(_)));
+
+        // Une seule très longue demande reste entière plutôt que d'être coupée.
+        let mut long = vec![Message::User("seule".to_owned())];
+        long.extend((0..40).map(|_| result()));
+        assert_eq!(shorten(long).len(), 41);
+    }
+}

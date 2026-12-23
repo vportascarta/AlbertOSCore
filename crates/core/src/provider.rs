@@ -1,0 +1,236 @@
+//! Interfaces des fournisseurs : LLM, transcription, synthèse et mot de réveil.
+//!
+//! Le core définit son propre format de conversation ; chaque adaptateur le
+//! traduit. Les services Wyoming sont adaptés ici, les LLM dans `albertos-llm`.
+
+use std::fmt;
+
+use async_trait::async_trait;
+use serde_json::Value;
+use tokio::sync::mpsc;
+use wyoming::AudioFormat;
+
+use crate::Error;
+
+/// Appel d'outil demandé par le modèle.
+#[derive(Clone, PartialEq)]
+pub struct ToolCall {
+    /// Identifiant rendu avec le résultat.
+    pub id: String,
+    /// Nom de l'outil.
+    pub name: String,
+    /// Arguments JSON.
+    pub arguments: Value,
+}
+
+impl fmt::Debug for ToolCall {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ToolCall")
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Message d'une conversation.
+///
+/// Sa forme `Debug` masque les textes : c'est ce que les gens disent chez eux.
+#[derive(Clone, PartialEq)]
+pub enum Message {
+    /// Consignes données au modèle.
+    System(String),
+    /// Demande de la personne.
+    User(String),
+    /// Réponse du modèle, avec ses appels d'outils.
+    Assistant {
+        /// Texte, parfois vide quand le modèle appelle un outil.
+        text: String,
+        /// Outils demandés.
+        calls: Vec<ToolCall>,
+    },
+    /// Résultat d'un outil.
+    Tool {
+        /// Identifiant de l'appel.
+        id: String,
+        /// Résumé destiné au modèle.
+        content: String,
+        /// Vrai si l'outil a échoué.
+        failed: bool,
+    },
+}
+
+impl fmt::Debug for Message {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (name, length) = match self {
+            Self::System(text) => ("System", text.len()),
+            Self::User(text) => ("User", text.len()),
+            Self::Assistant { text, .. } => ("Assistant", text.len()),
+            Self::Tool { content, .. } => ("Tool", content.len()),
+        };
+        write!(f, "{name}(<{length} octets masqués>)")
+    }
+}
+
+/// Outil présenté au modèle.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolSpec {
+    /// Nom : lettres, chiffres, `_` et `-` seulement, 64 caractères au plus.
+    pub name: String,
+    /// À quoi il sert, pour que le modèle sache quand l'appeler.
+    pub description: String,
+    /// Schéma JSON des arguments.
+    pub parameters: Value,
+}
+
+/// Réponse complète du modèle.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Completion {
+    /// Texte de la réponse.
+    pub text: String,
+    /// Outils à exécuter avant de continuer.
+    pub calls: Vec<ToolCall>,
+}
+
+/// Reçoit les morceaux de texte d'une réponse en cours.
+pub type OnText<'a> = dyn FnMut(&str) + Send + 'a;
+
+/// Modèle de langage qui converse et choisit des outils.
+#[async_trait]
+pub trait LanguageModel: Send + Sync {
+    /// Continue la conversation ; `on_text` reçoit le texte dès qu'il arrive.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le service est injoignable, refuse la demande ou répond mal.
+    async fn complete(
+        &self,
+        messages: &[Message],
+        tools: &[ToolSpec],
+        on_text: &mut OnText<'_>,
+    ) -> Result<Completion, Error>;
+}
+
+/// Transcription de la parole.
+#[async_trait]
+pub trait SpeechToText: Send + Sync {
+    /// Transcrit l'audio au format [`AudioFormat::MIC`] ; fermer le canal termine la phrase.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le service est injoignable ou répond mal.
+    async fn transcribe(&self, audio: mpsc::Receiver<Vec<u8>>) -> Result<String, Error>;
+}
+
+/// Synthèse vocale.
+#[async_trait]
+pub trait TextToSpeech: Send + Sync {
+    /// Synthétise `text` ; abandonner le récepteur interrompt la synthèse.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le service est injoignable ou répond mal.
+    async fn synthesize(
+        &self,
+        text: &str,
+        audio: mpsc::Sender<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error>;
+}
+
+/// Détection du mot de réveil, toujours locale.
+#[async_trait]
+pub trait WakeWord: Send + Sync {
+    /// Écoute jusqu'au mot de réveil ; `false` si le canal se ferme avant.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le service est injoignable ou répond mal.
+    async fn detect(&self, audio: mpsc::Receiver<Vec<u8>>) -> Result<bool, Error>;
+}
+
+/// Service Wyoming, utilisable pour les trois usages vocaux.
+#[derive(Debug, Clone)]
+pub struct Wyoming {
+    client: wyoming::Client,
+    language: String,
+    voice: Option<String>,
+    wake_names: Vec<String>,
+}
+
+impl Wyoming {
+    /// Prépare l'accès au service `hôte:port` pour la langue `language`.
+    pub fn new(address: impl Into<String>, language: impl Into<String>) -> Self {
+        Self {
+            client: wyoming::Client::new(address),
+            language: language.into(),
+            voice: None,
+            wake_names: Vec::new(),
+        }
+    }
+
+    /// Choisit la voix de synthèse.
+    #[must_use]
+    pub fn voice(mut self, voice: Option<String>) -> Self {
+        self.voice = voice;
+        self
+    }
+
+    /// Limite les mots de réveil écoutés ; une liste vide les accepte tous.
+    #[must_use]
+    pub fn wake_names(mut self, names: Vec<String>) -> Self {
+        self.wake_names = names;
+        self
+    }
+}
+
+#[async_trait]
+impl SpeechToText for Wyoming {
+    async fn transcribe(&self, audio: mpsc::Receiver<Vec<u8>>) -> Result<String, Error> {
+        let transcript = self
+            .client
+            .transcribe(&self.language, audio, |_partial| {})
+            .await?;
+        Ok(transcript.text)
+    }
+}
+
+#[async_trait]
+impl TextToSpeech for Wyoming {
+    async fn synthesize(
+        &self,
+        text: &str,
+        audio: mpsc::Sender<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error> {
+        let options = wyoming::SynthesizeOptions {
+            voice: self.voice.clone(),
+            language: Some(self.language.clone()),
+        };
+        Ok(self.client.synthesize(text, &options, audio).await?)
+    }
+}
+
+#[async_trait]
+impl WakeWord for Wyoming {
+    async fn detect(&self, audio: mpsc::Receiver<Vec<u8>>) -> Result<bool, Error> {
+        let names: Vec<&str> = self.wake_names.iter().map(String::as_str).collect();
+        Ok(self.client.detect(&names, audio).await?.is_some())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn debug_ne_montre_pas_les_paroles() {
+        let call = ToolCall {
+            id: "1".to_owned(),
+            name: "outil".to_owned(),
+            arguments: serde_json::json!({ "code": "secret-1234" }),
+        };
+        let message = Message::Assistant {
+            text: "secret-1234".to_owned(),
+            calls: vec![call.clone()],
+        };
+        assert!(!format!("{message:?}{call:?}").contains("1234"));
+    }
+}

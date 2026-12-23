@@ -1,17 +1,33 @@
 [workspace]
-members = ["crates/wyoming"]
+members = ["crates/*"]
+exclude = ["modules"]
 resolver = "3"
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.95"
 publish = false
 
 [workspace.dependencies]
+albertos-core = { path = "crates/core", version = "0.1.0" }
+wyoming = { path = "crates/wyoming", version = "0.1.0" }
+
+anyhow = { version = "1", default-features = false, features = ["std"] }
+async-trait = { version = "0.1", default-features = false }
+base64 = { version = "0.22", default-features = false, features = ["std"] }
 hound = { version = "3.5", default-features = false }
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system"] }
+serde = { version = "1", default-features = false, features = ["std", "derive"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
+slint = { version = "1.19", default-features = false }
+slint-build = { version = "1.19", default-features = false }
+tempfile = { version = "3", default-features = false }
 tokio = { version = "1", default-features = false }
+toml = { version = "0.9", default-features = false, features = ["std", "parse", "display", "serde"] }
+tracing = { version = "0.1", default-features = false, features = ["std", "attributes"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "env-filter", "ansi"] }
+url = { version = "2", default-features = false, features = ["std"] }
 
 # Listes recommandées par les Pragmatic Rust Guidelines (M-STATIC-VERIFICATION).
 [workspace.lints.rust]
