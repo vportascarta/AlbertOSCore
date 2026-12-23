@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::mpsc;
 
+use crate::conversation::{StepKind, Trace, describe_messages, describe_tools};
 use crate::journal::{Journal, Kind, Recorder};
 use crate::provider::{Completion, LanguageModel, Message, ToolCall, ToolSpec};
 use crate::tool::ToolProvider;
@@ -129,7 +130,7 @@ impl Assistant {
         drop(self.inner.events.send(event));
     }
 
-    /// Répond à `text`, en exécutant les outils que le modèle demande.
+    /// Répond à `text` et note chaque étape dans `trace`, en exécutant les outils que le modèle demande.
     ///
     /// Abandonner le futur interrompt la demande, qui ne laisse alors aucune
     /// trace dans la conversation.
@@ -137,7 +138,7 @@ impl Assistant {
     /// # Errors
     ///
     /// Échoue si aucun LLM ne répond ou si le modèle n'aboutit pas.
-    pub async fn ask(&self, text: &str) -> Result<String, Error> {
+    pub async fn ask(&self, text: &str, trace: &Trace) -> Result<String, Error> {
         let models = Arc::clone(
             &self
                 .inner
@@ -153,12 +154,13 @@ impl Assistant {
         messages.extend(self.recall());
         messages.push(Message::User(text.to_owned()));
         self.emit(Event::Request(text.to_owned()));
+        trace.request(text);
 
         // La liste reste la même pendant toute la demande, même si un module change.
         let tools = self.tools();
         let specs: Vec<ToolSpec> = tools.iter().map(|(_, spec)| spec.clone()).collect();
         for _ in 0..MAX_ROUNDS {
-            let completion = self.complete(&models, &messages, &specs).await?;
+            let completion = self.complete(&models, &messages, &specs, trace).await?;
             let Completion { text, calls, state } = completion;
             messages.push(Message::Assistant {
                 text: text.clone(),
@@ -170,6 +172,7 @@ impl Assistant {
                     return Err(Error::provider("Le modèle a renvoyé une réponse vide"));
                 }
                 self.emit(Event::Reply(text.clone()));
+                trace.reply(&text);
                 messages.remove(0);
                 for message in &mut messages {
                     if let Message::Assistant { state, .. } = message {
@@ -182,7 +185,7 @@ impl Assistant {
                 return Ok(text);
             }
             for call in calls {
-                messages.push(self.run(&tools, call).await);
+                messages.push(self.run(&tools, call, trace).await);
             }
         }
         Err(Error::provider(
@@ -208,24 +211,66 @@ impl Assistant {
         models: &Models,
         messages: &[Message],
         specs: &[ToolSpec],
+        trace: &Trace,
     ) -> Result<Completion, Error> {
         // Efface le texte d'un tour précédent, ou d'un modèle tombé en panne.
         self.emit(Event::Reply(String::new()));
-        let mut show = |part: &str| self.emit(Event::ReplyPart(part.to_owned()));
-        let start = Instant::now();
-        let result = models.main.complete(messages, specs, &mut show).await;
-        self.note("LLM", start, &result);
+        let result = self
+            .turn(models.main.as_ref(), "LLM", messages, specs, trace)
+            .await;
         match (result, &models.fallback) {
             (Err(error), Some(fallback)) => {
                 tracing::warn!(%error, "LLM principal en panne, essai du repli");
                 self.emit(Event::Reply(String::new()));
-                let start = Instant::now();
-                let result = fallback.complete(messages, specs, &mut show).await;
-                self.note("LLM de repli", start, &result);
-                result
+                self.turn(fallback.as_ref(), "LLM de repli", messages, specs, trace)
+                    .await
             }
             (result, _) => result,
         }
+    }
+
+    /// Fait un aller-retour avec `model` et en garde la trace.
+    async fn turn(
+        &self,
+        model: &dyn LanguageModel,
+        name: &str,
+        messages: &[Message],
+        specs: &[ToolSpec],
+        trace: &Trace,
+    ) -> Result<Completion, Error> {
+        let step = trace.step(StepKind::Model, model.details());
+        if let Some(Message::User(text) | Message::Tool { content: text, .. }) = messages.last() {
+            step.input(text);
+        }
+        step.raw("messages", describe_messages(messages));
+        step.raw("tools", describe_tools(specs));
+        let start = Instant::now();
+        let mut silent = true;
+        let mut show = |part: &str| {
+            if std::mem::take(&mut silent) {
+                step.elapsed("Premier mot après");
+            }
+            self.emit(Event::ReplyPart(part.to_owned()));
+        };
+        let result = model.complete(messages, specs, &mut show).await;
+        self.note(name, start, &result);
+        match &result {
+            Ok(reply) => {
+                let calls: Vec<String> = reply
+                    .calls
+                    .iter()
+                    .map(|call| format!("{} {}", call.name, call.arguments))
+                    .collect();
+                if !calls.is_empty() {
+                    step.detail("Outils demandés", calls.len().to_string());
+                }
+                let text = Some(reply.text.clone()).filter(|text| !text.is_empty());
+                let output: Vec<String> = text.into_iter().chain(calls).collect();
+                step.done(&output.join("\n"));
+            }
+            Err(error) => step.failed(&error.to_string()),
+        }
+        result
     }
 
     /// Journalise un appel au LLM, sans les paroles : les outils demandés suffisent.
@@ -258,8 +303,15 @@ impl Assistant {
     }
 
     /// Exécute un appel ; un échec est rendu au modèle, qui peut se corriger ou l'expliquer.
-    async fn run(&self, tools: &[(Arc<dyn ToolProvider>, ToolSpec)], call: ToolCall) -> Message {
+    async fn run(
+        &self,
+        tools: &[(Arc<dyn ToolProvider>, ToolSpec)],
+        call: ToolCall,
+        trace: &Trace,
+    ) -> Message {
         tracing::info!(tool = %call.name, "appel d'outil");
+        let step = trace.step(StepKind::Tool, vec![("Outil", call.name.clone())]);
+        step.input(&call.arguments.to_string());
         let result = match tools.iter().find(|(_, spec)| spec.name == call.name) {
             Some(_) if !call.arguments.is_object() => Err(Error::tool(
                 "arguments invalides : un objet JSON est attendu",
@@ -270,15 +322,21 @@ impl Assistant {
         let (content, failed) = match result {
             Ok(output) => {
                 if !output.widgets.is_empty() {
+                    step.detail("Cartes affichées", output.widgets.len().to_string());
+                    if let Ok(widgets) = serde_json::to_value(&output.widgets) {
+                        step.raw("widgets", widgets);
+                    }
                     self.emit(Event::Widgets {
                         source: output.source,
                         widgets: output.widgets,
                     });
                 }
+                step.done(&output.summary);
                 (output.summary, false)
             }
             Err(error) => {
                 tracing::warn!(tool = %call.name, %error, "outil en échec");
+                step.failed(&error.to_string());
                 (error.message().to_owned(), true)
             }
         };

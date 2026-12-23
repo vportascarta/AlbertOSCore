@@ -15,6 +15,8 @@ use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::time::{Instant, sleep, sleep_until};
 use wyoming::AudioFormat;
 
+use crate::conversation::{Origin, StepKind, StepTrace, Trace};
+use crate::journal::Journal;
 use crate::provider::{SpeechToText, TextToSpeech, WakeWord};
 use crate::{Assistant, Error, Event, Phase};
 
@@ -93,6 +95,7 @@ struct Inner {
     microphone: Box<dyn Microphone>,
     speaker: Box<dyn Speaker>,
     events: mpsc::UnboundedSender<Event>,
+    journal: Journal,
 }
 
 /// Enchaîne les échanges, un à la fois.
@@ -115,6 +118,7 @@ impl Session {
         microphone: impl Microphone + 'static,
         speaker: impl Speaker + 'static,
         events: mpsc::UnboundedSender<Event>,
+        journal: &Journal,
     ) -> Self {
         Self {
             inner: Arc::new(Inner {
@@ -124,6 +128,7 @@ impl Session {
                 microphone: Box::new(microphone),
                 speaker: Box::new(speaker),
                 events,
+                journal: journal.clone(),
             }),
         }
     }
@@ -155,10 +160,11 @@ impl Session {
     pub async fn run(self, mut commands: mpsc::Receiver<Command>) {
         let mut next = None;
         loop {
-            let command = match next.take() {
-                Some(command) => command,
+            let (command, origin) = match next.take() {
+                Some(Command::Ask(text)) => (Command::Ask(text), Origin::Text),
+                Some(command) => (command, Origin::Button),
                 None => match self.idle(&mut commands).await {
-                    Some(command) => command,
+                    Some(start) => start,
                     None => return,
                 },
             };
@@ -169,7 +175,8 @@ impl Session {
             let (end, ended) = oneshot::channel();
             let mut end = Some(end);
             let listening = AtomicBool::new(false);
-            let mut turn = pin!(self.turn(command, ended, &listening));
+            let trace = self.inner.journal.conversations().begin(origin);
+            let mut turn = pin!(self.follow(command, ended, &listening, trace));
             next = loop {
                 tokio::select! {
                     result = &mut turn => {
@@ -198,13 +205,20 @@ impl Session {
         }
     }
 
-    /// Attend une commande ou le mot de réveil.
-    async fn idle(&self, commands: &mut mpsc::Receiver<Command>) -> Option<Command> {
+    /// Attend une commande ou le mot de réveil, et dit ce qui est arrivé.
+    async fn idle(&self, commands: &mut mpsc::Receiver<Command>) -> Option<(Command, Origin)> {
+        let named = |command: Command| {
+            let origin = match command {
+                Command::Ask(_) => Origin::Text,
+                Command::Talk | Command::Stop => Origin::Button,
+            };
+            (command, origin)
+        };
         loop {
             let voice = self.voice();
             let (Some(wake), Some(_)) = (voice.wake, voice.stt) else {
                 tokio::select! {
-                    command = commands.recv() => return command,
+                    command = commands.recv() => return command.map(named),
                     () = self.inner.changed.notified() => continue,
                 }
             };
@@ -215,20 +229,33 @@ impl Session {
                 }
             };
             tokio::select! {
-                command = commands.recv() => return command,
+                command = commands.recv() => return command.map(named),
                 () = self.inner.changed.notified() => continue,
                 heard = heard => match heard {
-                    Ok(true) => return Some(Command::Talk),
+                    Ok(true) => return Some((Command::Talk, Origin::Wake)),
                     Ok(false) => {}
                     Err(error) => tracing::warn!(%error, "mot de réveil indisponible"),
                 }
             }
             tokio::select! {
-                command = commands.recv() => return command,
+                command = commands.recv() => return command.map(named),
                 () = self.inner.changed.notified() => {}
                 () = sleep(WAKE_RETRY) => {}
             }
         }
+    }
+
+    /// Mène un échange et clôt sa trace ; abandonné, il est noté comme interrompu.
+    async fn follow(
+        &self,
+        command: Command,
+        end: oneshot::Receiver<()>,
+        listening: &AtomicBool,
+        trace: Trace,
+    ) -> Result<(), Error> {
+        let result = self.turn(command, end, listening, &trace).await;
+        trace.finish(result.as_ref().err().map(Error::message));
+        result
     }
 
     async fn turn(
@@ -236,6 +263,7 @@ impl Session {
         command: Command,
         end: oneshot::Receiver<()>,
         listening: &AtomicBool,
+        trace: &Trace,
     ) -> Result<(), Error> {
         let voice = self.voice();
         let request = match command {
@@ -244,7 +272,7 @@ impl Session {
                 let stt = voice.stt.ok_or_else(|| {
                     Error::config("Aucun service de transcription n'est configuré")
                 })?;
-                self.listen(stt.as_ref(), end, listening).await?
+                self.listen(stt.as_ref(), end, listening, trace).await?
             }
             Command::Stop => String::new(),
         };
@@ -253,9 +281,9 @@ impl Session {
             return Ok(());
         }
         self.emit(Event::Phase(Phase::Thinking));
-        let reply = self.inner.assistant.ask(request).await?;
+        let reply = self.inner.assistant.ask(request, trace).await?;
         match voice.tts {
-            Some(tts) => self.speak(tts.as_ref(), &reply).await,
+            Some(tts) => self.speak(tts.as_ref(), &reply, trace).await,
             None => Ok(()),
         }
     }
@@ -265,8 +293,16 @@ impl Session {
         stt: &dyn SpeechToText,
         mut end: oneshot::Receiver<()>,
         listening: &AtomicBool,
+        trace: &Trace,
     ) -> Result<String, Error> {
-        let mut microphone = self.inner.microphone.open()?;
+        let heard = trace.step(StepKind::Listen, Vec::new());
+        let mut microphone = match self.inner.microphone.open() {
+            Ok(microphone) => microphone,
+            Err(error) => {
+                heard.failed(&error.to_string());
+                return Err(error);
+            }
+        };
         listening.store(true, Ordering::Relaxed);
         self.emit(Event::Phase(Phase::Listening));
         let (audio, received) = mpsc::channel(QUEUE);
@@ -279,10 +315,13 @@ impl Session {
                     _ended = &mut end => break,
                 };
                 let Some(chunk) = chunk else {
+                    heard.failed("le micro s'est arrêté");
                     return Err(Error::provider("Le micro s'est arrêté"));
                 };
                 let volume = level(&chunk);
-                self.emit(Event::Level(display_level(volume)));
+                let shown = display_level(volume);
+                self.emit(Event::Level(shown));
+                heard.level(shown);
                 verdict = detector.push(volume, duration(AudioFormat::MIC, chunk.len()));
                 if audio.send(chunk).await.is_err() {
                     break;
@@ -290,6 +329,11 @@ impl Session {
             }
             listening.store(false, Ordering::Relaxed);
             self.emit(Event::Phase(Phase::Thinking));
+            heard.done(match verdict {
+                Verdict::Continue => "Fin demandée par le bouton",
+                Verdict::Finished => "Fin de la parole détectée",
+                Verdict::Silent => "Aucune parole entendue",
+            });
             Ok(verdict)
             // `audio` est abandonné ici : c'est la fin de phrase pour le service.
         };
@@ -297,24 +341,39 @@ impl Session {
         let mut capture = pin!(capture);
         tokio::select! {
             // Une réponse avant la fin de la capture est une erreur ou un service pressé.
-            text = &mut transcription => text,
+            text = &mut transcription => {
+                conclude(trace.step(StepKind::Transcribe, stt.details()), &text);
+                text
+            }
             verdict = &mut capture => match verdict? {
                 Verdict::Silent => Ok(String::new()),
-                Verdict::Continue | Verdict::Finished => transcription.await,
+                Verdict::Continue | Verdict::Finished => {
+                    // Mesurée depuis la fin de la parole : c'est l'attente ressentie.
+                    let step = trace.step(StepKind::Transcribe, stt.details());
+                    let text = transcription.await;
+                    conclude(step, &text);
+                    text
+                }
             },
         }
     }
 
-    async fn speak(&self, tts: &dyn TextToSpeech, text: &str) -> Result<(), Error> {
+    async fn speak(&self, tts: &dyn TextToSpeech, text: &str, trace: &Trace) -> Result<(), Error> {
+        let step = trace.step(StepKind::Speak, tts.details());
+        step.input(text);
         let (synthesized, mut received) = mpsc::channel::<(AudioFormat, Vec<u8>)>(QUEUE);
         let (paced, audio) = mpsc::channel(QUEUE);
+        let step_ref = &step;
         let forward = async move {
             let mut played = Duration::ZERO;
             let mut start = None;
             while let Some((format, chunk)) = received.recv().await {
+                trace.hear(format, &chunk);
                 // Des blocs de 50 ms : l'animation suit la voix, pas les paquets du réseau.
                 for part in chunk.chunks(bytes_per(format, Duration::from_millis(50))) {
                     let start = *start.get_or_insert_with(|| {
+                        step_ref.elapsed("Premier son après");
+                        step_ref.detail("Fréquence", format!("{} Hz", format.rate));
                         self.emit(Event::Phase(Phase::Speaking));
                         Instant::now()
                     });
@@ -336,8 +395,48 @@ impl Session {
             forward,
             self.inner.speaker.play(audio)
         );
-        synthesis.and(playback)
+        let result = synthesis.and(playback);
+        conclude(step, &result.as_ref().map(|()| "Réponse lue en entier"));
+        result
     }
+}
+
+/// Clôt une étape avec son texte ou son erreur.
+fn conclude<T: AsRef<str>, E: fmt::Display>(step: StepTrace, result: &Result<T, E>) {
+    match result {
+        Ok(text) => step.done(text.as_ref()),
+        Err(error) => step.failed(&error.to_string()),
+    }
+}
+
+/// Ajoute l'en-tête WAV à du PCM.
+///
+/// # Errors
+///
+/// Échoue si l'enregistrement dépasse 4 Go, limite du format.
+pub fn wav(samples: &[u8], format: AudioFormat) -> Result<Vec<u8>, Error> {
+    /// En-tête WAV sans les huit premiers octets, qui ne se comptent pas.
+    const HEADER: u32 = 36;
+    let length = u32::try_from(samples.len())
+        .ok()
+        .filter(|length| length.checked_add(HEADER).is_some())
+        .ok_or_else(|| Error::provider("Enregistrement trop long"))?;
+    let frame = format.width * format.channels;
+    let mut file = Vec::with_capacity(samples.len() + 44);
+    file.extend_from_slice(b"RIFF");
+    file.extend_from_slice(&(length + HEADER).to_le_bytes());
+    file.extend_from_slice(b"WAVEfmt ");
+    file.extend_from_slice(&16_u32.to_le_bytes());
+    file.extend_from_slice(&1_u16.to_le_bytes());
+    file.extend_from_slice(&format.channels.to_le_bytes());
+    file.extend_from_slice(&format.rate.to_le_bytes());
+    file.extend_from_slice(&(format.rate * u32::from(frame)).to_le_bytes());
+    file.extend_from_slice(&frame.to_le_bytes());
+    file.extend_from_slice(&(format.width * 8).to_le_bytes());
+    file.extend_from_slice(b"data");
+    file.extend_from_slice(&length.to_le_bytes());
+    file.extend_from_slice(samples);
+    Ok(file)
 }
 
 /// Octets d'un bloc de `length`, jamais nul et aligné sur un échantillon complet.

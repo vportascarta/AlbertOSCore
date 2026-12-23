@@ -11,6 +11,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
+use crate::conversation::Conversations;
+
 /// Entrées gardées par source : un module bavard n'efface pas celles des autres.
 const MAX_ENTRIES: usize = 300;
 /// Longueur d'un détail ; au-delà, une liste d'états remplirait la mémoire.
@@ -74,6 +76,7 @@ struct Store {
 #[derive(Debug, Clone, Default)]
 pub struct Journal {
     store: Arc<Mutex<Store>>,
+    conversations: Conversations,
 }
 
 impl Journal {
@@ -95,6 +98,12 @@ impl Journal {
             source: source.into(),
             secrets: secrets.into(),
         }
+    }
+
+    /// Dernières conversations, avec leurs étapes.
+    #[must_use]
+    pub fn conversations(&self) -> &Conversations {
+        &self.conversations
     }
 
     /// Entrées postérieures à `after`, dans l'ordre. Zéro les donne toutes.

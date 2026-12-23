@@ -91,6 +91,7 @@ impl Control {
             audio.clone(),
             audio.clone(),
             events.clone(),
+            &journal,
         );
         let control = Self {
             inner: Arc::new(Inner {

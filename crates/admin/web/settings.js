@@ -1,0 +1,278 @@
+// Pages de réglages. Elles modifient un brouillon ; rien ne change sur l'appareil
+// avant « Enregistrer ».
+import { api, h, heading, icon, lazy, plural, say, start } from "/ui.js";
+
+let saved = null, draft = null, installed = [];
+let notify = () => {};
+
+export const watch = (listener) => { notify = listener; };
+export const dirty = () => JSON.stringify(saved) !== JSON.stringify(draft);
+export function discard() { draft = structuredClone(saved); notify(false); }
+
+export async function load() {
+  const [config, modules] = await Promise.all([api("GET", "/api/config"), api("GET", "/api/modules")]);
+  installed = modules;
+  saved = complete(config);
+  // Garde un brouillon en cours si la session a expiré entre-temps.
+  if (!draft) draft = structuredClone(saved);
+  notify(dirty());
+}
+
+export async function apply() {
+  const config = await api("PUT", "/api/config", draft);
+  // Laisse le temps aux modules de redémarrer avant de relire leur état.
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  installed = await api("GET", "/api/modules");
+  saved = complete(config);
+  discard();
+}
+
+/** Donne à chaque module installé une entrée complète, pour que l'approuver enregistre ce qui est affiché. */
+function complete(config) {
+  for (const { id, manifest } of installed) {
+    const entry = (config.modules[id] ??= { enabled: false, hosts: manifest?.hosts ?? [], settings: {} });
+    for (const setting of manifest?.settings ?? []) {
+      entry.settings[setting.key] ??= setting.kind === "secret" ? { set: false } : setting.default;
+    }
+  }
+  return config;
+}
+
+const get = (path) => path.reduce((value, key) => value?.[key], draft);
+function set(path, value) {
+  const keys = [...path];
+  const last = keys.pop();
+  keys.reduce((target, key) => target[key], draft)[last] = value;
+  notify(dirty());
+}
+
+const LIST = { read: (value) => (value ?? []).join(", "), write: (text) => text.split(",").map((item) => item.trim()).filter(Boolean) };
+const TEXT = { read: (value) => value ?? "", write: (text) => text };
+
+function field(path, label, props = {}, format = TEXT) {
+  const { tag = "wa-input", ...rest } = props;
+  return h(tag, {
+    label, ...rest, value: format.read(get(path)),
+    oninput: (event) => set(path, format.write(event.target.value ?? "")),
+    // Les espaces d'un copier-coller ne servent jamais ici.
+    onchange: (event) => { if (typeof get(path) === "string") { event.target.value = get(path).trim(); set(path, get(path).trim()); } },
+  });
+}
+
+function choice(label, value, options, change, props = {}) {
+  return h("wa-select", { label, ...props, value, onchange: (event) => change(event.target.value) },
+    options.map(([key, text]) => h("wa-option", { value: key }, text)));
+}
+
+function toggle(path, label, hint, change) {
+  return h("wa-switch", { checked: Boolean(get(path)), hint, onchange: (event) => { set(path, event.target.checked); change?.(); } }, label);
+}
+
+/** Champ secret : la valeur enregistrée ne revient jamais de l'appareil, on peut la remplacer ou l'effacer. */
+function secret(path, label, hint) {
+  const box = h("div", {});
+  const draw = (editing) => {
+    const value = get(path);
+    if (value?.set && !editing) {
+      box.replaceChildren(h("div", { class: "secret" },
+        h("span", { class: "secret-label" }, label),
+        h("div", { class: "wa-cluster wa-gap-s" },
+          h("span", { class: "wa-cluster wa-gap-xs" }, icon("lock"), "Valeur enregistrée"),
+          h("wa-button", { size: "s", appearance: "outlined", onclick: () => { draw(true); box.querySelector("wa-input").focus(); } }, "Remplacer"),
+          h("wa-button", { size: "s", appearance: "plain", variant: "danger", onclick: () => { set(path, ""); draw(true); } }, "Effacer"))));
+      return;
+    }
+    const kept = value?.set ? value : { set: false };
+    box.replaceChildren(h("wa-input", {
+      label, hint, type: "password", "password-toggle": "", autocomplete: "off", value: typeof value === "string" ? value : "",
+      oninput: (event) => set(path, event.target.value ? event.target.value.trim() : kept),
+    }));
+  };
+  draw(false);
+  return box;
+}
+
+const group = (title, about, ...children) => h("wa-card", {}, h("div", { class: "wa-stack" },
+  h("div", { class: "wa-stack wa-gap-2xs" }, h("h2", { class: "wa-heading-m" }, title), about && h("p", { class: "about" }, about)), ...children));
+
+/** Remplit `root` et sait se redessiner quand un choix change les champs utiles. */
+function live(root, build) {
+  const draw = () => root.replaceChildren(...build(draw).filter(Boolean));
+  draw();
+}
+
+const PROVIDERS = {
+  ollama: { name: "Ollama (local)", kind: "open-ai", url: "http://localhost:11434/v1", model: "qwen3:8b" },
+  claude: { name: "Claude", kind: "claude", url: "", model: "claude-opus-5-6", key: true },
+  openai: { name: "OpenAI", kind: "open-ai", url: "https://api.openai.com/v1", model: "", key: true },
+  openrouter: { name: "OpenRouter", kind: "open-ai", url: "https://openrouter.ai/api/v1", model: "", key: true },
+  gemini: { name: "Gemini", kind: "open-ai", url: "https://generativelanguage.googleapis.com/v1beta/openai", model: "", key: true },
+  other: { name: "Autre service compatible OpenAI", kind: "open-ai", url: "", model: "", key: true, address: true },
+};
+function provider(llm) {
+  if (llm.kind === "claude") return "claude";
+  const known = Object.entries(PROVIDERS).find(([, preset]) => preset.key && preset.url && preset.url === llm.url.replace(/\/+$/, ""));
+  return known ? known[0] : /:11434(\/|$)/.test(llm.url) ? "ollama" : "other";
+}
+
+function model(root, path) {
+  live(root, (draw) => {
+    const llm = get(path);
+    const name = provider(llm);
+    const preset = PROVIDERS[name];
+    return [
+      choice("Fournisseur", name, Object.entries(PROVIDERS).map(([key, { name: text }]) => [key, text]), (key) => {
+        const next = PROVIDERS[key];
+        // La clé d'un service ne doit pas partir chez un autre.
+        set(path, { kind: next.kind, url: next.url, model: next.model, api_key: "" });
+        draw();
+      }),
+      (name === "ollama" || preset.address) && field([...path, "url"], "Adresse", { placeholder: "http://serveur:11434/v1", inputmode: "url" }),
+      field([...path, "model"], "Modèle", { placeholder: name === "ollama" ? "qwen3:8b" : "", hint: name === "ollama" ? "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama." : undefined }),
+      preset.key && secret([...path, "api_key"], "Clé d’API"),
+      preset.key && !preset.address && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("globe", { slot: "icon" }), "Tes demandes et les réponses des modules partiront vers ce service en ligne."),
+    ];
+  });
+  return root;
+}
+
+const stack = () => h("div", { class: "wa-stack" });
+
+export function assistant(root) {
+  live(root, (draw) => [
+    heading("Assistant", "Le modèle qui comprend tes demandes et choisit les outils."),
+    group("Modèle principal", null, model(stack(), ["llm"])),
+    group("Modèle de repli", "Prend le relais si le modèle principal est en panne.",
+      h("wa-switch", {
+        checked: Boolean(draft.llm_fallback),
+        onchange: (event) => {
+          const { kind, url, model: name } = PROVIDERS.ollama;
+          set(["llm_fallback"], event.target.checked ? (saved.llm_fallback ? structuredClone(saved.llm_fallback) : { kind, url, model: name, api_key: "" }) : null);
+          draw();
+        },
+      }, "Utiliser un modèle de repli"),
+      draft.llm_fallback && model(stack(), ["llm_fallback"])),
+    group("Comportement", null,
+      field(["instructions"], "Consignes supplémentaires", { tag: "wa-textarea", rows: 4, resize: "auto", placeholder: "Tutoie-moi. Le chalet est à Tremblant.", hint: "Ajoutées à celles d’AlbertOS à chaque demande." }),
+      choice("Langue", draft.language, [["fr", "Français"], ["en", "Anglais"], ["es", "Espagnol"], ...(["fr", "en", "es"].includes(draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
+  ]);
+}
+
+const SERVICES = [["off", "Désactivé"], ["wyoming", "Wyoming (local)"], ["open-ai", "API audio compatible OpenAI"]];
+// Un service choisi mais sans adresse n'existe que dans la page.
+const chosen = new Set();
+
+function speech(part, port) {
+  const root = stack();
+  live(root, (draw) => {
+    const service = get([part]);
+    const current = service.address || chosen.has(part) ? service.kind : "off";
+    return [
+      choice("Service", current, SERVICES, (kind) => {
+        if (kind === "off") chosen.delete(part); else chosen.add(part);
+        const address = kind === "open-ai" ? "https://api.openai.com/v1" : "";
+        set([part], { kind: kind === "off" ? "wyoming" : kind, address, model: "", voice: "", api_key: "" });
+        draw();
+      }),
+      current !== "off" && field([part, "address"], "Adresse", { placeholder: current === "wyoming" ? `serveur:${port}` : "https://api.openai.com/v1" }),
+      current === "open-ai" && field([part, "model"], "Modèle", { placeholder: part === "stt" ? "gpt-4o-mini-transcribe" : "gpt-4o-mini-tts" }),
+      current !== "off" && part === "tts" && field([part, "voice"], "Voix", { placeholder: current === "wyoming" ? "fr_FR-siwis-medium" : "alloy", hint: current === "wyoming" ? "Vide, le service choisit sa voix par défaut." : undefined }),
+      current === "open-ai" && secret([part, "api_key"], "Clé d’API"),
+    ];
+  });
+  return root;
+}
+
+const tab = (name, title, ...children) => [
+  h("wa-tab", { panel: name }, title),
+  h("wa-tab-panel", { name }, h("div", { class: "wa-stack" }, ...children)),
+];
+
+export function voice(root) {
+  root.append(
+    heading("Voix", "Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne."),
+    h("wa-tab-group", {},
+      tab("stt", "Transcription", h("p", { class: "about" }, "Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé."), speech("stt", 10300)),
+      tab("tts", "Synthèse", h("p", { class: "about" }, "Lit les réponses à voix haute. Sans elle, elles restent écrites."), speech("tts", 10200)),
+      tab("wake", "Mot de réveil", h("p", { class: "about" }, "Ouvre le micro sans toucher l’écran. L’écoute reste sur ton réseau."),
+        field(["wake", "address"], "Adresse d’openWakeWord", { placeholder: "serveur:10400", hint: "Vide, seul le bouton ouvre le micro." }),
+        field(["wake", "names"], "Mots écoutés", { placeholder: "ok_nabu, hey_jarvis", hint: "Séparés par des virgules. Vide, tous ceux du service." }, LIST)),
+      tab("sound", "Micro et haut-parleur", h("p", { class: "about" }, "Périphériques ALSA de l’appareil. « default » convient le plus souvent."),
+        field(["audio", "input"], "Micro", { placeholder: "default" }),
+        field(["audio", "output"], "Haut-parleur", { placeholder: "default" }))));
+}
+
+const STATES = {
+  loading: ["neutral", "Lecture en cours"],
+  waiting: ["warning", "À autoriser"],
+  running: ["success", "En marche"],
+  failed: ["danger", "En panne"],
+};
+
+function moduleCard({ id, state, error, manifest }) {
+  const at = ["modules", id];
+  const [variant, text] = STATES[state];
+  const body = stack();
+  live(body, (draw) => [
+    toggle([...at, "enabled"], "Autoriser ce module", "Il pourra joindre les hôtes listés et offrir ses outils à l’assistant.", draw),
+    get([...at, "enabled"]) && h("div", { class: "wa-stack" },
+      (manifest?.settings ?? []).map((setting) => setting.kind === "secret"
+        ? secret([...at, "settings", setting.key], setting.label)
+        : field([...at, "settings", setting.key], setting.label, { placeholder: setting.default, inputmode: setting.kind === "url" ? "url" : undefined, hint: setting.kind === "url" ? "Le module pourra joindre cette adresse." : undefined })),
+      field([...at, "hosts"], "Autres hôtes permis", { placeholder: "api.exemple.ca, serveur:8123", hint: "Séparés par des virgules. Le module ne peut rien joindre d’autre." }, LIST)),
+  ]);
+  const tools = manifest?.tools ?? [];
+  return h("wa-card", {}, h("div", { class: "wa-stack" },
+    h("div", { class: "wa-stack wa-gap-2xs" },
+      h("div", { class: "wa-split" },
+        h("h2", { class: "wa-heading-m" }, manifest?.name ?? id),
+        h("wa-badge", { variant, appearance: "filled" }, text)),
+      h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.version && `Version ${manifest.version}`].filter(Boolean).join(" · "))),
+    error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
+    body,
+    tools.length > 0 && lazy(plural(tools.length, "outil offert à l’assistant", "outils offerts à l’assistant"),
+      () => h("dl", { class: "tools" }, tools.flatMap((tool) => [h("dt", {}, tool.name), h("dd", {}, tool.description)]))),
+    h("div", {}, h("wa-button", { size: "s", appearance: "plain", href: `#/journal?source=${encodeURIComponent(id)}` }, start("list-ul"), "Voir ses échanges"))));
+}
+
+export function modules(root) {
+  const file = h("input", {
+    type: "file", accept: ".wasm", hidden: true,
+    onchange: async () => {
+      const [chosenFile] = file.files;
+      file.value = "";
+      if (!chosenFile) return;
+      button.loading = true;
+      try {
+        await api("PUT", `/api/modules/${encodeURIComponent(chosenFile.name.replace(/\.wasm$/i, ""))}`, chosenFile);
+        // L'appareil compile le module avant de le décrire.
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        installed = await api("GET", "/api/modules");
+        // Complète les deux copies : un nouveau module n'est pas une modification.
+        complete(saved);
+        complete(draft);
+        draw();
+        say("Module installé. Autorise-le pour le démarrer.");
+      } catch (error) { say(error.message, true); } finally { button.loading = false; }
+    },
+  });
+  const button = h("wa-button", { appearance: "outlined", onclick: () => file.click() }, start("upload"), "Installer un module");
+  const list = stack();
+  const draw = () => list.replaceChildren(...(installed.length ? installed.map(moduleCard) : [h("div", { class: "empty" },
+    icon("puzzle-piece"), h("h2", { class: "wa-heading-m" }, "Aucun module"),
+    h("p", {}, "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Installe un fichier .wasm pour commencer."))]));
+  draw();
+  root.append(heading("Modules", "Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets.", button, file), list);
+  // Un module en cours de lecture change d'état sans action de la personne.
+  const timer = setInterval(async () => {
+    if (document.hidden || dirty() || root.contains(document.activeElement)) return;
+    const next = await api("GET", "/api/modules").catch(() => null);
+    if (next && JSON.stringify(next) !== JSON.stringify(installed)) { installed = next; complete(saved); complete(draft); draw(); }
+  }, 3000);
+  return () => clearInterval(timer);
+}
+
+export function display(root) {
+  root.append(heading("Écran", "Ce que montre l’appareil."),
+    group("Animations", null, toggle(["display", "reduce_motion"], "Réduire les animations", "L’orbe reste fixe. Son libellé et sa couleur indiquent toujours l’état.")));
+}

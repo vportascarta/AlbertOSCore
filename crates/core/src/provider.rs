@@ -110,6 +110,11 @@ pub type OnText<'a> = dyn FnMut(&str) + Send + 'a;
 /// Modèle de langage qui converse et choisit des outils.
 #[async_trait]
 pub trait LanguageModel: Send + Sync {
+    /// Décrit le service pour la page de débogage, sans clé : nom et valeur.
+    fn details(&self) -> Vec<(&'static str, String)> {
+        Vec::new()
+    }
+
     /// Continue la conversation ; `on_text` reçoit le texte dès qu'il arrive.
     ///
     /// # Errors
@@ -126,6 +131,11 @@ pub trait LanguageModel: Send + Sync {
 /// Transcription de la parole.
 #[async_trait]
 pub trait SpeechToText: Send + Sync {
+    /// Décrit le service pour la page de débogage, sans clé : nom et valeur.
+    fn details(&self) -> Vec<(&'static str, String)> {
+        Vec::new()
+    }
+
     /// Transcrit l'audio au format [`AudioFormat::MIC`] ; fermer le canal termine la phrase.
     ///
     /// # Errors
@@ -137,6 +147,11 @@ pub trait SpeechToText: Send + Sync {
 /// Synthèse vocale.
 #[async_trait]
 pub trait TextToSpeech: Send + Sync {
+    /// Décrit le service pour la page de débogage, sans clé : nom et valeur.
+    fn details(&self) -> Vec<(&'static str, String)> {
+        Vec::new()
+    }
+
     /// Synthétise `text` ; abandonner le récepteur interrompt la synthèse.
     ///
     /// # Errors
@@ -164,6 +179,7 @@ pub trait WakeWord: Send + Sync {
 #[derive(Debug, Clone)]
 pub struct Wyoming {
     client: wyoming::Client,
+    address: String,
     language: String,
     voice: Option<String>,
     wake_names: Vec<String>,
@@ -172,8 +188,10 @@ pub struct Wyoming {
 impl Wyoming {
     /// Prépare l'accès au service `hôte:port` pour la langue `language`.
     pub fn new(address: impl Into<String>, language: impl Into<String>) -> Self {
+        let address = address.into();
         Self {
-            client: wyoming::Client::new(address),
+            client: wyoming::Client::new(address.as_str()),
+            address,
             language: language.into(),
             voice: None,
             wake_names: Vec::new(),
@@ -187,6 +205,13 @@ impl Wyoming {
         self
     }
 
+    fn engine(&self) -> Vec<(&'static str, String)> {
+        vec![
+            ("Moteur", format!("Wyoming ({})", self.address)),
+            ("Langue", self.language.clone()),
+        ]
+    }
+
     /// Limite les mots de réveil écoutés ; une liste vide les accepte tous.
     #[must_use]
     pub fn wake_names(mut self, names: Vec<String>) -> Self {
@@ -197,6 +222,10 @@ impl Wyoming {
 
 #[async_trait]
 impl SpeechToText for Wyoming {
+    fn details(&self) -> Vec<(&'static str, String)> {
+        self.engine()
+    }
+
     async fn transcribe(&self, audio: mpsc::Receiver<Vec<u8>>) -> Result<String, Error> {
         let transcript = self
             .client
@@ -208,6 +237,13 @@ impl SpeechToText for Wyoming {
 
 #[async_trait]
 impl TextToSpeech for Wyoming {
+    fn details(&self) -> Vec<(&'static str, String)> {
+        let mut details = self.engine();
+        let voice = self.voice.clone();
+        details.push(("Voix", voice.unwrap_or_else(|| "par défaut".to_owned())));
+        details
+    }
+
     async fn synthesize(
         &self,
         text: &str,

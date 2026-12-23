@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use albertos_core::conversation::{Conversations, Origin, Status, StepKind};
 use albertos_core::journal::Journal;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
@@ -48,6 +49,11 @@ impl LanguageModel for Script {
     }
 }
 
+async fn ask(assistant: &Assistant, text: &str) -> Result<String, Error> {
+    let trace = Conversations::default().begin(Origin::Text);
+    assistant.ask(text, &trace).await
+}
+
 fn say(text: &str) -> Completion {
     Completion {
         text: text.to_owned(),
@@ -84,8 +90,8 @@ async fn un_outil_affiche_et_le_modele_conclut() {
     ]);
     let (events, mut received) = mpsc::unbounded_channel();
     let assistant = Assistant::new(script.clone(), tools(), events, &Journal::default());
-    assert_eq!(assistant.ask("Une recette ?").await.unwrap(), "Voilà.");
-    assistant.ask("Merci").await.unwrap();
+    assert_eq!(ask(&assistant, "Une recette ?").await.unwrap(), "Voilà.");
+    ask(&assistant, "Merci").await.unwrap();
 
     let seen = script.seen.lock().unwrap();
     assert!(matches!(&seen[1][3], Message::Tool { failed: false, .. }));
@@ -102,13 +108,13 @@ async fn un_outil_affiche_et_le_modele_conclut() {
 async fn le_repli_prend_le_relais() {
     let (events, _received) = mpsc::unbounded_channel();
     let assistant = Assistant::new(Script::default(), tools(), events, &Journal::default());
-    assert!(assistant.ask("Bonjour").await.unwrap_err().is_provider());
+    assert!(ask(&assistant, "Bonjour").await.unwrap_err().is_provider());
     assistant.set_models(
         Arc::new(Script::default()),
         Some(Arc::new(Script::new([say("Bonjour")]))),
         "",
     );
-    assert_eq!(assistant.ask("Bonjour").await.unwrap(), "Bonjour");
+    assert_eq!(ask(&assistant, "Bonjour").await.unwrap(), "Bonjour");
 }
 
 #[tokio::test]
@@ -116,7 +122,7 @@ async fn un_modele_qui_boucle_est_arrete() {
     let (events, _received) = mpsc::unbounded_channel();
     let loops = (0..50).map(|_| call("current_time", json!({})));
     let assistant = Assistant::new(Script::new(loops), tools(), events, &Journal::default());
-    assistant.ask("Heure ?").await.unwrap_err();
+    ask(&assistant, "Heure ?").await.unwrap_err();
 }
 
 struct Mic;
@@ -174,19 +180,26 @@ impl TextToSpeech for Speech {
     }
 }
 
-fn session(output: &Output) -> (mpsc::Sender<Command>, mpsc::UnboundedReceiver<Event>) {
+fn session(
+    output: &Output,
+) -> (
+    mpsc::Sender<Command>,
+    mpsc::UnboundedReceiver<Event>,
+    Conversations,
+) {
+    let journal = Journal::default();
     let (events, received) = mpsc::unbounded_channel();
     let model = Script::new([say("Salut"), say("Encore")]);
-    let assistant = Assistant::new(model, tools(), events.clone(), &Journal::default());
+    let assistant = Assistant::new(model, tools(), events.clone(), &journal);
     let voice = Voice {
         stt: Some(Arc::new(Speech)),
         tts: Some(Arc::new(Speech)),
         wake: None,
     };
-    let session = Session::new(assistant, voice, Mic, output.clone(), events);
+    let session = Session::new(assistant, voice, Mic, output.clone(), events, &journal);
     let (commands, queue) = mpsc::channel(4);
     tokio::spawn(session.run(queue));
-    (commands, received)
+    (commands, received, journal.conversations().clone())
 }
 
 async fn until(events: &mut mpsc::UnboundedReceiver<Event>, phase: Phase) -> Vec<Phase> {
@@ -207,7 +220,7 @@ async fn until(events: &mut mpsc::UnboundedReceiver<Event>, phase: Phase) -> Vec
 #[tokio::test(start_paused = true)]
 async fn une_phrase_donne_une_reponse_parlee() {
     let output = Output::default();
-    let (commands, mut events) = session(&output);
+    let (commands, mut events, conversations) = session(&output);
     commands.send(Command::Talk).await.unwrap();
     assert_eq!(
         until(&mut events, Phase::Idle).await,
@@ -219,12 +232,31 @@ async fn une_phrase_donne_une_reponse_parlee() {
         ]
     );
     assert_eq!(*output.0.lock().unwrap(), 320_000);
+
+    let seen = conversations.get(1).unwrap();
+    assert_eq!((seen.origin, seen.status), (Origin::Button, Status::Done));
+    assert_eq!(
+        (seen.request.as_str(), seen.reply.as_str()),
+        ("Bonjour", "Salut")
+    );
+    let kinds: Vec<StepKind> = seen.steps.iter().map(|step| step.kind).collect();
+    let expected = [
+        StepKind::Listen,
+        StepKind::Transcribe,
+        StepKind::Model,
+        StepKind::Speak,
+    ];
+    assert_eq!(kinds, expected);
+    assert!(seen.steps.iter().all(|step| step.status == Status::Done));
+    assert!(seen.steps[0].levels.len() > 20);
+    assert_eq!(seen.steps[2].raw["messages"][1]["content"], "Bonjour");
+    assert_eq!(conversations.sound(1).unwrap().len(), 320_044);
 }
 
 #[tokio::test(start_paused = true)]
 async fn reprendre_la_parole_coupe_la_voix() {
     let output = Output::default();
-    let (commands, mut events) = session(&output);
+    let (commands, mut events, conversations) = session(&output);
     commands
         .send(Command::Ask("Bonjour".to_owned()))
         .await
@@ -238,4 +270,12 @@ async fn reprendre_la_parole_coupe_la_voix() {
     until(&mut events, Phase::Speaking).await;
     commands.send(Command::Stop).await.unwrap();
     until(&mut events, Phase::Idle).await;
+    // La voix coupée laisse une trace interrompue, avec la réponse déjà écrite.
+    let cut = conversations.get(1).unwrap();
+    assert_eq!(
+        (cut.origin, cut.status),
+        (Origin::Text, Status::Interrupted)
+    );
+    assert_eq!(cut.reply, "Salut");
+    assert_eq!(cut.steps.last().unwrap().status, Status::Interrupted);
 }

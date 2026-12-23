@@ -5,6 +5,7 @@ use albertos_core::config::Secret;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
 };
+use albertos_core::voice::wav;
 use async_trait::async_trait;
 use reqwest::multipart::{Form, Part};
 use reqwest::{Client, RequestBuilder, Response};
@@ -84,6 +85,24 @@ impl OpenAi {
         self
     }
 
+    /// Hôte et modèle, sans la clé ni le reste de l'adresse.
+    fn engine(&self) -> Vec<(&'static str, String)> {
+        let host = reqwest::Url::parse(&self.base).ok().and_then(|url| {
+            let host = url.host_str()?.to_owned();
+            Some(
+                url.port()
+                    .map_or(host.clone(), |port| format!("{host}:{port}")),
+            )
+        });
+        vec![
+            (
+                "Moteur",
+                format!("compatible OpenAI ({})", host.unwrap_or_default()),
+            ),
+            ("Modèle", self.model.clone()),
+        ]
+    }
+
     fn post(&self, path: &str) -> RequestBuilder {
         let request = self.http.post(format!("{}/{path}", self.base));
         if self.key.is_empty() {
@@ -127,6 +146,10 @@ fn network(error: reqwest::Error) -> Error {
 
 #[async_trait]
 impl LanguageModel for OpenAi {
+    fn details(&self) -> Vec<(&'static str, String)> {
+        self.engine()
+    }
+
     async fn complete(
         &self,
         messages: &[Message],
@@ -304,6 +327,10 @@ impl Partial {
 
 #[async_trait]
 impl SpeechToText for OpenAi {
+    fn details(&self) -> Vec<(&'static str, String)> {
+        self.engine()
+    }
+
     async fn transcribe(&self, mut audio: mpsc::Receiver<Vec<u8>>) -> Result<String, Error> {
         let mut samples = Vec::new();
         while let Some(chunk) = audio.recv().await {
@@ -334,6 +361,12 @@ impl SpeechToText for OpenAi {
 
 #[async_trait]
 impl TextToSpeech for OpenAi {
+    fn details(&self) -> Vec<(&'static str, String)> {
+        let mut details = self.engine();
+        details.push(("Voix", self.voice.clone()));
+        details
+    }
+
     async fn synthesize(
         &self,
         text: &str,
@@ -359,30 +392,4 @@ impl TextToSpeech for OpenAi {
         }
         Ok(())
     }
-}
-
-/// Ajoute l'en-tête WAV à du PCM.
-fn wav(samples: &[u8], format: AudioFormat) -> Result<Vec<u8>, Error> {
-    /// En-tête WAV sans les huit premiers octets, qui ne se comptent pas.
-    const HEADER: u32 = 36;
-    let length = u32::try_from(samples.len())
-        .ok()
-        .filter(|length| length.checked_add(HEADER).is_some())
-        .ok_or_else(|| Error::provider("Enregistrement trop long"))?;
-    let frame = format.width * format.channels;
-    let mut file = Vec::with_capacity(samples.len() + 44);
-    file.extend_from_slice(b"RIFF");
-    file.extend_from_slice(&(length + HEADER).to_le_bytes());
-    file.extend_from_slice(b"WAVEfmt ");
-    file.extend_from_slice(&16_u32.to_le_bytes());
-    file.extend_from_slice(&1_u16.to_le_bytes());
-    file.extend_from_slice(&format.channels.to_le_bytes());
-    file.extend_from_slice(&format.rate.to_le_bytes());
-    file.extend_from_slice(&(format.rate * u32::from(frame)).to_le_bytes());
-    file.extend_from_slice(&frame.to_le_bytes());
-    file.extend_from_slice(&(format.width * 8).to_le_bytes());
-    file.extend_from_slice(b"data");
-    file.extend_from_slice(&length.to_le_bytes());
-    file.extend_from_slice(samples);
-    Ok(file)
 }

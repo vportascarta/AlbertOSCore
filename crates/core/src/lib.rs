@@ -4,6 +4,7 @@
 //! - [`provider`] définit les quatre interfaces des fournisseurs ;
 //! - [`tool`] définit ce qu'un outil (intégré ou module) doit offrir ;
 //! - [`widget`] décrit ce qui s'affiche ;
+//! - [`conversation`] garde la trace des dernières demandes ;
 //! - [`journal`] garde la trace des échanges ;
 //! - [`config`] lit et enregistre la configuration.
 //!
@@ -11,6 +12,7 @@
 
 mod assistant;
 pub mod config;
+pub mod conversation;
 mod error;
 mod event;
 pub mod journal;

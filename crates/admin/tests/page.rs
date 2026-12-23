@@ -5,11 +5,13 @@ use std::sync::{Arc, Mutex};
 use albertos_admin::{Backend, new_code, serve};
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
+use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_host::Status;
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
+use wyoming::AudioFormat;
 
 struct Fake(Mutex<Config>, Journal);
 
@@ -55,7 +57,14 @@ async fn entree_lecture_et_enregistrement() {
     let page = http.get(url("/")).send().await.unwrap();
     assert!(page.headers().contains_key("content-security-policy"));
     for cookie in ["", "albertos=", "albertos=x"] {
-        for path in ["/api/config", "/api/modules", "/api/journal"] {
+        for path in [
+            "/api/config",
+            "/api/modules",
+            "/api/journal",
+            "/api/conversations",
+            "/api/conversations/1",
+            "/api/conversations/1/sound",
+        ] {
             let reply = http
                 .get(url(path))
                 .header("cookie", cookie)
@@ -101,9 +110,26 @@ async fn entree_lecture_et_enregistrement() {
     };
     assert_eq!(journal("").await.len(), 2);
     assert_eq!(journal("?after=1").await[0]["summary"], "deux");
+    let trace = backend.journal().conversations().begin(Origin::Text);
+    trace.request("Bonjour");
+    trace.hear(AudioFormat::MIC, &[0; 4]);
+    trace.finish(None);
+    let get = async |path: &str| {
+        let request = http.get(url(path)).header("cookie", cookie);
+        request.send().await.unwrap()
+    };
+    let list: Vec<Value> = get("/api/conversations").await.json().await.unwrap();
+    assert_eq!(list[0]["request"], "Bonjour");
+    let sound = get("/api/conversations/1/sound").await;
+    assert_eq!(sound.headers()["content-type"], "audio/wav");
+    let missing = get("/api/conversations/9").await;
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+
     let clear = http.delete(url("/api/journal")).header("cookie", cookie);
     assert_eq!(clear.send().await.unwrap().status(), StatusCode::OK);
     assert_eq!(journal("").await.len(), 0);
+    let missing = get("/api/conversations/1").await;
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
 
     value["llm"]["model"] = json!("");
     assert_eq!(save(&value).await, StatusCode::BAD_REQUEST);

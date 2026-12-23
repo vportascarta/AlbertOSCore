@@ -1,0 +1,177 @@
+// Suit une demande de bout en bout : ce qui a été entendu, ce que le modèle a reçu
+// et demandé, ce que les outils ont rendu, et le temps passé à chaque étape.
+import { api, clock, date, duration, every, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
+
+const STATUS = {
+  running: ["brand", "En cours", "spinner"],
+  done: ["success", "Terminée", "check"],
+  failed: ["danger", "Échec", "xmark"],
+  interrupted: ["warning", "Interrompue", "ban"],
+};
+const ORIGIN = { button: ["hand-pointer", "Bouton"], wake: ["ear-listen", "Mot de réveil"], text: ["keyboard", "Demande écrite"] };
+const STEP = {
+  listen: ["microphone", "Écoute"],
+  transcribe: ["ear-listen", "Transcription"],
+  model: ["brain", "Modèle"],
+  tool: ["wrench", "Outil"],
+  speak: ["volume-high", "Synthèse et lecture"],
+};
+
+const badge = (status) => h("wa-badge", { variant: STATUS[status][0], appearance: "filled" }, STATUS[status][1]);
+/** Ce qui remplace une demande absente. */
+const silence = (conversation) => ({ running: "Écoute en cours…", done: "Aucune parole entendue", failed: "Demande non comprise", interrupted: "Écoute interrompue" })[conversation.status];
+const excerpt = (conversation) => conversation.request || silence(conversation);
+
+function listItem(conversation, selected) {
+  const [glyph, origin] = ORIGIN[conversation.origin];
+  return h("li", {}, h("a", { href: `#/conversations/${conversation.id}`, class: "talk", "aria-current": selected ? "true" : undefined },
+    h("span", { class: "talk-text" }, excerpt(conversation)),
+    h("span", { class: "talk-meta" }, icon(glyph, { label: origin }), h("time", {}, clock(conversation.time)),
+      conversation.duration !== null && h("span", {}, duration(conversation.duration)),
+      conversation.status !== "done" && badge(conversation.status))));
+}
+
+function bubbles(conversation) {
+  return h("div", { class: "bubbles" },
+    conversation.request && h("div", { class: "bubble mine" }, h("span", { class: "wa-visually-hidden" }, "Demande : "), conversation.request),
+    conversation.reply && h("div", { class: "bubble theirs" }, h("span", { class: "wa-visually-hidden" }, "Réponse : "), conversation.reply),
+    !conversation.request && h("p", { class: "about" }, silence(conversation)),
+    conversation.sound && conversation.status !== "running" && h("audio", { controls: true, preload: "none", src: `/api/conversations/${conversation.id}/sound`, "aria-label": "Réponse parlée" }),
+    conversation.error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), conversation.error));
+}
+
+/** Titres des étapes, numérotés quand le modèle est appelé plusieurs fois. */
+function titles(steps) {
+  const turns = steps.filter((step) => step.kind === "model").length;
+  let turn = 0;
+  return steps.map((step) => {
+    if (step.kind === "model" && turns > 1) return `Modèle, tour ${++turn}`;
+    if (step.kind === "tool") return step.details.find(([name]) => name === "Outil")?.[1] ?? "Outil";
+    return STEP[step.kind][1];
+  });
+}
+
+/** Chronologie : la position et la largeur d'une barre montrent où part le temps. */
+function timeline(conversation, names, cards) {
+  const end = (step) => step.start + (step.duration ?? 0);
+  const total = Math.max(1, conversation.duration ?? 0, ...conversation.steps.map(end));
+  return h("ol", { class: "timeline" }, conversation.steps.map((step, index) => {
+    const bar = h("span", { class: `bar ${step.kind} ${step.status}` });
+    bar.style.setProperty("--from", `${(step.start / total) * 100}%`);
+    bar.style.setProperty("--size", `${((step.duration ?? total - step.start) / total) * 100}%`);
+    return h("li", {}, h("button", {
+      type: "button", class: "lane",
+      onclick: () => { cards[index].scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); cards[index].focus({ preventScroll: true }); },
+    }, h("span", { class: "lane-name" }, names[index]), h("span", { class: "track", "aria-hidden": "true" }, bar),
+      h("span", { class: "lane-time" }, step.duration === null ? "…" : duration(step.duration))));
+  }));
+}
+
+function levels(values) {
+  const bars = h("div", { class: "levels", "aria-hidden": "true" }, values.map((value) => {
+    const bar = h("span", {});
+    bar.style.setProperty("--level", `${Math.max(2, value)}%`);
+    return bar;
+  }));
+  return h("div", { class: "wa-stack wa-gap-2xs" }, bars,
+    h("p", { class: "about" }, `Volume du micro, ${Math.max(...values)} % au plus fort.`));
+}
+
+const block = (label, text) => text && h("div", { class: "wa-stack wa-gap-2xs" }, h("h3", { class: "label" }, label), h("pre", { class: "text" }, pretty(text)));
+
+const LABELS = {
+  listen: [null, "Fin de l’écoute"],
+  transcribe: [null, "Texte compris"],
+  model: ["Dernier message reçu", "Réponse du modèle"],
+  tool: ["Arguments", "Résultat rendu au modèle"],
+  speak: ["Texte lu", "Résultat"],
+};
+const RAW = { messages: "Messages envoyés au modèle", tools: "Outils offerts au modèle", widgets: "Cartes affichées à l’écran" };
+
+function stepCard(step, title) {
+  const [input, output] = LABELS[step.kind];
+  const failed = step.status === "failed";
+  return h("section", { class: "step", tabindex: "-1", "aria-label": title }, h("wa-card", {}, h("div", { class: "wa-stack" },
+    h("div", { class: "wa-split" },
+      h("h2", { class: "wa-heading-s step-title" }, h("span", { class: `dot ${step.kind}` }, icon(STEP[step.kind][0])), title),
+      h("span", { class: "wa-cluster wa-gap-s" }, h("span", { class: "time" }, step.duration === null ? "" : duration(step.duration)),
+        // Une réussite est la norme : une simple coche suffit.
+        step.status === "done" ? icon("circle-check", { label: "Réussie", class: "fine" }) : badge(step.status))),
+    step.details.length > 0 && h("dl", { class: "facts" }, step.details.flatMap(([name, value]) => [h("dt", {}, name), h("dd", {}, value)])),
+    step.levels.length > 0 && levels(step.levels),
+    input && block(input, step.input),
+    failed ? h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), step.output) : block(output, step.output),
+    step.raw && Object.entries(step.raw).map(([name, value]) => lazy(
+      Array.isArray(value) ? `${RAW[name] ?? name} (${value.length})` : RAW[name] ?? name,
+      () => h("pre", { class: "text raw", tabindex: "0" }, JSON.stringify(value, null, 2)))))));
+}
+
+function detail(conversation, neighbours) {
+  const names = titles(conversation.steps);
+  const cards = conversation.steps.map((step, index) => stepCard(step, names[index]));
+  const [glyph, origin] = ORIGIN[conversation.origin];
+  const move = (id, name, label) => h("wa-button", { size: "s", appearance: "outlined", disabled: !id, href: id ? `#/conversations/${id}` : undefined }, icon(name, { label }));
+  return [
+    h("div", { class: "wa-split" },
+      h("wa-button", { class: "back", size: "s", appearance: "plain", href: "#/conversations" }, start("arrow-left"), "Conversations"),
+      h("div", { class: "wa-cluster wa-gap-xs" },
+        move(neighbours.older, "chevron-left", "Conversation précédente"),
+        move(neighbours.newer, "chevron-right", "Conversation suivante"),
+        h("wa-button", { size: "s", appearance: "outlined", onclick: () => save(`albertos-conversation-${conversation.id}.json`, JSON.stringify(conversation, null, 2), "application/json") }, start("download"), "Télécharger"))),
+    h("wa-card", {}, h("div", { class: "wa-stack" },
+      h("div", { class: "wa-split" },
+        h("h2", { class: "wa-heading-m" }, `${date(conversation.time)} à ${clock(conversation.time)}`), badge(conversation.status)),
+      h("p", { class: "about wa-cluster wa-gap-xs" }, icon(glyph), [origin, conversation.duration !== null && duration(conversation.duration), plural(conversation.steps.length, "étape", "étapes")].filter(Boolean).join(" · ")),
+      bubbles(conversation),
+      conversation.steps.length > 0 && timeline(conversation, names, cards))),
+    ...cards,
+  ];
+}
+
+export function conversations(root, argument) {
+  const wanted = Number(argument) || null;
+  const list = h("ol", { class: "talks" });
+  const view = h("div", { class: "wa-stack talk-view" });
+  root.append(
+    heading("Conversations", "Les 20 dernières demandes, avec tes paroles. Elles restent en mémoire et disparaissent au redémarrage ; l’enregistrement du micro n’est jamais gardé.",
+      h("wa-button", { appearance: "outlined", size: "s", onclick: async () => {
+        try { await api("DELETE", "/api/journal"); seen = shown = ""; location.hash = "#/conversations"; await refresh(); say("Conversations et journal effacés."); } catch (error) { say(error.message, true); }
+      } }, start("trash"), "Effacer l’historique")),
+    h("div", { class: `talk-layout${wanted ? " chosen" : ""}` }, h("nav", { "aria-label": "Conversations" }, list), view));
+
+  let seen = "", shown = "";
+  async function refresh() {
+    let all;
+    try { all = await api("GET", "/api/conversations"); } catch (error) { if (error.status !== 401 && seen !== null) { seen = null; say(error.message, true); } return; }
+    // Sur ordinateur, la plus récente s'ouvre d'elle-même.
+    const id = wanted ?? all[0]?.id;
+    const state = JSON.stringify([all, id]);
+    if (state !== seen) {
+      seen = state;
+      list.replaceChildren(...all.map((conversation) => listItem(conversation, conversation.id === id)));
+      if (!all.length) {
+        view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, "Aucune conversation"),
+          h("p", {}, "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici.")));
+        shown = "";
+        return;
+      }
+    }
+    if (!id) return;
+    const position = all.findIndex((conversation) => conversation.id === id);
+    // Une conversation terminée ne change plus : inutile de la relire.
+    if (shown && position >= 0 && all[position].status !== "running" && shown.includes(`"id":${id},`) && !shown.includes('"status":"running"')) {
+      return;
+    }
+    try {
+      const conversation = await api("GET", `/api/conversations/${id}`);
+      const text = JSON.stringify(conversation);
+      if (text === shown) return;
+      shown = text;
+      view.replaceChildren(...detail(conversation, { older: all[position + 1]?.id, newer: all[position - 1]?.id }));
+    } catch (error) {
+      if (error.status === 404) view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, "Conversation effacée"),
+        h("p", {}, "Seules les 20 dernières sont gardées."), h("wa-button", { href: "#/conversations" }, "Voir les conversations")));
+    }
+  }
+  return every(1000, refresh);
+}

@@ -50,6 +50,13 @@ impl Claude {
 
 #[async_trait]
 impl LanguageModel for Claude {
+    fn details(&self) -> Vec<(&'static str, String)> {
+        vec![
+            ("Moteur", "Claude".to_owned()),
+            ("Modèle", self.model.clone()),
+        ]
+    }
+
     async fn complete(
         &self,
         messages: &[Message],

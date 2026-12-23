@@ -1,65 +1,53 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="wa-cloak">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AlbertOS – Administration</title>
+<title>AlbertOS</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/webawesome.css">
 <link rel="stylesheet" href="/style.css">
-<script src="/app.js" defer></script>
+<script src="/theme.js"></script>
+<script type="module" src="/app.js"></script>
 </head>
 <body>
-<main>
-  <h1>AlbertOS</h1>
-  <nav id="nav" hidden><a href="/debug">Débogage des modules</a></nav>
-
-  <form id="login" hidden>
-    <label for="code">Code d'accès</label>
-    <p class="hint" id="code-hint">Touche « Réglages » sur l'écran de l'appareil pour l'afficher.</p>
-    <input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-describedby="code-hint" required>
-    <button>Entrer</button>
-  </form>
-
-  <form id="settings" hidden novalidate>
-    <section aria-labelledby="t-assistant">
-      <h2 id="t-assistant">Assistant</h2>
-      <div data-llm="llm"></div>
-      <label class="check"><input type="checkbox" id="fallback"> Utiliser un second modèle si le premier est en panne</label>
-      <fieldset id="fallback-fields" hidden><legend>Second modèle</legend><div data-llm="llm_fallback"></div></fieldset>
-      <label>Consignes supplémentaires<textarea data-path="instructions" rows="3"></textarea></label>
-      <label>Langue<input data-path="language" size="4"></label>
-    </section>
-
-    <section aria-labelledby="t-voice">
-      <h2 id="t-voice">Voix</h2>
-      <fieldset><legend>Transcription (Whisper)</legend><div data-speech="stt"></div></fieldset>
-      <fieldset><legend>Synthèse (Piper)</legend><div data-speech="tts"></div></fieldset>
-      <fieldset><legend>Mot de réveil (openWakeWord)</legend>
-        <label>Adresse<input data-path="wake.address" placeholder="serveur:10400"></label>
-        <label>Mots écoutés, séparés par des virgules<input data-path="wake.names" data-list></label>
-      </fieldset>
-      <fieldset><legend>Son</legend>
-        <label>Micro (périphérique ALSA)<input data-path="audio.input"></label>
-        <label>Haut-parleur (périphérique ALSA)<input data-path="audio.output"></label>
-      </fieldset>
-    </section>
-
-    <section aria-labelledby="t-display">
-      <h2 id="t-display">Écran</h2>
-      <label class="check"><input type="checkbox" data-path="display.reduce_motion"> Réduire les animations</label>
-    </section>
-
-    <section aria-labelledby="t-modules">
-      <h2 id="t-modules">Modules</h2>
-      <div id="modules"></div>
-      <label>Installer un module (.wasm)<input type="file" id="upload" accept=".wasm"></label>
-      <p class="hint">Un module installé attend ton approbation avant de démarrer.</p>
-    </section>
-
-    <div class="bar"><button>Enregistrer</button></div>
-  </form>
-
-  <p id="status" role="status"></p>
+<main id="login" class="login" hidden>
+  <wa-card>
+    <form class="wa-stack">
+      <h1 class="wa-heading-l">AlbertOS</h1>
+      <wa-input id="code" label="Code d’accès" hint="Touche « Réglages » sur l’écran de l’appareil pour l’afficher." autocomplete="one-time-code" autocapitalize="characters" required></wa-input>
+      <p id="login-error" class="error" role="alert"></p>
+      <wa-button type="submit" variant="brand">Entrer</wa-button>
+    </form>
+  </wa-card>
 </main>
+
+<wa-page id="shell" mobile-breakpoint="800" hidden>
+  <header slot="header" class="wa-split">
+    <span class="brand"><span class="orb" aria-hidden="true"></span>AlbertOS</span>
+    <wa-button data-toggle-nav appearance="plain"><wa-icon name="bars" label="Ouvrir le menu"></wa-icon></wa-button>
+  </header>
+  <nav slot="navigation" class="menu" aria-label="Administration">
+    <span class="brand"><span class="orb" aria-hidden="true"></span>AlbertOS</span>
+    <h2 class="menu-title">Suivre</h2>
+    <a href="#/conversations" data-drawer="close"><wa-icon name="comments"></wa-icon>Conversations</a>
+    <a href="#/journal" data-drawer="close"><wa-icon name="list-ul"></wa-icon>Journal des modules</a>
+    <h2 class="menu-title">Régler</h2>
+    <a href="#/assistant" data-drawer="close"><wa-icon name="brain"></wa-icon>Assistant</a>
+    <a href="#/voix" data-drawer="close"><wa-icon name="microphone"></wa-icon>Voix</a>
+    <a href="#/modules" data-drawer="close"><wa-icon name="puzzle-piece"></wa-icon>Modules</a>
+    <a href="#/ecran" data-drawer="close"><wa-icon name="desktop"></wa-icon>Écran</a>
+  </nav>
+  <main id="page" tabindex="-1"></main>
+</wa-page>
+
+<div id="save" class="save" hidden>
+  <span>Modifications non enregistrées</span>
+  <span class="wa-cluster wa-gap-s">
+    <wa-button id="discard" appearance="plain">Annuler les modifications</wa-button>
+    <wa-button id="apply" variant="brand">Enregistrer</wa-button>
+  </span>
+</div>
+<div id="status" class="toast" role="status"></div>
 </body>
 </html>

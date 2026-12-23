@@ -25,6 +25,49 @@ const MAX_SESSIONS: usize = 8;
 const MAX_MODULE: usize = 64 * 1024 * 1024;
 const COOKIE: &str = "albertos";
 
+/// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
+const FILES: [(&str, &str, &str); 11] = [
+    ("/", "text/html", include_str!("../web/index.html")),
+    ("/style.css", "text/css", include_str!("../web/style.css")),
+    (
+        "/theme.js",
+        "text/javascript",
+        include_str!("../web/theme.js"),
+    ),
+    ("/app.js", "text/javascript", include_str!("../web/app.js")),
+    ("/ui.js", "text/javascript", include_str!("../web/ui.js")),
+    (
+        "/settings.js",
+        "text/javascript",
+        include_str!("../web/settings.js"),
+    ),
+    (
+        "/conversations.js",
+        "text/javascript",
+        include_str!("../web/conversations.js"),
+    ),
+    (
+        "/journal.js",
+        "text/javascript",
+        include_str!("../web/journal.js"),
+    ),
+    (
+        "/webawesome.js",
+        "text/javascript",
+        include_str!("../web/vendor/webawesome.js"),
+    ),
+    (
+        "/webawesome.css",
+        "text/css",
+        include_str!("../web/vendor/webawesome.css"),
+    ),
+    (
+        "/icons.svg",
+        "image/svg+xml",
+        include_str!("../web/vendor/icons.svg"),
+    ),
+];
+
 struct Admin {
     backend: Arc<dyn Backend>,
     sessions: Mutex<Vec<String>>,
@@ -48,37 +91,20 @@ pub async fn serve(listener: TcpListener, backend: Arc<dyn Backend>) -> std::io:
     let private = Router::new()
         .route("/api/config", get(read).put(write))
         .route("/api/modules", get(modules))
-        .route("/api/journal", get(journal).delete(clear_journal))
         .route(
             "/api/modules/{id}",
             put(install).layer(DefaultBodyLimit::max(MAX_MODULE)),
         )
+        .route("/api/journal", get(journal).delete(clear_journal))
+        .route("/api/conversations", get(conversations))
+        .route("/api/conversations/{id}", get(conversation))
+        .route("/api/conversations/{id}/sound", get(sound))
         .layer(from_fn_with_state(Arc::clone(&admin), check));
-    let app = Router::new()
-        .route(
-            "/",
-            get(|| file("text/html", include_str!("../web/index.html"))),
-        )
-        .route(
-            "/app.js",
-            get(|| file("text/javascript", include_str!("../web/app.js"))),
-        )
-        .route(
-            "/style.css",
-            get(|| file("text/css", include_str!("../web/style.css"))),
-        )
-        .route(
-            "/debug",
-            get(|| file("text/html", include_str!("../web/debug.html"))),
-        )
-        .route(
-            "/debug.js",
-            get(|| file("text/javascript", include_str!("../web/debug.js"))),
-        )
-        .route("/api/login", post(login))
-        .merge(private)
-        .layer(from_fn(harden))
-        .with_state(admin);
+    let mut app = Router::new().route("/api/login", post(login));
+    for (path, kind, content) in FILES {
+        app = app.route(path, get(move || file(kind, content)));
+    }
+    let app = app.merge(private).layer(from_fn(harden)).with_state(admin);
     axum::serve(listener, app).await
 }
 
@@ -94,9 +120,13 @@ async fn harden(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
     for (name, value) in [
+        // Web Awesome insère ses styles et lit ses icônes internes en `data:`. Les
+        // scripts, eux, ne viennent que de l'appareil.
         (
             header::CONTENT_SECURITY_POLICY,
-            "default-src 'self'; img-src data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+            "default-src 'self'; img-src 'self' data:; connect-src 'self' data:; \
+             style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; \
+             base-uri 'none'",
         ),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         (header::REFERRER_POLICY, "no-referrer"),
@@ -195,8 +225,35 @@ async fn journal(State(admin): Shared, Query(since): Query<Since>) -> Response {
     Json(admin.backend.journal().since(since.after)).into_response()
 }
 
+async fn conversations(State(admin): Shared) -> Response {
+    Json(admin.backend.journal().conversations().list()).into_response()
+}
+
+async fn conversation(State(admin): Shared, Path(id): Path<u64>) -> Response {
+    match admin.backend.journal().conversations().get(id) {
+        Some(conversation) => Json(conversation).into_response(),
+        None => gone(),
+    }
+}
+
+async fn sound(State(admin): Shared, Path(id): Path<u64>) -> Response {
+    match admin.backend.journal().conversations().sound(id) {
+        Some(wav) => ([(header::CONTENT_TYPE, "audio/wav")], wav).into_response(),
+        None => gone(),
+    }
+}
+
+fn gone() -> Response {
+    failure(
+        StatusCode::NOT_FOUND,
+        "Cette conversation n’est plus en mémoire",
+    )
+}
+
+/// Efface aussi les conversations : tout l'historique disparaît d'un geste.
 async fn clear_journal(State(admin): Shared) -> Response {
     admin.backend.journal().clear();
+    admin.backend.journal().conversations().clear();
     Json(json!({})).into_response()
 }
 
