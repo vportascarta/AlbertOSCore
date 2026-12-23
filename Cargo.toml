@@ -6,7 +6,7 @@ resolver = "3"
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.98"
 publish = false
 
 [workspace.dependencies]
@@ -19,14 +19,14 @@ wyoming = { path = "crates/wyoming", version = "0.1.0" }
 anthropic = { version = "0.5", default-features = false }
 anyhow = { version = "1", default-features = false, features = ["std"] }
 async-trait = { version = "0.1", default-features = false }
-base64 = { version = "0.22", default-features = false, features = ["std"] }
+base64 = { version = "0.23", default-features = false, features = ["std"] }
 futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
-# Même version que Slint0.14.0t seulement à charger fontconfig à l'exécution, pour
-# compiler sans ses en-têtes.
-fontique = { version = "0.14.0", default-features = false, features = ["std", "fontconfig-dlopen"] }
 hound = { version = "3.5", default-features = false }
+# Même version que Slint : sert seulement à charger fontconfig à l'exécution, pour
+# compiler sans ses en-têtes. Slint n'expose pas encore cette option lui-même.
+i-slint-common = { version = "1.19", default-features = false, features = ["fontconfig-dlopen"] }
 image = { version = "0.25", default-features = false }
-jiff = { version = "0.2", default-features = false, features = ["std", "tz-system"] }
+jiff = { version = "1.1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", default-features = false, features = ["std", "derive"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
@@ -35,13 +35,12 @@ slint-build = { version = "1.19", default-features = false }
 tempfile = { version = "3", default-features = false }
 tokio = { version = "1", default-features = false }
 tokio-tungstenite = { version = "0.30", default-features = false }
-toml = { version = "0.9", default-features = false, features = ["std", "parse", "display", "serde"] }
+toml = { version = "1.2", default-features = false, features = ["std", "parse", "display", "serde"] }
 tracing = { version = "0.1", default-features = false, features = ["std", "attributes"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "env-filter", "ansi"] }
 url = { version = "2", default-features = false, features = ["std"] }
-# Version à support long, compatible avec Rust 1.95.
-wasmtime = { version = "48", default-features = false }
-wasmtime-wasi = { version = "48", default-features = false }
+wasmtime = { version = "52", default-features = false }
+wasmtime-wasi = { version = "52", default-features = false }
 
 # Listes recommandées par les Pragmatic Rust Guidelines (M-STATIC-VERIFICATION).
 [workspace.lints.rust]

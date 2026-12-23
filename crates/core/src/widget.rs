@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn refuse_les_widgets_incoherents() {
-        assert!(parse("").unwrap().is_empty());
+        assert_eq!(parse("").unwrap(), []);
         for json in [
             "{}",
             r#"[{"type":"inconnu"}]"#,

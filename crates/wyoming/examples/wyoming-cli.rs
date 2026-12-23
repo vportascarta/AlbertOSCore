@@ -67,8 +67,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
                         wav = Some(hound::WavWriter::create(output, spec)?);
                     }
                     let writer = wav.as_mut().expect("créé ci-dessus");
-                    for pair in chunk.chunks_exact(2) {
-                        writer.write_sample(i16::from_le_bytes([pair[0], pair[1]]))?;
+                    for pair in chunk.as_chunks::<2>().0 {
+                        writer.write_sample(i16::from_le_bytes(*pair))?;
                     }
                 }
                 wav.ok_or("aucun son reçu")?.finalize()?;

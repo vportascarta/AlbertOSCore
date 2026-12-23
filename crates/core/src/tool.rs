@@ -5,7 +5,7 @@
 //! un module ajouté à chaud est utilisable sans redémarrer.
 
 use async_trait::async_trait;
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use serde_json::{Value, json};
 
 use crate::Error;
@@ -78,7 +78,9 @@ impl ToolProvider for Builtin {
     async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         match name {
             NOW => Ok(ToolOutput {
-                summary: Zoned::now().strftime("%A %Y-%m-%d %H:%M %:z").to_string(),
+                summary: ZonedDateTime::now()
+                    .strftime("%A %Y-%m-%d %H:%M %:z")
+                    .to_string(),
                 ..ToolOutput::default()
             }),
             SHOW => show_card(arguments),

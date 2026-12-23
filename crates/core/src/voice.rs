@@ -348,8 +348,10 @@ fn duration(format: AudioFormat, bytes: usize) -> Duration {
 /// Volume efficace d'un bloc PCM 16 bits, entre 0 et 1.
 fn level(chunk: &[u8]) -> f32 {
     let samples = chunk
-        .chunks_exact(2)
-        .map(|pair| f32::from(i16::from_le_bytes([pair[0], pair[1]])) / 32_768.0);
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| f32::from(i16::from_le_bytes(*pair)) / 32_768.0);
     let (sum, count) = samples.fold((0.0_f32, 0.0_f32), |(sum, count), sample| {
         (sum + sample * sample, count + 1.0)
     });
