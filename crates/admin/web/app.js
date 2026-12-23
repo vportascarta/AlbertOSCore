@@ -11,7 +11,7 @@ const pages = {
   assistant: ["Assistant", settings.assistant],
   voix: ["Voix", settings.voice],
   modules: ["Modules", settings.modules],
-  ecran: ["Écran", settings.display],
+  ecran: ["Écran et mises à jour", settings.display],
 };
 // Ce que la page quittée doit arrêter, comme sa mise à jour périodique.
 let leave = null, current = null, open = false;

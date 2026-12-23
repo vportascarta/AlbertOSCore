@@ -272,7 +272,14 @@ export function modules(root) {
   return () => clearInterval(timer);
 }
 
+const THEMES = [["ocean", "Océan"], ["foret", "Forêt"], ["amethyste", "Améthyste"], ["braise", "Braise"], ["framboise", "Framboise"], ["clair", "Plein jour"]];
+
 export function display(root) {
-  root.append(heading("Écran", "Ce que montre l’appareil."),
-    group("Animations", null, toggle(["display", "reduce_motion"], "Réduire les animations", "L’orbe reste fixe. Son libellé et sa couleur indiquent toujours l’état.")));
+  root.append(heading("Écran et mises à jour", "Ces réglages se changent aussi sur l’appareil, dans Réglages."),
+    group("Apparence", null,
+      choice("Thème", draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
+      toggle(["display", "reduce_motion"], "Réduire les animations", "Le visage change d’expression sans bouger.")),
+    group("Mises à jour", "La recherche et l’installation se lancent depuis l’écran de l’appareil.",
+      field(["update", "url"], "Adresse des versions", { type: "url", placeholder: "https://exemple.ca/albertos", hint: "Dossier où les versions sont publiées. La signature de chaque version est vérifiée." }),
+      toggle(["update", "nightly"], "Installer la nuit", "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre.")));
 }
