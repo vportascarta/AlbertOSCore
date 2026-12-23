@@ -26,6 +26,7 @@ export global Logic {
     callback stop();
     callback ask(text: string);
     callback dismiss();
+    callback settings();
     callback action(source: string, id: string);
     callback columns-changed(count: int);
 }
@@ -83,7 +84,7 @@ component Exchange inherits ScrollView {
 component Controls inherits VerticalLayout {
     private property <bool> busy: State.phase == Phase.thinking || State.phase == Phase.speaking;
     spacing: 12px;
-    TouchButton {
+    talk := TouchButton {
         height: 60px;
         primary: true;
         enabled: State.voice || root.busy;
@@ -159,6 +160,10 @@ component Dashboard inherits ScrollView {
                     action(source, id) => { Logic.action(source, id); }
                 }
             }
+        }
+        HorizontalLayout {
+            alignment: end;
+            TouchButton { text: "Réglages"; clicked => { Logic.settings(); } }
         }
     }
 }

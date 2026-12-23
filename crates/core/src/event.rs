@@ -45,6 +45,13 @@ pub enum Event {
     },
     /// Message d'erreur destiné à l'utilisateur.
     Failure(String),
-    /// Indique si la voix ou le texte part vers un service en ligne.
-    Online(bool),
+    /// Réglages qui changent l'affichage.
+    Settings {
+        /// Vrai si la voix ou le texte part vers un service en ligne.
+        online: bool,
+        /// Vrai si le bouton pour parler est utilisable.
+        voice: bool,
+        /// Remplace les animations continues par des images fixes.
+        reduce_motion: bool,
+    },
 }

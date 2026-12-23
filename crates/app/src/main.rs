@@ -1,9 +1,153 @@
 //! Terminal AlbertOS.
+//!
+//! Slint garde le fil principal ; tokio fait tourner le reste à côté.
 
-use albertos_ui::MainWindow;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use albertos::control::Control;
+use albertos::view::View;
+use albertos_core::config::data_folder;
+use albertos_core::voice::Command;
+use albertos_ui::{Logic, MainWindow, State};
+use anyhow::Context;
+use jiff::ZonedDateTime;
+use jiff::civil::Weekday;
+use mimalloc::MiMalloc;
 use slint::ComponentHandle;
+use tokio::sync::mpsc;
+use tracing_subscriber::EnvFilter;
+
+#[global_allocator]
+static GLOBAL: MiMalloc = MiMalloc;
+
+/// Commandes en attente ; une personne ne touche pas plus vite l'écran.
+const QUEUE: usize = 8;
 
 fn main() -> anyhow::Result<()> {
-    MainWindow::new()?.run()?;
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_unset| EnvFilter::new("info"));
+    tracing_subscriber::fmt().with_env_filter(filter).init();
+
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    let _context = runtime.enter();
+    let folder = data_folder();
+    let (events, received) = mpsc::unbounded_channel();
+    let control = Control::new(&folder, events)
+        .with_context(|| format!("dossier de données {}", folder.display()))?;
+    let (commands, queue) = mpsc::channel(QUEUE);
+
+    let window = MainWindow::new().context("affichage indisponible")?;
+    connect(&window, &control, &commands, received)?;
+    let clock = slint::Timer::default();
+    show_time(&window);
+    clock.start(slint::TimerMode::Repeated, Duration::from_secs(1), {
+        let window = window.as_weak();
+        move || {
+            if let Some(window) = window.upgrade() {
+                show_time(&window);
+            }
+        }
+    });
+
+    runtime.spawn(control.session().clone().run(queue));
+    let modules = control.modules().clone();
+    runtime.spawn(async move { modules.watch().await });
+    runtime.spawn(async move {
+        if let Err(error) = control.serve_admin().await {
+            tracing::error!(%error, "administration indisponible");
+        }
+    });
+    window.run().context("affichage interrompu")?;
     Ok(())
+}
+
+/// Relie l'écran aux services, dans les deux sens.
+fn connect(
+    window: &MainWindow,
+    control: &Control,
+    commands: &mpsc::Sender<Command>,
+    mut events: mpsc::UnboundedReceiver<albertos_core::Event>,
+) -> anyhow::Result<()> {
+    let view = Rc::new(RefCell::new(View::default()));
+    let logic = window.global::<Logic>();
+    let send = |command: Command| {
+        // Pleine, la file contient déjà de quoi interrompre l'échange en cours.
+        let commands = commands.clone();
+        move || drop(commands.try_send(command.clone()))
+    };
+    logic.on_talk(send(Command::Talk));
+    logic.on_stop(send(Command::Stop));
+    logic.on_ask({
+        let commands = commands.clone();
+        move |text| drop(commands.try_send(Command::Ask(text.into())))
+    });
+    logic.on_action({
+        let modules = control.modules().clone();
+        move |source, id| modules.action(&source, &id)
+    });
+    logic.on_settings({
+        let control = control.clone();
+        move || control.show_access()
+    });
+    logic.on_dismiss({
+        let (window, view) = (window.as_weak(), Rc::clone(&view));
+        move || {
+            if let Some(window) = window.upgrade() {
+                view.borrow_mut().dismiss(&window);
+            }
+        }
+    });
+    logic.on_columns_changed({
+        let (window, view) = (window.as_weak(), Rc::clone(&view));
+        move |count| {
+            if let Some(window) = window.upgrade() {
+                let count = usize::try_from(count).unwrap_or(1);
+                view.borrow_mut().set_columns(&window, count);
+            }
+        }
+    });
+    let window = window.as_weak();
+    slint::spawn_local(async move {
+        while let Some(event) = events.recv().await {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            view.borrow_mut().apply(&window, event);
+        }
+    })
+    .context("boucle d'événements indisponible")?;
+    Ok(())
+}
+
+fn show_time(window: &MainWindow) {
+    let now = ZonedDateTime::now();
+    let state = window.global::<State>();
+    state.set_clock(format!("{:02}:{:02}", now.hour(), now.minute()).into());
+    let day = match now.weekday() {
+        Weekday::Monday => "lundi",
+        Weekday::Tuesday => "mardi",
+        Weekday::Wednesday => "mercredi",
+        Weekday::Thursday => "jeudi",
+        Weekday::Friday => "vendredi",
+        Weekday::Saturday => "samedi",
+        Weekday::Sunday => "dimanche",
+    };
+    let month = match now.month() {
+        1 => "janvier",
+        2 => "février",
+        3 => "mars",
+        4 => "avril",
+        5 => "mai",
+        6 => "juin",
+        7 => "juillet",
+        8 => "août",
+        9 => "septembre",
+        10 => "octobre",
+        11 => "novembre",
+        _ => "décembre",
+    };
+    state.set_date(format!("{day} {} {month}", now.day()).into());
 }

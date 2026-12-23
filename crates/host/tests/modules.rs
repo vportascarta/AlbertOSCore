@@ -382,7 +382,8 @@ async fn maison() {
     let settings: Vec<(&str, &str)> = settings.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let mut bench = Bench::with(
         "home-assistant",
-        &config("home-assistant", std::slice::from_ref(&host), &settings),
+        // L'hôte vient de l'adresse saisie.
+        &config("home-assistant", &[], &settings),
     );
     bench.until(State::Running).await;
     let modules = bench.modules.clone();

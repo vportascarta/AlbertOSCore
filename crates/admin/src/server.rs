@@ -1,0 +1,184 @@
+use std::fmt::Write;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use albertos_core::Error;
+use axum::body::Bytes;
+use axum::extract::{DefaultBodyLimit, Path, Request, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::middleware::{Next, from_fn, from_fn_with_state};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post, put};
+use axum::{Json, Router};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tokio::net::TcpListener;
+use tokio::time::sleep;
+
+use crate::{Backend, random, secrets};
+
+/// Durée d'une tentative d'entrée : rend les essais en série inutiles.
+const LOGIN_DELAY: Duration = Duration::from_secs(1);
+/// Navigateurs connectés en même temps ; le plus ancien cède sa place.
+const MAX_SESSIONS: usize = 8;
+/// Taille maximale d'un module envoyé.
+const MAX_MODULE: usize = 64 * 1024 * 1024;
+const COOKIE: &str = "albertos";
+
+struct Admin {
+    backend: Arc<dyn Backend>,
+    sessions: Mutex<Vec<String>>,
+    /// Une seule tentative à la fois, quel que soit le nombre de connexions.
+    login: tokio::sync::Mutex<()>,
+}
+
+type Shared = State<Arc<Admin>>;
+
+/// Sert la page sur `listener` jusqu'à une erreur du réseau.
+///
+/// # Errors
+///
+/// Échoue si le port ne peut plus accepter de connexion.
+pub async fn serve(listener: TcpListener, backend: Arc<dyn Backend>) -> std::io::Result<()> {
+    let admin = Arc::new(Admin {
+        backend,
+        sessions: Mutex::default(),
+        login: tokio::sync::Mutex::default(),
+    });
+    let private = Router::new()
+        .route("/api/config", get(read).put(write))
+        .route("/api/modules", get(modules))
+        .route(
+            "/api/modules/{id}",
+            put(install).layer(DefaultBodyLimit::max(MAX_MODULE)),
+        )
+        .layer(from_fn_with_state(Arc::clone(&admin), check));
+    let app = Router::new()
+        .route(
+            "/",
+            get(|| file("text/html", include_str!("../web/index.html"))),
+        )
+        .route(
+            "/app.js",
+            get(|| file("text/javascript", include_str!("../web/app.js"))),
+        )
+        .route(
+            "/style.css",
+            get(|| file("text/css", include_str!("../web/style.css"))),
+        )
+        .route("/api/login", post(login))
+        .merge(private)
+        .layer(from_fn(harden))
+        .with_state(admin);
+    axum::serve(listener, app).await
+}
+
+#[expect(clippy::unused_async, reason = "axum attend une fonction asynchrone")]
+async fn file(kind: &'static str, content: &'static str) -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, format!("{kind}; charset=utf-8"))],
+        content,
+    )
+}
+
+async fn harden(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    for (name, value) in [
+        (
+            header::CONTENT_SECURITY_POLICY,
+            "default-src 'self'; img-src data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+        ),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (header::CACHE_CONTROL, "no-store"),
+    ] {
+        headers.insert(name, HeaderValue::from_static(value));
+    }
+    response
+}
+
+fn failure(status: StatusCode, message: &str) -> Response {
+    (status, Json(json!({ "error": message }))).into_response()
+}
+
+fn refused(error: &Error) -> Response {
+    tracing::warn!(%error, "administration : demande refusée");
+    failure(StatusCode::BAD_REQUEST, error.message())
+}
+
+/// `SameSite=Strict` empêche un autre site d'agir avec ce cookie.
+async fn check(State(admin): Shared, headers: HeaderMap, request: Request, next: Next) -> Response {
+    let cookies = headers.get(header::COOKIE).and_then(|v| v.to_str().ok());
+    let token = cookies
+        .unwrap_or_default()
+        .split(';')
+        .find_map(|cookie| cookie.trim().strip_prefix(COOKIE)?.strip_prefix('='));
+    let known = token.is_some_and(|token| {
+        let sessions = admin.sessions.lock();
+        let sessions = sessions.unwrap_or_else(PoisonError::into_inner);
+        sessions.iter().any(|session| session == token)
+    });
+    if known {
+        next.run(request).await
+    } else {
+        failure(StatusCode::UNAUTHORIZED, "Entre le code affiché à l'écran")
+    }
+}
+
+#[derive(Deserialize)]
+struct Login {
+    code: String,
+}
+
+async fn login(State(admin): Shared, Json(login): Json<Login>) -> Response {
+    let turn = admin.login.lock().await;
+    sleep(LOGIN_DELAY).await;
+    drop(turn);
+    let expected = admin.backend.config().admin.code;
+    let given = login.code.trim().to_ascii_uppercase();
+    if expected.is_empty() || given != expected.reveal() {
+        tracing::warn!("administration : code refusé");
+        return failure(StatusCode::FORBIDDEN, "Ce code n'est pas le bon");
+    }
+    let mut token = String::new();
+    for byte in random::<32>() {
+        write!(token, "{byte:02x}").expect("écrire dans une chaîne n'échoue pas");
+    }
+    let cookie = format!("{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/");
+    let mut sessions = admin
+        .sessions
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    if sessions.len() >= MAX_SESSIONS {
+        sessions.remove(0);
+    }
+    sessions.push(token);
+    ([(header::SET_COOKIE, cookie)], Json(json!({}))).into_response()
+}
+
+async fn read(State(admin): Shared) -> Response {
+    match secrets::hide(&admin.backend.config(), &admin.backend.modules()) {
+        Ok(config) => Json(config).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn write(State(admin): Shared, Json(value): Json<Value>) -> Response {
+    let config = secrets::restore(value, &admin.backend.config());
+    match config.and_then(|config| admin.backend.save(config)) {
+        Ok(()) => read(State(admin)).await,
+        Err(error) => refused(&error),
+    }
+}
+
+async fn modules(State(admin): Shared) -> Response {
+    Json(admin.backend.modules()).into_response()
+}
+
+async fn install(State(admin): Shared, Path(id): Path<String>, content: Bytes) -> Response {
+    match admin.backend.install(&id, &content) {
+        Ok(()) => Json(json!({})).into_response(),
+        Err(error) => refused(&error),
+    }
+}

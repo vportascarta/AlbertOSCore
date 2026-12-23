@@ -12,7 +12,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use slint::{ComponentHandle, Image, ModelRc, SharedPixelBuffer, SharedString, VecModel};
 
-use albertos_ui::{Card, CardAction, CardKind, MainWindow, Phase, State, Step, Tone};
+use albertos_ui::{Card, CardAction, CardKind, MainWindow, Phase, State, Step, Theme, Tone};
 
 /// Étiquettes lisibles sous un graphique d'une colonne étroite.
 const MAX_LABELS: usize = 7;
@@ -66,6 +66,8 @@ impl View {
                 state.set_reply(self.reply.as_str().into());
             }
             Event::Widgets { source, widgets } => {
+                // Une même source remplace sa réponse : le modèle cherche parfois deux fois.
+                self.results.retain(|card| card.source != source.as_str());
                 self.results.extend(cards(&source, widgets));
                 self.refresh(window);
             }
@@ -79,7 +81,15 @@ impl View {
                 self.refresh(window);
             }
             Event::Failure(message) => state.set_failure(message.into()),
-            Event::Online(online) => state.set_online(online),
+            Event::Settings {
+                online,
+                voice,
+                reduce_motion,
+            } => {
+                state.set_online(online);
+                state.set_voice(voice);
+                window.global::<Theme>().set_reduce_motion(reduce_motion);
+            }
         }
     }
 
@@ -98,7 +108,18 @@ impl View {
     fn refresh(&self, window: &MainWindow) {
         let mut columns = vec![Vec::new(); self.columns];
         // Réponse d'abord, puis tuiles : l'ordre de lecture va de gauche à droite.
-        let cards = self.results.iter().chain(self.tiles.values().flatten());
+        // Une source qui vient de répondre n'a pas besoin de sa tuile en double.
+        let answered = |source: &str| {
+            self.results
+                .iter()
+                .any(|card| card.source.as_str() == source)
+        };
+        let tiles = self
+            .tiles
+            .iter()
+            .filter(|(source, _)| !answered(source))
+            .flat_map(|(_, cards)| cards);
+        let cards = self.results.iter().chain(tiles);
         for (index, card) in cards.enumerate() {
             columns[index % self.columns].push(card.clone());
         }

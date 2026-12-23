@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlbertOS – Administration</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>AlbertOS</h1>
+
+  <form id="login" hidden>
+    <label for="code">Code d'accès</label>
+    <p class="hint" id="code-hint">Touche « Réglages » sur l'écran de l'appareil pour l'afficher.</p>
+    <input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-describedby="code-hint" required>
+    <button>Entrer</button>
+  </form>
+
+  <form id="settings" hidden novalidate>
+    <section aria-labelledby="t-assistant">
+      <h2 id="t-assistant">Assistant</h2>
+      <div data-llm="llm"></div>
+      <label class="check"><input type="checkbox" id="fallback"> Utiliser un second modèle si le premier est en panne</label>
+      <fieldset id="fallback-fields" hidden><legend>Second modèle</legend><div data-llm="llm_fallback"></div></fieldset>
+      <label>Consignes supplémentaires<textarea data-path="instructions" rows="3"></textarea></label>
+      <label>Langue<input data-path="language" size="4"></label>
+    </section>
+
+    <section aria-labelledby="t-voice">
+      <h2 id="t-voice">Voix</h2>
+      <fieldset><legend>Transcription (Whisper)</legend><div data-speech="stt"></div></fieldset>
+      <fieldset><legend>Synthèse (Piper)</legend><div data-speech="tts"></div></fieldset>
+      <fieldset><legend>Mot de réveil (openWakeWord)</legend>
+        <label>Adresse<input data-path="wake.address" placeholder="serveur:10400"></label>
+        <label>Mots écoutés, séparés par des virgules<input data-path="wake.names" data-list></label>
+      </fieldset>
+      <fieldset><legend>Son</legend>
+        <label>Micro (périphérique ALSA)<input data-path="audio.input"></label>
+        <label>Haut-parleur (périphérique ALSA)<input data-path="audio.output"></label>
+      </fieldset>
+    </section>
+
+    <section aria-labelledby="t-display">
+      <h2 id="t-display">Écran</h2>
+      <label class="check"><input type="checkbox" data-path="display.reduce_motion"> Réduire les animations</label>
+    </section>
+
+    <section aria-labelledby="t-modules">
+      <h2 id="t-modules">Modules</h2>
+      <div id="modules"></div>
+      <label>Installer un module (.wasm)<input type="file" id="upload" accept=".wasm"></label>
+      <p class="hint">Un module installé attend ton approbation avant de démarrer.</p>
+    </section>
+
+    <div class="bar"><button>Enregistrer</button></div>
+  </form>
+
+  <p id="status" role="status"></p>
+</main>
+</body>
+</html>

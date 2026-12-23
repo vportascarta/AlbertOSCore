@@ -1,0 +1,61 @@
+//! Page web d'administration, servie sur le réseau local.
+//!
+//! On y entre avec le code affiché à l'écran de l'appareil. Les secrets
+//! s'écrivent mais ne se relisent pas : la page sait seulement s'ils existent.
+//! La page n'est pas chiffrée : réserve-la à un réseau de confiance.
+
+mod secrets;
+mod server;
+
+use albertos_core::Error;
+use albertos_core::config::{Config, Secret};
+use albertos_host::Status;
+
+#[doc(inline)]
+pub use server::serve;
+
+/// Ce que la page peut lire et changer.
+pub trait Backend: Send + Sync {
+    /// Configuration en vigueur.
+    fn config(&self) -> Config;
+
+    /// Vérifie, enregistre et applique une configuration.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si un réglage est inutilisable ou si l'écriture échoue.
+    fn save(&self, config: Config) -> Result<(), Error>;
+
+    /// Situation des modules installés.
+    fn modules(&self) -> Vec<Status>;
+
+    /// Installe ou remplace le module `id`, sans l'approuver.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le nom est invalide ou si l'écriture échoue.
+    fn install(&self, id: &str, content: &[u8]) -> Result<(), Error>;
+}
+
+/// Crée un code d'accès facile à recopier.
+///
+/// # Panics
+///
+/// Panique si le système ne fournit pas d'aléa : aucun code ne serait sûr.
+#[must_use]
+pub fn new_code() -> Secret {
+    // 32 signes sans ceux qu'on confond (0/O, 1/I) : 40 bits en 8 signes, assez
+    // quand une tentative prend une seconde.
+    const SIGNS: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code: String = random::<8>()
+        .iter()
+        .map(|byte| char::from(SIGNS[usize::from(byte % 32)]))
+        .collect();
+    Secret::new(code)
+}
+
+pub(crate) fn random<const N: usize>() -> [u8; N] {
+    let mut bytes = [0; N];
+    getrandom::fill(&mut bytes).expect("le système doit fournir de l'aléa");
+    bytes
+}

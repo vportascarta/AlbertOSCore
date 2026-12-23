@@ -11,7 +11,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::time::{Instant, sleep, sleep_until};
 use wyoming::AudioFormat;
 
@@ -89,6 +89,7 @@ impl fmt::Debug for Voice {
 struct Inner {
     assistant: Assistant,
     voice: RwLock<Voice>,
+    changed: Notify,
     microphone: Box<dyn Microphone>,
     speaker: Box<dyn Speaker>,
     events: mpsc::UnboundedSender<Event>,
@@ -119,6 +120,7 @@ impl Session {
             inner: Arc::new(Inner {
                 assistant,
                 voice: RwLock::new(voice),
+                changed: Notify::new(),
                 microphone: Box::new(microphone),
                 speaker: Box::new(speaker),
                 events,
@@ -133,6 +135,7 @@ impl Session {
             .voice
             .write()
             .unwrap_or_else(PoisonError::into_inner) = voice;
+        self.inner.changed.notify_one();
     }
 
     fn voice(&self) -> Voice {
@@ -200,7 +203,10 @@ impl Session {
         loop {
             let voice = self.voice();
             let (Some(wake), Some(_)) = (voice.wake, voice.stt) else {
-                return commands.recv().await;
+                tokio::select! {
+                    command = commands.recv() => return command,
+                    () = self.inner.changed.notified() => continue,
+                }
             };
             let heard = async {
                 match self.inner.microphone.open() {
@@ -210,6 +216,7 @@ impl Session {
             };
             tokio::select! {
                 command = commands.recv() => return command,
+                () = self.inner.changed.notified() => continue,
                 heard = heard => match heard {
                     Ok(true) => return Some(Command::Talk),
                     Ok(false) => {}
@@ -218,6 +225,7 @@ impl Session {
             }
             tokio::select! {
                 command = commands.recv() => return command,
+                () = self.inner.changed.notified() => {}
                 () = sleep(WAKE_RETRY) => {}
             }
         }

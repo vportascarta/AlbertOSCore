@@ -12,16 +12,18 @@ use async_trait::async_trait;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tokio::sync::{Notify, mpsc, oneshot};
+use url::Url;
 use wasmtime::component::Component;
 
 use crate::instance::{Limits, Runtime};
-use crate::manifest::{Manifest, is_identifier};
+use crate::manifest::{Manifest, SettingKind, is_identifier};
 use crate::worker::{Handle, Program, Request, spawn};
 
 /// Période de surveillance du dossier : un module déposé apparaît aussitôt, ou presque.
 const POLL: Duration = Duration::from_secs(2);
 /// Sépare le module de l'outil dans le nom vu par le modèle.
 const SEPARATOR: &str = "__";
+const BAD_NAME: &str = "nom de module invalide : lettres, chiffres, « - » et « _ », 30 au plus";
 /// Taille maximale d'un fichier `.wasm`.
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 
@@ -179,6 +181,29 @@ impl Modules {
         }
     }
 
+    /// Écrit un module dans le dossier surveillé, sans l'approuver.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si `id` n'est pas un nom de module ou si l'écriture échoue.
+    pub fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {
+        if !is_identifier(id) {
+            return Err(Error::tool(BAD_NAME));
+        }
+        if !content.starts_with(b"\0asm") {
+            return Err(Error::tool("ce fichier n'est pas un module WebAssembly"));
+        }
+        let folder = &self.inner.folder;
+        // Écrit à côté puis renomme : la surveillance ne voit jamais un fichier partiel.
+        let temporary = folder.join(id).with_extension("tmp");
+        std::fs::create_dir_all(folder)
+            .and_then(|()| std::fs::write(&temporary, content))
+            .and_then(|()| std::fs::rename(&temporary, temporary.with_extension("wasm")))
+            .map_err(|error| Error::tool("module non enregistré").with_source(error))?;
+        self.inner.changed.notify_one();
+        Ok(())
+    }
+
     async fn scan(&self) {
         let files = match find(&self.inner.folder).await {
             Ok(files) => files,
@@ -267,9 +292,7 @@ impl Modules {
     /// Compile le fichier et lui demande de se décrire, sans aucune permission.
     async fn load(&self, id: &str) -> Result<(Component, Manifest), Error> {
         if !is_identifier(id) {
-            return Err(Error::tool(
-                "nom de fichier invalide : lettres, chiffres, « - » et « _ », 30 au plus",
-            ));
+            return Err(Error::tool(BAD_NAME));
         }
         let path = self.inner.folder.join(id).with_extension("wasm");
         let bytes = tokio::fs::read(&path)
@@ -301,13 +324,22 @@ impl Modules {
                 values.insert(key.clone(), value.reveal().into());
             }
         }
+        // Saisir une adresse vaut approbation de son hôte.
+        let mut hosts = settings.hosts.clone();
+        hosts.extend(
+            manifest
+                .settings
+                .iter()
+                .filter(|setting| setting.kind == SettingKind::Url)
+                .filter_map(|setting| host_of(values.get(&setting.key)?.as_str()?)),
+        );
         values.insert("language".to_owned(), json!(language));
         let program = Program {
             runtime: self.inner.runtime.clone(),
             id: id.to_owned(),
             name: self.display_name(id, manifest),
             component: component.clone(),
-            hosts: settings.hosts.clone(),
+            hosts,
             settings: Value::Object(values).to_string(),
         };
         spawn(program, manifest.clone(), self.inner.events.clone())
@@ -341,6 +373,15 @@ impl Modules {
             }));
         }
     }
+}
+
+fn host_of(address: &str) -> Option<String> {
+    let url = Url::parse(address).ok()?;
+    Some(format!(
+        "{}:{}",
+        url.host_str()?,
+        url.port_or_known_default()?
+    ))
 }
 
 async fn find(folder: &Path) -> std::io::Result<BTreeMap<String, Stamp>> {
