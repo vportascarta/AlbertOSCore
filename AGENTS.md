@@ -13,6 +13,13 @@ Un écart volontaire est noté avec sa raison (`#[expect(..., reason = "...")]` 
 
 Source : https://microsoft.github.io/rust-guidelines/agents/all.txt
 
+## Skills
+
+Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).
+Lis `slint` avant de toucher à un fichier `.slint`, et `better-motion` et
+`better-accessibility` avant d'ajouter une animation. Ceux de Jakub Krehel visent
+le web : reprends les principes, pas les recettes CSS.
+
 ## Avant de livrer
 
 ```sh

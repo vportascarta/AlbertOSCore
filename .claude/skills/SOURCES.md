@@ -1,0 +1,8 @@
+# Origine des skills
+
+Copiés tels quels ; pour les mettre à jour, recopie depuis la source.
+
+| Skills | Source | Commit | Licence |
+| --- | --- | --- | --- |
+| slint | https://github.com/slint-ui/ai-plugins (skills/slint) | c2991ef | GPL-3.0-only ou licences Slint |
+| les autres | https://github.com/jakubkrehel/skills (skills/) | 2c72762 | MIT, voir LICENSE-jakubkrehel |
