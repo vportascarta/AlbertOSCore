@@ -1,0 +1,154 @@
+//! Relie les pages de paramètres à la configuration et au système.
+
+use std::rc::Rc;
+
+use albertos_core::Error;
+use albertos_ui::{
+    Fact, FactGroup, Logic, MainWindow, Page, Section, State, UpdateInfo, UpdateStep,
+};
+use slint::{ComponentHandle, ModelRc, VecModel};
+
+use crate::control::Control;
+use crate::system::{self, Facts};
+use crate::update::{Request, Step, Updater};
+use crate::view::choose;
+use albertos_admin::Backend;
+
+/// Relie les commandes des paramètres.
+pub fn connect(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
+    logic.on_opened({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |section| {
+            if let Some(window) = window.upgrade() {
+                fill(&window, &control, section);
+            }
+        }
+    });
+    let report = |control: &Control, result: Result<(), Error>| {
+        if let Err(error) = result {
+            control.report(&error);
+        }
+    };
+    logic.on_choose_theme({
+        let control = control.clone();
+        move |id| {
+            let id = id.to_string();
+            report(&control, control.change(|config| config.display.theme = id));
+        }
+    });
+    logic.on_reduce_motion({
+        let control = control.clone();
+        move |on| {
+            report(
+                &control,
+                control.change(|config| config.display.reduce_motion = on),
+            );
+        }
+    });
+    logic.on_show_group({
+        let control = control.clone();
+        move |source, shown| {
+            let change = control.change(|config| choose(&mut config.display, &source, "", shown));
+            report(&control, change);
+        }
+    });
+    logic.on_show_widget({
+        let control = control.clone();
+        move |source, title, shown| {
+            let change =
+                control.change(|config| choose(&mut config.display, &source, &title, shown));
+            report(&control, change);
+        }
+    });
+    logic.on_nightly({
+        let control = control.clone();
+        move |on| {
+            report(
+                &control,
+                control.change(|config| config.update.nightly = on),
+            );
+        }
+    });
+    let ask = |request: Request| {
+        let (window, control) = (window.as_weak(), control.clone());
+        move || {
+            report(&control, Updater::default().send(request));
+            if let Some(window) = window.upgrade() {
+                refresh(&window, &control);
+            }
+        }
+    };
+    logic.on_check_update(ask(Request::Check));
+    logic.on_install_update(ask(Request::Install));
+    logic.on_restart(ask(Request::Restart));
+    fill(window, control, Section::Update);
+}
+
+/// Met à jour la page de paramètres ouverte ; à appeler chaque seconde.
+pub fn refresh(window: &MainWindow, control: &Control) {
+    let state = window.global::<State>();
+    if state.get_page() != Page::Settings {
+        return;
+    }
+    let section = state.get_section();
+    // Seule la mise à jour change d'elle-même ; relire le reste ferait perdre la
+    // position de lecture.
+    if section == Section::Update {
+        fill(window, control, section);
+    }
+}
+
+fn fill(window: &MainWindow, control: &Control, section: Section) {
+    let state = window.global::<State>();
+    match section {
+        Section::Widgets | Section::Themes => {}
+        Section::Network => state.set_network(groups(system::network())),
+        Section::About => {
+            let (address, code) = control.access();
+            state.set_admin_address(address.into());
+            state.set_admin_code(code.into());
+            state.set_about(groups(system::about()));
+        }
+        Section::Update => {
+            let status = Updater::default().status();
+            let update = control.config().update;
+            state.set_update(UpdateInfo {
+                step: match status.step {
+                    Step::Unavailable => UpdateStep::Unavailable,
+                    Step::Idle => UpdateStep::Idle,
+                    Step::Checking => UpdateStep::Checking,
+                    Step::Latest => UpdateStep::Latest,
+                    Step::Available => UpdateStep::Available,
+                    Step::Downloading => UpdateStep::Downloading,
+                    Step::Installing => UpdateStep::Installing,
+                    Step::Ready => UpdateStep::Ready,
+                    Step::Failed => UpdateStep::Failed,
+                },
+                current: system::version().into(),
+                next: status.version.into(),
+                progress: status.progress,
+                message: status.message.into(),
+                nightly: update.nightly,
+                configured: !update.url.is_empty(),
+            });
+        }
+    }
+}
+
+fn groups(all: Vec<Facts>) -> ModelRc<FactGroup> {
+    let all = all.into_iter().map(|group| FactGroup {
+        title: group.title.into(),
+        facts: ModelRc::from(Rc::new(
+            group
+                .facts
+                .into_iter()
+                .map(|(label, value)| Fact {
+                    label: label.into(),
+                    value: value.into(),
+                })
+                .collect::<VecModel<_>>(),
+        )),
+    });
+    ModelRc::from(Rc::new(all.collect::<VecModel<_>>()))
+}

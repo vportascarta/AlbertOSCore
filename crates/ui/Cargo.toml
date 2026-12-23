@@ -16,11 +16,15 @@ device-gpu = ["device", "slint/renderer-femtovg"]
 
 [dependencies]
 i-slint-common = { workspace = true }
+slint-kit = { workspace = true }
+slintplot = { workspace = true }
 slint = { workspace = true, features = ["std", "compat-1-2", "compat-1-18", "accessibility", "renderer-software", "software-renderer-systemfonts", "software-renderer-path"] }
 
 [build-dependencies]
 i-slint-common = { workspace = true }
 slint-build = { workspace = true, features = ["compat-1-18"] }
+slint-kit-build = { workspace = true }
+slintplot = { workspace = true }
 
 # Pas de lints du projet : Slint génère du code `unsafe`, que `forbid` refuserait.
 # Ce crate ne contient donc aucun code écrit à la main.

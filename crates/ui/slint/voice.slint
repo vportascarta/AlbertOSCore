@@ -1,0 +1,131 @@
+import { ButtonIntent, KitLevelWaveform, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { ActionButton } from "action.slint";
+import { Look, Phase } from "look.slint";
+import { Logic, Page, Section, State } from "state.slint";
+
+// Le visage de l'assistant. Rust calcule le tracé des yeux ; la couleur et le
+// libellé voisin redisent l'état pour qui ne lit pas les expressions.
+component Face inherits Rectangle {
+    private property <color> tint: Look.phase(State.phase);
+    animate tint { duration: 350ms; easing: ease-out; }
+
+    Rectangle {
+        width: parent.width;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, root.tint.with-alpha(0.30) 0%, root.tint.with-alpha(0.12) 68%, root.tint.with-alpha(0) 100%);
+    }
+    head := Rectangle {
+        width: parent.width * 0.8;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, root.tint.mix(#ffffff, 0.75) 0%, root.tint 60%, root.tint.mix(#000000, 0.8) 100%);
+        // Les yeux sont foncés sur la tête claire, quel que soit le thème.
+        for eye in [State.eye-left, State.eye-right]: Path {
+            width: parent.width * 0.74;
+            height: self.width * 0.75;
+            viewbox-y: -10;
+            viewbox-width: 160;
+            viewbox-height: 120;
+            commands: eye;
+            fill: #0b1018;
+        }
+    }
+}
+
+component Talk inherits ActionButton {
+    private property <bool> busy: State.phase == Phase.thinking || State.phase == Phase.speaking;
+    horizontal-stretch: 1;
+    fill: true;
+    intent: ButtonIntent.primary;
+    disabled: !State.voice && !root.busy;
+    glyph: State.phase == Phase.listening ? LucideIcons.check() : root.busy ? LucideIcons.circle-stop() : LucideIcons.mic();
+    label: State.phase == Phase.listening ? "Terminer" : root.busy ? "Arrêter" : "Parler";
+    activated => { if root.busy { Logic.stop(); } else { Logic.talk(); } }
+}
+
+export component VoicePanel inherits Rectangle {
+    private property <bool> sounding: State.phase == Phase.listening || State.phase == Phase.speaking;
+
+    background: KitThemeContext.current.surface;
+    border-radius: 20px;
+
+    VerticalLayout {
+        padding: Look.margin;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 12px;
+            Text {
+                text: State.clock;
+                color: KitThemeContext.current.text-primary;
+                font-size: 28px;
+                font-weight: 600;
+            }
+            Text {
+                text: State.date;
+                color: KitThemeContext.current.text-secondary;
+                font-size: 14px;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                wrap: word-wrap;
+            }
+        }
+        // La place reste réservée : le visage ne saute pas quand le son arrive.
+        KitLevelWaveform {
+            level: State.level;
+            running: root.sounding;
+            ink: Look.phase(State.phase);
+            opacity: root.sounding ? 1 : 0;
+            animate opacity { duration: 200ms; easing: ease-out; }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: 96px;
+            Face {
+                width: min(parent.width, parent.height, 340px);
+                height: self.width;
+            }
+        }
+        Text {
+            text: State.phase == Phase.listening ? "Je t’écoute"
+                : State.phase == Phase.thinking ? "Je réfléchis"
+                : State.phase == Phase.speaking ? "Je réponds"
+                : State.phase == Phase.error ? "Un problème est survenu"
+                : State.voice ? "Prêt" : "Voix non configurée";
+            color: KitThemeContext.current.text-primary;
+            font-size: 19px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+        if State.online: Text {
+            text: "Service en ligne utilisé";
+            color: KitThemeContext.current.text-secondary;
+            font-size: 14px;
+            horizontal-alignment: center;
+        }
+        if !Look.compact: Talk { }
+        HorizontalLayout {
+            spacing: 8px;
+            // Sans texte, les trois commandes tiennent sur une rangée.
+            if Look.compact: Talk { }
+            ActionButton {
+                horizontal-stretch: 1;
+                fill: true;
+                glyph: LucideIcons.keyboard();
+                label: "Écrire";
+                activated => { State.typing = true; State.page = Page.talk; Logic.touched(); }
+            }
+            ActionButton {
+                horizontal-stretch: 1;
+                fill: true;
+                glyph: LucideIcons.settings();
+                label: "Réglages";
+                activated => { State.page = Page.settings; Logic.opened(State.section); }
+            }
+        }
+    }
+}

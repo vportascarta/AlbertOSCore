@@ -1,0 +1,239 @@
+//! Ce que l'appareil dit de lui-même : version, matériel et réseau.
+//!
+//! Tout est lu dans `/proc` et `/sys` au moment de l'affichage. Une information
+//! absente est simplement omise.
+
+use std::fs;
+use std::net::IpAddr;
+use std::path::Path;
+
+/// Information affichée : libellé et valeur.
+pub type Fact = (&'static str, String);
+
+/// Informations d'un même sujet.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Facts {
+    /// Titre du groupe.
+    pub title: String,
+    /// Informations, dans l'ordre d'affichage.
+    pub facts: Vec<Fact>,
+}
+
+fn read(path: impl AsRef<Path>) -> Option<String> {
+    let text = fs::read_to_string(path).ok()?;
+    // Le modèle d'un Raspberry Pi se termine par un octet nul.
+    let text = text.trim_matches(|letter: char| letter.is_whitespace() || letter == '\0');
+    (!text.is_empty()).then(|| text.to_owned())
+}
+
+/// Version de l'image, ou celle du programme hors de l'appareil.
+#[must_use]
+pub fn version() -> String {
+    read("/etc/albertos-version").unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned())
+}
+
+/// Version, matériel et état général.
+#[must_use]
+pub fn about() -> Vec<Facts> {
+    let mut software = vec![("Version", version())];
+    let build = read("/etc/albertos-build");
+    software.push((
+        "Construction",
+        build.unwrap_or_else(|| "développement, hors de l’image".to_owned()),
+    ));
+    if let Some(slot) = read("/proc/cmdline").as_deref().and_then(slot) {
+        software.push(("Emplacement", slot));
+    }
+    if let Some(kernel) = read("/proc/sys/kernel/osrelease") {
+        software.push(("Noyau Linux", kernel));
+    }
+
+    let mut hardware = Vec::new();
+    let model = read("/proc/device-tree/model").or_else(|| read("/sys/class/dmi/id/product_name"));
+    hardware.extend(model.map(|model| ("Appareil", model)));
+    hardware.extend(read("/proc/cpuinfo").as_deref().and_then(processor));
+    hardware.extend(read("/proc/meminfo").as_deref().and_then(memory));
+    if let Some(degrees) = temperature() {
+        hardware.push(("Température", degrees));
+    }
+    if let Some(uptime) = read("/proc/uptime").as_deref().and_then(uptime) {
+        hardware.push(("Allumé depuis", uptime));
+    }
+    vec![
+        Facts {
+            title: "Logiciel".to_owned(),
+            facts: software,
+        },
+        Facts {
+            title: "Système".to_owned(),
+            facts: hardware,
+        },
+    ]
+}
+
+/// Emplacement A ou B d'où l'appareil a démarré.
+fn slot(command: &str) -> Option<String> {
+    command
+        .split_whitespace()
+        .find_map(|word| word.strip_prefix("rauc.slot="))
+        .map(str::to_owned)
+}
+
+fn processor(info: &str) -> Option<Fact> {
+    let cores = info
+        .lines()
+        .filter(|line| line.starts_with("processor"))
+        .count();
+    let name = info
+        .lines()
+        .find_map(|line| line.strip_prefix("model name")?.split_once(':'))
+        .map(|(_, name)| name.trim().to_owned());
+    match (name, cores) {
+        (_, 0) => None,
+        (Some(name), cores) => Some(("Processeur", format!("{name}, {cores} cœurs"))),
+        (None, cores) => Some(("Processeur", format!("{cores} cœurs"))),
+    }
+}
+
+fn memory(info: &str) -> Option<Fact> {
+    let kilobytes = |name: &str| -> Option<u64> {
+        let line = info.lines().find_map(|line| line.strip_prefix(name))?;
+        line.trim_start_matches(':')
+            .split_whitespace()
+            .next()?
+            .parse()
+            .ok()
+    };
+    let (total, free) = (kilobytes("MemTotal")?, kilobytes("MemAvailable")?);
+    let used = total.saturating_sub(free) / 1_024;
+    Some((
+        "Mémoire",
+        format!("{used} Mo utilisés sur {} Mo", total / 1_024),
+    ))
+}
+
+fn uptime(text: &str) -> Option<String> {
+    let seconds: u64 = text.split('.').next()?.parse().ok()?;
+    let (days, hours, minutes) = (seconds / 86_400, seconds / 3_600 % 24, seconds / 60 % 60);
+    Some(match (days, hours) {
+        (0, 0) => format!("{minutes} min"),
+        (0, _) => format!("{hours} h {minutes:02}"),
+        (1, _) => format!("1 jour, {hours} h"),
+        _ => format!("{days} jours, {hours} h"),
+    })
+}
+
+fn temperature() -> Option<String> {
+    let zones = fs::read_dir("/sys/class/thermal").ok()?;
+    let hottest = zones
+        .flatten()
+        .filter_map(|zone| read(zone.path().join("temp"))?.parse::<i32>().ok())
+        .max()?;
+    Some(format!("{} °C", hottest / 1_000))
+}
+
+/// Connexions actives, leurs adresses, la passerelle et les serveurs de noms.
+#[must_use]
+pub fn network() -> Vec<Facts> {
+    let mut groups: Vec<Facts> = Vec::new();
+    let addresses = if_addrs::get_if_addrs().unwrap_or_default();
+    let mut names: Vec<String> = fs::read_dir("/sys/class/net")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        // Une carte réelle a un lien vers son matériel, un pont de conteneurs non.
+        .filter(|name| {
+            Path::new("/sys/class/net")
+                .join(name)
+                .join("device")
+                .exists()
+        })
+        .collect();
+    names.sort();
+    for name in names {
+        let folder = Path::new("/sys/class/net").join(&name);
+        let wireless = folder.join("wireless").exists() || folder.join("phy80211").exists();
+        let up = read(folder.join("operstate")).is_some_and(|state| state == "up");
+        let mut facts = vec![(
+            "État",
+            if up { "Connecté" } else { "Non connecté" }.to_owned(),
+        )];
+        let mine = addresses.iter().filter(|address| address.name == name);
+        for address in mine {
+            match address.ip() {
+                IpAddr::V4(ip) => facts.push(("Adresse IPv4", ip.to_string())),
+                // Les adresses de lien ne servent pas à joindre l'appareil.
+                IpAddr::V6(ip) if !ip.is_unicast_link_local() => {
+                    facts.push(("Adresse IPv6", ip.to_string()));
+                }
+                IpAddr::V6(_) => {}
+            }
+        }
+        facts.extend(read(folder.join("address")).map(|mac| ("Adresse MAC", mac)));
+        let kind = if wireless { "Wi-Fi" } else { "Câble" };
+        groups.push(Facts {
+            title: format!("{kind} ({name})"),
+            facts,
+        });
+    }
+
+    let mut common = Vec::new();
+    if let Some(host) = read("/proc/sys/kernel/hostname") {
+        common.push(("Nom sur le réseau", format!("{host}.local")));
+    }
+    if let Some(gateway) = read("/proc/net/route").as_deref().and_then(gateway) {
+        common.push(("Passerelle", gateway));
+    }
+    let servers = read("/run/systemd/resolve/resolv.conf").or_else(|| read("/etc/resolv.conf"));
+    let servers: Vec<String> = servers
+        .iter()
+        .flat_map(|text| text.lines())
+        .filter_map(|line| line.strip_prefix("nameserver "))
+        .map(|server| server.trim().to_owned())
+        .collect();
+    if !servers.is_empty() {
+        common.push(("Serveurs de noms", servers.join(", ")));
+    }
+    groups.push(Facts {
+        title: "Réseau local".to_owned(),
+        facts: common,
+    });
+    groups
+}
+
+/// Passerelle par défaut, écrite en hexadécimal petit-boutiste par le noyau.
+fn gateway(routes: &str) -> Option<String> {
+    routes.lines().skip(1).find_map(|line| {
+        let mut fields = line.split_whitespace().skip(1);
+        let (destination, gateway) = (fields.next()?, fields.next()?);
+        let address = u32::from_str_radix(gateway, 16).ok()?;
+        (destination == "00000000" && address != 0)
+            .then(|| IpAddr::from(address.to_le_bytes()).to_string())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lit_les_formats_du_noyau() {
+        let routes = "Iface\tDestination\tGateway\nens3\t0002000A\t00000000\n\
+                      ens3\t00000000\t0202000A\t0003\n";
+        assert_eq!(gateway(routes).as_deref(), Some("10.0.2.2"));
+        assert_eq!(gateway("Iface\n"), None);
+        let info = "MemTotal:  2048000 kB\nMemAvailable: 1024000 kB\n";
+        assert_eq!(memory(info).unwrap().1, "1000 Mo utilisés sur 2000 Mo");
+        assert_eq!(slot("ro rauc.slot=B quiet").as_deref(), Some("B"));
+        assert_eq!(uptime("45.12 3").unwrap(), "0 min");
+        assert_eq!(uptime("7500.0 3").unwrap(), "2 h 05");
+        assert_eq!(uptime("200000.0 3").unwrap(), "2 jours, 7 h");
+    }
+
+    #[test]
+    fn decrit_cette_machine() {
+        assert!(about()[0].facts.iter().any(|(name, _)| *name == "Version"));
+        assert_eq!(network().last().unwrap().title, "Réseau local");
+    }
+}

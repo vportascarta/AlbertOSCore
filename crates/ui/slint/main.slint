@@ -1,256 +1,58 @@
-import { LineEdit, ScrollView, Palette } from "std-widgets.slint";
-import { Phase, Theme, Tone } from "theme.slint";
-import { TouchButton } from "button.slint";
-import { Orb } from "orb.slint";
-import { Card, CardAction, CardKind, CardView, Step } from "cards.slint";
+import { InterFont } from "@kit-fonts/inter.slint";
+import { KitThemeContext } from "@kit";
+import { ChartEngine, ChartTheme } from "@slintplot";
+import { Look, Phase } from "look.slint";
+import { Card, CardAction, CardKind, Step, Tone } from "cards.slint";
+import { HomePage } from "home.slint";
+import { SettingsPage } from "settings.slint";
+import { Entry, EntryKind, Fact, FactGroup, Logic, Page, Section, State, ThemeChoice, UpdateInfo, UpdateStep, WidgetChoice, WidgetGroup } from "state.slint";
+import { TalkPage } from "talk.slint";
+import { VoicePanel } from "voice.slint";
 
-export { Card, CardAction, CardKind, Phase, Step, Theme, Tone }
-
-export global State {
-    in property <Phase> phase;
-    in property <float> level;
-    in property <string> request;
-    in property <string> reply;
-    in property <string> failure;
-    in property <bool> online;
-    in property <bool> voice;
-    in property <bool> has-results;
-    in property <string> clock;
-    in property <string> date;
-    // Cartes déjà réparties : une liste par colonne.
-    in property <[[Card]]> columns;
-}
-
-export global Logic {
-    callback talk();
-    callback stop();
-    callback ask(text: string);
-    callback dismiss();
-    callback settings();
-    callback action(source: string, id: string);
-    callback columns-changed(count: int);
-}
-
-component Status inherits Text {
-    text: State.phase == Phase.listening ? "Je t'écoute"
-        : State.phase == Phase.thinking ? "Je réfléchis"
-        : State.phase == Phase.speaking ? "Je réponds"
-        : State.phase == Phase.error ? "Un problème est survenu"
-        : "Prêt";
-    color: Theme.phase(State.phase);
-    font-size: 19px;
-    font-weight: 600;
-    accessible-role: text;
-    accessible-label: self.text;
-}
-
-component OnlineNotice inherits Text {
-    text: "☁ Service en ligne utilisé";
-    color: Theme.orange;
-    font-size: 15px;
-    accessible-label: "La voix ou le texte part vers un service en ligne";
-}
-
-component Exchange inherits ScrollView {
-    in property <TextHorizontalAlignment> alignment: left;
-    content-width: self.visible-width;
-    VerticalLayout {
-        alignment: start;
-        spacing: 8px;
-        if State.request != "": Text {
-            text: "« " + State.request + " »";
-            color: Theme.muted;
-            font-size: 17px;
-            wrap: word-wrap;
-            horizontal-alignment: root.alignment;
-        }
-        if State.failure != "": Text {
-            text: State.failure;
-            color: Theme.red;
-            font-size: 17px;
-            wrap: word-wrap;
-            horizontal-alignment: root.alignment;
-        }
-        if State.reply != "": Text {
-            text: State.reply;
-            color: Theme.text;
-            font-size: 19px;
-            wrap: word-wrap;
-            horizontal-alignment: root.alignment;
-        }
-    }
-}
-
-component Controls inherits VerticalLayout {
-    private property <bool> busy: State.phase == Phase.thinking || State.phase == Phase.speaking;
-    spacing: 12px;
-    talk := TouchButton {
-        height: 60px;
-        primary: true;
-        enabled: State.voice || root.busy;
-        accent: Theme.phase(State.phase == Phase.error ? Phase.idle : State.phase);
-        text: State.phase == Phase.listening ? "Terminer"
-            : root.busy ? "Arrêter"
-            : State.voice ? "Parler" : "Voix non configurée";
-        icon: State.phase == Phase.listening ? @image-url("icons/check.svg")
-            : root.busy ? @image-url("icons/stop.svg")
-            : @image-url("icons/mic.svg");
-        clicked => {
-            if root.busy { Logic.stop(); } else { Logic.talk(); }
-        }
-    }
-    HorizontalLayout {
-        spacing: 8px;
-        input := LineEdit {
-            height: Theme.touch;
-            horizontal-stretch: 1;
-            font-size: 17px;
-            placeholder-text: "Écrire une demande";
-            accessible-label: "Demande écrite";
-            accepted => { send.clicked(); }
-        }
-        send := TouchButton {
-            text: "Envoyer";
-            enabled: input.text != "";
-            clicked => {
-                if input.text != "" {
-                    Logic.ask(input.text);
-                    input.text = "";
-                }
-            }
-        }
-    }
-}
-
-component Dashboard inherits ScrollView {
-    content-width: self.visible-width;
-    VerticalLayout {
-        alignment: start;
-        spacing: Theme.gap;
-        // Laisse la barre de défilement à côté des cartes.
-        padding-right: 12px;
-        if State.has-results: HorizontalLayout {
-            spacing: 12px;
-            Text {
-                text: "Réponse";
-                color: Theme.text;
-                font-size: 21px;
-                font-weight: 600;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            TouchButton { text: "Fermer"; clicked => { Logic.dismiss(); } }
-        }
-        if State.columns.length == 0: Text {
-            text: "Les informations de tes modules s'afficheront ici.";
-            color: Theme.muted;
-            font-size: 17px;
-            wrap: word-wrap;
-        }
-        HorizontalLayout {
-            spacing: Theme.gap;
-            for column in State.columns: VerticalLayout {
-                alignment: start;
-                spacing: Theme.gap;
-                horizontal-stretch: 1;
-                preferred-width: 0px;
-                min-width: 0px;
-                for card in column: CardView {
-                    card: card;
-                    action(source, id) => { Logic.action(source, id); }
-                }
-            }
-        }
-        HorizontalLayout {
-            alignment: end;
-            TouchButton { text: "Réglages"; clicked => { Logic.settings(); } }
-        }
-    }
-}
+export { Card, CardAction, CardKind, ChartEngine, ChartTheme, Entry, EntryKind, Fact, FactGroup, Logic, Look, Page, Phase, Section, State, Step, ThemeChoice, Tone, UpdateInfo, UpdateStep, WidgetChoice, WidgetGroup }
 
 export component MainWindow inherits Window {
-    private property <bool> narrow: self.width < 800px;
-    // Colonnes de cartes ; le panneau de l'assistant s'ajoute sur un écran large.
-    private property <int> card-columns: self.width < 1100px ? 1
-        : self.width < 1400px ? 2
-        : self.width < 1900px ? 3 : 4;
+    private property <bool> compact: root.width < 1000px;
+    private property <length> side: root.compact ? 264px : root.width < 1600px ? 340px : 420px;
+    private property <length> content: root.width - root.side - 3 * Look.margin;
+    // Une carte reste lisible à partir de 240 px.
+    private property <int> card-columns: max(1, min(4, floor((root.content + Look.margin) / (root.compact ? 250px : 330px))));
 
     title: "AlbertOS";
-    background: Theme.background;
+    default-font-family: InterFont.family;
+    background: KitThemeContext.current.canvas;
     preferred-width: 1280px;
     preferred-height: 720px;
-    min-width: 320px;
-    min-height: 400px;
+    min-width: 800px;
+    min-height: 480px;
 
-    init => {
-        Palette.color-scheme = ColorScheme.dark;
-        Logic.columns-changed(root.card-columns);
-    }
+    init => { Look.compact = root.compact; Logic.columns-changed(root.card-columns); }
+    changed compact => { Look.compact = root.compact; }
     changed card-columns => { Logic.columns-changed(root.card-columns); }
 
-    if !root.narrow: HorizontalLayout {
-        padding: Theme.gap;
-        spacing: Theme.gap;
+    if State.page == Page.settings: SettingsPage { }
+    if State.page != Page.settings: HorizontalLayout {
+        padding: Look.margin;
+        spacing: Look.margin;
+        VoicePanel { width: root.side; }
         Rectangle {
-            width: min(400px, root.width * 0.38);
-            background: Theme.surface;
-            border-radius: Theme.radius;
-            VerticalLayout {
-                padding: Theme.gap;
-                spacing: 12px;
-                HorizontalLayout {
-                    Text { text: State.clock; color: Theme.text; font-size: 26px; font-weight: 600; }
-                    Text {
-                        text: State.date;
-                        color: Theme.muted;
-                        font-size: 15px;
-                        horizontal-alignment: right;
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                    }
-                }
-                HorizontalLayout {
-                    alignment: center;
-                    Orb {
-                        width: min(260px, root.height * 0.3);
-                        height: self.width;
-                        phase: State.phase;
-                        level: State.level;
-                    }
-                }
-                Status { horizontal-alignment: center; }
-                if State.online: OnlineNotice { horizontal-alignment: center; }
-                Exchange { vertical-stretch: 1; min-height: 40px; }
-                Controls { }
+            horizontal-stretch: 1;
+            home := HomePage {
+                private property <bool> shown: State.page == Page.home;
+                visible: self.opacity > 0;
+                opacity: self.shown ? 1 : 0;
+                animate opacity { duration: Look.reduce-motion ? 0ms : 200ms; easing: ease-out; }
+            }
+            // La conversation arrive de quelques pixels, du côté de la voix.
+            if State.page == Page.talk: Rectangle {
+                private property <float> arrival;
+                x: Look.reduce-motion ? 0px : (self.arrival - 1) * 16px;
+                width: parent.width;
+                opacity: self.arrival;
+                animate arrival { duration: 250ms; easing: ease-out; }
+                init => { self.arrival = 1; }
+                TalkPage { }
             }
         }
-        Dashboard { horizontal-stretch: 1; }
-    }
-
-    if root.narrow: VerticalLayout {
-        padding: Theme.gap;
-        spacing: Theme.gap;
-        HorizontalLayout {
-            spacing: Theme.gap;
-            Orb {
-                width: 112px;
-                height: 112px;
-                phase: State.phase;
-                level: State.level;
-            }
-            VerticalLayout {
-                alignment: center;
-                spacing: 4px;
-                horizontal-stretch: 1;
-                Text { text: State.clock; color: Theme.text; font-size: 26px; font-weight: 600; }
-                Status { }
-                if State.online: OnlineNotice { }
-            }
-        }
-        if State.request != "" || State.failure != "": Exchange {
-            height: min(180px, root.height * 0.2);
-        }
-        Dashboard { vertical-stretch: 1; }
-        Controls { }
     }
 }

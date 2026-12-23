@@ -3,4 +3,8 @@
 pub mod audio;
 pub mod control;
 pub mod notify;
+pub mod settings;
+pub mod system;
+pub mod theme;
+pub mod update;
 pub mod view;

@@ -1,0 +1,27 @@
+import { KitThemeContext } from "@kit";
+
+export enum Phase { idle, listening, thinking, speaking, error }
+
+// Ce que les thèmes de slint-kit ne prévoient pas : une couleur par activité.
+// Rust les remplit avec le thème choisi.
+export global Look {
+    in property <color> listening: #43d99b;
+    in property <color> thinking: #ae92ff;
+    in property <color> speaking: #ffb060;
+    in property <color> error: #ff7b7b;
+    in property <bool> reduce-motion;
+    // Écran trop étroit pour des boutons avec texte ; suivi par la fenêtre.
+    in-out property <bool> compact;
+
+    // Cible tactile minimale et marge des écrans.
+    out property <length> touch: 48px;
+    out property <length> margin: 16px;
+
+    public pure function phase(phase: Phase) -> color {
+        phase == Phase.listening ? root.listening
+        : phase == Phase.thinking ? root.thinking
+        : phase == Phase.speaking ? root.speaking
+        : phase == Phase.error ? root.error
+        : KitThemeContext.current.accent
+    }
+}

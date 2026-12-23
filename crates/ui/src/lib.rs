@@ -10,3 +10,14 @@
 )]
 
 slint::include_modules!();
+
+/// Importance d'une valeur ou d'un bouton, partagée avec slint-kit.
+pub use slint_kit::ui::{ButtonContentLayout, Tone};
+
+/// Relie les composants de slint-kit et de SlintPlot à leur code Rust.
+///
+/// À appeler une fois, avant d'afficher la fenêtre.
+pub fn connect(window: &MainWindow) {
+    slint_kit::install(window);
+    slintplot::register!(window);
+}

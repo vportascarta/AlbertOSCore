@@ -150,6 +150,22 @@ pub enum Widget {
 }
 
 impl Widget {
+    /// Titre, ou nature du bloc s'il n'en a pas : sert à le désigner dans les
+    /// réglages.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        let (title, kind) = match self {
+            Self::Kpi { title, .. } => (title, "Valeur"),
+            Self::Chart { title, .. } => (title, "Graphique"),
+            Self::Table { title, .. } => (title, "Tableau"),
+            Self::Timeline { title, .. } => (title, "Chronologie"),
+            Self::Text { title, .. } => (title, "Texte"),
+            Self::Actions { title, .. } => (title, "Commandes"),
+            Self::Image { title, .. } => (title, "Image"),
+        };
+        if title.is_empty() { kind } else { title }
+    }
+
     fn check(&self) -> Result<(), Error> {
         let (count, coherent) = match self {
             Self::Chart { labels, values, .. } => (

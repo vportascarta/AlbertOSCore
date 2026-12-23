@@ -1,0 +1,134 @@
+import { ButtonIntent, ChatBubbleTone, ChatSide, ControlSize, KitChatBubble, KitKeyResult, KitTextField, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { ActionButton } from "action.slint";
+import { Look } from "look.slint";
+import { CardView } from "cards.slint";
+import { Entry, EntryKind, Logic, Page, State } from "state.slint";
+
+// Trois points qui se relaient tant que rien n'est encore arrivé.
+component Dots inherits HorizontalLayout {
+    private property <int> turn;
+    alignment: start;
+    spacing: 6px;
+    height: 20px;
+    Timer {
+        interval: 300ms;
+        running: !Look.reduce-motion;
+        triggered => { root.turn = mod(root.turn + 1, 3); }
+    }
+    for index in 3: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 9px;
+            height: 9px;
+            border-radius: 4.5px;
+            background: KitThemeContext.current.text-secondary;
+            opacity: Look.reduce-motion || root.turn == index ? 1 : 0.35;
+            animate opacity { duration: 250ms; easing: ease-out; }
+        }
+    }
+}
+
+component EntryView inherits VerticalLayout {
+    in property <Entry> entry;
+    if root.entry.kind == EntryKind.request: KitChatBubble {
+        side: ChatSide.end;
+        tone: root.entry.live ? ChatBubbleTone.muted : ChatBubbleTone.accent;
+        hug: true;
+        text: root.entry.text;
+        if root.entry.live: Dots { }
+    }
+    if root.entry.kind == EntryKind.reply: KitChatBubble {
+        side: ChatSide.start;
+        hug: true;
+        text: root.entry.text;
+        if root.entry.text == "": Dots { }
+    }
+    if root.entry.kind == EntryKind.notice: KitChatBubble {
+        side: ChatSide.start;
+        tone: ChatBubbleTone.muted;
+        author: "Problème";
+        text: root.entry.text;
+    }
+    // Les widgets d'un outil font partie de l'échange, à leur place dans le fil.
+    if root.entry.kind == EntryKind.cards: VerticalLayout {
+        spacing: 8px;
+        Text {
+            text: root.entry.source;
+            color: KitThemeContext.current.text-secondary;
+            font-size: 14px;
+        }
+        for card in root.entry.cards: CardView {
+            card: card;
+            show-source: false;
+            action(source, id) => { Logic.action(source, id); }
+        }
+    }
+}
+
+export component TalkPage inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: "Conversation";
+            color: KitThemeContext.current.text-primary;
+            font-size: 21px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        ActionButton {
+            glyph: LucideIcons.x();
+            label: "Fermer";
+            activated => { Logic.leave-talk(); }
+        }
+    }
+    view := Flickable {
+        // Suit la réponse qui s'écrit, sauf si la personne est remontée lire.
+        private property <length> end: min(0px, self.height - self.content-height);
+        private property <bool> following: true;
+        vertical-stretch: 1;
+        content-width: self.width;
+        content-height: list.preferred-height;
+        flicked => {
+            self.following = self.content-y <= self.end + 40px;
+            Logic.touched();
+        }
+        changed end => { if self.following { self.content-y = self.end; } }
+        list := VerticalLayout {
+            width: view.width;
+            alignment: start;
+            spacing: 12px;
+            for entry in State.entries: EntryView { entry: entry; }
+        }
+    }
+    if State.typing: HorizontalLayout {
+        spacing: 8px;
+        input := KitTextField {
+            horizontal-stretch: 1;
+            control-size: ControlSize.comfortable;
+            accessible-name: "Demande écrite";
+            placeholder: "Écrire une demande";
+            key-pressed(event) => {
+                if event.text == Key.Return {
+                    send.activated();
+                    return KitKeyResult.accept;
+                }
+                return KitKeyResult.reject;
+            }
+        }
+        send := ActionButton {
+            intent: ButtonIntent.primary;
+            glyph: LucideIcons.send-horizontal();
+            label: "Envoyer";
+            activated => {
+                if input.text != "" {
+                    Logic.ask(input.text);
+                    input.text = "";
+                    view.following = true;
+                }
+            }
+        }
+    }
+}

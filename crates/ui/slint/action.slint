@@ -1,0 +1,33 @@
+import { ButtonIntent, ControlSize, ControlWidth, IconGlyph, KitButton, KitIconButton } from "@kit";
+import { Look } from "look.slint";
+
+// Commande de l'écran : l'icône seule sur un petit écran, avec son texte dès qu'il
+// y a la place. Le libellé reste toujours lu par un lecteur d'écran.
+export component ActionButton inherits HorizontalLayout {
+    in property <IconGlyph> glyph;
+    in property <string> label;
+    in property <ButtonIntent> intent: ButtonIntent.secondary;
+    in property <bool> disabled;
+    in property <bool> fill;
+    callback activated();
+    private property <ControlWidth> extent: root.fill ? ControlWidth.fill : ControlWidth.intrinsic;
+
+    if Look.compact: KitIconButton {
+        control-size: ControlSize.comfortable;
+        control-width: root.extent;
+        intent: root.intent;
+        disabled: root.disabled;
+        glyph: root.glyph;
+        accessible-name: root.label;
+        activated => { root.activated(); }
+    }
+    if !Look.compact: KitButton {
+        control-size: ControlSize.comfortable;
+        control-width: root.extent;
+        intent: root.intent;
+        disabled: root.disabled;
+        leading-icon: root.glyph;
+        text: root.label;
+        activated => { root.activated(); }
+    }
+}

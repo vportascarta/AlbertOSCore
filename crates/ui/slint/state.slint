@@ -1,0 +1,84 @@
+import { Phase } from "look.slint";
+import { Card } from "cards.slint";
+
+export enum Page { home, talk, settings }
+export enum Section { widgets, themes, network, update, about }
+export enum EntryKind { request, reply, cards, notice }
+
+// Élément d'une conversation, dans l'ordre où il arrive.
+export struct Entry {
+    kind: EntryKind,
+    text: string,
+    source: string,
+    cards: [Card],
+    // Encore en train d'arriver.
+    live: bool,
+}
+
+export struct WidgetChoice { title: string, shown: bool }
+export struct WidgetGroup { source: string, shown: bool, widgets: [WidgetChoice] }
+export struct ThemeChoice { id: string, name: string, canvas: color, surface: color, accent: color, text: color }
+export struct Fact { label: string, value: string }
+export struct FactGroup { title: string, facts: [Fact] }
+
+export enum UpdateStep { unavailable, idle, checking, latest, available, downloading, installing, ready, failed }
+export struct UpdateInfo {
+    step: UpdateStep,
+    current: string,
+    next: string,
+    // Entre 0 et 1 pendant le téléchargement.
+    progress: float,
+    message: string,
+    nightly: bool,
+    configured: bool,
+}
+
+export global State {
+    in-out property <Page> page;
+    in-out property <Section> section;
+    in-out property <bool> typing;
+
+    in property <Phase> phase;
+    in property <float> level;
+    in property <bool> online;
+    in property <bool> voice;
+    in property <string> clock;
+    in property <string> date;
+    // Tracés des yeux, dans une boîte de 160 × 120.
+    in property <string> eye-left;
+    in property <string> eye-right;
+
+    // Cartes déjà réparties : une liste par colonne.
+    in property <[[Card]]> columns;
+    in property <[Entry]> entries;
+
+    in property <[WidgetGroup]> widget-groups;
+    in property <[ThemeChoice]> themes;
+    in property <string> theme;
+    in property <[FactGroup]> network;
+    in property <[FactGroup]> about;
+    in property <string> admin-address;
+    in property <string> admin-code;
+    in property <UpdateInfo> update;
+}
+
+export global Logic {
+    callback talk();
+    callback stop();
+    callback ask(text: string);
+    callback leave-talk();
+    callback touched();
+    callback action(source: string, id: string);
+    callback columns-changed(count: int);
+
+    // Paramètres.
+    callback opened(section: Section);
+    callback show-group(source: string, shown: bool);
+    callback show-widget(source: string, title: string, shown: bool);
+    callback choose-theme(id: string);
+    callback reduce-motion(on: bool);
+    callback check-update();
+    callback install-update();
+    callback restart();
+    callback nightly(on: bool);
+}

@@ -1,6 +1,6 @@
 [workspace]
 members = ["crates/*"]
-exclude = ["modules"]
+exclude = ["modules", "vendor"]
 resolver = "3"
 
 [workspace.package]
@@ -35,6 +35,10 @@ mimalloc = { version = "3", default-features = false }
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", default-features = false, features = ["std", "derive"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
+slint-kit = { version = "0.10", default-features = false }
+slint-kit-build = { version = "0.10", default-features = false }
+slintplot = { version = "0.5", default-features = false }
+if-addrs = { version = "0.16", default-features = false }
 slint = { version = "1.19", default-features = false }
 slint-build = { version = "1.19", default-features = false }
 tempfile = { version = "3", default-features = false }
@@ -46,6 +50,10 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["s
 url = { version = "2", default-features = false, features = ["std"] }
 wasmtime = { version = "52", default-features = false }
 wasmtime-wasi = { version = "52", default-features = false }
+
+# Versions assouplies, voir scripts/vendor-slint-kit.sh.
+[patch.crates-io]
+slint-kit-core = { path = "vendor/slint-kit-core" }
 
 # Listes recommandées par les Pragmatic Rust Guidelines (M-STATIC-VERIFICATION).
 [workspace.lints.rust]

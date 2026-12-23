@@ -1,0 +1,47 @@
+import { KitScrollArea, KitThemeContext } from "@kit";
+import { Look } from "look.slint";
+import { CardView } from "cards.slint";
+import { Logic, State } from "state.slint";
+
+// Page de repos : les widgets choisis dans les paramètres.
+export component HomePage inherits Rectangle {
+    if State.columns.length == 0: VerticalLayout {
+        alignment: center;
+        padding: 32px;
+        spacing: 8px;
+        Text {
+            text: "Aucun widget à afficher";
+            color: KitThemeContext.current.text-primary;
+            font-size: 21px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages.";
+            color: KitThemeContext.current.text-secondary;
+            font-size: 17px;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+    }
+    KitScrollArea {
+        // L'ascenseur passe dans la marge, à côté des cartes.
+        x: 0px;
+        width: root.width + Look.margin;
+        overlay-scrollbars: true;
+        HorizontalLayout {
+            padding-right: Look.margin;
+            spacing: Look.margin;
+            for column in State.columns: VerticalLayout {
+                alignment: start;
+                spacing: Look.margin;
+                width: (root.width - (State.columns.length - 1) * Look.margin) / State.columns.length;
+                for card in column: CardView {
+                    card: card;
+                    animated: false;
+                    action(source, id) => { Logic.action(source, id); }
+                }
+            }
+        }
+    }
+}

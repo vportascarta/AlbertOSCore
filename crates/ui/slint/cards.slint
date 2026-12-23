@@ -1,5 +1,8 @@
-import { Theme, Tone } from "theme.slint";
-import { TouchButton } from "button.slint";
+import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitThemeContext, KitThemes, Tone } from "@kit";
+import { BarChart, LineChart } from "@slintplot";
+import { Look } from "look.slint";
+
+export { Tone }
 
 export enum CardKind { kpi, line, bar, table, timeline, text, actions, image }
 
@@ -15,12 +18,8 @@ export struct Card {
     unit: string,
     detail: string,
     tone: Tone,
-    // Graphique : hauteurs entre 0 et 1, et tracé dans une boîte de 100 × 40.
-    bars: [float],
+    values: [float],
     labels: [string],
-    line: string,
-    low: string,
-    high: string,
     columns: [string],
     rows: [[string]],
     steps: [Step],
@@ -28,81 +27,41 @@ export struct Card {
     picture: image,
 }
 
-component Muted inherits Text {
-    color: Theme.muted;
+component Body inherits Text {
+    color: KitThemeContext.current.text-primary;
+    font-size: 17px;
+    wrap: word-wrap;
+}
+
+component Quiet inherits Text {
+    color: KitThemeContext.current.text-secondary;
     font-size: 15px;
+    wrap: word-wrap;
 }
 
 component KpiBody inherits VerticalLayout {
     in property <Card> card;
-    spacing: 4px;
+    spacing: 2px;
     HorizontalLayout {
         alignment: start;
         spacing: 6px;
         value := Text {
             text: root.card.value;
-            color: Theme.tone(root.card.tone);
+            color: root.card.tone == Tone.neutral ? KitThemeContext.current.text-primary
+                : KitThemes.tone-border(KitThemeContext.current, root.card.tone, KitThemeContext.current.text-primary);
             font-size: 38px;
             font-weight: 600;
         }
-        Muted {
+        Text {
             text: root.card.unit;
+            color: KitThemeContext.current.text-secondary;
             font-size: 19px;
             vertical-alignment: bottom;
             // Aligne l'unité sur la ligne de base de la valeur.
             height: value.preferred-height - 6px;
         }
     }
-    if root.card.detail != "": Muted {
-        text: root.card.detail;
-        wrap: word-wrap;
-    }
-}
-
-component ChartBody inherits VerticalLayout {
-    in property <Card> card;
-    spacing: 6px;
-    HorizontalLayout {
-        Muted { text: "max. " + root.card.high; horizontal-stretch: 1; }
-        Muted { text: "min. " + root.card.low; horizontal-alignment: right; }
-    }
-    plot := Rectangle {
-        height: self.width * 0.4;
-        Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
-        if root.card.kind == CardKind.line: Path {
-            commands: root.card.line;
-            viewbox-width: 100;
-            viewbox-height: 40;
-            stroke: Theme.blue;
-            stroke-width: 3px;
-            stroke-line-cap: round;
-        }
-        if root.card.kind == CardKind.bar: HorizontalLayout {
-            spacing: root.card.bars.length > 30 ? 1px : 4px;
-            for bar in root.card.bars: Rectangle {
-                horizontal-stretch: 1;
-                Rectangle {
-                    height: max(2px, parent.height * bar);
-                    y: parent.height - self.height;
-                    border-top-left-radius: 4px;
-                    border-top-right-radius: 4px;
-                    background: Theme.blue;
-                }
-            }
-        }
-    }
-    // Rust ne garde que les étiquettes qui tiennent.
-    HorizontalLayout {
-        for label[index] in root.card.labels: Muted {
-            text: label;
-            horizontal-stretch: 1;
-            min-width: 0px;
-            overflow: elide;
-            horizontal-alignment: root.card.kind == CardKind.bar ? center
-                : index == 0 ? left
-                : index == root.card.labels.length - 1 ? right : center;
-        }
-    }
+    if root.card.detail != "": Quiet { text: root.card.detail; }
 }
 
 component TableRow inherits HorizontalLayout {
@@ -113,7 +72,7 @@ component TableRow inherits HorizontalLayout {
     padding-bottom: 8px;
     for cell in root.cells: Text {
         text: cell;
-        color: root.header ? Theme.muted : Theme.text;
+        color: root.header ? KitThemeContext.current.text-secondary : KitThemeContext.current.text-primary;
         font-size: root.header ? 15px : 17px;
         horizontal-stretch: 1;
         // Largeurs égales : les colonnes restent alignées d'une ligne à l'autre.
@@ -127,7 +86,7 @@ component TableBody inherits VerticalLayout {
     in property <Card> card;
     TableRow { cells: root.card.columns; header: true; }
     for row in root.card.rows: VerticalLayout {
-        Rectangle { height: 1px; background: Theme.line; }
+        Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
         TableRow { cells: row; }
     }
 }
@@ -137,59 +96,75 @@ component TimelineBody inherits VerticalLayout {
     spacing: 12px;
     for step in root.card.steps: HorizontalLayout {
         spacing: 12px;
-        Muted { text: step.time; width: 72px; font-size: 17px; wrap: word-wrap; }
-        VerticalLayout {
-            alignment: start;
-            padding-top: 6px;
-            Rectangle { width: 10px; height: 10px; border-radius: 5px; background: Theme.blue; }
-        }
+        Quiet { text: step.time; width: 56px; font-size: 17px; }
         VerticalLayout {
             horizontal-stretch: 1;
-            Text { text: step.label; color: Theme.text; font-size: 17px; wrap: word-wrap; }
-            if step.detail != "": Muted { text: step.detail; wrap: word-wrap; }
+            Body { text: step.label; }
+            if step.detail != "": Quiet { text: step.detail; }
         }
     }
 }
 
 export component CardView inherits Rectangle {
     in property <Card> card;
+    // Dans une conversation, la bulle porte déjà le nom du module.
+    in property <bool> show-source: true;
+    // Sur la page de repos, une tuile rafraîchie ne doit pas rejouer son arrivée.
+    in property <bool> animated: true;
     callback action(source: string, id: string);
 
-    background: Theme.surface;
-    border-radius: Theme.radius;
+    background: KitThemeContext.current.surface;
+    border-radius: KitThemeContext.current.shape.radius-container;
+    border-width: 1px;
+    border-color: KitThemeContext.current.border-subtle;
     accessible-role: groupbox;
     accessible-label: root.card.title != "" ? root.card.title : root.card.source;
 
     VerticalLayout {
-        padding: Theme.gap;
-        spacing: 10px;
-        HorizontalLayout {
+        padding: Look.margin;
+        spacing: 8px;
+        if root.card.title != "" || root.show-source: HorizontalLayout {
             spacing: 12px;
-            if root.card.title != "": Text {
-                text: root.card.title;
-                color: Theme.text;
+            Text {
+                text: root.card.title != "" ? root.card.title : root.card.source;
+                color: KitThemeContext.current.text-primary;
                 font-size: 17px;
                 font-weight: 600;
                 horizontal-stretch: 1;
                 min-width: 0px;
-                wrap: word-wrap;
+                overflow: elide;
             }
-            if root.card.source != "": Muted {
+            if root.show-source && root.card.title != "": Text {
                 text: root.card.source;
-                horizontal-alignment: root.card.title != "" ? right : left;
+                color: KitThemeContext.current.text-secondary;
+                font-size: 15px;
                 vertical-alignment: center;
             }
         }
         if root.card.kind == CardKind.kpi: KpiBody { card: root.card; }
-        if root.card.kind == CardKind.line || root.card.kind == CardKind.bar: ChartBody { card: root.card; }
+        if root.card.kind == CardKind.line: LineChart {
+            height: 170px;
+            labels: root.card.labels;
+            datasets: [{ label: root.card.title, values: root.card.values, color: KitThemeContext.current.accent, fill: true, tension: 0.35 }];
+            value-suffix: root.card.unit;
+            show-legend: false;
+            show-points: false;
+            animated: root.animated && !Look.reduce-motion;
+        }
+        if root.card.kind == CardKind.bar: BarChart {
+            height: 170px;
+            labels: root.card.labels;
+            datasets: [{ label: root.card.title, values: root.card.values, color: KitThemeContext.current.accent }];
+            value-suffix: root.card.unit;
+            fill-opacity: 1;
+            bar-radius: 4px;
+            bar-border-width: 0px;
+            show-legend: false;
+            animated: root.animated && !Look.reduce-motion;
+        }
         if root.card.kind == CardKind.table: TableBody { card: root.card; }
         if root.card.kind == CardKind.timeline: TimelineBody { card: root.card; }
-        if root.card.kind == CardKind.text: Text {
-            text: root.card.detail;
-            color: Theme.text;
-            font-size: 17px;
-            wrap: word-wrap;
-        }
+        if root.card.kind == CardKind.text: Body { text: root.card.detail; }
         if root.card.kind == CardKind.image: Image {
             source: root.card.picture;
             height: self.source.width > 0 ? self.width * self.source.height / self.source.width : 0px;
@@ -199,10 +174,13 @@ export component CardView inherits Rectangle {
         }
         if root.card.kind == CardKind.actions: VerticalLayout {
             spacing: 8px;
-            for item in root.card.actions: TouchButton {
+            for item in root.card.actions: KitButton {
+                control-size: ControlSize.comfortable;
+                control-width: ControlWidth.fill;
+                text-wrap: word-wrap;
+                intent: item.tone == Tone.danger ? ButtonIntent.destructive : ButtonIntent.secondary;
                 text: item.label;
-                accent: item.tone == Tone.neutral ? Theme.blue : Theme.tone(item.tone);
-                clicked => { root.action(root.card.source, item.id); }
+                activated => { root.action(root.card.source, item.id); }
             }
         }
     }

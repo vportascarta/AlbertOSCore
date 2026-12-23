@@ -10,13 +10,13 @@ use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
-use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
 use albertos_host::{Limits, Modules, Status};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
 use crate::audio::Alsa;
+use crate::update;
 
 struct Inner {
     folder: PathBuf,
@@ -140,6 +140,7 @@ impl Control {
             .map(albertos_llm::language_model)
             .transpose()?;
         let voice = albertos_llm::voice(config)?;
+        update::save(&self.inner.folder, &config.update)?;
 
         let instructions = format!(
             "Langue de l'appareil : {}.\n{}",
@@ -148,42 +149,73 @@ impl Control {
         self.inner
             .assistant
             .set_models(main, fallback, &instructions);
-        self.emit(Event::Settings {
-            online: config.is_online(),
-            voice: voice.stt.is_some(),
-            reduce_motion: config.display.reduce_motion,
-        });
+        self.show(config);
         self.inner.audio.set_config(config.audio.clone());
         self.inner.session.set_voice(voice);
         self.inner.modules.set_config(config);
         Ok(())
     }
 
-    /// Affiche l'adresse et le code d'accès de l'administration.
-    pub fn show_access(&self) {
+    /// Adresse de l'administration vue du réseau, et son code d'accès.
+    ///
+    /// Le code est vide si la page est désactivée.
+    #[must_use]
+    pub fn access(&self) -> (String, String) {
         let admin = self.config().admin;
-        let body = match admin.listen.parse::<SocketAddr>() {
-            Ok(address) => {
-                let host = if address.ip().is_unspecified() {
-                    local_address().unwrap_or_else(|| "adresse-de-l-appareil".to_owned())
-                } else {
-                    address.ip().to_string()
-                };
-                format!(
-                    "Ouvre http://{host}:{} dans un navigateur, puis entre le code {}.",
-                    address.port(),
-                    admin.code.reveal()
-                )
-            }
-            Err(_) => "La page d'administration est désactivée.".to_owned(),
+        let Ok(address) = admin.listen.parse::<SocketAddr>() else {
+            return ("Page désactivée".to_owned(), String::new());
         };
-        self.emit(Event::Widgets {
-            source: "AlbertOS".to_owned(),
-            widgets: vec![Widget::Text {
-                title: "Réglages".to_owned(),
-                body,
-            }],
+        let host = if address.ip().is_unspecified() {
+            local_address().unwrap_or_else(|| "adresse-de-l-appareil".to_owned())
+        } else {
+            address.ip().to_string()
+        };
+        (
+            format!("http://{host}:{}", address.port()),
+            admin.code.reveal().to_owned(),
+        )
+    }
+
+    /// Change les réglages faits à l'écran, sans toucher aux services.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si un réglage est inutilisable ou si l'écriture échoue.
+    pub fn change(&self, edit: impl FnOnce(&mut Config)) -> Result<(), Error> {
+        let _saving = self
+            .inner
+            .saving
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let mut config = self.config();
+        edit(&mut config);
+        update::save(&self.inner.folder, &config.update)?;
+        config.save(&self.inner.folder)?;
+        self.show(&config);
+        self.store(config);
+        Ok(())
+    }
+
+    fn store(&self, config: Config) {
+        *self
+            .inner
+            .config
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = config;
+    }
+
+    fn show(&self, config: &Config) {
+        self.emit(Event::Settings {
+            online: config.is_online(),
+            voice: !config.stt.address.is_empty(),
+            display: config.display.clone(),
         });
+    }
+
+    /// Signale un échec à l'écran.
+    pub fn report(&self, error: &Error) {
+        tracing::warn!(%error, "demande de l'écran en échec");
+        self.emit(Event::Failure(error.message().to_owned()));
     }
 
     /// Sert la page d'administration, si elle est activée.
@@ -222,11 +254,7 @@ impl Backend for Control {
         }
         self.apply(&config)?;
         config.save(&self.inner.folder)?;
-        *self
-            .inner
-            .config
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner) = config;
+        self.store(config);
         Ok(())
     }
 

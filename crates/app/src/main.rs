@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use albertos::control::Control;
 use albertos::notify::{ALIVE, Notifier, READY};
+use albertos::settings;
 use albertos::view::View;
 use albertos_core::config::data_folder;
 use albertos_core::voice::Command;
@@ -25,6 +26,8 @@ static GLOBAL: MiMalloc = MiMalloc;
 
 /// Commandes en attente ; une personne ne touche pas plus vite l'écran.
 const QUEUE: usize = 8;
+/// Trente images par seconde : fluide pour un visage, et tenable par un Pi.
+const FRAME: Duration = Duration::from_millis(33);
 
 fn main() -> anyhow::Result<()> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_unset| EnvFilter::new("info"));
@@ -41,17 +44,28 @@ fn main() -> anyhow::Result<()> {
     let (commands, queue) = mpsc::channel(QUEUE);
 
     let window = MainWindow::new().context("affichage indisponible")?;
-    connect(&window, &control, &commands, received)?;
+    let view = connect(&window, &control, &commands, received)?;
+    let face = slint::Timer::default();
+    face.start(slint::TimerMode::Repeated, FRAME, {
+        let (window, view) = (window.as_weak(), Rc::clone(&view));
+        move || {
+            if let Some(window) = window.upgrade() {
+                view.borrow_mut().animate(&window);
+            }
+        }
+    });
     let clock = slint::Timer::default();
     show_time(&window);
     clock.start(slint::TimerMode::Repeated, Duration::from_secs(1), {
-        let window = window.as_weak();
+        let (window, control) = (window.as_weak(), control.clone());
         // Prêt au premier battement : la boucle d'affichage tourne alors pour vrai.
         let notifier = Notifier::from_env();
         let mut state = READY;
         move || {
             if let Some(window) = window.upgrade() {
                 show_time(&window);
+                view.borrow_mut().tick(&window);
+                settings::refresh(&window, &control);
             }
             notifier.send(state);
             state = ALIVE;
@@ -76,8 +90,9 @@ fn connect(
     control: &Control,
     commands: &mpsc::Sender<Command>,
     mut events: mpsc::UnboundedReceiver<albertos_core::Event>,
-) -> anyhow::Result<()> {
-    let view = Rc::new(RefCell::new(View::default()));
+) -> anyhow::Result<Rc<RefCell<View>>> {
+    albertos_ui::connect(window);
+    let view = Rc::new(RefCell::new(View::new(window)));
     let logic = window.global::<Logic>();
     let send = |command: Command| {
         // Pleine, la file contient déjà de quoi interrompre l'échange en cours.
@@ -94,16 +109,21 @@ fn connect(
         let modules = control.modules().clone();
         move |source, id| modules.action(&source, &id)
     });
-    logic.on_settings({
-        let control = control.clone();
-        move || control.show_access()
-    });
-    logic.on_dismiss({
+    // Donne la vue et la fenêtre à un rappel, tant que la fenêtre existe.
+    let with = |work: fn(&mut View, &MainWindow)| {
         let (window, view) = (window.as_weak(), Rc::clone(&view));
         move || {
             if let Some(window) = window.upgrade() {
-                view.borrow_mut().dismiss(&window);
+                work(&mut view.borrow_mut(), &window);
             }
+        }
+    };
+    logic.on_touched(with(View::touch));
+    logic.on_leave_talk({
+        let (stop, leave) = (send(Command::Stop), with(View::leave_talk));
+        move || {
+            stop();
+            leave();
         }
     });
     logic.on_columns_changed({
@@ -115,17 +135,18 @@ fn connect(
             }
         }
     });
-    let window = window.as_weak();
+    settings::connect(window, control);
+    let (weak, shown) = (window.as_weak(), Rc::clone(&view));
     slint::spawn_local(async move {
         while let Some(event) = events.recv().await {
-            let Some(window) = window.upgrade() else {
+            let Some(window) = weak.upgrade() else {
                 return;
             };
-            view.borrow_mut().apply(&window, event);
+            shown.borrow_mut().apply(&window, event);
         }
     })
     .context("boucle d'événements indisponible")?;
-    Ok(())
+    Ok(view)
 }
 
 fn show_time(window: &MainWindow) {
