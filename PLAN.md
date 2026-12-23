@@ -45,7 +45,7 @@ scripts/build-modules.sh
 mkdir -p ~/.local/share/albertos/modules && cp modules/dist/*.wasm ~/.local/share/albertos/modules/
 cargo run --release -p albertos
 
-# L’image dans QEMU ; demande Docker et environ 15 Go
+# L’image dans QEMU ; demande Docker et environ 21 Go
 scripts/gen-keys.sh                 # une seule fois ; sauvegarde la clé
 ALBERTOS_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build.sh x86_64
 scripts/run-qemu.sh --neuf
