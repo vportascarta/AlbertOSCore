@@ -246,7 +246,7 @@ component UpdatePage inherits VerticalLayout {
         }
         Note {
             text: root.step == UpdateStep.unavailable ? "Cet appareil ne se met pas à jour lui-même."
-                : !State.update.configured ? "Indique où trouver les versions dans la page d’administration, section Écran et mises à jour."
+                : !State.update.configured ? "Indique où trouver les versions dans la page d’administration, page Appareil."
                 : root.step == UpdateStep.ready ? "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
                 : State.update.message != "" ? State.update.message
                 : "Version actuelle : \{State.update.current}";
@@ -255,12 +255,14 @@ component UpdatePage inherits VerticalLayout {
         if root.step == UpdateStep.checking || root.step == UpdateStep.installing: HorizontalLayout { alignment: start; KitSpinner { } }
         if root.step == UpdateStep.ready: KitButton {
             control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
             leading-icon: LucideIcons.power();
             text: "Redémarrer maintenant";
             activated => { Logic.restart(); }
         }
         if root.step == UpdateStep.available: KitButton {
             control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
             leading-icon: LucideIcons.download();
             text: "Télécharger et installer";
             activated => { Logic.install-update(); }
