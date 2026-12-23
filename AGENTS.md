@@ -1,5 +1,10 @@
 # Consignes pour les agents et les contributeurs
 
+## Plan
+
+Le plan du projet est dans `PLAN.md` : lis-le avant de commencer, et mets-le à jour
+quand une décision ou l'état d'avancement change.
+
 ## Git
 
 Commite souvent : un commit par changement cohérent qui compile et passe les tests,
