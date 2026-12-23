@@ -1,22 +1,26 @@
 //! Applique la configuration à tous les services, au démarrage et à chaud.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_admin::Backend;
+use albertos_admin::device::{Device, Request};
 use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
+use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
 use albertos_host::{Limits, Modules, Status};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
 use crate::audio::Alsa;
-use crate::update;
+use crate::update::Updater;
+use crate::{system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -28,6 +32,8 @@ struct Inner {
     modules: Modules,
     audio: Alsa,
     journal: Journal,
+    /// Noms des widgets proposés, pour choisir ceux de la page de repos.
+    widgets: Mutex<BTreeMap<String, Vec<String>>>,
     events: mpsc::UnboundedSender<Event>,
 }
 
@@ -103,6 +109,7 @@ impl Control {
                 modules,
                 audio,
                 journal,
+                widgets: Mutex::default(),
                 events,
             }),
         };
@@ -212,6 +219,21 @@ impl Control {
         });
     }
 
+    /// Retient les widgets qu'un module propose pour la page de repos.
+    pub fn offered(&self, source: &str, widgets: &[Widget]) {
+        let mut known = self
+            .inner
+            .widgets
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if widgets.is_empty() {
+            known.remove(source);
+        } else {
+            let names = widgets.iter().map(|widget| widget.name().to_owned());
+            known.insert(source.to_owned(), names.collect());
+        }
+    }
+
     /// Signale un échec à l'écran.
     pub fn report(&self, error: &Error) {
         tracing::warn!(%error, "demande de l'écran en échec");
@@ -264,6 +286,25 @@ impl Backend for Control {
 
     fn journal(&self) -> &Journal {
         &self.inner.journal
+    }
+
+    fn device(&self) -> Device {
+        Device {
+            version: system::version(),
+            widgets: self
+                .inner
+                .widgets
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone(),
+            network: system::network(),
+            about: system::about(),
+            update: Updater::default().status(),
+        }
+    }
+
+    fn request(&self, request: Request) -> Result<(), Error> {
+        Updater::default().send(request)
     }
 
     fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {

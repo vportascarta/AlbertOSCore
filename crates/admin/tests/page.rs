@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use albertos_admin::device::{Device, Request};
 use albertos_admin::{Backend, new_code, serve};
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
@@ -36,6 +37,20 @@ impl Backend for Fake {
         &self.1
     }
 
+    fn device(&self) -> Device {
+        Device {
+            version: "1.0".to_owned(),
+            ..Device::default()
+        }
+    }
+
+    fn request(&self, request: Request) -> Result<(), Error> {
+        match request {
+            Request::Check => Ok(()),
+            Request::Install | Request::Restart => Err(Error::config("Rien à installer")),
+        }
+    }
+
     fn install(&self, _id: &str, _content: &[u8]) -> Result<(), Error> {
         Ok(())
     }
@@ -60,6 +75,7 @@ async fn entree_lecture_et_enregistrement() {
         for path in [
             "/api/config",
             "/api/modules",
+            "/api/device",
             "/api/journal",
             "/api/conversations",
             "/api/conversations/1",
@@ -124,6 +140,19 @@ async fn entree_lecture_et_enregistrement() {
     assert_eq!(sound.headers()["content-type"], "audio/wav");
     let missing = get("/api/conversations/9").await;
     assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+
+    let device: Value = get("/api/device").await.json().await.unwrap();
+    assert_eq!(device["version"], "1.0");
+    assert_eq!(device["update"]["step"], "idle");
+    let ask = async |request: &str, cookie: &str| {
+        let request = http.post(url(&format!("/api/device/{request}")));
+        let reply = request.header("cookie", cookie).send().await.unwrap();
+        reply.status()
+    };
+    assert_eq!(ask("check", cookie).await, StatusCode::OK);
+    assert_eq!(ask("check", "").await, StatusCode::UNAUTHORIZED);
+    assert_eq!(ask("install", cookie).await, StatusCode::BAD_REQUEST);
+    assert_eq!(ask("format", cookie).await, StatusCode::BAD_REQUEST);
 
     let clear = http.delete(url("/api/journal")).header("cookie", cookie);
     assert_eq!(clear.send().await.unwrap().status(), StatusCode::OK);

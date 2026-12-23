@@ -10,6 +10,7 @@ use albertos::control::Control;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::settings;
 use albertos::view::View;
+use albertos_core::Event;
 use albertos_core::config::data_folder;
 use albertos_core::voice::Command;
 use albertos_ui::{Logic, MainWindow, State};
@@ -89,7 +90,7 @@ fn connect(
     window: &MainWindow,
     control: &Control,
     commands: &mpsc::Sender<Command>,
-    mut events: mpsc::UnboundedReceiver<albertos_core::Event>,
+    mut events: mpsc::UnboundedReceiver<Event>,
 ) -> anyhow::Result<Rc<RefCell<View>>> {
     albertos_ui::connect(window);
     let view = Rc::new(RefCell::new(View::new(window)));
@@ -136,12 +137,15 @@ fn connect(
         }
     });
     settings::connect(window, control);
-    let (weak, shown) = (window.as_weak(), Rc::clone(&view));
+    let (weak, shown, control) = (window.as_weak(), Rc::clone(&view), control.clone());
     slint::spawn_local(async move {
         while let Some(event) = events.recv().await {
             let Some(window) = weak.upgrade() else {
                 return;
             };
+            if let Event::Tile { source, widgets } = &event {
+                control.offered(source, widgets);
+            }
             shown.borrow_mut().apply(&window, event);
         }
     })

@@ -9,10 +9,11 @@ use albertos_ui::{
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::control::Control;
-use crate::system::{self, Facts};
-use crate::update::{Request, Step, Updater};
+use crate::system;
+use crate::update::Updater;
 use crate::view::choose;
 use albertos_admin::Backend;
+use albertos_admin::device::{Facts, Request, Step};
 
 /// Relie les commandes des paramètres.
 pub fn connect(window: &MainWindow, control: &Control) {

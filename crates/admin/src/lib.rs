@@ -4,6 +4,7 @@
 //! s'écrivent mais ne se relisent pas : la page sait seulement s'ils existent.
 //! La page n'est pas chiffrée : réserve-la à un réseau de confiance.
 
+pub mod device;
 mod secrets;
 mod server;
 
@@ -11,6 +12,8 @@ use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
 use albertos_host::Status;
+
+use device::{Device, Request};
 
 #[doc(inline)]
 pub use server::serve;
@@ -32,6 +35,16 @@ pub trait Backend: Send + Sync {
 
     /// Journal des échanges, montré par la page de débogage.
     fn journal(&self) -> &Journal;
+
+    /// Situation de l'appareil : widgets proposés, réseau, système, mise à jour.
+    fn device(&self) -> Device;
+
+    /// Demande une recherche, une installation ou un redémarrage.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'appareil n'a pas de service de mise à jour.
+    fn request(&self, request: Request) -> Result<(), Error>;
 
     /// Installe ou remplace le module `id`, sans l'approuver.
     ///

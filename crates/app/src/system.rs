@@ -7,17 +7,7 @@ use std::fs;
 use std::net::IpAddr;
 use std::path::Path;
 
-/// Information affichée : libellé et valeur.
-pub type Fact = (&'static str, String);
-
-/// Informations d'un même sujet.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Facts {
-    /// Titre du groupe.
-    pub title: String,
-    /// Informations, dans l'ordre d'affichage.
-    pub facts: Vec<Fact>,
-}
+use albertos_admin::device::{Fact, Facts};
 
 fn read(path: impl AsRef<Path>) -> Option<String> {
     let text = fs::read_to_string(path).ok()?;

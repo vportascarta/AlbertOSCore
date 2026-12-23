@@ -8,58 +8,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use albertos_admin::device::{Request, Step, Update as Status};
 use albertos_core::Error;
 use albertos_core::config::Update;
 
 const FOLDER: &str = "/run/albertos";
-
-/// Avancement d'une mise à jour.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Step {
-    /// Cet appareil n'a pas le service de mise à jour, comme un PC.
-    Unavailable,
-    /// Rien n'a encore été cherché.
-    #[default]
-    Idle,
-    /// Recherche en cours.
-    Checking,
-    /// La version en marche est la dernière.
-    Latest,
-    /// Une version plus récente attend.
-    Available,
-    /// Téléchargement en cours.
-    Downloading,
-    /// Écriture dans l'autre emplacement.
-    Installing,
-    /// Installée ; un redémarrage l'active.
-    Ready,
-    /// La dernière demande a échoué.
-    Failed,
-}
-
-/// État décrit par le service.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Status {
-    /// Avancement.
-    pub step: Step,
-    /// Version trouvée, téléchargée ou installée.
-    pub version: String,
-    /// Part téléchargée, entre 0 et 1.
-    pub progress: f32,
-    /// Raison d'un échec.
-    pub message: String,
-}
-
-/// Demande adressée au service.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Request {
-    /// Chercher une version plus récente.
-    Check,
-    /// La télécharger et l'installer.
-    Install,
-    /// Redémarrer l'appareil.
-    Restart,
-}
 
 /// Accès au service de mise à jour.
 #[derive(Debug, Clone)]

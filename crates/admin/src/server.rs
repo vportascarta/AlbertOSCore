@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use tokio::time::sleep;
 
-use crate::{Backend, random, secrets};
+use crate::{Backend, device, random, secrets};
 
 /// Durée d'une tentative d'entrée : rend les essais en série inutiles.
 const LOGIN_DELAY: Duration = Duration::from_secs(1);
@@ -90,6 +90,8 @@ pub async fn serve(listener: TcpListener, backend: Arc<dyn Backend>) -> std::io:
     });
     let private = Router::new()
         .route("/api/config", get(read).put(write))
+        .route("/api/device", get(read_device))
+        .route("/api/device/{request}", post(ask))
         .route("/api/modules", get(modules))
         .route(
             "/api/modules/{id}",
@@ -207,6 +209,17 @@ async fn write(State(admin): Shared, Json(value): Json<Value>) -> Response {
     let config = secrets::restore(value, &admin.backend.config());
     match config.and_then(|config| admin.backend.save(config)) {
         Ok(()) => read(State(admin)).await,
+        Err(error) => refused(&error),
+    }
+}
+
+async fn read_device(State(admin): Shared) -> Response {
+    Json(admin.backend.device()).into_response()
+}
+
+async fn ask(State(admin): Shared, Path(request): Path<device::Request>) -> Response {
+    match admin.backend.request(request) {
+        Ok(()) => Json(json!({})).into_response(),
         Err(error) => refused(&error),
     }
 }

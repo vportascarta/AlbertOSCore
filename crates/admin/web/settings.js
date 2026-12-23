@@ -1,6 +1,6 @@
 // Pages de réglages. Elles modifient un brouillon ; rien ne change sur l'appareil
 // avant « Enregistrer ».
-import { api, h, heading, icon, lazy, plural, say, start } from "/ui.js";
+import { api, every, h, heading, icon, lazy, plural, say, start } from "/ui.js";
 
 let saved = null, draft = null, installed = [];
 let notify = () => {};
@@ -18,7 +18,29 @@ export async function load() {
   notify(dirty());
 }
 
+const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+/** Applique à `now` ce qui a changé entre `before` et `after`. */
+function merge(now, before, after) {
+  if (![now, before, after].every(plain)) return JSON.stringify(before) === JSON.stringify(after) ? now : after;
+  const result = {};
+  for (const key of new Set([...Object.keys(now), ...Object.keys(after)])) {
+    const value = merge(now[key], before[key], after[key]);
+    if (value !== undefined) result[key] = value;
+  }
+  return result;
+}
+
+/** Relit la configuration en gardant les modifications en cours. */
+async function refresh() {
+  const now = complete(await api("GET", "/api/config"));
+  draft = merge(now, saved, draft);
+  saved = now;
+  notify(dirty());
+}
+
 export async function apply() {
+  // L'écran de l'appareil a pu changer un autre réglage entre-temps.
+  await refresh();
   const config = await api("PUT", "/api/config", draft);
   // Laisse le temps aux modules de redémarrer avant de relire leur état.
   await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -274,12 +296,98 @@ export function modules(root) {
 
 const THEMES = [["ocean", "Océan"], ["foret", "Forêt"], ["amethyste", "Améthyste"], ["braise", "Braise"], ["framboise", "Framboise"], ["clair", "Plein jour"]];
 
+/** Interrupteurs des widgets d'un module ; « * » masque le module entier. */
+function widgets(source, names, draw) {
+  const hidden = () => draft.display.hidden[source] ?? [];
+  const change = (name, shown) => {
+    const next = hidden().filter((item) => item !== name);
+    if (!shown) next.push(name);
+    if (next.length) draft.display.hidden[source] = next;
+    else delete draft.display.hidden[source];
+    notify(dirty());
+  };
+  const line = (label, name, redraw) => h("wa-switch", { checked: !hidden().includes(name), onchange: (event) => { change(name, event.target.checked); redraw?.(); } }, label);
+  return h("div", { class: "wa-stack wa-gap-s" }, line(h("strong", {}, source), "*", draw),
+    !hidden().includes("*") && h("div", { class: "nested wa-stack wa-gap-s" }, names.map((name) => line(name, name))));
+}
+
 export function display(root) {
-  root.append(heading("Écran et mises à jour", "Ces réglages se changent aussi sur l’appareil, dans Réglages."),
-    group("Apparence", null,
-      choice("Thème", draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
-      toggle(["display", "reduce_motion"], "Réduire les animations", "Le visage change d’expression sans bouger.")),
-    group("Mises à jour", "La recherche et l’installation se lancent depuis l’écran de l’appareil.",
-      field(["update", "url"], "Adresse des versions", { type: "url", placeholder: "https://exemple.ca/albertos", hint: "Dossier où les versions sont publiées. La signature de chaque version est vérifiée." }),
-      toggle(["update", "nightly"], "Installer la nuit", "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre.")));
+  let offered = null;
+  const draw = () => {
+    const known = Object.entries(offered ?? {});
+    root.replaceChildren(heading("Écran", "Ces réglages se changent aussi sur l’appareil, dans Réglages."),
+      group("Apparence", null, choice("Thème", draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
+        toggle(["display", "reduce_motion"], "Réduire les animations", "Le visage change d’expression sans bouger.")),
+      group("Widgets de la page de repos", "Un widget masqué reste disponible dans les conversations.",
+        offered === null ? h("wa-spinner", {})
+          : known.length ? known.map(([source, names]) => widgets(source, names, draw))
+            : h("p", { class: "about" }, "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules.")));
+  };
+  draw();
+  // Un réglage a pu changer sur l'appareil depuis l'ouverture de la page.
+  Promise.all([api("GET", "/api/device"), refresh()]).then(([device]) => { offered = device.widgets; draw(); })
+    .catch((error) => { offered = {}; draw(); say(error.message, true); });
+}
+
+const STEPS = {
+  unavailable: () => ["Cet appareil ne se met pas à jour lui-même."],
+  idle: () => ["Aucune recherche depuis le démarrage."],
+  checking: () => ["Recherche en cours…"],
+  latest: () => ["Tout est à jour."],
+  available: (update) => [`Version ${update.version} disponible.`, update.message],
+  downloading: (update) => [`Téléchargement de la version ${update.version}…`],
+  installing: (update) => [`Installation de la version ${update.version}…`],
+  ready: (update) => [`Version ${update.version} installée.`, "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."],
+  failed: (update) => ["La mise à jour a échoué.", update.message],
+};
+
+export function device(root) {
+  const state = h("div", { class: "wa-stack wa-gap-s", role: "status" });
+  const facts = h("div", { class: "wa-stack wa-gap-l" });
+  let shown = "";
+  const ask = (request, name, label, variant) => h("wa-button", {
+    variant, appearance: variant === "brand" ? "accent" : "outlined",
+    onclick: async (event) => {
+      event.currentTarget.loading = true;
+      try { await api("POST", `/api/device/${request}`); await read(); } catch (error) { say(error.message, true); }
+      shown = "";
+    },
+  }, start(name), label);
+  const read = async () => {
+    const now = await api("GET", "/api/device");
+    const { update } = now, view = JSON.stringify([update, now.version, saved.update.url]);
+    if (view !== shown) {
+      shown = view;
+      const lines = STEPS[update.step](update).filter(Boolean);
+      const ready = Boolean(saved.update.url);
+      state.replaceChildren(...[
+        h("p", {}, h("strong", {}, lines[0])), lines[1] && h("p", { class: "about" }, lines[1]),
+        h("p", { class: "about" }, `Version actuelle : ${now.version}`),
+        update.step === "downloading" && h("progress", { max: "1", value: update.progress, "aria-label": "Téléchargement" }),
+        update.step === "available" && ask("install", "download", "Télécharger et installer", "brand"),
+        update.step === "ready" && ask("restart", "rotate-right", "Redémarrer maintenant", "brand"),
+        ["idle", "latest", "failed"].includes(update.step) && (ready ? ask("check", "rotate-right", "Rechercher une mise à jour")
+          : h("p", { class: "about" }, "Enregistre une adresse des versions pour pouvoir chercher.")),
+      ].filter(Boolean));
+    }
+    const table = JSON.stringify([now.network, now.about]);
+    if (facts.dataset.table !== table) {
+      facts.dataset.table = table;
+      facts.replaceChildren(...[...now.network, ...now.about].map(({ title, facts: list }) =>
+        group(title, null, h("dl", { class: "facts" }, list.flatMap(([label, value]) => [h("dt", {}, label), h("dd", {}, value)])))));
+    }
+  };
+  const settings = h("div", { class: "wa-stack" });
+  const draw = () => settings.replaceChildren(
+    field(["update", "url"], "Adresse des versions", { type: "url", placeholder: "https://exemple.ca/albertos", hint: "Dossier où les versions sont publiées. La signature de chaque version est vérifiée." }),
+    toggle(["update", "nightly"], "Installer la nuit", "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre."));
+  draw();
+  refresh().then(draw).catch(() => {});
+  root.append(heading("Appareil", "Mises à jour, réseau et système."), group("Mise à jour", null, state, settings), facts);
+  let failed = false;
+  return every(2000, () => read().then(() => { failed = false; }, (error) => {
+    // Pendant un redémarrage l'appareil ne répond pas : le dire une seule fois.
+    if (!failed) say(error.message, true);
+    failed = true;
+  }));
 }
