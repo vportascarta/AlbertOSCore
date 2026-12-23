@@ -1,0 +1,226 @@
+use std::collections::HashMap;
+use std::time::Duration;
+
+use futures_util::{SinkExt, StreamExt};
+use reqwest::redirect::Policy;
+use reqwest::{Client, Method};
+use tokio::sync::mpsc;
+use tokio::time::timeout;
+use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
+use url::Url;
+
+/// Durée d'une requête, nettement sous la limite d'un appel de module.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
+/// Taille maximale d'une réponse ou d'un message : la liste d'états d'une grande
+/// installation Home Assistant fait quelques mégaoctets.
+const MAX_BODY: usize = 16 * 1024 * 1024;
+/// WebSockets ouverts en même temps par un module.
+const MAX_SOCKETS: usize = 4;
+/// Messages en attente par connexion ; au-delà, on ralentit le serveur.
+const QUEUE: usize = 64;
+
+/// Événement d'un WebSocket, destiné au module qui l'a ouvert.
+#[derive(Debug)]
+pub(crate) enum Incoming {
+    Message(u32, String),
+    Closed(u32),
+}
+
+/// Accès réseau d'un module, limité aux hôtes approuvés.
+#[derive(Debug)]
+pub(crate) struct Network {
+    http: Client,
+    hosts: Vec<String>,
+    sockets: HashMap<u32, mpsc::Sender<String>>,
+    next: u32,
+    inbox: mpsc::Sender<Incoming>,
+}
+
+impl Network {
+    pub(crate) fn new(hosts: Vec<String>) -> Result<(Self, mpsc::Receiver<Incoming>), String> {
+        // Une redirection pourrait mener à un hôte non approuvé.
+        let http = Client::builder()
+            .redirect(Policy::none())
+            .timeout(REQUEST_TIMEOUT)
+            .user_agent("AlbertOS")
+            .build()
+            .map_err(|error| error.to_string())?;
+        let (inbox, received) = mpsc::channel(QUEUE);
+        let network = Self {
+            http,
+            hosts,
+            sockets: HashMap::new(),
+            next: 1,
+            inbox,
+        };
+        Ok((network, received))
+    }
+
+    fn check(&self, url: &str, schemes: [&str; 2]) -> Result<Url, String> {
+        let url = Url::parse(url).map_err(|error| format!("adresse invalide : {error}"))?;
+        if !schemes.contains(&url.scheme()) {
+            return Err(format!("protocole non permis : {}", url.scheme()));
+        }
+        if is_approved(&url, &self.hosts) {
+            Ok(url)
+        } else {
+            Err(format!(
+                "hôte non approuvé : {}",
+                url.host_str().unwrap_or_default()
+            ))
+        }
+    }
+
+    pub(crate) async fn request(
+        &self,
+        method: &str,
+        url: &str,
+        headers: Vec<(String, String)>,
+        body: Option<String>,
+    ) -> Result<String, String> {
+        let url = self.check(url, ["http", "https"])?;
+        let method = Method::from_bytes(method.as_bytes()).map_err(|error| error.to_string())?;
+        let mut request = self.http.request(method, url);
+        for (name, value) in headers {
+            // Un autre en-tête `Host` viserait un site différent sur le même serveur.
+            if name.eq_ignore_ascii_case("host") {
+                return Err("en-tête « Host » non permis".to_owned());
+            }
+            request = request.header(name, value);
+        }
+        if let Some(body) = body {
+            request = request.body(body);
+        }
+        // L'adresse peut contenir un jeton : ne pas la répéter dans l'erreur.
+        let mut response = request
+            .send()
+            .await
+            .map_err(|error| error.without_url().to_string())?;
+        let status = response.status();
+        let mut content = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|error| error.without_url().to_string())?
+        {
+            if content.len() + chunk.len() > MAX_BODY {
+                return Err("réponse trop volumineuse".to_owned());
+            }
+            content.extend_from_slice(&chunk);
+        }
+        let text = String::from_utf8_lossy(&content).into_owned();
+        if status.is_success() {
+            Ok(text)
+        } else {
+            let detail: String = text.chars().take(300).collect();
+            Err(format!("HTTP {} : {detail}", status.as_u16()))
+        }
+    }
+
+    pub(crate) async fn connect(&mut self, url: &str) -> Result<u32, String> {
+        let url = self.check(url, ["ws", "wss"])?;
+        self.sockets.retain(|_, sender| !sender.is_closed());
+        if self.sockets.len() >= MAX_SOCKETS {
+            return Err("trop de connexions ouvertes".to_owned());
+        }
+        let config = WebSocketConfig::default()
+            .max_message_size(Some(MAX_BODY))
+            .max_frame_size(Some(MAX_BODY));
+        let connect =
+            tokio_tungstenite::connect_async_with_config(url.as_str(), Some(config), true);
+        let (socket, _response) = timeout(REQUEST_TIMEOUT, connect)
+            .await
+            .map_err(|_elapsed| "connexion trop lente".to_owned())?
+            .map_err(|error| error.to_string())?;
+
+        let id = self.next;
+        self.next += 1;
+        let (sender, mut outgoing) = mpsc::channel::<String>(QUEUE);
+        self.sockets.insert(id, sender);
+        let inbox = self.inbox.clone();
+        tokio::spawn(async move {
+            let (mut write, mut read) = socket.split();
+            loop {
+                tokio::select! {
+                    message = outgoing.recv() => {
+                        // Le module a été arrêté, ou l'envoi échoue : fermer.
+                        let Some(message) = message else { break };
+                        if write.send(Message::text(message)).await.is_err() {
+                            break;
+                        }
+                    }
+                    message = read.next() => match message {
+                        Some(Ok(Message::Text(text))) => {
+                            let event = Incoming::Message(id, text.as_str().to_owned());
+                            if inbox.send(event).await.is_err() {
+                                break;
+                            }
+                        }
+                        Some(Ok(Message::Close(_)) | Err(_)) | None => break,
+                        Some(Ok(_)) => {}
+                    }
+                }
+            }
+            // Sans destinataire, le module a disparu avec sa connexion.
+            drop(inbox.send(Incoming::Closed(id)).await);
+        });
+        Ok(id)
+    }
+
+    pub(crate) fn send(&self, socket: u32, message: String) -> Result<(), String> {
+        self.sockets
+            .get(&socket)
+            .ok_or("connexion inconnue")?
+            // Attendre ici bloquerait le module, qui ne lirait plus ses messages.
+            .try_send(message)
+            .map_err(|_full_or_closed| "connexion fermée ou saturée".to_owned())
+    }
+
+    pub(crate) fn forget(&mut self, socket: u32) {
+        self.sockets.remove(&socket);
+    }
+}
+
+/// Compare l'hôte et le port. Une entrée sans port n'approuve que le port habituel.
+fn is_approved(url: &Url, hosts: &[String]) -> bool {
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let usual = matches!(
+        (url.scheme(), url.port_or_known_default()),
+        ("http" | "ws", Some(80)) | ("https" | "wss", Some(443))
+    );
+    let full = url
+        .port_or_known_default()
+        .map(|port| format!("{host}:{port}"));
+    hosts.iter().any(|approved| {
+        let approved = approved.trim();
+        (usual && approved.eq_ignore_ascii_case(host))
+            || full
+                .as_ref()
+                .is_some_and(|full| approved.eq_ignore_ascii_case(full))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hotes_approuves() {
+        let hosts = ["api.exemple.ca".to_owned(), "ha.local:8123".to_owned()];
+        let approved = |url: &str| is_approved(&Url::parse(url).unwrap(), &hosts);
+        assert!(approved("https://API.exemple.ca/x"));
+        assert!(approved("ws://ha.local:8123/api"));
+        for url in [
+            "https://api.exemple.ca:8443/",
+            "https://api.exemple.ca.pirate.net/",
+            "https://api.exemple.ca@pirate.net/",
+            "http://ha.local/",
+            "http://localhost:8080/",
+        ] {
+            assert!(!approved(url), "{url}");
+        }
+    }
+}

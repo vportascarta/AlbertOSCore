@@ -1,0 +1,407 @@
+use std::collections::BTreeMap;
+use std::fmt;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, SystemTime};
+
+use albertos_core::config::{Config, Module as Settings};
+use albertos_core::provider::ToolSpec;
+use albertos_core::tool::{ToolOutput, ToolProvider};
+use albertos_core::{Error, Event};
+use async_trait::async_trait;
+use serde::Serialize;
+use serde_json::{Value, json};
+use tokio::sync::{Notify, mpsc, oneshot};
+use wasmtime::component::Component;
+
+use crate::instance::{Limits, Runtime};
+use crate::manifest::{Manifest, is_identifier};
+use crate::worker::{Handle, Program, Request, spawn};
+
+/// Période de surveillance du dossier : un module déposé apparaît aussitôt, ou presque.
+const POLL: Duration = Duration::from_secs(2);
+/// Sépare le module de l'outil dans le nom vu par le modèle.
+const SEPARATOR: &str = "__";
+/// Taille maximale d'un fichier `.wasm`.
+const MAX_FILE: u64 = 64 * 1024 * 1024;
+
+/// Situation d'un module.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum State {
+    /// Fichier trouvé, en cours de lecture.
+    Loading,
+    /// Trouvé, mais pas encore approuvé.
+    Waiting,
+    /// En marche.
+    Running,
+    /// Le fichier ou les réglages actuels ne marchent pas.
+    Failed,
+}
+
+/// Module trouvé dans le dossier.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Status {
+    /// Nom du fichier sans extension.
+    pub id: String,
+    /// Situation actuelle.
+    pub state: State,
+    /// Raison du dernier échec. Une version précédente peut tourner malgré tout.
+    pub error: Option<String>,
+    /// Description, si le fichier est lisible.
+    pub manifest: Option<Manifest>,
+}
+
+/// Version d'un fichier, pour repérer un remplacement.
+type Stamp = (SystemTime, u64);
+
+#[derive(Default)]
+struct Slot {
+    stamp: Option<Stamp>,
+    settings: Option<(Settings, String)>,
+    component: Option<(Component, Manifest)>,
+    handle: Option<Handle>,
+    error: Option<String>,
+}
+
+struct Inner {
+    folder: PathBuf,
+    runtime: Runtime,
+    events: mpsc::UnboundedSender<Event>,
+    slots: Mutex<BTreeMap<String, Slot>>,
+    wanted: Mutex<(BTreeMap<String, Settings>, String)>,
+    changed: Notify,
+}
+
+/// Ensemble des modules installés.
+///
+/// Les clones désignent les mêmes modules.
+#[derive(Clone)]
+pub struct Modules {
+    inner: Arc<Inner>,
+}
+
+impl fmt::Debug for Modules {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Modules")
+            .field("folder", &self.inner.folder)
+            .finish_non_exhaustive()
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Modules {
+    /// Prépare les modules de `folder` ; [`Modules::watch`] les lance.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le moteur WASM ne peut pas démarrer sur cette machine.
+    pub fn new(
+        folder: impl Into<PathBuf>,
+        config: &Config,
+        limits: Limits,
+        events: mpsc::UnboundedSender<Event>,
+    ) -> Result<Self, Error> {
+        Ok(Self {
+            inner: Arc::new(Inner {
+                folder: folder.into(),
+                runtime: Runtime::new(limits)?,
+                events,
+                slots: Mutex::default(),
+                wanted: Mutex::new((config.modules.clone(), config.language.clone())),
+                changed: Notify::new(),
+            }),
+        })
+    }
+
+    /// Surveille le dossier et la configuration, sans fin.
+    pub async fn watch(&self) {
+        loop {
+            self.scan().await;
+            tokio::select! {
+                () = tokio::time::sleep(POLL) => {}
+                () = self.inner.changed.notified() => {}
+            }
+        }
+    }
+
+    /// Applique de nouveaux réglages ; seuls les modules touchés redémarrent.
+    pub fn set_config(&self, config: &Config) {
+        *lock(&self.inner.wanted) = (config.modules.clone(), config.language.clone());
+        self.inner.changed.notify_one();
+    }
+
+    /// Décrit chaque module trouvé.
+    #[must_use]
+    pub fn status(&self) -> Vec<Status> {
+        lock(&self.inner.slots)
+            .iter()
+            .map(|(id, slot)| Status {
+                id: id.clone(),
+                state: if slot.error.is_some() {
+                    State::Failed
+                } else if slot.handle.is_some() {
+                    State::Running
+                } else if slot.component.is_some() {
+                    State::Waiting
+                } else {
+                    State::Loading
+                },
+                error: slot.error.clone(),
+                manifest: slot
+                    .component
+                    .as_ref()
+                    .map(|(_, manifest)| manifest.clone()),
+            })
+            .collect()
+    }
+
+    /// Transmet un bouton touché au module affiché sous le nom `source`.
+    pub fn action(&self, source: &str, id: &str) {
+        let slots = lock(&self.inner.slots);
+        let handle = slots
+            .values()
+            .filter_map(|slot| slot.handle.as_ref())
+            .find(|handle| handle.name == source);
+        let sent = handle.is_some_and(|handle| {
+            handle
+                .requests
+                .try_send(Request::Action(id.to_owned()))
+                .is_ok()
+        });
+        if !sent {
+            let message = format!("{source} : le module ne répond pas");
+            // L'interface a pu se fermer entre-temps.
+            drop(self.inner.events.send(Event::Failure(message)));
+        }
+    }
+
+    async fn scan(&self) {
+        let files = match find(&self.inner.folder).await {
+            Ok(files) => files,
+            Err(error) => {
+                tracing::warn!(%error, "dossier des modules illisible");
+                return;
+            }
+        };
+        let removed: Vec<Slot> = {
+            let mut slots = lock(&self.inner.slots);
+            let gone: Vec<String> = slots
+                .keys()
+                .filter(|id| !files.contains_key(*id))
+                .cloned()
+                .collect();
+            gone.iter().filter_map(|id| slots.remove(id)).collect()
+        };
+        for slot in removed {
+            self.clear(slot.handle);
+        }
+        let (wanted, language) = lock(&self.inner.wanted).clone();
+        for (id, stamp) in files {
+            let settings = (
+                wanted.get(&id).cloned().unwrap_or_default(),
+                language.clone(),
+            );
+            self.update(&id, stamp, settings).await;
+        }
+    }
+
+    /// Met un module à jour si son fichier ou ses réglages ont changé.
+    async fn update(&self, id: &str, stamp: Stamp, settings: (Settings, String)) {
+        let (new_file, known) = {
+            let mut slots = lock(&self.inner.slots);
+            let slot = slots.entry(id.to_owned()).or_default();
+            let new_file = slot.stamp != Some(stamp);
+            if !new_file && slot.settings.as_ref() == Some(&settings) {
+                return;
+            }
+            // Noté d'emblée : une version fautive n'est pas réessayée en boucle.
+            slot.stamp = Some(stamp);
+            slot.settings = Some(settings.clone());
+            (new_file, slot.component.clone())
+        };
+        let loaded = match known {
+            Some(known) if !new_file => Ok(known),
+            _ => self.load(id).await,
+        };
+        let result = match loaded {
+            Ok(loaded) => {
+                let started = self.launch(id, &loaded, &settings).await;
+                started.map(|handle| (loaded, handle))
+            }
+            Err(error) => Err(error),
+        };
+        let replaced = {
+            let mut slots = lock(&self.inner.slots);
+            let Some(slot) = slots.get_mut(id) else {
+                return;
+            };
+            match result {
+                Ok((loaded, handle)) => {
+                    slot.component = Some(loaded);
+                    slot.error = None;
+                    std::mem::replace(&mut slot.handle, handle)
+                }
+                Err(error) => {
+                    tracing::warn!(module = id, %error, "module refusé");
+                    slot.error = Some(error.message().to_owned());
+                    // L'ancienne version continue, sauf si on vient de la désactiver.
+                    if settings.0.enabled {
+                        return;
+                    }
+                    slot.handle.take()
+                }
+            }
+        };
+        let still_there = lock(&self.inner.slots)
+            .get(id)
+            .is_some_and(|slot| slot.handle.is_some());
+        if !still_there {
+            self.clear(replaced);
+        }
+    }
+
+    /// Compile le fichier et lui demande de se décrire, sans aucune permission.
+    async fn load(&self, id: &str) -> Result<(Component, Manifest), Error> {
+        if !is_identifier(id) {
+            return Err(Error::tool(
+                "nom de fichier invalide : lettres, chiffres, « - » et « _ », 30 au plus",
+            ));
+        }
+        let path = self.inner.folder.join(id).with_extension("wasm");
+        let bytes = tokio::fs::read(&path)
+            .await
+            .map_err(|error| Error::tool("fichier de module illisible").with_source(error))?;
+        let runtime = &self.inner.runtime;
+        let component = runtime.compile(bytes).await?;
+        let (mut instance, _inbox) = runtime.start(id, &component, Vec::new()).await?;
+        let manifest = instance.describe().await?;
+        Ok((component, manifest))
+    }
+
+    async fn launch(
+        &self,
+        id: &str,
+        (component, manifest): &(Component, Manifest),
+        (settings, language): &(Settings, String),
+    ) -> Result<Option<Handle>, Error> {
+        if !settings.enabled {
+            return Ok(None);
+        }
+        let mut values: serde_json::Map<String, Value> = manifest
+            .settings
+            .iter()
+            .map(|setting| (setting.key.clone(), setting.default.clone().into()))
+            .collect();
+        for (key, value) in &settings.settings {
+            if !value.is_empty() {
+                values.insert(key.clone(), value.reveal().into());
+            }
+        }
+        values.insert("language".to_owned(), json!(language));
+        let program = Program {
+            runtime: self.inner.runtime.clone(),
+            id: id.to_owned(),
+            name: self.display_name(id, manifest),
+            component: component.clone(),
+            hosts: settings.hosts.clone(),
+            settings: Value::Object(values).to_string(),
+        };
+        spawn(program, manifest.clone(), self.inner.events.clone())
+            .await
+            .map(Some)
+    }
+
+    /// Le nom sert à retrouver le module d'un bouton : il doit être unique.
+    fn display_name(&self, id: &str, manifest: &Manifest) -> String {
+        let taken = lock(&self.inner.slots).iter().any(|(other, slot)| {
+            other != id
+                && slot
+                    .handle
+                    .as_ref()
+                    .is_some_and(|handle| handle.name == manifest.name)
+        });
+        if taken {
+            format!("{} ({id})", manifest.name)
+        } else {
+            manifest.name.clone()
+        }
+    }
+
+    /// Retire la tuile d'un module arrêté.
+    fn clear(&self, handle: Option<Handle>) {
+        if let Some(handle) = handle {
+            // L'interface a pu se fermer entre-temps.
+            drop(self.inner.events.send(Event::Tile {
+                source: handle.name,
+                widgets: Vec::new(),
+            }));
+        }
+    }
+}
+
+async fn find(folder: &Path) -> std::io::Result<BTreeMap<String, Stamp>> {
+    let mut files = BTreeMap::new();
+    let mut entries = match tokio::fs::read_dir(folder).await {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(files),
+        Err(error) => return Err(error),
+    };
+    while let Some(entry) = entries.next_entry().await? {
+        let path = entry.path();
+        let is_wasm = path
+            .extension()
+            .is_some_and(|extension| extension == "wasm");
+        let (true, Some(id)) = (is_wasm, path.file_stem().and_then(|stem| stem.to_str())) else {
+            continue;
+        };
+        let metadata = tokio::fs::metadata(&path).await?;
+        if metadata.is_file() && metadata.len() <= MAX_FILE {
+            files.insert(id.to_owned(), (metadata.modified()?, metadata.len()));
+        }
+    }
+    Ok(files)
+}
+
+#[async_trait]
+impl ToolProvider for Modules {
+    fn specs(&self) -> Vec<ToolSpec> {
+        let slots = lock(&self.inner.slots);
+        let running = slots
+            .iter()
+            .filter_map(|(id, slot)| Some((id, slot.handle.as_ref()?)));
+        running
+            .flat_map(|(id, handle)| {
+                handle.manifest.tools.iter().map(move |tool| ToolSpec {
+                    name: format!("{id}{SEPARATOR}{}", tool.name),
+                    description: format!("{} : {}", handle.name, tool.description),
+                    parameters: tool.parameters.clone(),
+                })
+            })
+            .collect()
+    }
+
+    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+        let unknown = || Error::tool(format!("outil inconnu : {name}"));
+        let (id, tool) = name.split_once(SEPARATOR).ok_or_else(unknown)?;
+        let requests = lock(&self.inner.slots)
+            .get(id)
+            .and_then(|slot| slot.handle.as_ref())
+            .map(|handle| handle.requests.clone())
+            .ok_or_else(unknown)?;
+        let (reply, answer) = oneshot::channel();
+        let request = Request::Call {
+            tool: tool.to_owned(),
+            args: arguments.to_string(),
+            reply,
+        };
+        let stopped = || Error::tool("le module s'est arrêté");
+        if requests.send(request).await.is_err() {
+            return Err(stopped());
+        }
+        answer.await.unwrap_or_else(|_closed| Err(stopped()))
+    }
+}

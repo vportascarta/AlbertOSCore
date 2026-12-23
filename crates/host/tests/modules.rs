@@ -1,0 +1,287 @@
+//! Modules réels dans l'hôte réel, avec des serveurs locaux.
+//!
+//! Compile d'abord les modules : `scripts/build-modules.sh`.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use albertos_core::Event;
+use albertos_core::config::{Config, Module, Secret};
+use albertos_core::tool::ToolProvider;
+use albertos_core::widget::Widget;
+use albertos_host::{Limits, Modules, State};
+use futures_util::{SinkExt, StreamExt};
+use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+use tokio::sync::mpsc;
+use tokio::time::{sleep, timeout};
+
+fn wasm(name: &str) -> PathBuf {
+    let folder = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../modules/target/wasm32-wasip2/release"
+    );
+    let path = Path::new(folder).join(name).with_extension("wasm");
+    assert!(path.exists(), "lance scripts/build-modules.sh");
+    path
+}
+
+fn config(id: &str, hosts: &[String], settings: &[(&str, &str)]) -> Config {
+    let module = Module {
+        enabled: true,
+        hosts: hosts.to_vec(),
+        settings: settings
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), Secret::new(*value)))
+            .collect(),
+    };
+    Config {
+        modules: BTreeMap::from([(id.to_owned(), module)]),
+        ..Config::default()
+    }
+}
+
+struct Bench {
+    folder: tempfile::TempDir,
+    modules: Modules,
+    events: mpsc::UnboundedReceiver<Event>,
+}
+
+impl Bench {
+    fn new(config: &Config) -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::copy(wasm("essai"), folder.path().join("essai.wasm")).unwrap();
+        let (sender, events) = mpsc::unbounded_channel();
+        let limits = Limits {
+            call: Duration::from_millis(1_500),
+            restart: Duration::from_millis(50),
+        };
+        let modules = Modules::new(folder.path(), config, limits, sender).unwrap();
+        let watched = modules.clone();
+        tokio::spawn(async move { watched.watch().await });
+        Self {
+            folder,
+            modules,
+            events,
+        }
+    }
+
+    async fn until(&self, state: State) {
+        let wait = async {
+            while !self
+                .modules
+                .status()
+                .iter()
+                .any(|module| module.state == state)
+            {
+                sleep(Duration::from_millis(20)).await;
+            }
+        };
+        let waited = timeout(Duration::from_secs(20), wait).await;
+        waited.unwrap_or_else(|_| panic!("{state:?} jamais atteint : {:?}", self.modules.status()));
+    }
+
+    async fn call(&self, tool: &str, args: Value) -> Result<String, String> {
+        let result = self.modules.call(&format!("essai__{tool}"), &args).await;
+        result
+            .map(|output| output.summary)
+            .map_err(|error| error.message().to_owned())
+    }
+
+    /// Attend une tuile qui contient `text`.
+    async fn tile(&mut self, text: &str) {
+        let wait = async {
+            while let Some(event) = self.events.recv().await {
+                if let Event::Tile { widgets, .. } = event
+                    && matches!(widgets.as_slice(), [Widget::Text { body, .. }] if body.contains(text))
+                {
+                    return;
+                }
+            }
+        };
+        timeout(Duration::from_secs(10), wait).await.expect(text);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn approbation_et_reglages() {
+    let bench = Bench::new(&Config::default());
+    bench.until(State::Waiting).await;
+    assert_eq!(bench.modules.specs(), []);
+    assert_eq!(
+        bench.modules.status()[0].manifest.as_ref().unwrap().name,
+        "Essai"
+    );
+
+    bench.modules.set_config(&config("essai", &[], &[]));
+    bench.until(State::Running).await;
+    assert!(
+        bench
+            .modules
+            .specs()
+            .iter()
+            .any(|spec| spec.name == "essai__compte")
+    );
+    // Le module garde sa mémoire d'un appel à l'autre.
+    assert_eq!(bench.call("compte", json!({})).await.unwrap(), "1");
+    assert_eq!(bench.call("compte", json!({})).await.unwrap(), "2");
+    let seen = bench.call("config", json!({})).await.unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&seen).unwrap(),
+        json!({ "language": "fr", "mot": "défaut" })
+    );
+
+    // Un réglage refusé laisse la version précédente en marche.
+    bench
+        .modules
+        .set_config(&config("essai", &[], &[("mot", "refuse")]));
+    bench.until(State::Failed).await;
+    assert_eq!(bench.call("compte", json!({})).await.unwrap(), "3");
+
+    bench.modules.set_config(&Config::default());
+    bench.until(State::Waiting).await;
+    bench.call("compte", json!({})).await.unwrap_err();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn un_module_fautif_est_contenu_puis_relance() {
+    let bench = Bench::new(&config("essai", &[], &[]));
+    bench.until(State::Running).await;
+    bench.call("fichier", json!({})).await.unwrap_err();
+    for tool in ["boucle", "memoire", "panique"] {
+        bench.call("compte", json!({})).await.unwrap();
+        let error = bench.call(tool, json!({})).await.unwrap_err();
+        assert!(error.starts_with("le module"), "{tool} : {error}");
+        sleep(Duration::from_millis(300)).await;
+        // Mémoire neuve : le module a bien été recréé.
+        assert_eq!(
+            bench.call("compte", json!({})).await.unwrap(),
+            "1",
+            "{tool}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn rechargement_a_chaud() {
+    let bench = Bench::new(&config("essai", &[], &[]));
+    bench.until(State::Running).await;
+    bench.call("compte", json!({})).await.unwrap();
+    let path = bench.folder.path().join("essai.wasm");
+    std::fs::write(&path, b"pas du wasm").unwrap();
+    bench.until(State::Failed).await;
+    assert_eq!(bench.call("compte", json!({})).await.unwrap(), "2");
+    std::fs::copy(wasm("essai"), &path).unwrap();
+    bench.until(State::Running).await;
+    assert_eq!(bench.call("compte", json!({})).await.unwrap(), "1");
+    std::fs::remove_file(&path).unwrap();
+    timeout(Duration::from_secs(10), async {
+        while !bench.modules.status().is_empty() {
+            sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn reseau_limite_aux_hotes_approuves() {
+    let http = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ws = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let (http_host, ws_host) = (
+        http.local_addr().unwrap().to_string(),
+        ws.local_addr().unwrap().to_string(),
+    );
+    tokio::spawn(async move {
+        loop {
+            let (mut stream, _) = http.accept().await.unwrap();
+            let mut buffer = [0; 2048];
+            let count = stream.read(&mut buffer).await.unwrap();
+            let reply: &[u8] = if buffer[..count].starts_with(b"GET /ok") {
+                b"HTTP/1.1 200 OK\r\ncontent-length: 5\r\nconnection: close\r\n\r\nsalut"
+            } else {
+                b"HTTP/1.1 302 Found\r\nlocation: /ok\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+            };
+            stream.write_all(reply).await.unwrap();
+        }
+    });
+    tokio::spawn(async move {
+        let (stream, _) = ws.accept().await.unwrap();
+        let mut socket = tokio_tungstenite::accept_async(stream).await.unwrap();
+        let heard = socket.next().await.unwrap().unwrap();
+        let echo = format!("écho {}", heard.to_text().unwrap());
+        socket.send(echo.into()).await.unwrap();
+        sleep(Duration::from_secs(1)).await;
+        socket.close(None).await.unwrap();
+    });
+
+    let hosts = [http_host.clone(), ws_host.clone()];
+    let mut bench = Bench::new(&config("essai", &hosts, &[]));
+    bench.until(State::Running).await;
+    let get = |path: &str| json!(format!("http://{http_host}{path}"));
+    assert_eq!(bench.call("http", get("/ok")).await.unwrap(), "salut");
+    assert!(
+        bench
+            .call("http", get("/ailleurs"))
+            .await
+            .unwrap_err()
+            .starts_with("HTTP 302")
+    );
+    for url in [
+        "http://127.0.0.1:1/",
+        "http://exemple.ca/",
+        "file:///etc/passwd",
+    ] {
+        let error = bench.call("http", json!(url)).await.unwrap_err();
+        assert!(
+            error.contains("non approuvé") || error.contains("non permis"),
+            "{error}"
+        );
+    }
+
+    bench
+        .call("ws", json!(format!("ws://{ws_host}/")))
+        .await
+        .unwrap();
+    bench.tile("écho bonjour").await;
+    bench.tile("fermé").await;
+    bench.modules.action("Essai", "bouton");
+    bench.tile("action bouton").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés et Internet"]
+async fn meteo_reelle() {
+    let bench = Bench::new(&config(
+        "meteo",
+        &[
+            "api.open-meteo.com".to_owned(),
+            "geocoding-api.open-meteo.com".to_owned(),
+        ],
+        &[("city", "Québec")],
+    ));
+    std::fs::copy(wasm("meteo"), bench.folder.path().join("meteo.wasm")).unwrap();
+    bench.until(State::Running).await;
+    let modules = &bench.modules;
+    let output = modules.call("meteo__forecast", &json!({})).await;
+    // Un appel réseau peut dépasser le délai court des tests : second essai.
+    let output = if let Ok(output) = output {
+        output
+    } else {
+        sleep(Duration::from_secs(1)).await;
+        modules.call("meteo__forecast", &json!({})).await.unwrap()
+    };
+    assert_eq!(output.widgets.len(), 3);
+    assert!(
+        output.summary.starts_with("Québec maintenant"),
+        "{}",
+        output.summary
+    );
+    println!("{}", output.summary);
+}

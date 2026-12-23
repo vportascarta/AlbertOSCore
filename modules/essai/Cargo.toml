@@ -1,0 +1,16 @@
+[package]
+name = "essai"
+description = "Module fautif pour les tests de l'hôte"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wit-bindgen = { workspace = true }
+
+[lints]
+workspace = true

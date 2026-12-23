@@ -1,0 +1,220 @@
+use std::time::Duration;
+
+use albertos_core::tool::ToolOutput;
+use albertos_core::{Error, Event, widget};
+use tokio::sync::{mpsc, oneshot};
+use tokio::time::{Instant, sleep_until};
+use wasmtime::component::Component;
+
+use crate::instance::{Failure, Instance, Runtime};
+use crate::manifest::Manifest;
+use crate::network::Incoming;
+
+/// Écart minimal entre deux tuiles : regroupe une rafale de changements d'état.
+const MIN_REFRESH: Duration = Duration::from_millis(500);
+/// Période de rafraîchissement la plus courte qu'un module peut demander.
+const MIN_PERIOD: u64 = 10;
+/// Demandes en attente ; elles viennent d'une seule personne à la fois.
+const QUEUE: usize = 16;
+
+/// Demande adressée à un module.
+#[derive(Debug)]
+pub(crate) enum Request {
+    Call {
+        tool: String,
+        args: String,
+        reply: oneshot::Sender<Result<ToolOutput, Error>>,
+    },
+    Action(String),
+}
+
+/// Ce qu'il faut pour lancer, et relancer, un module.
+#[derive(Clone)]
+pub(crate) struct Program {
+    pub(crate) runtime: Runtime,
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) component: Component,
+    pub(crate) hosts: Vec<String>,
+    pub(crate) settings: String,
+}
+
+type Running = (Instance, mpsc::Receiver<Incoming>);
+
+impl Program {
+    async fn start(&self) -> Result<Running, Error> {
+        let start = self
+            .runtime
+            .start(&self.id, &self.component, self.hosts.clone());
+        let (mut instance, inbox) = start.await?;
+        instance.init(&self.settings).await?;
+        Ok((instance, inbox))
+    }
+}
+
+/// Module en marche ; l'abandonner l'arrête.
+#[derive(Debug)]
+pub(crate) struct Handle {
+    pub(crate) name: String,
+    pub(crate) manifest: Manifest,
+    pub(crate) requests: mpsc::Sender<Request>,
+}
+
+/// Lance `program` ; rend la main une fois le module initialisé.
+pub(crate) async fn spawn(
+    program: Program,
+    manifest: Manifest,
+    events: mpsc::UnboundedSender<Event>,
+) -> Result<Handle, Error> {
+    let running = program.start().await?;
+    let (requests, queue) = mpsc::channel(QUEUE);
+    let handle = Handle {
+        name: program.name.clone(),
+        manifest: manifest.clone(),
+        requests,
+    };
+    let worker = Worker {
+        period: Duration::from_secs(manifest.refresh_seconds.max(MIN_PERIOD)),
+        program,
+        events,
+        due: Instant::now(),
+        refreshed: None,
+    };
+    tokio::spawn(worker.run(running, queue));
+    Ok(handle)
+}
+
+struct Worker {
+    program: Program,
+    events: mpsc::UnboundedSender<Event>,
+    period: Duration,
+    /// Prochain rafraîchissement.
+    due: Instant,
+    refreshed: Option<Instant>,
+}
+
+impl Worker {
+    async fn run(mut self, running: Running, mut queue: mpsc::Receiver<Request>) {
+        let mut running = Some(running);
+        loop {
+            let Some((mut instance, mut inbox)) = running.take() else {
+                // En panne : répondre aux demandes jusqu'à la relance.
+                let retry = Instant::now() + self.program.runtime.limits.restart;
+                loop {
+                    tokio::select! {
+                        () = sleep_until(retry) => break,
+                        request = queue.recv() => match request {
+                            Some(request) => refuse(request),
+                            None => return,
+                        }
+                    }
+                }
+                match self.program.start().await {
+                    Ok(started) => {
+                        self.due = Instant::now();
+                        running = Some(started);
+                    }
+                    Err(error) => {
+                        tracing::warn!(module = %self.program.id, %error, "relance impossible");
+                    }
+                }
+                continue;
+            };
+            let result = tokio::select! {
+                request = queue.recv() => match request {
+                    Some(request) => self.serve(&mut instance, request).await,
+                    None => return,
+                },
+                Some(event) = inbox.recv() => match instance.receive(event).await {
+                    Ok(true) => {
+                        self.soon();
+                        Ok(())
+                    }
+                    Ok(false) => Ok(()),
+                    Err(failure) => Err(failure),
+                },
+                () = sleep_until(self.due) => self.refresh(&mut instance).await,
+            };
+            match result {
+                Err(Failure::Crash(error)) => {
+                    tracing::warn!(module = %self.program.id, %error, "module arrêté");
+                }
+                Err(Failure::Refused(message)) => {
+                    tracing::warn!(module = %self.program.id, message, "module en échec");
+                    running = Some((instance, inbox));
+                }
+                Ok(()) => running = Some((instance, inbox)),
+            }
+        }
+    }
+
+    /// Avance le rafraîchissement, sans dépasser la cadence permise.
+    fn soon(&mut self) {
+        let earliest = self
+            .refreshed
+            .map_or_else(Instant::now, |last| last + MIN_REFRESH);
+        self.due = self.due.min(earliest);
+    }
+
+    async fn refresh(&mut self, instance: &mut Instance) -> Result<(), Failure> {
+        self.due = Instant::now() + self.period;
+        let result = instance.refresh().await;
+        self.refreshed = Some(Instant::now());
+        let widgets =
+            widget::parse(&result?).map_err(|error| Failure::Refused(error.to_string()))?;
+        self.emit(Event::Tile {
+            source: self.program.name.clone(),
+            widgets,
+        });
+        Ok(())
+    }
+
+    async fn serve(&mut self, instance: &mut Instance, request: Request) -> Result<(), Failure> {
+        match request {
+            Request::Call { tool, args, reply } => {
+                let (answer, outcome) = match instance.call(&tool, &args).await {
+                    Ok(result) => {
+                        let output = widget::parse(&result.widgets).map(|widgets| ToolOutput {
+                            source: self.program.name.clone(),
+                            summary: result.summary,
+                            widgets,
+                        });
+                        (output, Ok(()))
+                    }
+                    Err(Failure::Refused(message)) => (Err(Error::tool(message)), Ok(())),
+                    Err(Failure::Crash(error)) => (
+                        Err(Error::tool(error.message().to_owned())),
+                        Err(Failure::Crash(error)),
+                    ),
+                };
+                // La demande a pu être interrompue entre-temps.
+                drop(reply.send(answer));
+                outcome
+            }
+            Request::Action(id) => {
+                let result = instance.action(&id).await;
+                if let Err(failure) = &result {
+                    let reason = match failure {
+                        Failure::Refused(message) => message.as_str(),
+                        Failure::Crash(error) => error.message(),
+                    };
+                    self.emit(Event::Failure(format!("{} : {reason}", self.program.name)));
+                }
+                self.soon();
+                result
+            }
+        }
+    }
+
+    fn emit(&self, event: Event) {
+        // L'interface a pu se fermer : le module n'a alors plus rien à montrer.
+        drop(self.events.send(event));
+    }
+}
+
+fn refuse(request: Request) {
+    if let Request::Call { reply, .. } = request {
+        // La demande a pu être interrompue entre-temps.
+        drop(reply.send(Err(Error::tool("le module redémarre, réessaie bientôt"))));
+    }
+}
