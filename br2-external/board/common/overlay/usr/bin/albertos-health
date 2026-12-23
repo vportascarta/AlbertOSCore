@@ -1,0 +1,21 @@
+#!/bin/sh
+# Confirme la version démarrée si l'interface tient ; sinon l'écarte et redémarre sur
+# l'ancienne. Si le système n'arrive pas jusqu'ici, le chargeur compte les essais.
+set -u
+essai=0
+while [ "$essai" -lt 6 ]; do
+    avant=$(systemctl show -p NRestarts --value albertos.service)
+    sleep 20
+    apres=$(systemctl show -p NRestarts --value albertos.service)
+    if systemctl -q is-active albertos.service && [ "$avant" = "$apres" ]; then
+        exec rauc status mark-good
+    fi
+    essai=$((essai + 1))
+done
+echo "interface instable, version non confirmée" >&2
+# Sans autre version valable, redémarrer en boucle n'arrangerait rien.
+if rauc status --output-format=shell | grep -q "RAUC_SLOT_BOOT_STATUS_.*'good'"; then
+    rauc status mark-bad booted
+    systemctl reboot
+fi
+exit 1

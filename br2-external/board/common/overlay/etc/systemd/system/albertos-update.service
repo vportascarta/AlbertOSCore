@@ -1,0 +1,10 @@
+[Unit]
+Description=Recherche une mise à jour
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/data
+ConditionPathExists=/data/ota/url
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/albertos-update

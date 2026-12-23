@@ -1,0 +1,41 @@
+################################################################################
+#
+# albertos
+#
+################################################################################
+
+ALBERTOS_VERSION = local
+ALBERTOS_SITE = $(BR2_EXTERNAL_ALBERTOS_PATH)/..
+ALBERTOS_SITE_METHOD = local
+ALBERTOS_DEPENDENCIES = host-pkgconf host-rustc libinput libxkbcommon systemd xkeyboard-config
+# Seulement ce qui se compile : le dépôt contient aussi Buildroot et ses sorties.
+ALBERTOS_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = \
+	--include=/Cargo.toml --include=/Cargo.lock --include=/crates --include=/crates/** \
+	--include=/wit --include=/wit/** --exclude=*
+
+ALBERTOS_CARGO = \
+	cd $(@D) && $(TARGET_MAKE_ENV) $(TARGET_CONFIGURE_OPTS) $(PKG_CARGO_ENV) cargo
+
+# Une source locale n'a pas de dépendances embarquées : Cargo.lock en fixe les
+# versions et les empreintes.
+define ALBERTOS_BUILD_CMDS
+	$(ALBERTOS_CARGO) fetch --locked
+	$(ALBERTOS_CARGO) build --release --offline --locked \
+		-p albertos --no-default-features --features device
+endef
+
+define ALBERTOS_INSTALL_TARGET_CMDS
+	$(INSTALL) -D -m 0755 $(@D)/target/$(RUSTC_TARGET_NAME)/release/albertos \
+		$(TARGET_DIR)/usr/bin/albertos
+endef
+
+define ALBERTOS_INSTALL_INIT_SYSTEMD
+	$(INSTALL) -D -m 0644 $(ALBERTOS_PKGDIR)/albertos.service \
+		$(TARGET_DIR)/usr/lib/systemd/system/albertos.service
+endef
+
+define ALBERTOS_USERS
+	albertos -1 albertos -1 * /data/albertos - audio,input,video AlbertOS
+endef
+
+$(eval $(generic-package))

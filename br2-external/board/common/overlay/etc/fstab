@@ -1,0 +1,2 @@
+/dev/root                     /      auto  ro                                        0 1
+/dev/disk/by-partlabel/data   /data  ext4  noatime,nodev,nosuid,x-systemd.growfs     0 2

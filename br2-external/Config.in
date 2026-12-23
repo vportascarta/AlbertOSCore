@@ -1,0 +1,1 @@
+source "$BR2_EXTERNAL_ALBERTOS_PATH/package/albertos/Config.in"

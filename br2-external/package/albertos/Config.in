@@ -1,0 +1,17 @@
+config BR2_PACKAGE_ALBERTOS
+	bool "albertos"
+	depends on BR2_PACKAGE_HOST_RUSTC_TARGET_ARCH_SUPPORTS
+	depends on BR2_PACKAGE_SYSTEMD
+	select BR2_PACKAGE_HOST_RUSTC
+	select BR2_PACKAGE_ALSA_UTILS
+	select BR2_PACKAGE_ALSA_UTILS_APLAY # fournit aussi arecord
+	select BR2_PACKAGE_ALSA_UTILS_AMIXER
+	select BR2_PACKAGE_CA_CERTIFICATES
+	select BR2_PACKAGE_DEJAVU
+	select BR2_PACKAGE_FONTCONFIG # chargé à l'exécution
+	select BR2_PACKAGE_LIBINPUT
+	select BR2_PACKAGE_LIBXKBCOMMON
+	select BR2_PACKAGE_XKEYBOARD_CONFIG
+	help
+	  Interface tactile et vocale d'AlbertOS, affichée sans serveur
+	  graphique.

@@ -1,0 +1,49 @@
+#!/bin/sh
+# Construit l'image et le bundle de mise à jour : scripts/build.sh x86_64
+#
+#   ALBERTOS_KEYS     dossier de la clé de signature (~/.config/albertos/ota)
+#   ALBERTOS_SSH_KEY  clé publique autorisée sur l'appareil, facultative
+#   ALBERTOS_VERSION  version inscrite dans l'image (git describe)
+#
+# D'autres arguments sont passés à make : scripts/build.sh x86_64 menuconfig
+set -eu
+cible=${1:?usage : scripts/build.sh x86_64 [cibles make]}
+shift
+racine=$(cd "$(dirname "$0")/.." && pwd)
+cles=${ALBERTOS_KEYS:-$HOME/.config/albertos/ota}
+version=${ALBERTOS_VERSION:-$(git -C "$racine" describe --tags --always --dirty | tr -c 'A-Za-z0-9.\n-' -)}
+sortie=$racine/output/$cible
+[ -f "$racine/buildroot/Makefile" ] || git -C "$racine" submodule update --init
+[ -f "$cles/ota.key.pem" ] || { echo "Clé absente : lance scripts/gen-keys.sh" >&2; exit 1; }
+ls "$racine"/modules/dist/*.wasm >/dev/null 2>&1 || "$racine/scripts/build-modules.sh"
+# Téléchargements et compilations gardés hors de $sortie : on peut l'effacer sans les perdre.
+mkdir -p "$sortie" "$racine/output/dl" "$racine/output/ccache"
+docker build -q -t albertos-build "$racine/scripts/docker" >/dev/null
+
+options=
+[ -t 0 ] && options=-it
+if [ -n "${ALBERTOS_SSH_KEY:-}" ]; then
+    options="$options -v $(realpath "$ALBERTOS_SSH_KEY"):/ssh.pub:ro -e ALBERTOS_SSH_KEY=/ssh.pub"
+fi
+# Le même chemin dedans et dehors : les messages d'erreur restent cliquables.
+construire() {
+    # shellcheck disable=SC2086
+    docker run --rm $options --user "$(id -u):$(id -g)" \
+        -v "$racine:$racine" -v "$cles:/cles:ro" \
+        -e ALBERTOS_KEYS=/cles -e ALBERTOS_IMAGE_VERSION="$version" -e BR2_DL_DIR="$racine/output/dl" \
+        -e BR2_CCACHE_DIR="$racine/output/ccache" \
+        albertos-build make -C "$racine/buildroot" O="$sortie" \
+        BR2_EXTERNAL="$racine/br2-external" "$@"
+}
+construire "albertos_${cible}_defconfig"
+# Buildroot ignore sans rien dire une option dont une dépendance manque.
+grep -E '^BR2_[A-Za-z0-9_]+=y$' "$racine/br2-external/configs/albertos_${cible}_defconfig" |
+    while read -r option; do
+        grep -qx "$option" "$sortie/.config" || { echo "Option ignorée : $option" >&2; exit 1; }
+    done
+# Une source locale n'est pas surveillée par Buildroot : la relire à chaque fois.
+if [ $# -eq 0 ]; then
+    [ ! -d "$sortie/build/albertos-local" ] || set -- albertos-rebuild
+    set -- "$@" all
+fi
+construire "$@"

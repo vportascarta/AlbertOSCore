@@ -1,0 +1,34 @@
+[Unit]
+Description=Interface AlbertOS
+RequiresMountsFor=/data
+After=systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+# Une panne qui se répète est jugée par albertos-health, pas par systemd.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=albertos
+SupplementaryGroups=audio input video
+Environment=ALBERTOS_DATA=/data/albertos SLINT_BACKEND=linuxkms-software HOME=/data/albertos
+ExecStart=/usr/bin/albertos
+Restart=always
+RestartSec=2
+# L'interface donne signe de vie depuis son fil d'affichage.
+WatchdogSec=30
+TimeoutStartSec=60
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/data/albertos
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Pas de MemoryDenyWriteExecute : Wasmtime compile les modules en mémoire.
+
+[Install]
+WantedBy=multi-user.target

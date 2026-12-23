@@ -1,0 +1,7 @@
+[Unit]
+Description=Confirme la version démarrée
+After=albertos.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/albertos-health

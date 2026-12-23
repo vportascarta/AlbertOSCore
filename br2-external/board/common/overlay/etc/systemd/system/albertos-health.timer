@@ -1,0 +1,9 @@
+[Unit]
+Description=Contrôle de santé après le démarrage
+
+[Timer]
+OnBootSec=2min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

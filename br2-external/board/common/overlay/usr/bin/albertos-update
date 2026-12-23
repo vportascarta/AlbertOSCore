@@ -1,0 +1,24 @@
+#!/bin/sh
+# Installe la version publiée si elle diffère de celle-ci, puis redémarre.
+# /data/ota/url contient l'adresse du dossier publié. RAUC vérifie la signature.
+set -eu
+base=$(cat /data/ota/url)
+cible=$(sed -n 's/^compatible=//p' /etc/rauc/system.conf)
+actuelle=$(cat /etc/albertos-version)
+publiee=$(curl -fsS --max-time 60 "$base/$cible.version")
+case $publiee in
+    *[!A-Za-z0-9.-]* | "") echo "version publiée invalide" >&2; exit 1 ;;
+esac
+if [ "$publiee" = "$actuelle" ] || [ "$publiee" = "$(cat /data/ota/refusee 2>/dev/null)" ]; then
+    exit 0
+fi
+bundle=/data/ota/bundle.raucb
+trap 'rm -f "$bundle"' EXIT
+curl -fsS --retry 3 -o "$bundle" "$base/$cible-$publiee.raucb"
+rauc install "$bundle"
+# Le redémarrage arrive avant la fin du script : le ménage n'attend pas.
+rm -f "$bundle"
+# Notée d'avance : si elle ne tient pas, elle ne sera pas réinstallée chaque nuit.
+echo "$publiee" > /data/ota/refusee
+sync
+systemctl reboot

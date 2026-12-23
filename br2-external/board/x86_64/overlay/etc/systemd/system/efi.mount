@@ -1,0 +1,11 @@
+[Unit]
+Description=Partition de démarrage
+
+[Mount]
+What=/dev/disk/by-partlabel/esp
+Where=/efi
+Type=vfat
+Options=umask=0077,sync,nodev,nosuid,noexec
+
+[Install]
+WantedBy=local-fs.target
