@@ -8,7 +8,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 | Brique | Choix |
 | --- | --- |
-| Projet | `/home/vincent/Projets/AlbertOS`, dépôt git, branche `main` |
+| Projet | `/home/vincent/Projets/AlbertOS`, dépôt git, branche `master` |
 | Langage | Rust, édition 2024, Pragmatic Rust Guidelines de Microsoft |
 | Interface | Slint, affichage direct KMS, adaptable à l’écran |
 | Assistant | Ollama par défaut, fournisseurs interchangeables, pilotés par le core |
@@ -16,18 +16,53 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | Domotique | Home Assistant : entièrement dans un module, rien dans le core |
 | Extensions | Modules WASM (Component Model, Wasmtime) |
 | Matériel | Raspberry Pi 4 ou 5, mini PC x86\_64, QEMU pour les essais |
-| Système | Buildroot LTS 2026.02.x, arbre `br2-external`, rootfs en lecture seule |
+| Système | Dernière version stable de Buildroot (2026.11), arbre `br2-external`, rootfs en lecture seule |
 | Mises à jour | RAUC A/B : `tryboot` sur Pi, GRUB sur x86\_64 |
 
 ## Où en est le projet
 
-- [x] Client Wyoming en Rust (`crates/wyoming`) : description du service, transcription, synthèse, mot de réveil.
-- [x] 11 tests réussis, dont 6 contre un faux service bâti avec la bibliothèque Python officielle ; `clippy` sans avertissement.
-- [x] Client, consignes, skills et plan commités dans `albertos.bundle`, à importer.
-- [ ] Essai contre tes vrais Whisper, Piper et openWakeWord.
-- [ ] Vérification de la version minimale de Rust déclarée (1.85) : essais faits avec 1.97 seulement.
+| Étape | État |
+| --- | --- |
+| 1. Wyoming sur tes services | Client testé contre la bibliothèque officielle ; **reste l’essai sur tes serveurs** |
+| 2. Interface adaptable | Faite, avec l’orbe ; dessinée aux quatre tailles par `crates/app/tests/rendu.rs` |
+| 3. Assistant du core | Fait : quatre interfaces, adaptateurs compatible OpenAI et Claude, repli ; **reste l’essai avec ton Ollama** |
+| 4. Modules WASM | Fait : contrat WIT, réseau limité, rechargement à chaud, module météo |
+| 5. Home Assistant | Module testé contre un faux serveur ; **reste l’essai sur ta maison** |
+| 6. Voix | Faite : bouton, fin de parole, interruption ; **pas encore essayée avec un vrai micro** |
+| 7. Image x86\_64 | Démarre dans QEMU en quelques secondes ; **reste le mini PC** |
+| 8. Administration | Faite : réglages, modules, suivi des conversations, journal des modules |
+| 9. Image Raspberry Pi | À faire, avec le matériel |
+| 10. A/B et RAUC | Fait sur x86\_64, essayé dans QEMU : mise à jour, interface qui plante, noyau illisible, coupure pendant l’installation |
+| 11. OTA, mot de réveil, veille | Mot de réveil, VAD et recherche nocturne de mise à jour écrits ; à faire : publication par la CI, bouton de mise à jour, veille de l’écran |
 
-L’interface, l’assistant, les modules et l’image restent à écrire.
+Le module calendrier de l’architecture n’est rattaché à aucune étape : il reste à écrire.
+
+### Essayer
+
+```sh
+# Sur un PC ; « Réglages » donne ensuite l’adresse et le code de l’administration
+scripts/build-modules.sh
+mkdir -p ~/.local/share/albertos/modules && cp modules/dist/*.wasm ~/.local/share/albertos/modules/
+cargo run --release -p albertos
+
+# L’image dans QEMU ; demande Docker et environ 15 Go
+scripts/gen-keys.sh                 # une seule fois ; sauvegarde la clé
+ALBERTOS_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build.sh x86_64
+scripts/run-qemu.sh --neuf
+```
+
+### Décisions prises en route
+
+- **Dernières versions partout :** Rust 1.98 au minimum (exigé par Wasmtime 52) et dernière version stable de Buildroot plutôt que la LTS. Buildroot 2026.11 fournit Rust 1.99, donc il compile l’application lui-même.
+- **Composants Slint à part** (`crates/ui`) : Slint génère du code `unsafe`, interdit partout ailleurs.
+- **Son par `arecord` et `aplay`** : rien d’ALSA pour compiler, et couper la voix revient à arrêter un programme.
+- **Rendu logiciel sur x86\_64** (`SLINT_BACKEND=linuxkms-software`) : aucun pilote OpenGL dans l’image. La variante `device-gpu` servira au Pi.
+- **Claude par son SDK Rust officiel**, encore en bêta.
+- **Administration avec Web Awesome**, embarqué par `scripts/vendor-web.sh` : ni CDN, ni Node pour compiler.
+- **Traces de débogage en mémoire seulement :** 20 conversations, paroles comprises, et 300 échanges par module. L’enregistrement du micro n’est jamais gardé.
+- **Trois essais par version, et non un seul :** avec un seul, une coupure de courant dans les deux premières minutes ferait revenir en silence à l’ancienne version. Une interface qui plante est écartée sans attendre les trois essais.
+- **Racine compressée en gzip :** GRUB y lit le noyau et ne connaît pas zstd.
+- **Pas de clavier à l’écran :** sans clavier branché, on parle ou on passe par l’administration.
 
 ## Principes
 
@@ -89,12 +124,14 @@ AlbertOS/
     core/        agent LLM, voix, outils, état, configuration
     llm/         adaptateurs compatible OpenAI et Claude
     host/        Wasmtime, chargement des modules
-    app/         interface Slint, templates de widgets
+    ui/          composants Slint et templates de widgets
+    app/         programme : relie l’écran, le core, les modules et l’administration
     admin/       page web locale de configuration
   wit/           contrat core <-> module
   modules/       home-assistant/  meteo/  calendrier/
+  buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
-  scripts/       build.sh, run-qemu.sh
+  scripts/       build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-web.sh
 ```
 
 - **Fils d’exécution :** Slint garde le fil principal, tokio et Wasmtime tournent à côté ; retour à l’écran par `slint::invoke_from_event_loop`.
@@ -176,7 +213,7 @@ Une petite animation montre ce que fait le core. Je propose un orbe en 2D avec u
 
 - **Lisibilité :** chaque état a aussi un libellé, pour ne dépendre ni de la couleur ni du mouvement.
 - **Sobriété :** une option réduit les animations ; mesurer le processeur au repos sur le Pi.
-- **Code :** un composant `.slint` dans `crates/app`, piloté par l’état du core.
+- **Code :** un composant `.slint` dans `crates/ui`, piloté par l’état du core.
 
 ## Image et cibles
 
@@ -202,10 +239,10 @@ RAUC écrit la nouvelle version dans le slot inactif ; l’ancien reste intact s
 ```mermaid
 flowchart TD
   v{Nouvelle version ?} --> i[rauc install : signature vérifiée, slot inactif]
-  i --> r[Un seul essai du nouveau slot]
+  i --> r[Trois essais au plus du nouveau slot]
   r --> h{Application saine après 2 min ?}
   h -- oui --> g[rauc status mark-good : nouveau slot par défaut]
-  h -- non ou plantage --> o[Retour à l'ancien slot au redémarrage suivant]
+  h -- non ou plantage --> o[Slot écarté, retour à l'ancien]
 ```
 
 - **Partitions (Pi) :** `autoboot.txt`, boot A et B, rootfs A et B, puis `/data`.
@@ -220,7 +257,7 @@ flowchart TD
 - **Commite souvent :** un commit par changement cohérent qui compile et passe les tests, plusieurs par étape.
 - **Règles Rust :** les [Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/agents/all.txt) forment le skill `rust-guidelines`.
 - **Avant chaque commit :** `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
-- **Tests Wyoming :** `cargo test -- --ignored`, avec la bibliothèque Python `wyoming`.
+- **Tests ignorés par défaut :** `cargo test -- --ignored`, avec la bibliothèque Python `wyoming` et les modules compilés par `scripts/build-modules.sh`.
 
 **Skills des agents**, dans `.claude/skills/` : [slint](https://github.com/slint-ui/ai-plugins) pour l’interface, et [ceux de Jakub Krehel](https://github.com/jakubkrehel/skills/tree/main/skills) pour le mouvement, l’accessibilité, les couleurs et la mise en page. Ces derniers visent le web : on reprend leurs principes, pas leurs recettes CSS.
 
@@ -242,7 +279,7 @@ flowchart TD
 
 - **Écran, tactile et pilotes :** QEMU ne les valide pas.
 - **Modèle Ollama :** il doit bien appeler les outils et répondre vite ; teste-le dès l’étape 3.
-- **Version de Rust dans Buildroot :** Slint 1.19.1 exige Rust 1.95, plus que le 1.85 déclaré aujourd’hui dans le projet ; à relever avec l’interface. Wasmtime peut demander plus. Vérifie avant l’étape 7 ; au besoin, compile hors Buildroot.
+- **Version de Rust dans Buildroot :** réglé avec la 2026.11 (Rust 1.99). À revérifier quand Wasmtime ou Slint monte de version.
 - **Rotation :** `SLINT_KMS_ROTATION` tourne l’image seulement ; le tactile demande une règle udev.
 - **CI :** un build Buildroot complet est lourd, un runner auto-hébergé avec cache aide.
 

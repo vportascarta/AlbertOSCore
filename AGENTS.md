@@ -24,5 +24,7 @@ le web : reprends les principes, pas les recettes CSS.
 cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+scripts/build-modules.sh                                         # avant les tests ignorés
 WYOMING_PYTHON=/chemin/venv/bin/python cargo test -- --ignored   # pip install wyoming
+(cd modules && cargo fmt --check && cargo test && cargo clippy --target wasm32-wasip2 -- -D warnings)
 ```
