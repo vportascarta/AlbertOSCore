@@ -80,8 +80,8 @@ fn processor(info: &str) -> Option<Fact> {
         .map(|(_, name)| name.trim().to_owned());
     match (name, cores) {
         (_, 0) => None,
-        (Some(name), cores) => Some(("Processeur", format!("{name}, {cores} cœurs"))),
-        (None, cores) => Some(("Processeur", format!("{cores} cœurs"))),
+        (Some(name), cores) => Some(("Processeur", format!("{name}, {cores} cœurs logiques"))),
+        (None, cores) => Some(("Processeur", format!("{cores} cœurs logiques"))),
     }
 }
 
