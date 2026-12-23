@@ -32,6 +32,15 @@ pub enum Event {
     ReplyPart(String),
     /// Texte complet du tour en cours ; remplace les morceaux déjà reçus.
     Reply(String),
+    /// Un outil commence.
+    ToolStarted,
+    /// Un outil a fini.
+    ToolEnded {
+        /// Vrai s'il n'a pas abouti.
+        failed: bool,
+    },
+    /// Un module a fait ce qu'un bouton demandait.
+    Acted,
     /// Widgets produits par l'outil `source` pour la demande en cours.
     Widgets {
         /// Nom du module ou de l'outil.

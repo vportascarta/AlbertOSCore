@@ -13,7 +13,7 @@ pub(crate) struct Clip {
     poses: Vec<[Eye; 2]>,
 }
 
-/// Dans l'ordre d'`EXPRESSIONS`, dans `scripts/vendor-face.py`.
+/// Fait par `scripts/vendor-face.py`.
 static CLIPS: LazyLock<Vec<Clip>> = LazyLock::new(|| {
     let mut bytes = include_bytes!("clips.bin").as_slice();
     let mut clips = Vec::new();
@@ -38,20 +38,21 @@ static CLIPS: LazyLock<Vec<Clip>> = LazyLock::new(|| {
     clips
 });
 
-macro_rules! clips {
-    ($($index:literal $name:ident),+ $(,)?) => {
-        $(pub(crate) fn $name() -> &'static Clip {
-            &CLIPS[$index]
-        })+
-    };
+/// Expression enregistrée numéro `index`, dans l'ordre de `BoopFace` ; vide si elle
+/// est calculée.
+pub(crate) fn recorded(index: usize) -> &'static Clip {
+    &CLIPS[index]
 }
-
-clips!(0 idle, 1 bored, 3 success, 4 failure, 5 surprise, 7 sleep, 8 wake, 9 wink);
 
 impl Clip {
     /// Durée en millisecondes.
     pub(crate) fn length(&self) -> f32 {
         self.poses.iter().skip(1).fold(0.0, |sum, _| sum + STEP)
+    }
+
+    /// Nombre d'images, chacune de 20 ms.
+    pub(crate) fn frames(&self) -> usize {
+        self.poses.len()
     }
 
     /// Pose à `elapsed` millisecondes du début ; la dernière tient ensuite.
@@ -76,10 +77,9 @@ mod tests {
 
     #[test]
     fn lit_toutes_les_expressions() {
-        assert_eq!(CLIPS.len(), 11);
-        assert!(CLIPS.iter().all(|clip| !clip.poses.is_empty()));
-        // Durées de l'original : 2 s de joie, 2,8 s de tristesse.
-        assert!((success().length() - 2_000.0).abs() < 1.0);
-        assert!((failure().length() - 2_800.0).abs() < 1.0);
+        assert_eq!(CLIPS.len(), 41);
+        // Vagues, floraison, croix, écoute et réponse sont calculées.
+        let computed = CLIPS.iter().filter(|clip| clip.poses.is_empty());
+        assert_eq!(computed.count(), 5);
     }
 }

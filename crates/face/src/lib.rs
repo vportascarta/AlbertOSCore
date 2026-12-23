@@ -38,59 +38,186 @@ const REACH: (f32, f32) = (20.0, 18.0);
 /// Au-delà, un volume reçu ne vaut plus : la voix s'est tue.
 const LEVEL_LIFE: f32 = 260.0;
 
-/// Humeur montrée par le visage.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// Expression du visage, dans l'ordre de `BoopFace`, dont le nom suit.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum Mood {
-    /// Regarde autour et cligne des yeux.
+    /// Au repos : le regard se promène et les yeux clignent. (`idle`)
     #[default]
     Idle,
-    /// Un seul œil rond qui suit la voix de la personne.
-    Listening,
-    /// Deux ovales qui tournent, en attendant une réponse.
-    Thinking,
-    /// Les yeux grandissent avec la voix de l'assistant.
-    Speaking,
-    /// Joie brève, puis repos.
-    Happy,
-    /// Tristesse brève, puis repos.
-    Sad,
-    /// Surprise brève, puis repos.
-    Surprised,
-    /// Clin d'œil, puis repos.
-    Wink,
-    /// Ennui bref, puis repos.
+    /// S'ennuie. (`bored`)
     Bored,
-    /// Yeux fermés jusqu'à la prochaine humeur.
+    /// Attend, les yeux en cercle, jusqu'à la prochaine humeur. (`waiting-spin`)
+    Spinning,
+    /// Attend, les yeux qui sortent d'un côté et rentrent de l'autre. (`waiting-wrap`)
+    Wrapping,
+    /// Curseur de texte qui clignote, pendant une saisie. (`input`)
+    Typing,
+    /// Approuve de la tête. (`affirm`)
+    Agreeing,
+    /// Se réjouit. (`success`)
+    Happy,
+    /// Déçu. (`failure`)
+    Sad,
+    /// Se méfie. (`wary`)
+    Wary,
+    /// Examine quelque chose. (`inspect`)
+    Inspecting,
+    /// Se fâche. (`angry`)
+    Angry,
+    /// Refuse. (`refuse`)
+    Refusing,
+    /// Surpris. (`surprise`)
+    Surprised,
+    /// Yeux en cœur. (`love`)
+    Loving,
+    /// Yeux de machine à sous. (`random`)
+    Rolling,
+    /// Yeux fermés jusqu'à la prochaine humeur. (`sleep`)
     Asleep,
-    /// Réveil, puis repos.
+    /// Se réveille. (`wake`)
     Awake,
+    /// Attend, les yeux en vague. (`waiting-wave`)
+    Waving,
+    /// Observe autour. (`observe`)
+    Observing,
+    /// Pèse le pour et le contre. (`ponder`)
+    Pondering,
+    /// Songeur. (`think`)
+    Musing,
+    /// Réfléchit : deux ovales qui respirent et tournent. (`waiting-bloom`)
+    Thinking,
+    /// Réfléchit : deux ovales qui tournent par quarts. (`waiting-cross`)
+    Crossing,
+    /// Patiente en changeant de forme. (`shape-wait`)
+    Morphing,
+    /// Salue. (`bow`)
+    Bowing,
+    /// Fait non. (`shake`)
+    Shaking,
+    /// Content de soi. (`smug`)
+    Smug,
+    /// Clin d'œil. (`wink`)
+    Winking,
+    /// A le vertige. (`dizzy`)
+    Dizzy,
+    /// Rebondit. (`bounce`)
+    Bouncing,
+    /// Rebondit, content de soi. (`smug-bounce`)
+    Strutting,
+    /// Écoute : un seul œil qui grandit avec la voix. (`listening`)
+    Listening,
+    /// Parle : les yeux suivent la voix. (`speaking`)
+    Speaking,
+    /// Les yeux filent à gauche et reviennent. (`fly-left`)
+    FlyingLeft,
+    /// Les yeux filent à droite et reviennent. (`fly-right`)
+    FlyingRight,
+    /// Les yeux filent en haut et reviennent. (`fly-up`)
+    FlyingUp,
+    /// Les yeux filent en bas et reviennent. (`fly-down`)
+    FlyingDown,
+    /// Éternue. (`sneeze`)
+    Sneezing,
+    /// Yeux de chiot. (`puppy-eyes`)
+    Pleading,
+    /// Lutte contre le sommeil. (`doze`)
+    Dozing,
+    /// Suit un rythme. (`beat`)
+    Grooving,
 }
 
 impl Mood {
-    fn clip(self) -> Option<&'static Clip> {
-        Some(match self {
-            Self::Listening | Self::Thinking | Self::Speaking => return None,
-            Self::Idle => clip::idle(),
-            Self::Happy => clip::success(),
-            Self::Sad => clip::failure(),
-            Self::Surprised => clip::surprise(),
-            Self::Wink => clip::wink(),
-            Self::Bored => clip::bored(),
-            Self::Asleep => clip::sleep(),
-            Self::Awake => clip::wake(),
-        })
+    /// Toutes les expressions.
+    pub const ALL: [Self; 41] = [
+        Self::Idle,
+        Self::Bored,
+        Self::Spinning,
+        Self::Wrapping,
+        Self::Typing,
+        Self::Agreeing,
+        Self::Happy,
+        Self::Sad,
+        Self::Wary,
+        Self::Inspecting,
+        Self::Angry,
+        Self::Refusing,
+        Self::Surprised,
+        Self::Loving,
+        Self::Rolling,
+        Self::Asleep,
+        Self::Awake,
+        Self::Waving,
+        Self::Observing,
+        Self::Pondering,
+        Self::Musing,
+        Self::Thinking,
+        Self::Crossing,
+        Self::Morphing,
+        Self::Bowing,
+        Self::Shaking,
+        Self::Smug,
+        Self::Winking,
+        Self::Dizzy,
+        Self::Bouncing,
+        Self::Strutting,
+        Self::Listening,
+        Self::Speaking,
+        Self::FlyingLeft,
+        Self::FlyingRight,
+        Self::FlyingUp,
+        Self::FlyingDown,
+        Self::Sneezing,
+        Self::Pleading,
+        Self::Dozing,
+        Self::Grooving,
+    ];
+
+    /// Durée d'une humeur brève, qui revient seule au repos ; rien si elle dure.
+    #[must_use]
+    pub fn length(self) -> Option<Duration> {
+        let millis = match self {
+            Self::Idle
+            | Self::Spinning
+            | Self::Wrapping
+            | Self::Typing
+            | Self::Asleep
+            | Self::Waving
+            | Self::Thinking
+            | Self::Crossing
+            | Self::Listening
+            | Self::Speaking => return None,
+            // L'original coupe la fin immobile de ces enregistrements.
+            Self::Bored => 4_000,
+            Self::Agreeing => 1_360,
+            Self::Happy => 2_000,
+            Self::Sad => 2_720,
+            Self::Wary => 3_850,
+            Self::Inspecting => 6_870,
+            Self::Angry => 1_980,
+            Self::Refusing => 1_840,
+            Self::Surprised => 1_770,
+            Self::Loving => 3_190,
+            Self::Rolling => 2_260,
+            Self::Awake => 750,
+            _ => return Some(Duration::from_millis(20 * self.clip().frames() as u64)),
+        };
+        Some(Duration::from_millis(millis))
     }
 
-    /// Une humeur brève revient seule au repos.
-    fn is_brief(self) -> bool {
+    fn clip(self) -> &'static Clip {
+        clip::recorded(self as usize)
+    }
+
+    /// Une humeur que la conversation ou l'attente fait naître en fondu.
+    fn always_fades(self) -> bool {
         matches!(
             self,
-            Self::Happy | Self::Sad | Self::Surprised | Self::Wink | Self::Bored | Self::Awake
+            Self::Waving | Self::Thinking | Self::Crossing | Self::Listening | Self::Speaking
         )
     }
 }
 
-/// Tracés SVG des yeux, dans une boîte de 160 × 120 dont le haut est à −10.
+/// Tracés SVG des yeux. La tête est un disque de rayon 108 centré en (80, 50).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Eyes {
     /// Œil à gauche de l'écran.
@@ -140,7 +267,7 @@ impl Face {
         Self {
             mood: Mood::Idle,
             started: 0.0,
-            from: clip::idle().pose(0.0),
+            from: Mood::Idle.clip().pose(0.0),
             fading: false,
             level: 0.0,
             level_at: f32::NEG_INFINITY,
@@ -163,11 +290,17 @@ impl Face {
     /// Reprendre une humeur qui dure ne la recommence pas.
     pub fn set_mood(&mut self, mood: Mood, now: Duration) {
         let now = millis(now);
-        if mood == self.mood && !mood.is_brief() {
+        if mood == self.mood && mood.length().is_none() {
             return;
         }
         self.from = self.pose(now);
-        self.fading = true;
+        // Un enregistrement part du repos : l'enchaîner depuis le repos ne demande un
+        // fondu que si le regard était ailleurs.
+        let cursor = self.from.iter().any(Eye::is_rounded);
+        let turned = self.mood == Mood::Idle && self.look != (0.0, 0.0);
+        self.fading = cursor
+            || mood != Mood::Awake && (self.mood != Mood::Idle || mood.always_fades())
+            || turned && mood != Mood::Idle;
         self.mood = mood;
         self.started = now;
         self.look = (0.0, 0.0);
@@ -195,9 +328,8 @@ impl Face {
             self.next_look = now;
             self.level_at = f32::NEG_INFINITY;
         }
-        if self.mood.is_brief()
-            && let Some(clip) = self.mood.clip()
-            && now - self.started >= clip.length()
+        if let Some(length) = self.mood.length()
+            && now - self.started >= millis(length)
         {
             self.mood = Mood::Idle;
             self.started = now;
@@ -256,14 +388,33 @@ impl Face {
                 [Eye::ellipse(80.0, 50.0, radius, radius, 0.0); 2]
             }
             Mood::Thinking => bloom(elapsed),
+            Mood::Crossing => cross(elapsed),
+            Mood::Waving => wave(elapsed),
             Mood::Speaking => speaking(level),
             Mood::Idle => self.idle(elapsed),
-            mood => mood
-                .clip()
-                .map_or_else(|| self.idle(elapsed), |clip| clip.pose(elapsed)),
+            Mood::Spinning => self.mood.clip().pose(turn(elapsed, 3_200.0)),
+            Mood::Wrapping => self.mood.clip().pose(turn(elapsed, 2_400.0)),
+            Mood::Typing => {
+                let mut pose = self.mood.clip().pose(elapsed);
+                if pose[0].is_rounded() && now % 1_060.0 >= 530.0 {
+                    pose[0].rx = 0.0;
+                    pose[1].rx = 0.0;
+                }
+                pose
+            }
+            Mood::Morphing => {
+                let mut pose = self.mood.clip().pose(elapsed);
+                // La forme se centre sur les yeux, plus bas que dans l'original web.
+                let merged = (1.0 - (pose[0].x - 80.0).abs() / 33.97).clamp(0.0, 1.0);
+                for eye in &mut pose {
+                    eye.y += 6.0 * merged;
+                }
+                pose
+            }
+            mood => mood.clip().pose(elapsed),
         };
         let fade = match self.mood {
-            Mood::Listening | Mood::Thinking => FADE_VOICE,
+            Mood::Listening | Mood::Thinking | Mood::Crossing => FADE_VOICE,
             Mood::Speaking => FADE_SPEAK,
             _ => FADE,
         };
@@ -278,7 +429,7 @@ impl Face {
     }
 
     fn idle(&self, elapsed: f32) -> Pose {
-        let mut pose = clip::idle().pose(0.0);
+        let mut pose = Mood::Idle.clip().pose(0.0);
         let (dx, dy) = (self.look.0 * REACH.0, self.look.1 * REACH.1);
         for (eye, outward) in pose.iter_mut().zip([-1.0_f32, 1.0]) {
             eye.y += dy;
@@ -317,6 +468,47 @@ fn bloom(elapsed: f32) -> Pose {
     ]
 }
 
+/// Deux ovales qui tournent par quarts, le plein et le mince s'échangeant.
+fn cross(elapsed: f32) -> Pose {
+    const LONG: f32 = 55.5;
+    const STEP: f32 = 850.0;
+    let (turns, part) = ((elapsed / STEP).floor(), elapsed % STEP / STEP);
+    let eased = if part < 0.5 {
+        4.0 * part.powi(3)
+    } else {
+        1.0 - (2.0 - 2.0 * part).powi(3) / 2.0
+    };
+    let slim = if turns % 2.0 >= 1.0 {
+        1.0 - eased
+    } else {
+        eased
+    };
+    let short = LONG * (0.754 + (0.548 - 0.754) * slim);
+    // Un ovale est le même après un demi-tour.
+    let angle = (45.0 + 90.0 * (turns % 2.0) + 90.0 * eased) % 180.0;
+    [
+        Eye::ellipse(80.0, 50.0, LONG, short, angle),
+        Eye::ellipse(80.0, 50.0, short, LONG, angle),
+    ]
+}
+
+/// Deux yeux qui montent et descendent l'un après l'autre.
+fn wave(elapsed: f32) -> Pose {
+    let phase = elapsed % 1_400.0 * TAU / 1_400.0;
+    [(46.0, 0.0), (114.0, 0.7)].map(|(x, delay): (f32, f32)| {
+        Eye::ellipse(x, 50.0 + (phase + delay).sin() * 10.0, 27.0, 29.0, 0.0)
+    })
+}
+
+/// Répète un enregistrement d'attente après ses 120 premières millisecondes.
+fn turn(elapsed: f32, length: f32) -> f32 {
+    if elapsed < 120.0 {
+        elapsed
+    } else {
+        120.0 + (elapsed - 120.0) % length
+    }
+}
+
 /// Deux yeux arrondis qui grandissent avec la voix.
 fn speaking(level: f32) -> Pose {
     let grow = |level: f32| 27.0 * (0.44 * (level * 1.65).tanh()).min(0.48);
@@ -351,33 +543,19 @@ mod tests {
 
     #[test]
     fn toutes_les_humeurs_restent_dans_le_visage() {
-        let moods = [
-            Mood::Idle,
-            Mood::Listening,
-            Mood::Thinking,
-            Mood::Speaking,
-            Mood::Happy,
-            Mood::Sad,
-            Mood::Surprised,
-            Mood::Wink,
-            Mood::Bored,
-            Mood::Asleep,
-            Mood::Awake,
-        ];
         let mut face = Face::new(3);
         let mut now = 0;
-        for mood in moods {
+        for mood in Mood::ALL {
             face.set_mood(mood, at(now));
             for step in 0..250 {
                 now += 33;
                 face.set_level(if step % 2 == 0 { 1.0 } else { 0.0 }, at(now));
                 let eyes = face.draw(at(now));
                 for path in [&eyes.left, &eyes.right] {
-                    let points = numbers(path);
-                    assert!(
-                        points.iter().all(|n| (-12.0..=172.0).contains(n)),
-                        "{mood:?} {path}"
-                    );
+                    for point in numbers(path).as_chunks::<2>().0 {
+                        let far = (point[0] - 80.0).hypot(point[1] - 50.0);
+                        assert!(far < 108.0, "{mood:?} {path}");
+                    }
                 }
             }
         }

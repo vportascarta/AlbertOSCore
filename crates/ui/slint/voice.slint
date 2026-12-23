@@ -23,14 +23,17 @@ component Face inherits Rectangle {
         background: @radial-gradient(circle, root.tint.mix(#ffffff, 0.75) 0%, root.tint 60%, root.tint.mix(#000000, 0.8) 100%);
         // Les yeux sont foncés sur la tête claire, quel que soit le thème.
         for eye in [State.eye-left, State.eye-right]: Path {
-            width: parent.width * 0.74;
-            height: self.width * 0.75;
-            viewbox-y: -10;
-            viewbox-width: 160;
-            viewbox-height: 120;
+            // Le tracé couvre toute la tête : les yeux peuvent filer jusqu'au bord.
+            width: parent.width;
+            height: self.width;
+            viewbox-x: -28;
+            viewbox-y: -58;
+            viewbox-width: 216;
+            viewbox-height: 216;
             commands: eye;
             fill: #0b1018;
         }
+        TouchArea { clicked => { Logic.petted(); } }
     }
 }
 

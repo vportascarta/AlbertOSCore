@@ -107,8 +107,11 @@ fn connect(
         move |text| drop(commands.try_send(Command::Ask(text.into())))
     });
     logic.on_action({
-        let modules = control.modules().clone();
-        move |source, id| modules.action(&source, &id)
+        let (modules, view) = (control.modules().clone(), Rc::clone(&view));
+        move |source, id| {
+            view.borrow_mut().press(&id);
+            modules.action(&source, &id);
+        }
     });
     // Donne la vue et la fenêtre à un rappel, tant que la fenêtre existe.
     let with = |work: fn(&mut View, &MainWindow)| {
@@ -120,6 +123,7 @@ fn connect(
         }
     };
     logic.on_touched(with(View::touch));
+    logic.on_petted(with(View::pet));
     logic.on_leave_talk({
         let (stop, leave) = (send(Command::Stop), with(View::leave_talk));
         move || {

@@ -217,12 +217,15 @@ Deux yeux animés sur un rond coloré montrent ce que fait le core ; le niveau d
 
 | État | Expression | Couleur |
 | --- | --- | --- |
-| En attente | regarde autour, cligne, s’endort après 5 min | celle du thème |
+| En attente | regarde autour, cligne ; un caprice toutes les 20 à 45 s, somnole, puis dort après 5 min | celle du thème |
 | En écoute | un seul grand œil qui suit le volume du micro | vert |
-| En réflexion | forme qui tourne et respire | violet |
+| En réflexion | ovales qui tournent ; pendant un outil, examine, observe ou patiente | violet |
 | En réponse | yeux qui suivent la voix | orange |
-| En erreur | déçu | rouge |
+| Après la réponse | content ; approuve si un outil a réussi, se méfie si une confirmation attend | celle du thème |
+| En erreur | déçu, puis refuse, puis se fâche si les échecs se suivent | rouge |
 
+- **Expressions :** les 41 de BoopFace Embedded, déclenchées par `crates/app/src/avatar.rs`. La tête en 3D, les formes et les habillages de la version web ne sont pas repris.
+- **Toucher :** le visage réagit au doigt, a le vertige à force, puis se fâche. Annuler une action lui fait dire non.
 - **Lisibilité :** chaque état a aussi un libellé, pour ne dépendre ni de la couleur ni du mouvement. Le contraste des thèmes est vérifié par un test.
 - **Sobriété :** une option fige le visage ; mesurer le processeur au repos sur le Pi.
 

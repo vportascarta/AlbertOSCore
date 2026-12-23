@@ -10,7 +10,6 @@ use std::time::{Duration, Instant};
 use albertos_core::config::Display;
 use albertos_core::widget::{ChartKind, Tone as CoreTone, Widget};
 use albertos_core::{Event, Phase as CorePhase};
-use albertos_face::{Face, Mood};
 use albertos_ui::{
     Card, CardAction, CardKind, Entry, EntryKind, MainWindow, Page, Phase, State, Step, Tone,
     WidgetChoice, WidgetGroup,
@@ -19,6 +18,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedPixelBuffer, SharedString, VecModel};
 
+use crate::avatar::Avatar;
 use crate::theme;
 
 /// Côté maximal d'une image : borne la mémoire, une image plus grande est refusée.
@@ -27,12 +27,12 @@ const MAX_IMAGE_SIDE: u32 = 4_096;
 const LEAVE_AFTER: Duration = Duration::from_mins(1);
 /// Même chose si un bouton attend une réponse ; une confirmation expire à 2 min.
 const LEAVE_AFTER_CHOICE: Duration = Duration::from_secs(150);
-/// Calme après lequel le visage s'endort, et avec lui toute animation.
-const SLEEP_AFTER: Duration = Duration::from_mins(5);
 /// Éléments gardés dans le fil d'une conversation.
 const MAX_ENTRIES: usize = 60;
 /// Marque un module entièrement masqué.
 const WHOLE: &str = "*";
+/// Début du nom d'un bouton qui annule, voir `wit/module.wit`.
+const CANCEL: &str = "cancel";
 
 /// État affiché par une fenêtre.
 pub struct View {
@@ -41,7 +41,7 @@ pub struct View {
     tiles: BTreeMap<String, Vec<Widget>>,
     entries: Rc<VecModel<Entry>>,
     phase: CorePhase,
-    face: Face,
+    avatar: Avatar,
     born: Instant,
     /// Dernier geste ou dernière parole.
     active: Instant,
@@ -72,7 +72,7 @@ impl View {
             entries,
             phase: CorePhase::Idle,
             // Deux appareils n'ont pas à cligner des yeux ensemble.
-            face: Face::new(std::process::id()),
+            avatar: Avatar::new(std::process::id()),
             born: Instant::now(),
             active: Instant::now(),
         };
@@ -87,7 +87,7 @@ impl View {
             Event::Phase(phase) => self.set_phase(window, phase),
             Event::Level(level) => {
                 state.set_level(level);
-                self.face.set_level(level, self.born.elapsed());
+                self.avatar.set_level(level, self.born.elapsed());
             }
             Event::Request(text) => {
                 self.open_talk(window);
@@ -116,7 +116,13 @@ impl View {
                     self.entries.set_row_data(row, entry);
                 }
             }
+            Event::ToolStarted => self.avatar.tool_started(self.born.elapsed()),
+            Event::ToolEnded { failed } => self.avatar.tool_ended(failed, self.born.elapsed()),
+            Event::Acted => self.avatar.approve(self.born.elapsed()),
             Event::Widgets { source, widgets } => {
+                if asks(&widgets) {
+                    self.avatar.ask(self.born.elapsed());
+                }
                 self.open_talk(window);
                 self.settle_all();
                 self.push(Entry {
@@ -130,7 +136,11 @@ impl View {
                 }
             }
             Event::Tile { source, widgets } => {
-                let same = self.tiles.get(&source) == Some(&widgets);
+                let before = self.tiles.get(&source);
+                let same = before == Some(&widgets);
+                if asks(&widgets) && !before.is_some_and(|before| asks(before)) {
+                    self.avatar.ask(self.born.elapsed());
+                }
                 if widgets.is_empty() {
                     self.tiles.remove(&source);
                 } else {
@@ -142,6 +152,7 @@ impl View {
                 }
             }
             Event::Failure(message) => {
+                self.avatar.fail(self.born.elapsed());
                 self.open_talk(window);
                 self.settle_all();
                 self.push(self.entry(EntryKind::Notice, &message));
@@ -160,7 +171,6 @@ impl View {
                     theme::apply(window, &display.theme, display.reduce_motion);
                 }
                 self.display = display;
-                self.show_face(window);
                 self.refresh(window);
             }
         }
@@ -172,7 +182,8 @@ impl View {
         if phase != CorePhase::Listening && phase != CorePhase::Speaking {
             state.set_level(0.0);
         }
-        let before = std::mem::replace(&mut self.phase, phase);
+        self.phase = phase;
+        self.avatar.set_phase(phase, self.born.elapsed());
         self.active = Instant::now();
         match phase {
             CorePhase::Listening => {
@@ -193,15 +204,6 @@ impl View {
             }
             CorePhase::Thinking | CorePhase::Speaking => {}
         }
-        let mood = match phase {
-            CorePhase::Listening => Mood::Listening,
-            CorePhase::Thinking => Mood::Thinking,
-            CorePhase::Speaking => Mood::Speaking,
-            CorePhase::Error => Mood::Sad,
-            CorePhase::Idle if before == CorePhase::Speaking => Mood::Happy,
-            CorePhase::Idle => Mood::Idle,
-        };
-        self.set_mood(window, mood);
     }
 
     /// Change le nombre de colonnes de cartes.
@@ -211,10 +213,24 @@ impl View {
     }
 
     /// Note un geste : repousse le retour au repos et réveille le visage.
-    pub fn touch(&mut self, window: &MainWindow) {
+    pub fn touch(&mut self, _window: &MainWindow) {
         self.active = Instant::now();
-        if self.face.mood() == Mood::Asleep {
-            self.set_mood(window, Mood::Awake);
+        self.avatar.touch(self.born.elapsed());
+    }
+
+    /// Note un toucher sur le visage.
+    pub fn pet(&mut self, _window: &MainWindow) {
+        self.active = Instant::now();
+        self.avatar.pet(self.born.elapsed());
+    }
+
+    /// Note un bouton touché dans un widget.
+    pub fn press(&mut self, id: &str) {
+        self.active = Instant::now();
+        let now = self.born.elapsed();
+        self.avatar.touch(now);
+        if id.starts_with(CANCEL) {
+            self.avatar.cancel(now);
         }
     }
 
@@ -253,31 +269,13 @@ impl View {
         if state.get_page() == Page::Talk && !state.get_typing() && calm > patience {
             self.leave_talk(window);
         }
-        if calm > SLEEP_AFTER && self.face.mood() == Mood::Idle {
-            self.set_mood(window, Mood::Asleep);
-        }
     }
 
     /// Dessine le visage ; à appeler trente fois par seconde.
     pub fn animate(&mut self, window: &MainWindow) {
-        if self.display.reduce_motion {
-            return;
-        }
-        let eyes = self.face.draw(self.born.elapsed());
-        show_eyes(window, &eyes.left, &eyes.right);
-    }
-
-    fn set_mood(&mut self, window: &MainWindow, mood: Mood) {
-        self.face.set_mood(mood, self.born.elapsed());
-        self.show_face(window);
-    }
-
-    /// Sans animation, montre l'expression établie de l'humeur, immobile.
-    fn show_face(&self, window: &MainWindow) {
-        if self.display.reduce_motion {
-            let mut still = Face::new(1);
-            still.set_mood(self.face.mood(), Duration::ZERO);
-            let eyes = still.draw(Duration::from_millis(700));
+        let typing = window.global::<State>().get_typing();
+        let still = self.display.reduce_motion;
+        if let Some(eyes) = self.avatar.draw(self.born.elapsed(), typing, still) {
             show_eyes(window, &eyes.left, &eyes.right);
         }
     }
@@ -412,6 +410,14 @@ fn set_hidden(hidden: &mut BTreeMap<String, Vec<String>>, source: &str, name: &s
     if names.is_empty() {
         hidden.remove(source);
     }
+}
+
+/// Vrai si un widget demande une confirmation : on peut l'annuler.
+fn asks(widgets: &[Widget]) -> bool {
+    widgets.iter().any(|widget| {
+        matches!(widget, Widget::Actions { actions, .. }
+            if actions.iter().any(|action| action.id.starts_with(CANCEL)))
+    })
 }
 
 fn show_eyes(window: &MainWindow, left: &str, right: &str) {

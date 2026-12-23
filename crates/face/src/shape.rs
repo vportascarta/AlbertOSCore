@@ -7,6 +7,10 @@ use crate::lerp_angle;
 const POINTS: u16 = 40;
 /// Arrondi des coins que fait une paupière en coupant l'œil.
 const LID_CORNER: f32 = 4.0;
+/// Bord de la tête : au-delà, un œil est passé derrière.
+const HEAD: f32 = 107.0;
+/// Côtés du polygone qui suit ce bord.
+const HEAD_SIDES: u16 = 48;
 
 type Point = (f32, f32);
 
@@ -78,6 +82,11 @@ impl Eye {
         }
     }
 
+    /// Vrai pour un rectangle arrondi, comme le curseur de texte.
+    pub(crate) fn is_rounded(&self) -> bool {
+        self.corner.is_some()
+    }
+
     pub(crate) fn mix(&self, other: &Self, share: f32) -> Self {
         // Un ovale est un rectangle aux coins complets : on passe de l'un à l'autre
         // en douceur.
@@ -125,10 +134,11 @@ impl Eye {
             soften(&open)
         };
         let (sin, cos) = self.angle.to_radians().sin_cos();
+        let place = |(x, y)| (self.x + cos * x - sin * y, self.y + sin * x + cos * y);
+        let shape = inside_head(shape.into_iter().map(place).collect());
         let mut path = String::with_capacity(shape.len() * 14);
         for (index, (x, y)) in shape.into_iter().enumerate() {
             let command = if index == 0 { 'M' } else { 'L' };
-            let (x, y) = (self.x + cos * x - sin * y, self.y + sin * x + cos * y);
             write!(path, "{command}{x:.1} {y:.1}").expect("écrire dans une chaîne n'échoue pas");
         }
         if !path.is_empty() {
@@ -151,6 +161,24 @@ impl Eye {
             })
             .collect()
     }
+}
+
+/// Cache la partie d'un œil qui dépasse de la tête.
+fn inside_head(shape: Vec<Point>) -> Vec<Point> {
+    if shape
+        .iter()
+        .all(|(x, y)| (x - 80.0).hypot(y - 50.0) <= HEAD)
+    {
+        return shape;
+    }
+    // La distance au côté, et non au centre, pour que le bord soit bien rond.
+    let apothem = HEAD * (TAU / 2.0 / f32::from(HEAD_SIDES)).cos();
+    (0..HEAD_SIDES).fold(shape, |shape, side| {
+        let (sin, cos) = (TAU * f32::from(side) / f32::from(HEAD_SIDES)).sin_cos();
+        cut(&shape, |(x, y)| {
+            apothem - (x - 80.0) * cos - (y - 50.0) * sin
+        })
+    })
 }
 
 /// Garde la partie du contour où `inside` est positif.

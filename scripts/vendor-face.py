@@ -4,15 +4,11 @@
     git clone https://github.com/CX-ArtLab/BoopFace
     scripts/vendor-face.py BoopFace/embedded/lib/BoopFace/src
 
-Garde seulement les expressions utilisées. Format, petit-boutiste : pour chaque
-expression, dans l'ordre d'EXPRESSIONS, un u16 (nombre d'images) puis 20 i16 par
-image, tels que BoopFace les définit.
+Format, petit-boutiste : pour chaque expression, dans l'ordre de BoopFace, un u16
+(nombre d'images) puis 20 i16 par image. Une expression calculée a zéro image.
 """
 import re, struct, sys
 from pathlib import Path
-
-# Même ordre que l'énumération `Clip` de crates/face/src/lib.rs.
-EXPRESSIONS = ["idle", "bored", "affirm", "success", "failure", "surprise", "love", "sleep", "wake", "wink", "think"]
 
 source = Path(sys.argv[1])
 engine = (source / "BoopFace.cpp").read_text()
@@ -35,10 +31,10 @@ every = (padded("BoopFaceWebMotion.h", "CLIPS", first_new)
          + padded("BoopFaceWebMotionNew.h", "NEW_CLIPS", first_more - first_new)
          + clips("BoopFaceWebMotionMore.h", "MORE_CLIPS"))
 out = bytearray()
-for name in EXPRESSIONS:
-    values = every[names.index(name)]
-    assert values and len(values) % 20 == 0, name
+assert len(every) == len(names)
+for name, values in zip(names, every):
+    assert len(values) % 20 == 0, name
     out += struct.pack("<H", len(values) // 20) + struct.pack(f"<{len(values)}h", *values)
-    print(f"{name:10} {len(values) // 20:4} images")
+    print(f"{name:14} {len(values) // 20:4} images")
 Path(__file__).resolve().parent.parent.joinpath("crates/face/src/clips.bin").write_bytes(out)
 print(len(out), "octets")

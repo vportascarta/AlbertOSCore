@@ -332,6 +332,7 @@ impl Assistant {
         tracing::info!(tool = %call.name, "appel d'outil");
         let step = trace.step(StepKind::Tool, vec![("Outil", call.name.clone())]);
         step.input(&call.arguments.to_string());
+        self.emit(Event::ToolStarted);
         let result = match tools.iter().find(|(_, spec)| spec.name == call.name) {
             Some(_) if !call.arguments.is_object() => Err(Error::tool(
                 "arguments invalides : un objet JSON est attendu",
@@ -360,6 +361,7 @@ impl Assistant {
                 (error.message().to_owned(), true)
             }
         };
+        self.emit(Event::ToolEnded { failed });
         Message::Tool {
             id: call.id,
             content,

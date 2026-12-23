@@ -213,6 +213,8 @@ impl Worker {
                         Failure::Crash(error) => error.message(),
                     };
                     self.emit(Event::Failure(format!("{} : {reason}", self.program.name)));
+                } else {
+                    self.emit(Event::Acted);
                 }
                 self.soon();
                 result
