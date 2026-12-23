@@ -42,17 +42,26 @@ export async function apply() {
   // L'écran de l'appareil a pu changer un autre réglage entre-temps.
   await refresh();
   const config = await api("PUT", "/api/config", draft);
+  const lost = forgotten(draft, config);
   // Laisse le temps aux modules de redémarrer avant de relire leur état.
   await new Promise((resolve) => setTimeout(resolve, 1200));
   installed = await api("GET", "/api/modules");
   saved = complete(config);
   discard();
+  return lost;
+}
+
+/** Vrai si l'appareil a effacé un secret gardé : il ne suit pas un changement d'adresse. */
+function forgotten(sent, kept) {
+  if (!plain(sent) || !plain(kept)) return false;
+  if (sent.set === true) return kept.set === false;
+  return Object.keys(sent).some((key) => forgotten(sent[key], kept[key]));
 }
 
 /** Donne à chaque module installé une entrée complète, pour que l'approuver enregistre ce qui est affiché. */
 function complete(config) {
   for (const { id, manifest } of installed) {
-    const entry = (config.modules[id] ??= { enabled: false, hosts: manifest?.hosts ?? [], settings: {} });
+    const entry = (config.modules[id] ??= { enabled: false, approved: "", hosts: (manifest?.hosts ?? []).map(({ host }) => host), settings: {}, tools: {} });
     for (const setting of manifest?.settings ?? []) {
       entry.settings[setting.key] ??= setting.kind === "secret" ? { set: false } : setting.default;
     }
@@ -72,12 +81,12 @@ const LIST = { read: (value) => (value ?? []).join(", "), write: (text) => text.
 const TEXT = { read: (value) => value ?? "", write: (text) => text };
 
 function field(path, label, props = {}, format = TEXT) {
-  const { tag = "wa-input", ...rest } = props;
+  const { tag = "wa-input", onchange, ...rest } = props;
   return h(tag, {
     label, ...rest, value: format.read(get(path)),
     oninput: (event) => set(path, format.write(event.target.value ?? "")),
     // Les espaces d'un copier-coller ne servent jamais ici.
-    onchange: (event) => { if (typeof get(path) === "string") { event.target.value = get(path).trim(); set(path, get(path).trim()); } },
+    onchange: (event) => { if (typeof get(path) === "string") { event.target.value = get(path).trim(); set(path, get(path).trim()); } onchange?.(); },
   });
 }
 
@@ -88,6 +97,15 @@ function choice(label, value, options, change, props = {}) {
 
 function toggle(path, label, hint, change) {
   return h("wa-switch", { checked: Boolean(get(path)), hint, onchange: (event) => { set(path, event.target.checked); change?.(); } }, label);
+}
+
+/** Oublie le secret gardé quand son adresse change : il ne doit pas partir ailleurs. */
+function moved(path, before, secrets, draw) {
+  return { onchange: () => {
+    if (get(path) === before) return;
+    for (const key of secrets) if (get(key)?.set) set(key, { set: false });
+    draw();
+  } };
 }
 
 /** Champ secret : la valeur enregistrée ne revient jamais de l'appareil, on peut la remplacer ou l'effacer. */
@@ -149,7 +167,7 @@ function model(root, path) {
         set(path, { kind: next.kind, url: next.url, model: next.model, api_key: "" });
         draw();
       }),
-      (name === "ollama" || preset.address) && field([...path, "url"], "Adresse", { placeholder: "http://serveur:11434/v1", inputmode: "url" }),
+      (name === "ollama" || preset.address) && field([...path, "url"], "Adresse", { placeholder: "http://serveur:11434/v1", inputmode: "url", ...moved([...path, "url"], llm.url, [[...path, "api_key"]], draw) }),
       field([...path, "model"], "Modèle", { placeholder: name === "ollama" ? "qwen3:8b" : "", hint: name === "ollama" ? "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama." : undefined }),
       preset.key && secret([...path, "api_key"], "Clé d’API"),
       preset.key && !preset.address && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("globe", { slot: "icon" }), "Tes demandes et les réponses des modules partiront vers ce service en ligne."),
@@ -196,7 +214,7 @@ function speech(part, port) {
         set([part], { kind: kind === "off" ? "wyoming" : kind, address, model: "", voice: "", api_key: "" });
         draw();
       }),
-      current !== "off" && field([part, "address"], "Adresse", { placeholder: current === "wyoming" ? `serveur:${port}` : "https://api.openai.com/v1" }),
+      current !== "off" && field([part, "address"], "Adresse", { placeholder: current === "wyoming" ? `serveur:${port}` : "https://api.openai.com/v1", ...moved([part, "address"], service.address, [[part, "api_key"]], draw) }),
       current === "open-ai" && field([part, "model"], "Modèle", { placeholder: part === "stt" ? "gpt-4o-mini-transcribe" : "gpt-4o-mini-tts" }),
       current !== "off" && part === "tts" && field([part, "voice"], "Voix", { placeholder: current === "wyoming" ? "fr_FR-siwis-medium" : "alloy", hint: current === "wyoming" ? "Vide, le service choisit sa voix par défaut." : undefined }),
       current === "open-ai" && secret([part, "api_key"], "Clé d’API"),
@@ -231,19 +249,67 @@ const STATES = {
   failed: ["danger", "En panne"],
 };
 
-function moduleCard({ id, state, error, manifest }) {
+const MODES = [["free", "Libre"], ["ask", "Demander à l’écran"], ["off", "Désactivé"]];
+
+/** Champ d'un réglage de module, selon sa nature. */
+function setting(id, item, settings, draw) {
+  const at = ["modules", id, "settings", item.key];
+  if (item.kind === "secret") return secret(at, item.label);
+  if (item.kind === "choice") return choice(item.label, get(at) || item.default, item.options.map(({ value, label }) => [value, label]), (value) => set(at, value));
+  if (item.kind === "toggle") return h("wa-switch", { checked: (get(at) || item.default) === "yes", onchange: (event) => set(at, event.target.checked ? "yes" : "no") }, item.label);
+  const secrets = settings.filter(({ kind }) => kind === "secret").map(({ key }) => ["modules", id, "settings", key]);
+  return field(at, item.label, { placeholder: item.default, ...(item.kind === "url" ? { inputmode: "url", hint: "Le module pourra joindre cette adresse. En changer efface le jeton enregistré.", ...moved(at, get(at), secrets, draw) } : {}) });
+}
+
+/** Hôtes que le module demande, un interrupteur chacun, puis ceux ajoutés à la main. */
+function hosts(id, asked) {
+  const at = ["modules", id, "hosts"];
+  const known = asked.map(({ host }) => host);
+  const extra = { read: () => get(at).filter((host) => !known.includes(host)).join(", "), write: (text) => [...get(at).filter((host) => known.includes(host)), ...LIST.write(text)] };
+  return h("div", { class: "wa-stack wa-gap-s" },
+    h("h3", { class: "wa-heading-s" }, "Réseau"),
+    asked.length > 0 ? asked.map(({ host, why }) => h("wa-switch", {
+      checked: get(at).includes(host), hint: why || "Le module ne dit pas à quoi sert cette adresse.",
+      onchange: (event) => set(at, event.target.checked ? [...get(at), host] : get(at).filter((other) => other !== host)),
+    }, host)) : h("p", { class: "about" }, "Ce module ne demande aucune adresse fixe."),
+    field(at, "Autres hôtes permis", { placeholder: "api.exemple.ca, serveur:8123", hint: "Séparés par des virgules. Tout le reste est bloqué." }, extra));
+}
+
+function tool(id, item, settings, draw) {
+  const at = ["modules", id, "tools"];
+  const mode = get(at)[item.name] ?? item.mode;
+  return h("div", { class: "tool wa-stack wa-gap-s" },
+    h("div", {}, h("strong", {}, item.title || item.name), h("p", { class: "about" }, item.description)),
+    choice("Quand l’assistant l’utilise", mode, MODES, (value) => { set(at, { ...get(at), [item.name]: value }); draw(); }),
+    mode !== "off" && settings.filter((other) => other.tool === item.name).map((other) => setting(id, other, settings, draw)));
+}
+
+function moduleCard({ id, state, error, manifest, digest }) {
   const at = ["modules", id];
-  const [variant, text] = STATES[state];
+  const { settings = [], tools = [], hosts: asked = [] } = manifest ?? {};
   const body = stack();
-  live(body, (draw) => [
-    toggle([...at, "enabled"], "Autoriser ce module", "Il pourra joindre les hôtes listés et offrir ses outils à l’assistant.", draw),
-    get([...at, "enabled"]) && h("div", { class: "wa-stack" },
-      (manifest?.settings ?? []).map((setting) => setting.kind === "secret"
-        ? secret([...at, "settings", setting.key], setting.label)
-        : field([...at, "settings", setting.key], setting.label, { placeholder: setting.default, inputmode: setting.kind === "url" ? "url" : undefined, hint: setting.kind === "url" ? "Le module pourra joindre cette adresse." : undefined })),
-      field([...at, "hosts"], "Autres hôtes permis", { placeholder: "api.exemple.ca, serveur:8123", hint: "Séparés par des virgules. Le module ne peut rien joindre d’autre." }, LIST)),
-  ]);
-  const tools = manifest?.tools ?? [];
+  live(body, (draw) => {
+    const entry = get(at);
+    const enabled = entry.enabled && entry.approved === digest;
+    const approve = () => { entry.enabled = true; set([...at, "approved"], digest); draw(); };
+    if (!enabled) return [
+      entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), "Le fichier de ce module a changé. La nouvelle version attend ton accord."),
+      h("h3", { class: "wa-heading-s" }, "Ce module demande"),
+      h("ul", { class: "asks" },
+        h("li", {}, icon("globe"), asked.length ? `à joindre ${asked.map(({ host, why }) => (why ? `${host} (${why.toLowerCase()})` : host)).join(", ")}` : "aucune adresse fixe"),
+        settings.some(({ kind }) => kind === "url") && h("li", {}, icon("globe"), "à joindre l’adresse que tu saisiras"),
+        h("li", {}, icon("wrench"), tools.length ? `à offrir ${plural(tools.length, "outil", "outils")} à l’assistant : ${tools.map((item) => item.title || item.name).join(", ")}` : "aucun outil")),
+      manifest && h("div", {}, h("wa-button", { variant: "brand", onclick: approve }, start("check"), entry.approved && entry.enabled ? "Accepter cette version" : "Autoriser ce module")),
+    ];
+    return [
+      h("wa-switch", { checked: true, hint: "Il peut joindre les adresses permises et offrir ses outils à l’assistant.", onchange: () => { set([...at, "enabled"], false); draw(); } }, "Autoriser ce module"),
+      settings.filter((item) => !tools.some(({ name }) => name === item.tool)).map((item) => setting(id, item, settings, draw)),
+      hosts(id, asked),
+      tools.length > 0 && lazy(plural(tools.length, "outil offert à l’assistant", "outils offerts à l’assistant"),
+        () => h("div", { class: "wa-stack" }, tools.map((item) => tool(id, item, settings, draw))), { open: tools.length < 4 }),
+    ].flat();
+  });
+  const [variant, text] = STATES[state];
   return h("wa-card", {}, h("div", { class: "wa-stack" },
     h("div", { class: "wa-stack wa-gap-2xs" },
       h("div", { class: "wa-split" },
@@ -252,8 +318,6 @@ function moduleCard({ id, state, error, manifest }) {
       h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.version && `Version ${manifest.version}`].filter(Boolean).join(" · "))),
     error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
     body,
-    tools.length > 0 && lazy(plural(tools.length, "outil offert à l’assistant", "outils offerts à l’assistant"),
-      () => h("dl", { class: "tools" }, tools.flatMap((tool) => [h("dt", {}, tool.name), h("dd", {}, tool.description)]))),
     h("div", {}, h("wa-button", { size: "s", appearance: "plain", href: `#/journal?source=${encodeURIComponent(id)}` }, start("list-ul"), "Voir ses échanges"))));
 }
 
@@ -383,7 +447,9 @@ export function device(root) {
     toggle(["update", "nightly"], "Installer la nuit", "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre."));
   draw();
   refresh().then(draw).catch(() => {});
-  root.append(heading("Appareil", "Mises à jour, réseau et système."), group("Mise à jour", null, state, settings), facts);
+  const access = group("Code d’accès", "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs.",
+    secret(["admin", "code"], "Code", "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."));
+  root.append(heading("Appareil", "Mises à jour, accès, réseau et système."), group("Mise à jour", null, state, settings), access, facts);
   let failed = false;
   return every(2000, () => read().then(() => { failed = false; }, (error) => {
     // Pendant un redémarrage l'appareil ne répond pas : le dire une seule fois.

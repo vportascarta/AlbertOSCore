@@ -2,10 +2,11 @@
 //!
 //! On y entre avec le code affiché à l'écran de l'appareil. Les secrets
 //! s'écrivent mais ne se relisent pas : la page sait seulement s'ils existent.
-//! La page n'est pas chiffrée : réserve-la à un réseau de confiance.
+//! La page est chiffrée, avec un certificat que l'appareil se fait lui-même.
 
 pub mod device;
 mod secrets;
+mod secure;
 mod server;
 
 use albertos_core::Error;
@@ -15,6 +16,8 @@ use albertos_host::Status;
 
 use device::{Device, Request};
 
+#[doc(inline)]
+pub use secure::Identity;
 #[doc(inline)]
 pub use server::serve;
 

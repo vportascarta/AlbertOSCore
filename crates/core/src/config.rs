@@ -346,7 +346,12 @@ pub fn data_folder() -> PathBuf {
     )
 }
 
-fn write_private(path: &Path, content: &[u8]) -> std::io::Result<()> {
+/// Écrit un fichier réservé à son propriétaire, d'un seul coup.
+///
+/// # Errors
+///
+/// Échoue si le dossier n'est pas accessible en écriture.
+pub fn write_private(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let folder = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(folder)?;
     let temporary = path.with_extension("tmp");

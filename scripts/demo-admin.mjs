@@ -6,10 +6,10 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const folder = process.argv[2];
-const base = process.env.ALBERTOS_DEMO_ADMIN ?? "http://127.0.0.1:8080";
+const base = process.env.ALBERTOS_DEMO_ADMIN ?? "https://127.0.0.1:8080";
 const profile = await mkdtemp(`${folder}/profil-`);
 const browser = spawn(process.env.CHROMIUM ?? "chromium",
-  ["--headless=new", "--remote-debugging-port=9333", `--user-data-dir=${profile}`, "--no-first-run", "about:blank"], { stdio: "ignore" });
+  ["--headless=new", "--remote-debugging-port=9333", `--user-data-dir=${profile}`, "--no-first-run", "--ignore-certificate-errors", "about:blank"], { stdio: "ignore" });
 browser.on("error", () => {});
 try {
   let tab;

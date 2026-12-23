@@ -240,7 +240,7 @@ fn pretend(ui: &MainWindow, section: Section) {
             ),
         ])),
         Section::About => {
-            state.set_admin_address("http://albertos.local:8080".into());
+            state.set_admin_address("https://albertos.local:8080".into());
             state.set_admin_code(crate::stage::CODE.into());
             state.set_about(groups(&[
                 (

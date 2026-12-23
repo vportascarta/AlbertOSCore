@@ -52,7 +52,7 @@ fn main() -> anyhow::Result<()> {
     match command.as_str() {
         "essayer" => runtime.block_on(async {
             let folder = stage::prepare(&module, ADMIN, Pace::Natural).await?;
-            println!("Administration : http://{ADMIN}   code : {}", stage::CODE);
+            println!("Administration : https://{ADMIN}   code : {}", stage::CODE);
             let program = std::env::current_exe()?.with_file_name("albertos");
             let status = tokio::process::Command::new(program)
                 .env("ALBERTOS_DATA", folder.path())
@@ -71,7 +71,7 @@ fn main() -> anyhow::Result<()> {
                 for case in &scenario::CASES {
                     stage.play(Command::Ask(case.ask.to_owned())).await?;
                 }
-                println!("http://{ADMIN}   code : {}", stage::CODE);
+                println!("https://{ADMIN}   code : {}", stage::CODE);
                 stage.control.serve_admin().await?;
                 Ok(())
             })

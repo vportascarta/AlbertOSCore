@@ -33,6 +33,7 @@ i-slint-common = { version = "1.19", default-features = false, features = ["font
 image = { version = "0.25", default-features = false }
 jiff = { version = "1.1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 mimalloc = { version = "3", default-features = false }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto"] }
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", default-features = false, features = ["std", "derive"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
@@ -45,6 +46,7 @@ slint = { version = "1.19", default-features = false }
 slint-build = { version = "1.19", default-features = false }
 tempfile = { version = "3", default-features = false }
 tokio = { version = "1", default-features = false }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
 tokio-tungstenite = { version = "0.30", default-features = false }
 toml = { version = "1.2", default-features = false, features = ["std", "parse", "display", "serde"] }
 tracing = { version = "0.1", default-features = false, features = ["std", "attributes"] }

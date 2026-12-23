@@ -6,8 +6,8 @@ use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use albertos_admin::Backend;
 use albertos_admin::device::{Device, Request};
+use albertos_admin::{Backend, Identity};
 use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::tool::Builtin;
@@ -32,6 +32,7 @@ struct Inner {
     modules: Modules,
     audio: Alsa,
     journal: Journal,
+    identity: Identity,
     /// Noms des widgets proposés, pour choisir ceux de la page de repos.
     widgets: Mutex<BTreeMap<String, Vec<String>>>,
     events: mpsc::UnboundedSender<Event>,
@@ -109,6 +110,7 @@ impl Control {
                 modules,
                 audio,
                 journal,
+                identity: Identity::open(folder)?,
                 widgets: Mutex::default(),
                 events,
             }),
@@ -178,9 +180,15 @@ impl Control {
             address.ip().to_string()
         };
         (
-            format!("http://{host}:{}", address.port()),
+            format!("https://{host}:{}", address.port()),
             admin.code.reveal().to_owned(),
         )
+    }
+
+    /// Empreinte du certificat de l'administration, à comparer dans le navigateur.
+    #[must_use]
+    pub fn fingerprint(&self) -> &str {
+        self.inner.identity.fingerprint()
     }
 
     /// Change les réglages faits à l'écran, sans toucher aux services.
@@ -252,7 +260,12 @@ impl Control {
         }
         let listener = TcpListener::bind(&listen).await?;
         tracing::info!(listen, "administration ouverte");
-        albertos_admin::serve(listener, Arc::new(self.clone())).await
+        albertos_admin::serve(
+            listener,
+            Arc::new(self.clone()),
+            self.inner.identity.clone(),
+        )
+        .await
     }
 }
 
@@ -271,9 +284,7 @@ impl Backend for Control {
             .saving
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        if config.admin.code.is_empty() {
-            return Err(Error::config("Le code d'accès ne peut pas être vide"));
-        }
+        check_code(config.admin.code.reveal())?;
         self.apply(&config)?;
         config.save(&self.inner.folder)?;
         self.store(config);
@@ -310,6 +321,24 @@ impl Backend for Control {
     fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {
         self.inner.modules.install(id, content)
     }
+}
+
+/// Le code se tape au doigt et se lit à voix haute : lettres et chiffres seulement.
+///
+/// # Errors
+///
+/// Échoue avec la raison à montrer.
+pub fn check_code(code: &str) -> Result<(), Error> {
+    if !(6..=32).contains(&code.len()) || !code.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+        return Err(Error::config(
+            "Le code doit avoir au moins 6 lettres ou chiffres, sans accent",
+        ));
+    }
+    let first = code.as_bytes()[0];
+    if code.bytes().all(|byte| byte == first) || "0123456789".contains(code) {
+        return Err(Error::config("Ce code est trop facile à deviner"));
+    }
+    Ok(())
 }
 
 fn set_aside(folder: &Path) {

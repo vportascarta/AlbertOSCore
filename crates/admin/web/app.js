@@ -80,11 +80,16 @@ $("#login form").addEventListener("submit", async (event) => {
 settings.watch((dirty) => { $("#save").hidden = !dirty || !open; });
 $("#discard").addEventListener("click", () => { settings.discard(); route(); });
 $("#apply").addEventListener("click", (event) => run(event.currentTarget, async () => {
-  await settings.apply();
+  const lost = await settings.apply();
   route();
-  say("Réglages enregistrés.");
+  if (lost) say("Réglages enregistrés. L’adresse a changé : saisis de nouveau le jeton ou la clé.", true);
+  else say("Réglages enregistrés.");
 }));
 addEventListener("beforeunload", (event) => { if (settings.dirty()) event.preventDefault(); });
+$("#logout").addEventListener("click", async () => {
+  await api("POST", "/api/logout").catch(() => {});
+  showLogin();
+});
 addEventListener("albertos-login", showLogin);
 addEventListener("hashchange", route);
 

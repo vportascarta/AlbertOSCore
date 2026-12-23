@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use albertos_admin::device::{Device, Request};
-use albertos_admin::{Backend, new_code, serve};
+use albertos_admin::{Backend, Identity, new_code, serve};
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
 use albertos_core::conversation::Origin;
@@ -56,17 +56,61 @@ impl Backend for Fake {
     }
 }
 
+/// Sert `backend` et rend de quoi le joindre.
+async fn open(backend: &Arc<Fake>) -> (Client, String) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("https://{}", listener.local_addr().unwrap());
+    let served: Arc<dyn Backend> = Arc::<Fake>::clone(backend);
+    let folder = tempfile::tempdir().unwrap();
+    let identity = Identity::open(folder.path()).unwrap();
+    tokio::spawn(serve(listener, served, identity));
+    let http = Client::builder()
+        .tls_danger_accept_invalid_certs(true)
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    (http, base)
+}
+
 #[tokio::test]
+async fn trop_d_essais_font_patienter() {
+    let mut config = Config::default();
+    config.admin.code = Secret::new("ABCD2345");
+    let backend = Arc::new(Fake(Mutex::new(config), Journal::default()));
+    let (http, base) = open(&backend).await;
+    let login = async |code: &str| {
+        let request = http.post(format!("{base}/api/login"));
+        let reply = request.json(&json!({ "code": code })).send().await;
+        reply.unwrap().status()
+    };
+    // Une rafale ne compte que pour un essai jugé.
+    let burst = futures_util::future::join_all((0..8).map(|_| login("FAUX"))).await;
+    let judged = burst
+        .iter()
+        .filter(|status| **status == StatusCode::FORBIDDEN);
+    assert_eq!(judged.count(), 1);
+    for _ in 0..4 {
+        assert_eq!(login("FAUX").await, StatusCode::FORBIDDEN);
+    }
+    assert_eq!(login("ABCD2345").await, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[tokio::test]
+#[expect(clippy::too_many_lines, reason = "un seul parcours, du début à la fin")]
 async fn entree_lecture_et_enregistrement() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
     config.llm.api_key = Secret::new("cle-1234");
     let backend = Arc::new(Fake(Mutex::new(config), Journal::default()));
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://{}", listener.local_addr().unwrap());
-    let served: Arc<dyn Backend> = Arc::<Fake>::clone(&backend);
-    tokio::spawn(serve(listener, served));
-    let http = Client::new();
+    let (http, base) = open(&backend).await;
+    // Sans chiffrement, on est renvoyé vers la bonne adresse.
+    let plain = http
+        .get(base.replace("https", "http"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(plain.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(plain.headers()["location"], format!("{base}/"));
     let url = |path: &str| format!("{base}{path}");
 
     let page = http.get(url("/")).send().await.unwrap();
@@ -162,6 +206,20 @@ async fn entree_lecture_et_enregistrement() {
 
     value["llm"]["model"] = json!("");
     assert_eq!(save(&value).await, StatusCode::BAD_REQUEST);
+
+    // Changer le code ferme les sessions ouvertes avec l'ancien.
+    backend.0.lock().unwrap().admin.code = Secret::new("nouveau7");
+    assert_eq!(get("/api/config").await.status(), StatusCode::UNAUTHORIZED);
+    // La casse du code choisi ne compte pas.
+    let reply = login("Nouveau7").await;
+    let cookie = reply.headers()["set-cookie"].to_str().unwrap().to_owned();
+    let post = |path: &str| http.post(url(path)).header("cookie", &cookie);
+    assert_eq!(
+        post("/api/logout").send().await.unwrap().status(),
+        StatusCode::OK
+    );
+    let after = post("/api/logout").send().await.unwrap();
+    assert_eq!(after.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[test]

@@ -1,10 +1,13 @@
+use std::collections::HashMap;
 use std::fmt::Write;
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use albertos_core::Error;
+use albertos_core::config::Secret;
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
@@ -13,12 +16,23 @@ use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
-use tokio::time::sleep;
+use tokio::time::{Instant, sleep};
 
+use crate::secure::{Identity, Peer, SecureListener};
 use crate::{Backend, device, random, secrets};
 
 /// Durée d'une tentative d'entrée : rend les essais en série inutiles.
 const LOGIN_DELAY: Duration = Duration::from_secs(1);
+/// Échecs permis avant de faire patienter, puis durée de l'attente : elle double à
+/// chaque échec suivant.
+const FREE_TRIES: u32 = 5;
+const WAIT: Duration = Duration::from_secs(30);
+const MAX_WAIT: Duration = Duration::from_mins(15);
+/// Appareils dont les échecs sont retenus.
+const MAX_WATCHED: usize = 256;
+/// Une session s'arrête après ce temps sans visite, et de toute façon après ce total.
+const SESSION_IDLE: Duration = Duration::from_hours(1);
+const SESSION_LIFE: Duration = Duration::from_hours(12);
 /// Navigateurs connectés en même temps ; le plus ancien cède sa place.
 const MAX_SESSIONS: usize = 8;
 /// Taille maximale d'un module envoyé.
@@ -70,9 +84,63 @@ const FILES: [(&str, &str, &str); 11] = [
 
 struct Admin {
     backend: Arc<dyn Backend>,
-    sessions: Mutex<Vec<String>>,
-    /// Une seule tentative à la fois, quel que soit le nombre de connexions.
-    login: tokio::sync::Mutex<()>,
+    sessions: Mutex<Vec<Session>>,
+    failures: Mutex<HashMap<IpAddr, Failures>>,
+}
+
+struct Session {
+    token: String,
+    /// Code en vigueur à l'ouverture : le changer ferme toutes les sessions.
+    code: Secret,
+    opened: Instant,
+    seen: Instant,
+}
+
+/// Échecs d'un appareil. Chacun a les siens : un autre ne peut pas te bloquer.
+#[derive(Clone, Copy)]
+struct Failures {
+    count: u32,
+    until: Instant,
+}
+
+impl Admin {
+    /// Compte un essai avant de le juger : en envoyer cent à la fois n'aide pas.
+    fn try_from(&self, peer: IpAddr) -> Result<(), Duration> {
+        let now = Instant::now();
+        let mut failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
+        if !failures.contains_key(&peer) && failures.len() >= MAX_WATCHED {
+            // Oublie celui dont l'attente finit la première.
+            let oldest = failures.iter().min_by_key(|(_, known)| known.until);
+            if let Some(oldest) = oldest.map(|(peer, _)| *peer) {
+                failures.remove(&oldest);
+            }
+        }
+        let known = failures.entry(peer).or_insert(Failures {
+            count: 0,
+            until: now,
+        });
+        if known.until > now {
+            return Err(known.until - now);
+        }
+        if now - known.until > MAX_WAIT {
+            known.count = 0;
+        }
+        known.count += 1;
+        let doubled = known.count.checked_sub(FREE_TRIES);
+        known.until = now
+            + doubled.map_or(LOGIN_DELAY, |times| {
+                (WAIT * 2_u32.pow(times.min(10))).min(MAX_WAIT)
+            });
+        Ok(())
+    }
+
+    fn sessions(&self) -> std::sync::MutexGuard<'_, Vec<Session>> {
+        let mut sessions = self.sessions.lock().unwrap_or_else(PoisonError::into_inner);
+        sessions.retain(|session| {
+            session.seen.elapsed() < SESSION_IDLE && session.opened.elapsed() < SESSION_LIFE
+        });
+        sessions
+    }
 }
 
 type Shared = State<Arc<Admin>>;
@@ -82,13 +150,18 @@ type Shared = State<Arc<Admin>>;
 /// # Errors
 ///
 /// Échoue si le port ne peut plus accepter de connexion.
-pub async fn serve(listener: TcpListener, backend: Arc<dyn Backend>) -> std::io::Result<()> {
+pub async fn serve(
+    listener: TcpListener,
+    backend: Arc<dyn Backend>,
+    identity: Identity,
+) -> std::io::Result<()> {
     let admin = Arc::new(Admin {
         backend,
         sessions: Mutex::default(),
-        login: tokio::sync::Mutex::default(),
+        failures: Mutex::default(),
     });
     let private = Router::new()
+        .route("/api/logout", post(logout))
         .route("/api/config", get(read).put(write))
         .route("/api/device", get(read_device))
         .route("/api/device/{request}", post(ask))
@@ -107,7 +180,8 @@ pub async fn serve(listener: TcpListener, backend: Arc<dyn Backend>) -> std::io:
         app = app.route(path, get(move || file(kind, content)));
     }
     let app = app.merge(private).layer(from_fn(harden)).with_state(admin);
-    axum::serve(listener, app).await
+    let listener = SecureListener::new(listener, identity)?;
+    axum::serve(listener, app.into_make_service_with_connect_info::<Peer>()).await
 }
 
 #[expect(clippy::unused_async, reason = "axum attend une fonction asynchrone")]
@@ -150,15 +224,16 @@ fn refused(error: &Error) -> Response {
 
 /// `SameSite=Strict` empêche un autre site d'agir avec ce cookie.
 async fn check(State(admin): Shared, headers: HeaderMap, request: Request, next: Next) -> Response {
-    let cookies = headers.get(header::COOKIE).and_then(|v| v.to_str().ok());
-    let token = cookies
-        .unwrap_or_default()
-        .split(';')
-        .find_map(|cookie| cookie.trim().strip_prefix(COOKIE)?.strip_prefix('='));
-    let known = token.is_some_and(|token| {
-        let sessions = admin.sessions.lock();
-        let sessions = sessions.unwrap_or_else(PoisonError::into_inner);
-        sessions.iter().any(|session| session == token)
+    let known = token(&headers).is_some_and(|token| {
+        let code = admin.backend.config().admin.code;
+        let mut sessions = admin.sessions();
+        let session = sessions.iter_mut().find(|session| session.token == token);
+        session
+            .filter(|session| session.code == code)
+            .is_some_and(|session| {
+                session.seen = Instant::now();
+                true
+            })
     });
     if known {
         next.run(request).await
@@ -167,35 +242,62 @@ async fn check(State(admin): Shared, headers: HeaderMap, request: Request, next:
     }
 }
 
+fn token(headers: &HeaderMap) -> Option<&str> {
+    let cookies = headers.get(header::COOKIE)?.to_str().ok()?;
+    cookies
+        .split(';')
+        .find_map(|cookie| cookie.trim().strip_prefix(COOKIE)?.strip_prefix('='))
+}
+
 #[derive(Deserialize)]
 struct Login {
     code: String,
 }
 
-async fn login(State(admin): Shared, Json(login): Json<Login>) -> Response {
-    let turn = admin.login.lock().await;
+async fn login(
+    State(admin): Shared,
+    ConnectInfo(Peer(peer)): ConnectInfo<Peer>,
+    Json(login): Json<Login>,
+) -> Response {
+    if let Err(wait) = admin.try_from(peer) {
+        let message = format!("Trop d'essais. Attends {} s.", wait.as_secs() + 1);
+        return failure(StatusCode::TOO_MANY_REQUESTS, &message);
+    }
     sleep(LOGIN_DELAY).await;
-    drop(turn);
     let expected = admin.backend.config().admin.code;
     let given = login.code.trim().to_ascii_uppercase();
-    if expected.is_empty() || given != expected.reveal() {
-        tracing::warn!("administration : code refusé");
+    if expected.is_empty() || given != expected.reveal().to_ascii_uppercase() {
+        tracing::warn!(%peer, "administration : code refusé");
         return failure(StatusCode::FORBIDDEN, "Ce code n'est pas le bon");
     }
+    admin
+        .failures
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(&peer);
     let mut token = String::new();
     for byte in random::<32>() {
         write!(token, "{byte:02x}").expect("écrire dans une chaîne n'échoue pas");
     }
-    let cookie = format!("{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/");
-    let mut sessions = admin
-        .sessions
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
+    let cookie = format!("{COOKIE}={token}; HttpOnly; Secure; SameSite=Strict; Path=/");
+    let mut sessions = admin.sessions();
     if sessions.len() >= MAX_SESSIONS {
         sessions.remove(0);
     }
-    sessions.push(token);
+    sessions.push(Session {
+        token,
+        code: expected,
+        opened: Instant::now(),
+        seen: Instant::now(),
+    });
     ([(header::SET_COOKIE, cookie)], Json(json!({}))).into_response()
+}
+
+async fn logout(State(admin): Shared, headers: HeaderMap) -> Response {
+    if let Some(token) = token(&headers) {
+        admin.sessions().retain(|session| session.token != token);
+    }
+    Json(json!({})).into_response()
 }
 
 async fn read(State(admin): Shared) -> Response {

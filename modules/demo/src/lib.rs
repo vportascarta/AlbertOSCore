@@ -21,35 +21,53 @@ const PORCH: &[u8] = include_bytes!("porte.jpg");
 /// Attente de l'outil lent.
 const SLOW: Duration = Duration::from_secs(2);
 
-/// Nom, description donnée au modèle.
-const TOOLS: [(&str, &str); 11] = [
+/// Nom, titre affiché, description donnée au modèle.
+const TOOLS: [(&str, &str, &str); 11] = [
     (
         "meteo",
+        "Météo",
         "Météo de la maison : température et prochaines heures.",
     ),
     (
         "energie",
+        "Énergie",
         "Consommation électrique de la semaine et état du réseau.",
     ),
-    ("pieces", "Température et humidité de chaque pièce."),
-    ("agenda", "Programme de la journée."),
-    ("camera", "Montre qui est à la porte d'entrée."),
+    (
+        "pieces",
+        "Pièces",
+        "Température et humidité de chaque pièce.",
+    ),
+    ("agenda", "Agenda", "Programme de la journée."),
+    (
+        "camera",
+        "Caméra de la porte",
+        "Montre qui est à la porte d'entrée.",
+    ),
     (
         "lumieres",
+        "Lumières",
         "Allume le salon et montre les commandes des lampes.",
     ),
     (
         "porte",
+        "Porte d’entrée",
         "Déverrouille la porte d'entrée, après confirmation à l'écran.",
     ),
-    ("tout", "Montre tous les widgets à la fois."),
+    (
+        "tout",
+        "Tous les widgets",
+        "Montre tous les widgets à la fois.",
+    ),
     (
         "lent",
+        "Diagnostic",
         "Diagnostic complet de la maison, qui prend du temps.",
     ),
-    ("panne", "Lance l'aspirateur."),
+    ("panne", "Aspirateur", "Lance l'aspirateur."),
     (
         "incoherent",
+        "Graphique cassé",
         "Affiche un graphique mal formé, pour vérifier l'appareil.",
     ),
 ];
@@ -65,9 +83,9 @@ struct Demo;
 
 impl Guest for Demo {
     fn describe() -> String {
-        let tools = TOOLS.map(|(name, description)| {
+        let tools = TOOLS.map(|(name, title, description)| {
             json!({
-                "name": name, "description": description,
+                "name": name, "title": title, "description": description,
                 "parameters": { "type": "object", "properties": {} },
             })
         });
@@ -270,7 +288,7 @@ mod tests {
 
     #[test]
     fn chaque_outil_repond() {
-        for (name, _) in TOOLS {
+        for (name, _, _) in TOOLS {
             let reply = Demo::call(name.to_owned(), "{}".to_owned());
             assert_eq!(reply.is_err(), name == "panne", "{name}");
         }
