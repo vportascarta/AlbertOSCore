@@ -47,6 +47,8 @@ pub enum Message {
         text: String,
         /// Outils demandés.
         calls: Vec<ToolCall>,
+        /// Voir [`Completion::state`].
+        state: Option<Value>,
     },
     /// Résultat d'un outil.
     Tool {
@@ -83,12 +85,23 @@ pub struct ToolSpec {
 }
 
 /// Réponse complète du modèle.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Completion {
     /// Texte de la réponse.
     pub text: String,
     /// Outils à exécuter avant de continuer.
     pub calls: Vec<ToolCall>,
+    /// Données propres au fournisseur, à lui rendre telles quelles avec les
+    /// résultats des outils. Le core les oublie à la fin de la demande.
+    pub state: Option<Value>,
+}
+
+impl fmt::Debug for Completion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Completion")
+            .field("calls", &self.calls)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Reçoit les morceaux de texte d'une réponse en cours.
@@ -230,6 +243,7 @@ mod tests {
         let message = Message::Assistant {
             text: "secret-1234".to_owned(),
             calls: vec![call.clone()],
+            state: Some(serde_json::json!("secret-1234")),
         };
         assert!(!format!("{message:?}{call:?}").contains("1234"));
     }

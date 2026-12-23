@@ -50,7 +50,7 @@ impl LanguageModel for Script {
 fn say(text: &str) -> Completion {
     Completion {
         text: text.to_owned(),
-        calls: Vec::new(),
+        ..Completion::default()
     }
 }
 
@@ -62,6 +62,7 @@ fn call(name: &str, arguments: serde_json::Value) -> Completion {
             name: name.to_owned(),
             arguments,
         }],
+        state: None,
     }
 }
 

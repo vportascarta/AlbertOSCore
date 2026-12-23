@@ -150,14 +150,16 @@ impl Assistant {
         messages.push(Message::User(text.to_owned()));
         self.emit(Event::Request(text.to_owned()));
 
+        // La liste reste la même pendant toute la demande, même si un module change.
+        let tools = self.tools();
+        let specs: Vec<ToolSpec> = tools.iter().map(|(_, spec)| spec.clone()).collect();
         for _ in 0..MAX_ROUNDS {
-            let tools = self.tools();
-            let specs: Vec<ToolSpec> = tools.iter().map(|(_, spec)| spec.clone()).collect();
             let completion = self.complete(&models, &messages, &specs).await?;
-            let Completion { text, calls } = completion;
+            let Completion { text, calls, state } = completion;
             messages.push(Message::Assistant {
                 text: text.clone(),
                 calls: calls.clone(),
+                state,
             });
             if calls.is_empty() {
                 if text.trim().is_empty() {
@@ -165,6 +167,11 @@ impl Assistant {
                 }
                 self.emit(Event::Reply(text.clone()));
                 messages.remove(0);
+                for message in &mut messages {
+                    if let Message::Assistant { state, .. } = message {
+                        *state = None;
+                    }
+                }
                 let mut history = self.history();
                 history.messages = shorten(messages);
                 history.last = Some(Instant::now());
@@ -218,6 +225,9 @@ impl Assistant {
     async fn run(&self, tools: &[(Arc<dyn ToolProvider>, ToolSpec)], call: ToolCall) -> Message {
         tracing::info!(tool = %call.name, "appel d'outil");
         let result = match tools.iter().find(|(_, spec)| spec.name == call.name) {
+            Some(_) if !call.arguments.is_object() => Err(Error::tool(
+                "arguments invalides : un objet JSON est attendu",
+            )),
             Some((provider, _)) => provider.call(&call.name, &call.arguments).await,
             None => Err(Error::tool(format!("outil inconnu : {}", call.name))),
         };
@@ -268,6 +278,7 @@ mod tests {
         let reply = || Message::Assistant {
             text: "ok".to_owned(),
             calls: Vec::new(),
+            state: None,
         };
         let result = || Message::Tool {
             id: "1".to_owned(),
