@@ -1,6 +1,5 @@
 [Unit]
 Description=Interface AlbertOS
-RequiresMountsFor=/data
 After=systemd-udev-settle.service
 Wants=systemd-udev-settle.service
 # Une panne qui se répète est jugée par albertos-health, pas par systemd.
@@ -28,6 +27,16 @@ ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+LockPersonality=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+SystemCallFilter=~@clock @cpu-emulation @debug @module @mount @obsolete @raw-io @reboot @swap
+UMask=0077
 # Pas de MemoryDenyWriteExecute : Wasmtime compile les modules en mémoire.
 
 [Install]

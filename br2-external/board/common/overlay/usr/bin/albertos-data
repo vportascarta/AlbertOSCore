@@ -1,0 +1,80 @@
+#!/bin/sh
+# Prépare et monte /data, avant tout le reste.
+#
+# Au premier démarrage, la partition est créée sur le reste du disque. Si l'appareil a
+# une puce TPM, elle est chiffrée et la puce garde la clé : le disque seul, retiré ou
+# copié, est illisible. Rien n'est demandé à l'allumage.
+set -u
+disque=/dev/disk/by-partlabel/data
+modele=/usr/share/albertos/data
+retour=/efi/reinitialiser
+echecs=/efi/echecs-data
+
+mode=clair
+[ -e /dev/tpmrm0 ] && mode=tpm
+
+creer() { # options de systemd-repart
+    if ! repartir "$@"; then
+        # Une puce présente mais inutilisable ne doit pas empêcher de démarrer.
+        [ "$mode" = tpm ] || return
+        echo "puce TPM inutilisable, données non chiffrées" >&2
+        mode=clair
+        repartir "$@" || return
+    fi
+    udevadm settle --timeout=20
+}
+repartir() {
+    systemd-repart --dry-run=no --definitions="/usr/lib/albertos/repart/$mode" --tpm2-pcrs= "$@"
+}
+ouvrir() {
+    # Le blkid de BusyBox ne sait pas répondre par le seul type.
+    case $(udevadm info --query=property --property=ID_FS_TYPE --value "$disque") in
+        crypto_LUKS)
+            /usr/lib/systemd/systemd-cryptsetup attach data "$disque" - tpm2-device=auto,headless=1 || return
+            volume=/dev/mapper/data
+            etat=tpm
+            ;;
+        ext4)
+            volume=$disque
+            etat=clair
+            ;;
+        *) return 1 ;;
+    esac
+    e2fsck -p "$volume"
+    [ $? -lt 4 ] || return
+    mount -t ext4 -o noatime,nodev,nosuid "$volume" /data || return
+    # Lu par la page « À propos ».
+    echo "$etat" > /run/albertos-data
+}
+
+udevadm settle --timeout=20
+if [ ! -e "$disque" ]; then
+    creer
+elif [ -e "$retour" ]; then
+    echo "retour à la configuration d'usine"
+    creer --factory-reset=yes && rm -f "$retour" && sync
+fi
+
+if ! ouvrir; then
+    # Une panne passagère ne doit pas tout effacer ; une puce remplacée ou vidée, elle,
+    # rend les données illisibles pour toujours.
+    n=$(($(cat "$echecs" 2>/dev/null || echo 0) + 1))
+    echo "/data illisible, essai $n" >&2
+    if [ "$n" -lt 3 ]; then
+        echo "$n" > "$echecs"
+        sync
+        systemctl --no-block reboot
+        exit 1
+    fi
+    creer --factory-reset=yes
+    ouvrir || exit 1
+fi
+rm -f "$echecs"
+
+if [ ! -e /data/system/pret ]; then
+    cp -r "$modele/." /data/
+    mkdir -p /data/system
+    : > /data/system/pret
+    sync
+fi
+[ ! -e /data/system/horloge-manuelle ] || systemctl mask --runtime systemd-timesyncd

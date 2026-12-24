@@ -34,6 +34,12 @@ pub fn about() -> Vec<Facts> {
     if let Some(slot) = read("/proc/cmdline").as_deref().and_then(slot) {
         software.push(("Emplacement", slot));
     }
+    let data = match read("/run/albertos-data").as_deref() {
+        Some("tpm") => Some("Chiffrées, clé dans la puce TPM"),
+        Some(_) => Some("Non chiffrées, pas de puce TPM"),
+        None => None,
+    };
+    software.extend(data.map(|data| ("Données", data.to_owned())));
     if let Some(kernel) = read("/proc/sys/kernel/osrelease") {
         software.push(("Noyau Linux", kernel));
     }

@@ -1,0 +1,2 @@
+# Une clé USB branchée peut porter une mise à jour ; rien n'y est exécuté.
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="albertos-usb@%k.service"

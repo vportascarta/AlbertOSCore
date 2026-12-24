@@ -157,6 +157,8 @@ pub struct Display {
     /// On note ce qui est masqué et non ce qui est montré, pour qu'un widget
     /// nouveau apparaisse de lui-même.
     pub hidden: BTreeMap<String, Vec<String>>,
+    /// Garde les conversations pour les relire à l'écran.
+    pub history: bool,
 }
 
 impl Default for Display {
@@ -165,6 +167,7 @@ impl Default for Display {
             theme: "ocean".to_owned(),
             reduce_motion: false,
             hidden: BTreeMap::new(),
+            history: true,
         }
     }
 }
@@ -228,6 +231,19 @@ pub enum ToolMode {
     Off,
 }
 
+/// Quand rouvrir le micro après une réponse lue à voix haute.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FollowUp {
+    /// Jamais : il faut le bouton ou le mot de réveil.
+    Off,
+    /// Si l'assistant pose une question ou attend une suite.
+    #[default]
+    Question,
+    /// Après chaque réponse, jusqu'à un silence.
+    Always,
+}
+
 /// Date et heure.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -281,6 +297,8 @@ pub struct Config {
     pub display: Display,
     /// Mises à jour.
     pub update: Update,
+    /// Suite d'une conversation parlée.
+    pub follow_up: FollowUp,
     /// Date et heure.
     pub clock: Clock,
     /// Accès de dépannage.
@@ -312,6 +330,7 @@ impl Default for Config {
             audio: Audio::default(),
             display: Display::default(),
             update: Update::default(),
+            follow_up: FollowUp::default(),
             clock: Clock::default(),
             ssh: Ssh::default(),
             welcomed: false,

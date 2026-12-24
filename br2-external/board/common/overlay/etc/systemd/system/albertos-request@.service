@@ -1,0 +1,6 @@
+[Unit]
+Description=Traite la demande « %i » de l'interface
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/albertos-system %i

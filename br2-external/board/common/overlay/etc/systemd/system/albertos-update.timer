@@ -1,9 +1,0 @@
-[Unit]
-Description=Recherche une mise à jour chaque nuit
-
-[Timer]
-OnCalendar=*-*-* 03:30
-RandomizedDelaySec=30min
-
-[Install]
-WantedBy=timers.target

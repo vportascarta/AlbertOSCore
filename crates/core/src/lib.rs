@@ -25,7 +25,7 @@ pub mod voice;
 pub mod widget;
 
 #[doc(inline)]
-pub use assistant::Assistant;
+pub use assistant::{Answer, Assistant};
 #[doc(inline)]
 pub use error::Error;
 #[doc(inline)]

@@ -3,7 +3,8 @@
 #
 #   ALBERTOS_KEYS     dossier de la clé de signature (~/.config/albertos/ota)
 #   ALBERTOS_SSH_KEY  clé publique autorisée sur l'appareil, facultative
-#   ALBERTOS_VERSION  version inscrite dans l'image (git describe)
+#   ALBERTOS_VERSION  version inscrite dans l'image, comme 1.4.2 ; sinon, celle de
+#                     Cargo.toml avec le nombre de commits
 #
 # D'autres arguments sont passés à make : scripts/build.sh x86_64 menuconfig
 set -eu
@@ -11,11 +12,13 @@ cible=${1:?usage : scripts/build.sh x86_64 [cibles make]}
 shift
 racine=$(cd "$(dirname "$0")/.." && pwd)
 cles=${ALBERTOS_KEYS:-$HOME/.config/albertos/ota}
-version=${ALBERTOS_VERSION:-$(git -C "$racine" describe --tags --always --dirty | tr -c 'A-Za-z0-9.\n-' -)}
+version=${ALBERTOS_VERSION:-$(sed -n 's/^version = "\([0-9]*\.[0-9]*\).*/\1/p' "$racine/Cargo.toml" | head -n 1).$(git -C "$racine" rev-list --count HEAD)}
+# Les versions se comparent : un appareil n'accepte que d'avancer.
+echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version invalide : $version (attendu : 1.4.2)" >&2; exit 1; }
 construction="$(date '+%Y-%m-%d %H:%M') ($(git -C "$racine" rev-parse --short HEAD))"
 sortie=$racine/output/$cible
 [ -f "$racine/buildroot/Makefile" ] || git -C "$racine" submodule update --init
-[ -f "$cles/ota.key.pem" ] || { echo "Clé absente : lance scripts/gen-keys.sh" >&2; exit 1; }
+[ -f "$cles/ca.cert.pem" ] || { echo "Clé absente : lance scripts/gen-keys.sh" >&2; exit 1; }
 ls "$racine"/modules/dist/*.wasm >/dev/null 2>&1 || "$racine/scripts/build-modules.sh"
 # Téléchargements et compilations gardés hors de $sortie : on peut l'effacer sans les perdre.
 mkdir -p "$sortie" "$racine/output/dl" "$racine/output/ccache"

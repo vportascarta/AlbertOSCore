@@ -22,7 +22,40 @@ Réponds dans la langue de la personne, en une à trois phrases simples, sans mi
 ta réponse est lue à voix haute. \
 Utilise les outils pour toute information actuelle ou toute action ; n'invente jamais une valeur. \
 Les outils affichent déjà les détails à l'écran : ne les énumère pas. \
-Si un outil échoue ou demande une confirmation à l'écran, dis-le.";
+Si un outil échoue ou demande une confirmation à l'écran, dis-le. \
+Ne pose une question que si tu attends vraiment une réponse : le micro se rouvre alors tout seul.";
+
+/// Outil du core : le modèle attend une suite sans poser de question.
+const LISTEN: &str = "wait_for_person";
+
+/// Réponse d'une demande.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Answer {
+    /// Texte final.
+    pub text: String,
+    /// Vrai si l'assistant attend une suite.
+    pub expects_more: bool,
+}
+
+/// Une question à la toute fin attend une réponse ; une question posée puis résolue,
+/// non.
+fn is_question(text: &str) -> bool {
+    let end = text.trim_end_matches(|letter: char| {
+        letter.is_whitespace() || matches!(letter, '»' | '"' | '”' | '*' | '_' | ')')
+    });
+    end.ends_with(['?', '？'])
+}
+
+fn listen_spec() -> ToolSpec {
+    ToolSpec {
+        name: LISTEN.to_owned(),
+        description: "Rouvre le micro après ta réponse. À appeler seulement si la personne doit \
+                      continuer, par exemple pour dicter une liste ou jouer, et que tu ne poses \
+                      pas de question."
+            .to_owned(),
+        parameters: serde_json::json!({ "type": "object", "properties": {} }),
+    }
+}
 
 struct Models {
     main: Arc<dyn LanguageModel>,
@@ -145,7 +178,7 @@ impl Assistant {
         text: &str,
         trace: &Trace,
         spoken: Option<&mpsc::UnboundedSender<String>>,
-    ) -> Result<String, Error> {
+    ) -> Result<Answer, Error> {
         let models = Arc::clone(
             &self
                 .inner
@@ -165,7 +198,12 @@ impl Assistant {
 
         // La liste reste la même pendant toute la demande, même si un module change.
         let tools = self.tools();
-        let specs: Vec<ToolSpec> = tools.iter().map(|(_, spec)| spec.clone()).collect();
+        let mut specs: Vec<ToolSpec> = tools.iter().map(|(_, spec)| spec.clone()).collect();
+        // Sans voix, il n'y a pas de micro à rouvrir.
+        if spoken.is_some() {
+            specs.push(listen_spec());
+        }
+        let mut waits = false;
         for _ in 0..MAX_ROUNDS {
             let completion = self
                 .complete(&models, &messages, &specs, trace, spoken)
@@ -191,9 +229,22 @@ impl Assistant {
                 let mut history = self.history();
                 history.messages = shorten(messages);
                 history.last = Some(Instant::now());
-                return Ok(text);
+                return Ok(Answer {
+                    expects_more: waits || is_question(&text),
+                    text,
+                });
             }
             for call in calls {
+                if call.name == LISTEN {
+                    waits = true;
+                    messages.push(Message::Tool {
+                        id: call.id,
+                        content: "Le micro se rouvrira après ta réponse. Réponds maintenant."
+                            .to_owned(),
+                        failed: false,
+                    });
+                    continue;
+                }
                 messages.push(self.run(&tools, call, trace).await);
             }
         }
@@ -395,6 +446,20 @@ fn shorten(mut messages: Vec<Message>) -> Vec<Message> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reconnait_une_question_finale() {
+        for text in [
+            "Pour quelle pièce ?",
+            "Tu veux « tout » ? ",
+            "Laquelle **?**",
+        ] {
+            assert!(is_question(text), "{text}");
+        }
+        for text in ["Tu demandais l'heure ? Il est midi.", "C'est fait.", ""] {
+            assert!(!is_question(text), "{text}");
+        }
+    }
 
     #[test]
     fn l_historique_commence_par_une_demande() {

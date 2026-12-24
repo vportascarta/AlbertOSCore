@@ -1,0 +1,10 @@
+[Unit]
+Description=Cherche une mise à jour sur la clé %i
+BindsTo=dev-%i.device
+After=dev-%i.device multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/albertos-system usb %i
+ExecStop=/usr/bin/albertos-system usb-off

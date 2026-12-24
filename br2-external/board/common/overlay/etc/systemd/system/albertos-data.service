@@ -1,0 +1,16 @@
+[Unit]
+Description=Prépare les données de l'appareil
+DefaultDependencies=no
+RequiresMountsFor=/efi
+After=systemd-udev-trigger.service systemd-udevd.service
+Before=local-fs.target systemd-tmpfiles-setup.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/albertos-data
+TimeoutStartSec=5min
+
+[Install]
+WantedBy=local-fs.target

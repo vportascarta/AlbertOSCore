@@ -1,7 +1,0 @@
-[Unit]
-Description=Traite une demande de mise à jour
-RequiresMountsFor=/data
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/albertos-update

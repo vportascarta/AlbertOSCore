@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use albertos_core::config::FollowUp;
 use albertos_core::conversation::{Conversations, Origin, Status, StepKind};
 use albertos_core::journal::Journal;
 use albertos_core::provider::{
@@ -51,7 +52,8 @@ impl LanguageModel for Script {
 
 async fn ask(assistant: &Assistant, text: &str) -> Result<String, Error> {
     let trace = Conversations::default().begin(Origin::Text);
-    assistant.ask(text, &trace, None).await
+    let answer = assistant.ask(text, &trace, None).await;
+    answer.map(|answer| answer.text)
 }
 
 fn say(text: &str) -> Completion {
@@ -180,21 +182,31 @@ impl TextToSpeech for Speech {
     }
 }
 
-fn session(
-    output: &Output,
-) -> (
+type Bench = (
     mpsc::Sender<Command>,
     mpsc::UnboundedReceiver<Event>,
     Conversations,
-) {
+);
+
+fn session(output: &Output) -> Bench {
+    let replies = [say("Salut"), say("Encore")];
+    session_with(output, replies, FollowUp::Question)
+}
+
+fn session_with(
+    output: &Output,
+    replies: impl IntoIterator<Item = Completion>,
+    follow_up: FollowUp,
+) -> Bench {
     let journal = Journal::default();
     let (events, received) = mpsc::unbounded_channel();
-    let model = Script::new([say("Salut"), say("Encore")]);
+    let model = Script::new(replies);
     let assistant = Assistant::new(model, tools(), events.clone(), &journal);
     let voice = Voice {
         stt: Some(Arc::new(Speech)),
         tts: Some(Arc::new(Speech)),
         wake: None,
+        follow_up,
     };
     let session = Session::new(assistant, voice, Mic, output.clone(), events, &journal);
     let (commands, queue) = mpsc::channel(4);
@@ -278,6 +290,44 @@ async fn reprendre_la_parole_coupe_la_voix() {
     );
     assert_eq!(cut.reply, "Salut");
     assert_eq!(cut.steps.last().unwrap().status, Status::Interrupted);
+}
+
+/// Compte les écoutes jusqu'à ce que la session se taise pour de bon.
+async fn listens(replies: Vec<Completion>, follow_up: FollowUp, command: Command) -> usize {
+    let (commands, mut events, _) = session_with(&Output::default(), replies, follow_up);
+    commands.send(command).await.unwrap();
+    let mut count = 0;
+    // L'horloge du test saute les attentes : une minute de calme ne coûte rien.
+    let quiet = std::time::Duration::from_secs(60);
+    while let Ok(Some(event)) = tokio::time::timeout(quiet, events.recv()).await {
+        count += usize::from(event == Event::Phase(Phase::Listening));
+    }
+    count
+}
+
+#[tokio::test(start_paused = true)]
+async fn une_question_rouvre_le_micro() {
+    let question = || vec![say("Pour quelle pièce ?"), say("C'est fait.")];
+    let answers = |mode, command| listens(question(), mode, command);
+    assert_eq!(answers(FollowUp::Question, Command::Talk).await, 2);
+    assert_eq!(answers(FollowUp::Off, Command::Talk).await, 1);
+    // Qui écrit ne veut pas forcément parler.
+    let written = Command::Ask("Allume".to_owned());
+    assert_eq!(answers(FollowUp::Question, written).await, 0);
+
+    // Le modèle peut aussi attendre une suite sans poser de question.
+    let dictation = vec![
+        call("wait_for_person", json!({})),
+        say("Je t'écoute."),
+        say("C'est noté."),
+    ];
+    assert_eq!(
+        listens(dictation, FollowUp::Question, Command::Talk).await,
+        2
+    );
+    // Toujours : la troisième réponse manque, et l'échec arrête la conversation.
+    let always = vec![say("Un."), say("Deux.")];
+    assert_eq!(listens(always, FollowUp::Always, Command::Talk).await, 3);
 }
 
 /// Donne une phrase tout de suite, puis réfléchit longtemps avant la suivante.

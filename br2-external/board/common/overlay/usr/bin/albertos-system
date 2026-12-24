@@ -1,0 +1,293 @@
+#!/bin/sh
+# Fait, avec les droits de root, ce que l'interface demande et rien d'autre.
+# systemd lance « albertos-system DEMANDE » quand un fichier de ce nom apparaît dans
+# /run/albertos/requests. L'interface n'a aucun droit : tout son contenu est revérifié.
+#
+#   check install restart nightly   mises à jour ; RAUC vérifie signature et version
+#   wifi-scan wifi-join             réseaux, par iwd
+#   clock ssh reset                 heure, accès de dépannage, retour à l'usine
+#   usb PARTITION, usb-off          clé branchée ou retirée (appelé par udev)
+set -u
+umask 077
+run=/run/albertos
+demande=$1
+fichier=$run/requests/$demande
+
+# Prend la demande et l'efface : une autre peut arriver pendant qu'on y répond.
+contenu=
+case $demande in
+    usb | usb-off) ;;
+    *) contenu=$(head -c 65536 "$fichier" 2>/dev/null); rm -f "$fichier" ;;
+esac
+champ() { printf '%s\n' "$contenu" | sed -n "s/^$1=//p"; }
+un() { champ "$1" | head -n 1; }
+# Écrit un état lisible par l'interface, d'un seul coup.
+publier() { cat > "$run/$1.new" && chmod 644 "$run/$1.new" && mv "$run/$1.new" "$run/$1"; }
+
+# --- Mises à jour -----------------------------------------------------------
+
+bundle=/data/ota/bundle.raucb
+cle=$run/usb
+cible=$(sed -n 's/^compatible=//p' /etc/rauc/system.conf)
+actuelle=$(cat /etc/albertos-version)
+publiee=
+
+dire() { # étape [pourcentage] [message]
+    printf 'step=%s\nversion=%s\nprogress=%s\nmessage=%s\n' "$1" "$publiee" "${2:-0}" "${3:-}" |
+        publier update
+}
+echouer() {
+    rm -f "$bundle"
+    echo "$1" >&2
+    dire failed 0 "$1"
+    return 1
+}
+etape() { sed -n 's/^step=//p' "$run/update" 2>/dev/null; }
+reglage() { sed -n "s/^$1=//p" /data/albertos/update.conf 2>/dev/null | head -n 1; }
+telecharger() { curl -fsSL --proto =http,https --connect-timeout 20 "$@"; }
+# Vrai si $1 est plus récente que $2.
+devance() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]; }
+# Version inscrite dans un bundle, si sa signature est bonne.
+version_de() { rauc info --output-format=shell "$1" 2>/dev/null | sed -n "s/^RAUC_MF_VERSION='\(.*\)'$/\1/p"; }
+
+chercher() {
+    # Une clé USB branchée passe avant le serveur.
+    if [ -s "$run/usb-bundle" ]; then
+        chercher_cle
+        return
+    fi
+    base=$(reglage url)
+    case $base in
+        *[!A-Za-z0-9:/.~%_-]*) echouer "Adresse des mises à jour invalide."; return ;;
+        http://* | https://*) ;;
+        *) echouer "Aucune adresse de mise à jour."; return ;;
+    esac
+    dire checking
+    publiee=$(telecharger --max-time 60 "$base/$cible.version") ||
+        { publiee=; echouer "Serveur de mises à jour injoignable."; return; }
+    case $publiee in
+        *[!A-Za-z0-9.-]* | "") publiee=; echouer "Le serveur annonce une version invalide."; return ;;
+    esac
+    proposer
+}
+
+chercher_cle() {
+    dire checking
+    trouve=$(cat "$run/usb-bundle")
+    publiee=$(version_de "$trouve")
+    if [ -z "$publiee" ]; then
+        echouer "La mise à jour de la clé USB n’est pas signée pour cet appareil."
+        return
+    fi
+    proposer
+}
+
+proposer() {
+    if ! devance "$publiee" "$actuelle"; then
+        dire latest
+    elif [ "$publiee" = "$(cat /data/ota/refusee 2>/dev/null)" ]; then
+        dire available 0 "Cette version n’a pas tenu au dernier essai."
+    else
+        dire available
+    fi
+}
+
+installer() {
+    chercher || return
+    [ "$(etape)" = available ] || return 0
+    source=$bundle
+    if [ -s "$run/usb-bundle" ]; then
+        source=$(cat "$run/usb-bundle")
+    else
+        recuperer || return
+        # Le nom annoncé ne prouve rien : seule compte la version signée.
+        if [ "$(version_de "$bundle")" != "$publiee" ]; then
+            echouer "Le fichier reçu n’est pas la version annoncée."
+            return
+        fi
+    fi
+    dire installing
+    # RAUC revérifie la signature, les clés révoquées et la version minimale.
+    rauc install "$source" || { echouer "La mise à jour a été refusée."; return; }
+    rm -f "$bundle"
+    # Notée d'avance : si elle ne tient pas, elle ne sera pas réinstallée chaque nuit.
+    echo "$publiee" > /data/ota/refusee
+    sync
+    dire ready
+}
+
+recuperer() {
+    dire downloading
+    adresse=$base/$cible-$publiee.raucb
+    taille=$(telecharger --max-time 60 -I "$adresse" | tr -d '\r' | tr A-Z a-z |
+        sed -n 's/^content-length: *//p' | tail -n 1)
+    : > "$bundle"
+    telecharger --retry 3 --speed-limit 1000 --speed-time 60 -o "$bundle" "$adresse" &
+    transfert=$!
+    while kill -0 "$transfert" 2>/dev/null; do
+        recu=$(wc -c < "$bundle" 2>/dev/null || echo 0)
+        [ "${taille:-0}" -le 0 ] || dire downloading $((recu * 100 / taille))
+        sleep 1
+    done
+    wait "$transfert" || echouer "Le téléchargement a échoué."
+}
+
+nuit() {
+    [ -n "$(reglage url)" ] || return 0
+    if [ "$(etape)" != ready ]; then
+        # Une clé oubliée ne s'installe jamais seule.
+        [ ! -s "$run/usb-bundle" ] || return 0
+        chercher || return
+        [ "$(reglage nightly)" = yes ] || return 0
+        [ "$publiee" != "$(cat /data/ota/refusee 2>/dev/null)" ] || return 0
+        installer || return
+    fi
+    if [ "$(reglage nightly)" = yes ] && [ "$(etape)" = ready ]; then
+        systemctl reboot
+    fi
+}
+
+# Une clé branchée est lue sans rien exécuter ; l'installation attend un toucher.
+brancher() {
+    case $1 in *[!a-z0-9]* | "") return ;; esac
+    mkdir -p "$cle"
+    type=$(udevadm info --query=property --property=ID_FS_TYPE --value "/dev/$1" 2>/dev/null)
+    case $type in vfat | exfat | ext4) ;; *) return ;; esac
+    mount -t "$type" -o ro,nosuid,nodev,noexec "/dev/$1" "$cle" || return
+    trouve=$(ls "$cle"/"$cible"-*.raucb 2>/dev/null | sort -V | tail -n 1)
+    if [ -z "$trouve" ]; then
+        umount "$cle"
+        return
+    fi
+    printf '%s' "$trouve" > "$run/usb-bundle"
+    chercher_cle
+}
+
+debrancher() {
+    [ -e "$run/usb-bundle" ] || return 0
+    rm -f "$run/usb-bundle"
+    umount -l "$cle" 2>/dev/null
+    [ "$(etape)" = ready ] || dire idle
+}
+
+# Une seule mise à jour à la fois, d'où qu'elle soit demandée.
+seul() {
+    exec 9> "$run/verrou"
+    flock 9
+    "$@"
+}
+
+# --- Wi-Fi ------------------------------------------------------------------
+
+iwd() { busctl --json=short --timeout=45 "$1" net.connman.iwd "$2" "$3" "$4"; }
+station() {
+    for chemin in $(busctl tree --list net.connman.iwd 2>/dev/null | grep -E '^/net/connman/iwd/[0-9]+/[0-9]+$'); do
+        iwd get-property "$chemin" net.connman.iwd.Station State >/dev/null 2>&1 && echo "$chemin" && return
+    done
+    return 1
+}
+montrer_wifi() { # étape message
+    poste=$(station) || { printf 'step=unavailable\n' | publier wifi; return; }
+    {
+        printf 'step=%s\nmessage=%s\n' "$1" "${2:-}"
+        printf 'ordered=%s\n' "$(iwd call "$poste" net.connman.iwd.Station GetOrderedNetworks)"
+        printf 'objects=%s\n' "$(iwd call / org.freedesktop.DBus.ObjectManager GetManagedObjects)"
+    } | publier wifi
+}
+explorer() {
+    # Au démarrage, la carte peut arriver après la demande.
+    for _ in 1 2 3 4 5; do station >/dev/null && break; sleep 1; done
+    montrer_wifi scanning
+    poste=$(station) || return
+    iwd call "$poste" net.connman.iwd.Station Scan >/dev/null 2>&1
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+        sleep 1
+        case $(iwd get-property "$poste" net.connman.iwd.Station Scanning) in *false*) break ;; esac
+    done
+    montrer_wifi idle
+}
+rejoindre() {
+    chemin=$(un path)
+    nom=$(un name)
+    phrase=$(un passphrase)
+    case $chemin in
+        *[!A-Za-z0-9_/]* | "") return ;;
+        /net/connman/iwd/*) ;;
+        *) return ;;
+    esac
+    [ -n "$nom" ] && [ "${#nom}" -le 32 ] || return
+    montrer_wifi connecting
+    reseau=
+    if [ -n "$phrase" ]; then
+        # iwd lit le mot de passe dans un fichier au nom du réseau, en hexadécimal.
+        reseau=/data/iwd/=$(printf '%s' "$nom" | od -An -v -tx1 | tr -d ' \n').psk
+        printf '[Security]\nPassphrase=%s\n' "$phrase" > "$reseau"
+        sleep 1
+    fi
+    if iwd call "$chemin" net.connman.iwd.Network Connect >/dev/null 2>&1; then
+        montrer_wifi idle
+        # L'adresse arrive un instant après la connexion.
+        sleep 4
+        montrer_wifi idle
+    else
+        [ -z "$reseau" ] || rm -f "$reseau"
+        montrer_wifi failed "Connexion impossible. Vérifie le mot de passe, puis réessaie."
+    fi
+}
+
+# --- Heure, SSH, retour à l'usine -------------------------------------------
+
+regler_horloge() {
+    case $(un automatic) in
+        yes)
+            rm -f /data/system/horloge-manuelle
+            systemctl unmask --runtime systemd-timesyncd
+            systemctl start systemd-timesyncd
+            ;;
+        no)
+            : > /data/system/horloge-manuelle
+            systemctl mask --runtime --now systemd-timesyncd
+            ;;
+    esac
+    heure=$(un time)
+    case $heure in
+        *[!0-9]* | "") ;;
+        *) date -u -s "@$heure" >/dev/null && hwclock -w -u ;;
+    esac
+}
+
+regler_ssh() {
+    # Une clé, et rien d'autre : une option changerait ce que la session peut faire.
+    champ key | grep -E '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)) [A-Za-z0-9+/]+=*$' \
+        > /data/ssh/authorized_keys.new
+    mv /data/ssh/authorized_keys.new /data/ssh/authorized_keys
+    if [ "$(un enabled)" = yes ] && [ -s /data/ssh/authorized_keys ]; then
+        : > /data/ssh/enabled
+        systemctl restart dropbear
+    else
+        rm -f /data/ssh/enabled
+        systemctl stop dropbear
+    fi
+}
+
+case $demande in
+    check) seul chercher ;;
+    install) seul installer ;;
+    nightly) seul nuit ;;
+    restart) systemctl reboot ;;
+    usb) seul brancher "${2:-}" ;;
+    usb-off) debrancher ;;
+    wifi-scan) explorer ;;
+    wifi-join) rejoindre ;;
+    clock) regler_horloge ;;
+    ssh) regler_ssh ;;
+    reset)
+        # albertos-data efface tout au prochain démarrage, avant que quoi que ce soit
+        # n'utilise /data.
+        : > /efi/reinitialiser
+        sync
+        systemctl reboot
+        ;;
+esac
+# Un échec est montré à l'écran ; le service, lui, a fait son travail.
+exit 0

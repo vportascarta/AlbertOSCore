@@ -46,7 +46,7 @@ mkdir -p ~/.local/share/albertos/modules && cp modules/dist/*.wasm ~/.local/shar
 cargo run --release -p albertos
 
 # L’image dans QEMU ; demande Docker et environ 21 Go
-scripts/gen-keys.sh                 # une seule fois ; sauvegarde la clé
+scripts/gen-keys.sh                 # une seule fois ; choisis un mot de passe et sauvegarde
 ALBERTOS_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build.sh x86_64
 scripts/run-qemu.sh --neuf
 ```
@@ -75,10 +75,11 @@ scripts/run-qemu.sh --neuf
 - **Visage BoopFace porté en Rust** (`crates/face`, licence MIT) : aucun moteur JavaScript.
 - **Boutons à icône seule sous 1000 px de large**, avec leur texte au-delà ; le libellé reste lu par un lecteur d’écran.
 - **Pas d’écran de moins de 800 px de large :** la disposition en portrait est abandonnée.
-- **Mise à jour sans droits pour l’interface :** elle dépose une demande dans `/run/albertos/requests`, un service root la vérifie et l’exécute.
+- **Interface sans droits :** elle dépose une demande dans `/run/albertos/requests` ; `albertos-system`, en root, la vérifie et l’exécute (mises à jour, Wi-Fi, heure, SSH, retour à l’usine).
+- **`chrono` et `zvariant`, plus maintenus :** Slint amène `chrono`, et l’accessibilité de Slint sur PC amène `zvariant` (absent de l’appareil). Aucune faille connue ; à retirer quand Slint les abandonnera. Notre code utilise `jiff`.
 - **Installation de nuit désactivée par défaut :** la recherche a lieu, l’installation attend un accord.
 - **Projet ouvert sous GPLv3** (`LICENSE`) : Slint embarqué, slint-kit et SlintPlot l’imposent sans licence payante. « GPLv3 seulement », comme Slint et SlintPlot. Qui reçoit une image doit pouvoir en obtenir les sources ; `make legal-info` de Buildroot les réunit. Un appareil vendu à des particuliers devra aussi permettre d’installer une version modifiée, malgré la signature des mises à jour.
-- **Pas de clavier à l’écran :** sans clavier branché, on parle ou on passe par l’administration.
+- **Clavier à l’écran** dans nos composants (`keyboard.slint`, `entry.slint`), d’après l’exemple officiel de Slint. Une ligne de saisie au-dessus des touches montre le texte ; le champ ne change qu’à la validation.
 
 ## Principes
 
@@ -205,6 +206,25 @@ world module {
 - **Ajout :** un `.wasm` déposé dans `/data/modules`, rechargé à chaud ; l’ancienne version reste en cas d’échec.
 - **Versions :** WASI 0.2 (`wasm32-wasip2`) au début ; le contrat WIT n’évolue que par nouvelle version.
 
+## Sécurité
+
+| Sujet | Choix |
+| --- | --- |
+| Administration | HTTPS avec un certificat fait par l’appareil ; le navigateur avertit, on peut passer outre, et l’empreinte est affichée dans À propos |
+| Code d’accès | Choisi à l’accueil, 6 signes au moins ; essais comptés par appareil du réseau, attente de 30 s à 15 min après 5 échecs |
+| Sessions | 1 h sans visite, 12 h au plus ; changer le code les ferme toutes |
+| Secrets | Jamais réaffichés ; effacés si leur adresse ou les hôtes du module changent |
+| Modules | Accord lié à l’empreinte du fichier ; hôtes déclarés avec leur raison ou saisis à la main, tout le reste est bloqué ; 512 Mo au plus, 64 Mo avant l’accord |
+| Outils | Libre, sur accord à l’écran, ou désactivé, au choix pour chacun ; ils peuvent avoir leurs propres réglages |
+| Home Assistant | Serrures, alarmes, ouvertures inconnues, scènes, scripts et boutons demandent un toucher ; les scènes peuvent être libérées |
+| Mises à jour | Signées, seulement vers l’avant, par le réseau ou une clé USB ; une clé de signature volée se révoque (`scripts/gen-keys.sh renouveler`) |
+| `/data` | Chiffré si l’appareil a une puce TPM 2 : le disque seul est illisible. L’appareil entier, lui, démarre sans rien demander |
+| Réseau | Pare-feu : entrent l’administration, la découverte et SSH s’il est ouvert |
+| SSH | Fermé par défaut, par clé seulement, ouvert dans l’administration. Il donne root : qui prend l’administration peut l’ouvrir |
+
+- **Sans Secure Boot :** il faudrait signer GRUB et le noyau, inscrire nos clés dans chaque machine et revoir RAUC. Sans lui, quelqu’un qui a l’appareil en main peut le démarrer sur son propre système et demander la clé à la puce.
+- **Clés :** l’autorité (`ca.key.pem`) ne sert qu’à créer et révoquer ; elle est protégée par un mot de passe et se range hors de la machine qui construit.
+
 ## Interface
 
 Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont le tactile n’est pas confirmé. La [licence gratuite « royalty-free » de Slint exclut l’embarqué](https://github.com/slint-ui/slint/blob/master/FAQ.md) : GPLv3 pour un projet ouvert, licence commerciale pour un produit fermé.
@@ -217,7 +237,8 @@ Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont 
 
 - **Page de repos :** la voix à gauche, les widgets choisis à droite.
 - **Conversation :** elle remplace les widgets dès qu’on parle ou écrit. Les widgets des outils prennent place dans le fil. Retour au repos après une minute de calme.
-- **Paramètres :** Widgets, Thèmes, Réseau, Mise à jour, À propos. Le choix d’un réseau Wi-Fi reste à faire. Les mêmes réglages se changent dans l’administration.
+- **Accueil au premier démarrage :** code d’administration, Wi-Fi, puis code QR vers l’administration pour régler le reste.
+- **Paramètres :** Widgets, Thèmes, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
 - **Tactile :** cibles d’au moins 48 px logiques.
 - **Essais :** 800×480, 1280×720 et 1920×1080.
 
@@ -272,9 +293,11 @@ flowchart TD
 - **Partitions (Pi) :** `autoboot.txt`, boot A et B, rootfs A et B, puis `/data`.
 - **Modèle à copier :** [rasputin-os](https://github.com/geekdojo/rasputin-os) (Buildroot, RAUC, `tryboot`).
 - **Limite du Pi :** le firmware ne compte pas les tentatives de démarrage, d’où le watchdog et le contrôle de santé.
-- **Signature :** certificat dans l’image, clé privée hors du dépôt et sauvegardée.
+- **Signature :** l’image contient l’autorité et la liste des clés révoquées ; la clé de signature et l’autorité restent hors du dépôt, sauvegardées.
+- **Versions :** `MAJEUR.MINEUR.CORRECTIF`. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
+- **Clé USB :** un `albertos-x86_64-<version>.raucb` à la racine de la clé est proposé à l’écran. Même signature exigée, et rien ne s’installe sans un toucher.
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
-- **Déclencheur :** un bouton à l’écran ou dans l’administration, et un timer systemd la nuit.
+- **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.
 - **Dossier publié :** `albertos-x86_64.version` contient la version, `albertos-x86_64-<version>.raucb` est à côté.
 
 ## Façon de travailler

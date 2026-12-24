@@ -1,0 +1,6 @@
+[Unit]
+Description=Attend la demande « %i » de l'interface
+
+[Path]
+PathExists=/run/albertos/requests/%i
+Unit=albertos-request@%i.service

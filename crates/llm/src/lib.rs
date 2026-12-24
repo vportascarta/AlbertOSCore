@@ -65,7 +65,12 @@ pub fn voice(config: &Config) -> Result<Voice, Error> {
         let service = Wyoming::new(&wake.address, &config.language);
         Some(Arc::new(service.wake_names(wake.names.clone())))
     };
-    Ok(Voice { stt, tts, wake })
+    Ok(Voice {
+        stt,
+        tts,
+        wake,
+        follow_up: config.follow_up,
+    })
 }
 
 fn online(speech: &Speech, language: &str) -> Result<OpenAi, Error> {

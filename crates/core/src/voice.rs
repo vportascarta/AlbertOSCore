@@ -15,6 +15,7 @@ use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::time::{Instant, sleep, sleep_until};
 use wyoming::AudioFormat;
 
+use crate::config::FollowUp;
 use crate::conversation::{Origin, StepKind, StepTrace, Trace};
 use crate::journal::Journal;
 use crate::provider::{SpeechToText, TextToSpeech, WakeWord};
@@ -77,6 +78,8 @@ pub struct Voice {
     pub tts: Option<Arc<dyn TextToSpeech>>,
     /// Mot de réveil ; sans lui, seul le bouton ouvre le micro.
     pub wake: Option<Arc<dyn WakeWord>>,
+    /// Quand rouvrir le micro après une réponse.
+    pub follow_up: FollowUp,
 }
 
 impl fmt::Debug for Voice {
@@ -85,6 +88,7 @@ impl fmt::Debug for Voice {
             .field("stt", &self.stt.is_some())
             .field("tts", &self.tts.is_some())
             .field("wake", &self.wake.is_some())
+            .field("follow_up", &self.follow_up)
             .finish()
     }
 }
@@ -162,8 +166,9 @@ impl Session {
         let mut next = None;
         loop {
             let (command, origin) = match next.take() {
-                Some(Command::Ask(text)) => (Command::Ask(text), Origin::Text),
-                Some(command) => (command, Origin::Button),
+                Some((command, Some(origin))) => (command, origin),
+                Some((Command::Ask(text), None)) => (Command::Ask(text), Origin::Text),
+                Some((command, None)) => (command, Origin::Button),
                 None => match self.idle(&mut commands).await {
                     Some(start) => start,
                     None => return,
@@ -182,7 +187,13 @@ impl Session {
                 tokio::select! {
                     result = &mut turn => {
                         match result {
-                            Ok(()) => self.emit(Event::Phase(Phase::Idle)),
+                            Ok(more) => {
+                                self.emit(Event::Phase(Phase::Idle));
+                                if more {
+                                    // La suite garde l'origine : mot de réveil ou bouton.
+                                    break Some((Command::Talk, Some(origin)));
+                                }
+                            }
                             Err(error) => {
                                 tracing::warn!(%error, "échange interrompu");
                                 self.emit(Event::Failure(error.message().to_owned()));
@@ -198,7 +209,7 @@ impl Session {
                                 let _ = end.send(());
                             }
                         }
-                        Some(command) => break Some(command),
+                        Some(command) => break Some((command, None)),
                         None => return,
                     }
                 }
@@ -247,13 +258,15 @@ impl Session {
     }
 
     /// Mène un échange et clôt sa trace ; abandonné, il est noté comme interrompu.
+    ///
+    /// Rend vrai si la personne est attendue pour la suite.
     async fn follow(
         &self,
         command: Command,
         end: oneshot::Receiver<()>,
         listening: &AtomicBool,
         trace: Trace,
-    ) -> Result<(), Error> {
+    ) -> Result<bool, Error> {
         let result = self.turn(command, end, listening, &trace).await;
         trace.finish(result.as_ref().err().map(Error::message));
         result
@@ -265,8 +278,10 @@ impl Session {
         end: oneshot::Receiver<()>,
         listening: &AtomicBool,
         trace: &Trace,
-    ) -> Result<(), Error> {
+    ) -> Result<bool, Error> {
         let voice = self.voice();
+        // Une demande écrite n'ouvre pas le micro : la personne tape.
+        let spoken_to = matches!(command, Command::Talk);
         let request = match command {
             Command::Ask(text) => text,
             Command::Talk => {
@@ -279,7 +294,7 @@ impl Session {
         };
         let request = request.trim();
         if request.is_empty() {
-            return Ok(());
+            return Ok(false);
         }
         self.emit(Event::Phase(Phase::Thinking));
         let Some(tts) = voice.tts else {
@@ -288,7 +303,7 @@ impl Session {
                 .assistant
                 .ask(request, trace, None)
                 .await
-                .map(drop);
+                .map(|_answer| false);
         };
         // La voix lit chaque phrase dès qu'elle est complète, pendant que le modèle
         // écrit la suite.
@@ -301,8 +316,14 @@ impl Session {
             // `spoken` est abandonné ici : la voix sait que la réponse est finie.
         };
         let (answer, speech) = tokio::join!(answer, self.speak(tts.as_ref(), heard, trace));
-        answer?;
-        speech
+        let answer = answer?;
+        speech?;
+        Ok(spoken_to
+            && match voice.follow_up {
+                FollowUp::Off => false,
+                FollowUp::Question => answer.expects_more,
+                FollowUp::Always => true,
+            })
     }
 
     async fn listen(
