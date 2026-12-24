@@ -7,13 +7,12 @@ name: albertos-maj
 services:
   web:
     # L'image de l'équipe nginx, prévue pour tourner sans droits d'administrateur.
-    image: nginxinc/nginx-unprivileged:stable-alpine-slim
+    image: nginx/nginx-unprivileged:alpine
     restart: unless-stopped
     ports:
       - "${PORT:-8099}:8080"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./index.html:/page/index.html:ro
       - ./versions:/versions:ro
     read_only: true
     tmpfs:

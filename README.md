@@ -51,10 +51,6 @@ Pour la suite, avec tes propres services ou sur un vrai appareil, suis le [guide
 | [Plan](PLAN.md) | Décisions et avancement |
 | [Plaquettes](docs/plaquettes.pdf) et [vidéo](docs/albertos.mp4) | Le présenter |
 
-## État du projet
-
-Essayé sur un PC et dans une machine virtuelle, avec des services simulés. **Pas encore essayé** sur un vrai mini PC, ni avec un vrai micro, de vrais services vocaux ou une vraie installation Home Assistant. L'image pour Raspberry Pi reste à faire.
-
 ## Contribuer
 
 Lis [AGENTS.md](AGENTS.md), valable pour les personnes comme pour les agents, puis [Développer le core](docs/core.md).

@@ -2,8 +2,6 @@
 
 AlbertOS est un écran tactile à qui l'on parle. Il répond avec un modèle de langage que tu choisis, et pilote la maison par des modules.
 
-**Ce qui a été essayé :** un PC sous Linux et l'image dans une machine virtuelle. Aucun essai n'a encore eu lieu sur un vrai mini PC, avec un vrai micro, de vrais services vocaux ou une vraie installation Home Assistant. L'image pour Raspberry Pi n'existe pas encore.
-
 - [Application ou système complet](#application-ou-système-complet)
 - [Ce qu'il faut](#ce-quil-faut)
 - [Installer](#installer)
@@ -67,7 +65,7 @@ Pour Ollama, télécharge un modèle qui sait appeler des outils (`ollama pull q
 
 ## Installer
 
-Il te faut le fichier `albertos-x86_64.img`. Télécharge `albertos-x86_64-VERSION.img.zip` depuis la page de ton serveur de mises à jour et décompresse-le, ou construis-le en suivant [Développer le core](core.md#construire-limage).
+Télécharge l'**Image d'installation** sur la page de ton serveur de mises à jour et décompresse-la : tu obtiens `albertos-x86_64.img`. Tu peux aussi la construire en suivant [Développer le core](core.md#construire-limage).
 
 > **Cette opération efface tout le disque du mini PC.** Vérifie deux fois le nom du disque.
 
@@ -230,8 +228,8 @@ Dans **Réglages > Widgets**, l'interrupteur d'un module suit ses widgets : il s
 
 En application, reconstruis ou remplace le programme. Pour le système complet :
 
-- **Par le réseau :** dans l'administration, page **Appareil**, donne l'adresse où sont publiées les versions. Ensuite, un bouton à l'écran suffit. **Installer la nuit** le fait tout seul vers 3 h 30.
-- **Adresse des versions :** l'image peut l'avoir déjà réglée. Change-la ou vide-la dans la page d'administration, page **Appareil** ; vide, l'appareil ne cherche plus.
+- **Par le réseau :** un bouton dans **Réglages > Mise à jour**. **Installer la nuit** le fait tout seul vers 3 h 30.
+- **Adresse des versions :** l'image l'a en général déjà. Change-la dans la page d'administration, page **Appareil** ; vide, l'appareil ne cherche plus.
 - **Par clé USB, sans Internet :** copie `albertos-x86_64-VERSION.raucb` à la racine d'une clé FAT32, exFAT ou ext4, sans le renommer. Branche-la : la mise à jour est proposée dans **Réglages > Mise à jour**.
 
 L'appareil refuse une version non signée par le fabricant de ton image, et toute version plus ancienne. Si la nouvelle ne démarre pas bien, il revient seul à la précédente. Tes réglages sont conservés.

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Publie la version construite : scripts/publier.sh x86_64 DESTINATION
 #
+#           ou seulement le site : scripts/publier.sh site DESTINATION
+#
 # DESTINATION est le dossier servi, ici ou par SSH :
 #   scripts/publier.sh x86_64 serveur/versions
 #   scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
@@ -10,6 +12,13 @@
 set -eu
 [ $# -eq 2 ] || { sed -n 's/^#   //p' "$0" >&2; exit 1; }
 racine=$(cd "$(dirname "$0")/.." && pwd)
+# L'accueil, le guide dans chaque langue et les nouveautés.
+site() { rsync --chmod=F644 "$racine"/docs/utilisateur*.md "$racine"/serveur/site/* "$1/"; }
+if [ "$1" = site ]; then
+    site "$2"
+    echo "Site publié."
+    exit
+fi
 images=$racine/output/$1/images
 annonce=$images/albertos-$1.version
 image=$images/albertos-$1.img
@@ -26,5 +35,6 @@ if [ ! -f "$archive" ] || [ "$image" -nt "$archive" ]; then
 fi
 # rsync écrit à côté puis renomme : un fichier à moitié copié n'est jamais servi.
 rsync --chmod=F644 --progress "$bundle" "$archive" "$2/"
+site "$2"
 rsync --chmod=F644 "$annonce" "$2/"
 echo "Version $version publiée."

@@ -1,0 +1,23 @@
+{
+  "0.3.0": {
+    "fr": ["Un appareil neuf connaît déjà l’adresse des mises à jour. Elle se change dans la page d’administration."],
+    "en": ["A new device already knows where to find updates. You can change the address in the admin page."],
+    "es": ["Un dispositivo nuevo ya conoce la dirección de las actualizaciones. Se cambia en la página de administración."],
+    "it": ["Un dispositivo nuovo conosce già l’indirizzo degli aggiornamenti. Si cambia nella pagina di amministrazione."],
+    "pt": ["Um dispositivo novo já conhece o endereço das atualizações. Ele pode ser mudado na página de administração."]
+  },
+  "0.2.1": {
+    "fr": ["Les écrans du premier démarrage sont centrés."],
+    "en": ["The first-start screens are centred."],
+    "es": ["Las pantallas del primer arranque están centradas."],
+    "it": ["Le schermate del primo avvio sono centrate."],
+    "pt": ["As telas da primeira inicialização estão centralizadas."]
+  },
+  "0.2.0": {
+    "fr": ["L’écran, la voix et l’administration existent en cinq langues.", "Le système a plus de place pour grandir : 1 Go par version installée, et tout le reste du disque pour tes données."],
+    "en": ["The screen, the voice and the admin page come in five languages.", "The system has more room to grow: 1 GB per installed version, and the rest of the disk for your data."],
+    "es": ["La pantalla, la voz y la administración existen en cinco idiomas.", "El sistema tiene más espacio para crecer: 1 GB por versión instalada, y el resto del disco para tus datos."],
+    "it": ["Lo schermo, la voce e l’amministrazione sono disponibili in cinque lingue.", "Il sistema ha più spazio per crescere: 1 GB per versione installata, e il resto del disco per i tuoi dati."],
+    "pt": ["A tela, a voz e a administração existem em cinco idiomas.", "O sistema tem mais espaço para crescer: 1 GB por versão instalada, e o restante do disco para os seus dados."]
+  }
+}

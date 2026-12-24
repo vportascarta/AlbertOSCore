@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AlbertOS</title>
+<meta name="theme-color" content="#62a8ff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2362a8ff'/%3E%3Ccircle cx='11.5' cy='16.5' r='4' fill='%230a1017'/%3E%3Ccircle cx='21.5' cy='16.5' r='4' fill='%230a1017'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --albert: #62a8ff;
+    --encre: #0a1017;
+    --fond: light-dark(#ffffff, #0a1017);
+    --texte: light-dark(#0a1017, #eef3f9);
+    --discret: light-dark(#475566, #a3b0bf);
+    --trait: light-dark(#cfd9e5, #2a3848);
+    --lien: light-dark(#0b5cc4, #7db7ff);
+    --marge: clamp(20px, 5vw, 72px);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 18px/1.55 Inter, system-ui, sans-serif; }
+  h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+  a { color: var(--lien); text-underline-offset: 4px; }
+  :focus-visible { outline: 3px solid var(--lien); outline-offset: 3px; border-radius: 4px; }
+
+  /* Le visage d'Albert, en grand : son bleu, ses deux yeux. */
+  .visage { --lien: var(--encre); background: var(--albert); color: var(--encre); min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding: 0 var(--marge); }
+  .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 16px 0; font-size: 17px; }
+  .barre .nom { font-weight: 700; font-size: 20px; margin-right: auto; }
+  .barre a { color: inherit; padding: 9px 0; }
+  .barre select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 8px 10px; }
+  .barre option { color: CanvasText; background: Canvas; }
+  .yeux { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(26px, 4.6vw, 76px); padding: 24px 0; }
+  .oeil { width: clamp(92px, min(17vw, 30vh), 270px); aspect-ratio: 110 / 118; border-radius: 50%; background: var(--encre); }
+  .accroche { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 28px 64px; padding-bottom: clamp(28px, 6vh, 64px); }
+  h1 { font-size: clamp(36px, 5.6vw, 80px); line-height: 1.02; letter-spacing: -.035em; font-weight: 700; max-width: 15ch; text-wrap: balance; }
+  .accroche p { max-width: 34ch; font-size: 19px; text-wrap: pretty; }
+  .gestes { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-top: 20px; }
+  .bouton { background: var(--encre); color: #fff; text-decoration: none; font-weight: 600; padding: 13px 22px; border-radius: 12px; }
+  .gestes a:not(.bouton) { color: inherit; padding: 13px 0; }
+
+  section { padding: clamp(64px, 11vh, 128px) var(--marge) 0; max-width: 1360px; margin: 0 auto; }
+  h2 { font-size: clamp(28px, 3.4vw, 46px); line-height: 1.1; letter-spacing: -.025em; font-weight: 700; max-width: 20ch; text-wrap: balance; }
+  h3 { font-size: 20px; line-height: 1.3; font-weight: 600; }
+  .discret { color: var(--discret); }
+  section > p, .texte p { max-width: 58ch; margin-top: 16px; text-wrap: pretty; }
+  .ecran { display: block; width: 100%; height: auto; border-radius: clamp(8px, 1.4vw, 20px); border: 1px solid var(--trait); }
+  .duo { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: center; }
+  .maison .ecran { margin-top: 40px; }
+  .faits { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 40px; margin-top: 36px; }
+  .faits dt { font-weight: 600; }
+  .faits dd { color: var(--discret); font-size: 17px; text-wrap: pretty; }
+
+  .livraison { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px clamp(32px, 6vw, 96px); margin-top: 40px; }
+  .appareil + .appareil { margin-top: 36px; }
+  .appareil .numero { font-size: clamp(56px, 8vw, 112px); line-height: 1; letter-spacing: -.05em; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
+  .fichiers { list-style: none; padding: 0; margin-top: 24px; border-top: 1px solid var(--trait); }
+  .fichiers li { padding: 14px 0; border-bottom: 1px solid var(--trait); }
+  .fichiers a { font-weight: 600; display: inline-block; padding: 4px 0; }
+  .fichiers p { color: var(--discret); font-size: 16px; }
+  .etapes { padding-left: 1.4em; margin-top: 16px; }
+  .etapes li { padding-left: 6px; margin-bottom: 12px; max-width: 52ch; }
+  .etapes li::marker { font-weight: 700; }
+  .nouveautes { margin-top: 40px; }
+  .nouveautes h4 { margin: 20px 0 4px; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .nouveautes ul { padding-left: 1.2em; color: var(--discret); max-width: 56ch; }
+  .chapitres { list-style: none; padding: 0; margin-top: 32px; columns: 2 320px; column-gap: clamp(32px, 6vw, 96px); }
+  .chapitres li { break-inside: avoid; border-bottom: 1px solid var(--trait); }
+  .chapitres a { display: block; padding: 14px 0; font-size: 20px; color: inherit; text-decoration-color: transparent; }
+  .chapitres a:hover { text-decoration-color: currentColor; }
+  footer { max-width: 1360px; margin: 0 auto; padding: 72px var(--marge) 48px; color: var(--discret); font-size: 16px; }
+
+  @media (max-width: 820px) {
+    .accroche, .duo, .livraison { grid-template-columns: minmax(0, 1fr); }
+    .barre .nom { flex: 1 0 40%; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .oeil { transition: transform 150ms ease-out; animation: cligner 240ms ease-out 900ms 1; }
+    @keyframes cligner { 50% { scale: 1 .06; } }
+    .bouton { transition: scale 150ms ease-out; }
+    .bouton:active { scale: .96; }
+  }
+</style>
+</head>
+<body>
+<div class="visage">
+  <header class="barre">
+    <span class="nom">AlbertOS</span>
+    <a href="#version" data-t="version">Version et mises à jour</a>
+    <a href="guide.html" data-t="guide">Guide d’utilisation</a>
+    <select id="langue" aria-label="Langue"></select>
+  </header>
+  <div class="yeux" aria-hidden="true"><span class="oeil"></span><span class="oeil"></span></div>
+  <div class="accroche">
+    <h1 data-t="titre">Parle à ta maison, elle répond.</h1>
+    <div>
+      <p data-t="intro">Albert vit sur un écran tactile, au mur ou sur la table. Il écoute, montre ce qu’il trouve et agit chez toi.</p>
+      <div class="gestes"><a class="bouton" href="#version" data-t="telecharger">Télécharger</a><a href="guide.html" data-t="lire">Lire le guide</a></div>
+    </div>
+  </div>
+</div>
+<main>
+  <section class="duo">
+    <div class="texte">
+      <h2 data-t="parler">Une question, une réponse que l’on voit</h2>
+      <p data-t="parlerTexte">Demande la météo, l’état des pièces ou ce qui est prévu demain. Albert le dit à voix haute et l’affiche. Quand il change de couleur, il t’écoute, réfléchit ou répond.</p>
+      <p data-t="parlerModele">Tu choisis le modèle de langage : Ollama sur un ordinateur de la maison, ou un service en ligne.</p>
+    </div>
+    <img class="ecran" src="conversation.webp" width="1600" height="900" loading="lazy" data-alt="altConversation" alt="Albert répond à une question sur la météo et affiche la température et sa courbe.">
+  </section>
+  <section class="maison">
+    <h2 data-t="maison">Le reste du temps, il garde la maison à l’œil</h2>
+    <img class="ecran" src="accueil.webp" width="1600" height="900" loading="lazy" data-alt="altAccueil" alt="Page de repos : le visage d’Albert, l’heure, la météo, les pièces, la consommation et l’agenda.">
+    <dl class="faits">
+      <div><dt data-t="f1">Piloter</dt><dd data-t="f1t">Lampes, chauffage et volets par Home Assistant. Une serrure ou une alarme attend toujours ton toucher.</dd></div>
+      <div><dt data-t="f2">Se souvenir</dt><dd data-t="f2t">Minuteurs, rappels, et vérifications en silence qui ne te préviennent que s’il y a quelque chose à faire.</dd></div>
+      <div><dt data-t="f3">Garder chez toi</dt><dd data-t="f3t">Tes données restent sur l’appareil. Le son du micro n’est jamais gardé.</dd></div>
+      <div><dt data-t="f4">S’étendre</dt><dd data-t="f4t">Des modules ajoutent des capacités, et ne joignent que les adresses que tu approuves.</dd></div>
+    </dl>
+  </section>
+  <section id="version">
+    <h2 data-t="version">Version et mises à jour</h2>
+    <div class="livraison">
+      <div>
+        <div id="appareils"></div>
+        <p id="etat" role="status" data-t="cherche">Recherche de la dernière version…</p>
+        <noscript><p>Active JavaScript pour voir la dernière version.</p></noscript>
+      </div>
+      <div>
+        <h3 data-t="arrivent">Comment arrive une mise à jour</h3>
+        <ol class="etapes">
+          <li data-t="e1">L’appareil regarde ici si une version plus récente existe, quand tu le demandes ou la nuit.</li>
+          <li data-t="e2">Il la télécharge et vérifie sa signature. Un fichier modifié ou plus ancien est refusé.</li>
+          <li data-t="e3">Il redémarre dessus. Si elle ne démarre pas bien, il revient seul à la précédente. Tes réglages restent.</li>
+        </ol>
+        <div class="nouveautes" id="nouveautes" hidden><h3 data-t="nouveau">Ce qui a changé</h3><div></div></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2 data-t="guide">Guide d’utilisation</h2>
+    <p class="discret" data-t="guideTexte">Installer, régler, utiliser et dépanner, chapitre par chapitre.</p>
+    <ul class="chapitres" id="chapitres"><li><a href="guide.html" data-t="lire">Lire le guide</a></li></ul>
+  </section>
+</main>
+<footer data-t="licence">AlbertOS est un logiciel libre, sous licence GPLv3.</footer>
+<script>
+  const LANGUES = { fr: "Français", en: "English", es: "Español", it: "Italiano", pt: "Português" };
+  const APPAREILS = {
+    x86_64: { fr: "PC", en: "PC", es: "PC", it: "PC", pt: "PC" },
+    rpi: { fr: "Raspberry Pi", en: "Raspberry Pi", es: "Raspberry Pi", it: "Raspberry Pi", pt: "Raspberry Pi" },
+    arm64: { fr: "ARM 64 bits", en: "64-bit ARM", es: "ARM de 64 bits", it: "ARM a 64 bit", pt: "ARM de 64 bits" },
+  };
+  // Le français est celui de la page ; ce qui est écrit par le script s'y ajoute.
+  const TEXTES = {
+    fr: {
+      langue: "Langue", image: "Image d’installation", imageTexte: "Pour un appareil neuf. Efface tout son disque.", maj: "Mise à jour", majTexte: "Les appareils la prennent seuls. Sert aussi sur une clé USB.",
+      publiee: "Publiée le {date}", aucune: "Aucune version publiée pour l’instant.", echec: "Impossible de lire la dernière version. Recharge la page dans un instant.",
+    },
+    en: {
+      langue: "Language", version: "Version and updates", guide: "User guide", titre: "Talk to your home, it answers.",
+      intro: "Albert lives on a touchscreen, on the wall or on the table. It listens, shows what it finds and acts around your home.", telecharger: "Download", lire: "Read the guide",
+      parler: "Ask a question, see the answer", parlerTexte: "Ask about the weather, your rooms or tomorrow’s plans. Albert says it out loud and shows it. When its colour changes, it is listening, thinking or answering.",
+      parlerModele: "You choose the language model: Ollama on a computer at home, or an online service.",
+      maison: "The rest of the time, it keeps an eye on the house",
+      f1: "Control", f1t: "Lights, heating and shutters through Home Assistant. A lock or an alarm always waits for your touch.",
+      f2: "Remember", f2t: "Timers, reminders, and silent checks that only alert you when something needs doing.",
+      f3: "Stay private", f3t: "Your data stays on the device. Sound from the microphone is never kept.",
+      f4: "Extend", f4t: "Modules add abilities, and only reach the addresses you approve.",
+      cherche: "Looking for the latest version…", arrivent: "How an update arrives",
+      e1: "The device checks here for a newer version, when you ask or at night.", e2: "It downloads it and checks its signature. An altered or older file is refused.",
+      e3: "It restarts on the new version. If that does not start properly, it goes back to the previous one by itself. Your settings stay.",
+      nouveau: "What changed", guideTexte: "Install, set up, use and troubleshoot, chapter by chapter.", licence: "AlbertOS is free software, under the GPLv3 licence.",
+      altConversation: "Albert answers a question about the weather and shows the temperature and its curve. The screen is in French.", altAccueil: "Home page: Albert’s face, the time, weather, rooms, energy use and calendar. The screen is in French.",
+      image: "Installation image", imageTexte: "For a new device. Erases its entire disk.", maj: "Update", majTexte: "Devices fetch it by themselves. Also works from a USB stick.",
+      publiee: "Published {date}", aucune: "No version published yet.", echec: "The latest version could not be read. Reload the page in a moment.",
+    },
+    es: {
+      langue: "Idioma", version: "Versión y actualizaciones", guide: "Guía de uso", titre: "Habla con tu casa, te responde.",
+      intro: "Albert vive en una pantalla táctil, en la pared o en la mesa. Escucha, muestra lo que encuentra y actúa en tu casa.", telecharger: "Descargar", lire: "Leer la guía",
+      parler: "Una pregunta, una respuesta que se ve", parlerTexte: "Pregunta por el tiempo, por las habitaciones o por los planes de mañana. Albert lo dice en voz alta y lo muestra. Cuando cambia de color, escucha, piensa o responde.",
+      parlerModele: "Tú eliges el modelo de lenguaje: Ollama en un ordenador de la casa, o un servicio en línea.",
+      maison: "El resto del tiempo, vigila la casa",
+      f1: "Controlar", f1t: "Luces, calefacción y persianas con Home Assistant. Una cerradura o una alarma siempre espera tu toque.",
+      f2: "Recordar", f2t: "Temporizadores, recordatorios y comprobaciones silenciosas que solo avisan si hay algo que hacer.",
+      f3: "Quedarse en casa", f3t: "Tus datos permanecen en el dispositivo. El sonido del micrófono nunca se guarda.",
+      f4: "Ampliar", f4t: "Los módulos añaden capacidades, y solo se conectan a las direcciones que apruebas.",
+      cherche: "Buscando la última versión…", arrivent: "Cómo llega una actualización",
+      e1: "El dispositivo mira aquí si hay una versión más reciente, cuando se lo pides o por la noche.", e2: "La descarga y comprueba su firma. Rechaza un archivo modificado o más antiguo.",
+      e3: "Se reinicia con ella. Si no arranca bien, vuelve por sí solo a la anterior. Tus ajustes se conservan.",
+      nouveau: "Qué ha cambiado", guideTexte: "Instalar, configurar, usar y resolver problemas, capítulo por capítulo.", licence: "AlbertOS es software libre, con licencia GPLv3.",
+      altConversation: "Albert responde a una pregunta sobre el tiempo y muestra la temperatura y su curva. La pantalla está en francés.", altAccueil: "Página de reposo: la cara de Albert, la hora, el tiempo, las habitaciones, el consumo y la agenda. La pantalla está en francés.",
+      image: "Imagen de instalación", imageTexte: "Para un dispositivo nuevo. Borra todo su disco.", maj: "Actualización", majTexte: "Los dispositivos la obtienen solos. También sirve en una memoria USB.",
+      publiee: "Publicada el {date}", aucune: "Todavía no hay ninguna versión publicada.", echec: "No se puede leer la última versión. Recarga la página en un momento.",
+    },
+    it: {
+      langue: "Lingua", version: "Versione e aggiornamenti", guide: "Guida all’uso", titre: "Parla alla tua casa, ti risponde.",
+      intro: "Albert vive su uno schermo tattile, a parete o sul tavolo. Ascolta, mostra ciò che trova e agisce in casa tua.", telecharger: "Scarica", lire: "Leggi la guida",
+      parler: "Una domanda, una risposta che si vede", parlerTexte: "Chiedi il meteo, lo stato delle stanze o i programmi di domani. Albert lo dice ad alta voce e lo mostra. Quando cambia colore, ascolta, pensa o risponde.",
+      parlerModele: "Scegli tu il modello linguistico: Ollama su un computer di casa, o un servizio online.",
+      maison: "Per il resto del tempo, tiene d’occhio la casa",
+      f1: "Comandare", f1t: "Luci, riscaldamento e tapparelle con Home Assistant. Una serratura o un allarme attende sempre il tuo tocco.",
+      f2: "Ricordare", f2t: "Timer, promemoria e controlli silenziosi che avvisano solo se c’è qualcosa da fare.",
+      f3: "Restare a casa tua", f3t: "I tuoi dati restano sul dispositivo. L’audio del microfono non viene mai conservato.",
+      f4: "Estendere", f4t: "I moduli aggiungono capacità, e raggiungono solo gli indirizzi che approvi.",
+      cherche: "Ricerca dell’ultima versione…", arrivent: "Come arriva un aggiornamento",
+      e1: "Il dispositivo guarda qui se esiste una versione più recente, quando lo chiedi o di notte.", e2: "La scarica e ne verifica la firma. Un file modificato o più vecchio viene rifiutato.",
+      e3: "Si riavvia con quella. Se non si avvia bene, torna da solo alla precedente. Le tue impostazioni restano.",
+      nouveau: "Che cosa è cambiato", guideTexte: "Installare, configurare, usare e risolvere i problemi, capitolo per capitolo.", licence: "AlbertOS è software libero, con licenza GPLv3.",
+      altConversation: "Albert risponde a una domanda sul meteo e mostra la temperatura e la sua curva. Lo schermo è in francese.", altAccueil: "Pagina di riposo: il volto di Albert, l’ora, il meteo, le stanze, i consumi e l’agenda. Lo schermo è in francese.",
+      image: "Immagine di installazione", imageTexte: "Per un dispositivo nuovo. Cancella tutto il suo disco.", maj: "Aggiornamento", majTexte: "I dispositivi lo prendono da soli. Funziona anche da una chiavetta USB.",
+      publiee: "Pubblicata il {date}", aucune: "Nessuna versione pubblicata per ora.", echec: "Impossibile leggere l’ultima versione. Ricarica la pagina tra un momento.",
+    },
+    pt: {
+      langue: "Idioma", version: "Versão e atualizações", guide: "Guia de uso", titre: "Fale com a sua casa, ela responde.",
+      intro: "Albert vive em uma tela sensível ao toque, na parede ou na mesa. Ele escuta, mostra o que encontra e age na sua casa.", telecharger: "Baixar", lire: "Ler o guia",
+      parler: "Uma pergunta, uma resposta que se vê", parlerTexte: "Pergunte sobre o tempo, os cômodos ou os planos de amanhã. Albert fala em voz alta e mostra. Quando muda de cor, está escutando, pensando ou respondendo.",
+      parlerModele: "Você escolhe o modelo de linguagem: Ollama em um computador da casa, ou um serviço on-line.",
+      maison: "No resto do tempo, ele fica de olho na casa",
+      f1: "Controlar", f1t: "Luzes, aquecimento e persianas pelo Home Assistant. Uma fechadura ou um alarme sempre espera o seu toque.",
+      f2: "Lembrar", f2t: "Temporizadores, lembretes e verificações silenciosas que só avisam se houver algo a fazer.",
+      f3: "Ficar em casa", f3t: "Seus dados ficam no dispositivo. O som do microfone nunca é guardado.",
+      f4: "Ampliar", f4t: "Os módulos acrescentam capacidades, e só acessam os endereços que você aprova.",
+      cherche: "Procurando a última versão…", arrivent: "Como chega uma atualização",
+      e1: "O dispositivo verifica aqui se há uma versão mais recente, quando você pede ou à noite.", e2: "Ele a baixa e confere a assinatura. Um arquivo alterado ou mais antigo é recusado.",
+      e3: "Ele reinicia com ela. Se não iniciar bem, volta sozinho à anterior. Suas configurações ficam.",
+      nouveau: "O que mudou", guideTexte: "Instalar, configurar, usar e solucionar problemas, capítulo por capítulo.", licence: "AlbertOS é software livre, sob a licença GPLv3.",
+      altConversation: "Albert responde a uma pergunta sobre o tempo e mostra a temperatura e sua curva. A tela está em francês.", altAccueil: "Página de repouso: o rosto de Albert, a hora, o tempo, os cômodos, o consumo e a agenda. A tela está em francês.",
+      image: "Imagem de instalação", imageTexte: "Para um dispositivo novo. Apaga todo o disco dele.", maj: "Atualização", majTexte: "Os dispositivos a buscam sozinhos. Também funciona em um pendrive.",
+      publiee: "Publicada em {date}", aucune: "Nenhuma versão publicada por enquanto.", echec: "Não foi possível ler a última versão. Recarregue a página em um instante.",
+    },
+  };
+  for (const e of document.querySelectorAll("[data-t]")) TEXTES.fr[e.dataset.t] ??= e.textContent;
+  for (const e of document.querySelectorAll("[data-alt]")) TEXTES.fr[e.dataset.alt] ??= e.alt;
+
+  const $ = (id) => document.getElementById(id);
+  const element = (balise, classe, ...contenu) => { const e = document.createElement(balise); if (classe) e.className = classe; e.append(...contenu); return e; };
+  const memoire = { lire() { try { return localStorage.langue; } catch { return null; } }, garder(l) { try { localStorage.langue = l; } catch { /* navigation privée */ } } };
+  let langue = [new URLSearchParams(location.search).get("lang"), memoire.lire(), ...navigator.languages.map((l) => l.slice(0, 2))].find((l) => l in LANGUES) ?? "en";
+  let versions = null, erreur = false, nouveautes = {};
+
+  // La même ancre que dans le guide et sur GitHub.
+  const ancre = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").trim().replace(/\s/g, "-");
+  const compare = (a, b) => a.localeCompare(b, "en", { numeric: true });
+
+  async function trouver(cle, adresse) {
+    const r = await fetch(adresse, { method: "HEAD", cache: "no-store" }).catch(() => null);
+    return r?.ok ? { cle, adresse, octets: Number(r.headers.get("Content-Length")) } : null;
+  }
+  async function lire(cible) {
+    const r = await fetch(`albertos-${cible}.version`, { cache: "no-store" });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(r.status);
+    const version = (await r.text()).trim();
+    if (!/^\d+\.\d+\.\d+$/.test(version)) return null;
+    // Un fichier absent n'est pas proposé.
+    const fichiers = await Promise.all([trouver("image", `albertos-${cible}-${version}.img.zip`), trouver("maj", `albertos-${cible}-${version}.raucb`)]);
+    return { cible, version, date: new Date(r.headers.get("Last-Modified")), fichiers: fichiers.filter(Boolean) };
+  }
+
+  function dessinerVersions() {
+    if (!versions) return;
+    const t = TEXTES[langue];
+    const jour = new Intl.DateTimeFormat(langue, { dateStyle: "long" }), taille = new Intl.NumberFormat(langue, { style: "unit", unit: "megabyte", maximumFractionDigits: 0 });
+    $("appareils").replaceChildren(...versions.map(({ cible, version, date, fichiers }) => element("div", "appareil",
+      element("h3", "", `${APPAREILS[cible][langue]} (${cible})`),
+      element("p", "numero", version),
+      Number.isNaN(date.getTime()) ? "" : element("p", "discret", t.publiee.replace("{date}", jour.format(date))),
+      element("ul", "fichiers", ...fichiers.map(({ cle, adresse, octets }) => {
+        const lien = element("a", "", octets ? `${t[cle]} (${taille.format(octets / 1e6)})` : t[cle]);
+        lien.href = adresse;
+        return element("li", "", lien, element("p", "", t[`${cle}Texte`]));
+      })))));
+    $("etat").textContent = versions.length ? "" : erreur ? t.echec : t.aucune;
+    // Rien sur une version qui n'est pas encore publiée.
+    const derniere = versions.map((v) => v.version).sort(compare).at(-1);
+    const passees = derniere ? Object.keys(nouveautes).filter((v) => compare(v, derniere) <= 0).sort(compare).reverse().slice(0, 4) : [];
+    $("nouveautes").hidden = !passees.length;
+    $("nouveautes").lastElementChild.replaceChildren(...passees.flatMap((v) => [element("h4", "", v), element("ul", "", ...(nouveautes[v][langue] ?? nouveautes[v].fr).map((l) => element("li", "", l)))]));
+  }
+
+  async function dessinerChapitres() {
+    const pour = langue;
+    const texte = await fetch(pour === "fr" ? "utilisateur.md" : `utilisateur.${pour}.md`).then((r) => r.ok ? r.text() : "").catch(() => "");
+    const titres = [...texte.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+    if (pour !== langue || !titres.length) return;
+    $("chapitres").replaceChildren(...titres.map((titre) => {
+      const lien = element("a", "", titre);
+      lien.href = `guide.html?lang=${pour}#${ancre(titre)}`;
+      return element("li", "", lien);
+    }));
+  }
+
+  function traduire() {
+    const t = TEXTES[langue];
+    document.documentElement.lang = langue === "pt" ? "pt-BR" : langue;
+    for (const e of document.querySelectorAll("[data-t]")) if (e.id !== "etat" || !versions) e.textContent = t[e.dataset.t];
+    for (const e of document.querySelectorAll("[data-alt]")) e.alt = t[e.dataset.alt];
+    for (const e of document.querySelectorAll('a[href^="guide.html"]')) e.href = `guide.html?lang=${langue}`;
+    $("langue").setAttribute("aria-label", t.langue);
+    dessinerVersions();
+    dessinerChapitres();
+  }
+  $("langue").append(...Object.entries(LANGUES).map(([code, nom]) => { const o = new Option(nom, code, false, code === langue); o.lang = code; return o; }));
+  $("langue").addEventListener("change", (e) => { langue = e.target.value; memoire.garder(langue); history.replaceState(null, "", `?lang=${langue}${location.hash}`); traduire(); });
+  traduire();
+
+  Promise.all([
+    Promise.allSettled(Object.keys(APPAREILS).map(lire)),
+    fetch("nouveautes.json").then((r) => r.ok ? r.json() : {}).catch(() => ({})),
+  ]).then(([resultats, notes]) => {
+    versions = resultats.map((r) => r.value).filter(Boolean);
+    erreur = resultats.some((r) => r.status === "rejected");
+    nouveautes = notes;
+    dessinerVersions();
+  });
+
+  // Les yeux suivent le pointeur, sauf si la personne préfère moins de mouvement.
+  const calme = matchMedia("(prefers-reduced-motion: reduce)"), yeux = [...document.querySelectorAll(".oeil")];
+  addEventListener("pointermove", ({ clientX, clientY }) => {
+    if (calme.matches) return;
+    const cadre = yeux[0].parentElement.getBoundingClientRect(), portee = yeux[0].offsetWidth * .28;
+    const x = (clientX - cadre.left - cadre.width / 2) / innerWidth * 2, y = (clientY - cadre.top - cadre.height / 2) / innerHeight * 2;
+    const borne = (v) => Math.max(-1, Math.min(1, v)) * portee;
+    for (const oeil of yeux) oeil.style.transform = `translate(${borne(x)}px, ${borne(y)}px)`;
+  }, { passive: true });
+</script>
+</body>
+</html>

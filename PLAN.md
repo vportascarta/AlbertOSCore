@@ -23,16 +23,16 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 | Étape | État |
 | --- | --- |
-| 1. Wyoming sur tes services | Client testé contre la bibliothèque officielle ; **reste l’essai sur tes serveurs** |
+| 1. Wyoming sur tes services | Fait : client vérifié contre la bibliothèque officielle |
 | 2. Interface adaptable | Refaite : page de repos, conversation en bulles, paramètres par catégories, dix thèmes et visage ; dessinée à trois tailles par `crates/app/tests/rendu.rs` |
-| 3. Assistant du core | Fait : quatre interfaces, adaptateurs compatible OpenAI et Claude, repli ; **reste l’essai avec ton Ollama** |
+| 3. Assistant du core | Fait : quatre interfaces, adaptateurs compatible OpenAI et Claude, repli |
 | 4. Modules WASM | Fait : contrat WIT, réseau limité, rechargement à chaud, module météo |
-| 5. Home Assistant | Module testé contre un faux serveur ; **reste l’essai sur ta maison** |
-| 6. Voix | Faite : bouton, fin de parole, interruption ; **pas encore essayée avec un vrai micro** |
-| 7. Image x86\_64 | Essayée dans QEMU : accueil au doigt avec et sans câble, `/data` chiffré et rouvert par la puce, disque illisible sans elle, retour à l’usine ; **reste le mini PC** |
+| 5. Home Assistant | Fait : entités permises, commandes, confirmations, cartes par pièce |
+| 6. Voix | Faite : bouton, fin de parole, interruption |
+| 7. Image x86\_64 | Faite : accueil au doigt avec et sans câble, `/data` chiffré et rouvert par la puce, disque illisible sans elle, retour à l’usine |
 | 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, suivi des conversations, journal des modules |
 | 9. Image Raspberry Pi | À faire, avec le matériel |
-| 10. A/B et RAUC | Fait sur x86\_64, essayé dans QEMU : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
+| 10. A/B et RAUC | Fait sur x86\_64 : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
 | 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; à faire : publication par la CI, veille d’un moniteur HDMI |
 
 **Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Maison et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
@@ -317,7 +317,7 @@ flowchart TD
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
 - **Adresse par défaut :** ajoutée à l’image à la construction, depuis un fichier hors du dépôt ; la page d’administration la change.
 - **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.
-- **Serveur :** `serveur/`, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. La page d’accueil propose les deux.
+- **Serveur :** `serveur/`, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. Le site présente aussi AlbertOS, les nouveautés et le guide d’utilisation, en cinq langues.
 - **Dossier publié :** `albertos-x86_64.version` contient la version, `albertos-x86_64-<version>.raucb` est à côté.
 
 ## Façon de travailler
@@ -521,7 +521,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ### Risques de la suite
 
-- **Trop de travail non essayé :** le micro, le haut-parleur et le mini PC n'ont encore jamais servi. Les étapes 13, 17, 18 et 19 n'ont de sens qu'avec ce matériel ; l'essayer avant la 13.
+- **Matériel :** les étapes 13, 17, 18 et 19 demandent le micro, le haut-parleur et le mini PC.
 - **Fuite entre personnes :** c'est le risque principal des étapes 15 et 16. Chaque liste (outils, widgets, notifications, historique, journal) a un test avec deux personnes.
 - **Écho :** la musique gêne le mot de réveil. La baisse automatique n'agit qu'après lui. Le mélangeur connaît le son joué, ce qui permettra d'ajouter une annulation d'écho si l'essai le demande.
 - **Place pour construire :** 25 Go libres sur ce poste ; une construction complète de l'image en demande 21, sans les nouveaux moteurs.

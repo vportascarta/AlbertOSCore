@@ -8,7 +8,8 @@ quand une décision ou l'état d'avancement change.
 ## Documentation
 
 `docs/` a un guide pour chaque lecteur : `utilisateur.md`, `modules.md` et `core.md`.
-Mets à jour celui que ton changement concerne, dans le même commit. Une nouvelle
+Mets à jour celui que ton changement concerne, dans le même commit, avec les traductions
+du guide d'utilisation (`utilisateur.en.md`, `.es`, `.it`, `.pt`), que le site affiche. Une nouvelle
 bibliothèque ou ressource s'ajoute à `CREDITS.md`, avec sa licence.
 
 ## Git
@@ -24,6 +25,9 @@ L'app et l'OS partagent un seul numéro, `version` dans `[workspace.package]` de
 - **Fonctionnalité ajoutée :** le mineur monte et le correctif revient à zéro (0.2.3 → 0.3.0).
 - **Corrections seulement :** le correctif monte (0.2.3 → 0.2.4).
 - **Ni l'un ni l'autre** (documentation, plan, tests, outils de développement) : rien ne change.
+
+Ajoute la version à `serveur/site/nouveautes.json`, dans les cinq langues, avec ce qui
+change pour l'utilisateur.
 
 Reporte le numéro dans les dépendances `crates/*` de `Cargo.toml` et dans
 `crates/demo/Cargo.toml`, puis lance `cargo check` pour `Cargo.lock`. Les modules et
