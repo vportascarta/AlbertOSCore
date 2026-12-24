@@ -144,10 +144,13 @@ export function conversations(root, argument) {
       } }, start("trash"), "Effacer l’historique")),
     h("div", { class: `talk-layout${wanted ? " chosen" : ""}` }, h("nav", { "aria-label": "Conversations", class: "wa-stack" }, h("div", { class: "filters" }, text, day), list, older), view));
 
-  let seen = "", shown = "";
+  let seen = "", shown = "", turn = 0;
   async function refresh() {
+    // Une réponse en retard ne doit pas remplacer celle d'une recherche plus récente.
+    const mine = ++turn;
     let all;
     try { all = await api("GET", `/api/conversations?${new URLSearchParams({ text: (text.value ?? "").trim(), ...bounds(day.value), limit })}`); } catch (error) { if (error.status !== 401 && seen !== null) { seen = null; say(error.message, true); } return; }
+    if (mine !== turn) return;
     // Sur ordinateur, la plus récente s'ouvre d'elle-même.
     const id = wanted ?? all[0]?.id;
     const state = JSON.stringify([all, id]);
@@ -170,12 +173,13 @@ export function conversations(root, argument) {
     }
     try {
       const conversation = await api("GET", `/api/conversations/${id}`);
-      const text = JSON.stringify(conversation);
-      if (text === shown) return;
-      shown = text;
+      if (mine !== turn) return;
+      const content = JSON.stringify(conversation);
+      if (content === shown) return;
+      shown = content;
       view.replaceChildren(...detail(conversation, { older: all[position + 1]?.id, newer: all[position - 1]?.id }));
     } catch (error) {
-      if (error.status === 404) view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, "Conversation effacée"),
+      if (mine === turn && error.status === 404) view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, "Conversation effacée"),
         h("p", {}, "Seules les 500 dernières sont gardées."), h("wa-button", { href: "#/conversations" }, "Voir les conversations")));
     }
   }

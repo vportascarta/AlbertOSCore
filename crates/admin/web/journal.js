@@ -1,5 +1,5 @@
 // Échanges bruts des modules, tous mélangés dans l'ordre où ils arrivent.
-import { api, bounds, clock, date, duration, every, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
+import { api, bounds, clock, date, duration, every, fold, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
 
 const KINDS = {
   tool: "Outil", http: "HTTP", socket: "WebSocket", action: "Bouton", tile: "Tuile",
@@ -27,9 +27,10 @@ export function journal(root, _argument, query) {
   const matches = (entry) => {
     const { since = 0, until = Infinity } = bounds(day.value);
     if (entry.time < since || entry.time >= until) return false;
-    const words = (text.value ?? "").trim().toLowerCase();
+    const words = fold(text.value ?? "").split(/\s+/).filter(Boolean);
+    const content = words.length ? fold(`${entry.source} ${entry.summary} ${entry.detail}`) : "";
     return (!source.value || entry.source === source.value) && (!kind.value || entry.kind === kind.value)
-      && (!failed.checked || entry.failed) && (!words || `${entry.summary}\n${entry.detail}`.toLowerCase().includes(words));
+      && (!failed.checked || entry.failed) && words.every((word) => content.includes(word));
   };
 
   function draw(entry) {
@@ -114,7 +115,7 @@ export function journal(root, _argument, query) {
   } }, start("download"), "Télécharger");
 
   root.append(
-    heading("Journal des modules", "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager.", pause, download),
+    heading("Journal", "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager.", pause, download),
     h("div", { class: "filters" }, source, kind, text, day, failed), counter, none, items, h("div", { class: "wa-cluster" }, older));
   count();
   return every(1500, refresh);

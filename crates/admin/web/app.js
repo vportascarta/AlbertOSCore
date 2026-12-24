@@ -7,7 +7,7 @@ import { journal } from "/journal.js";
 const $ = (selector) => document.querySelector(selector);
 const pages = {
   conversations: ["Conversations", conversations],
-  journal: ["Journal des modules", journal],
+  journal: ["Journal", journal],
   assistant: ["Assistant", settings.assistant],
   voix: ["Voix", settings.voice],
   modules: ["Modules", settings.modules],

@@ -68,6 +68,9 @@ export function say(message, bad = false) {
 }
 const $status = document.querySelector("#status");
 
+/** Texte sans accent ni majuscule, comme l'appareil le compare. */
+export const fold = (text) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("’", "'").replaceAll("œ", "oe").replaceAll("æ", "ae");
+
 /** Bornes d'un jour choisi dans un champ de date, en millisecondes ; vides sans jour. */
 export function bounds(day) {
   if (!day) return {};
