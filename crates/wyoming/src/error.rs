@@ -1,6 +1,8 @@
 use std::backtrace::{Backtrace, BacktraceStatus};
 use std::fmt;
 
+use albertos_i18n::tr;
+
 #[derive(Debug)]
 pub(crate) enum ErrorKind {
     Io(std::io::Error),
@@ -61,12 +63,20 @@ impl Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.kind {
-            ErrorKind::Io(error) => write!(f, "connexion Wyoming : {error}")?,
-            ErrorKind::Json(error) => write!(f, "JSON Wyoming invalide : {error}")?,
-            ErrorKind::Protocol(message) => write!(f, "message Wyoming invalide : {message}")?,
-            ErrorKind::Service { text, .. } => write!(f, "erreur du service : {text}")?,
-            ErrorKind::Closed => f.write_str("le service a fermé la connexion")?,
-            ErrorKind::Timeout(what) => write!(f, "délai dépassé : {what}")?,
+            ErrorKind::Io(error) => write!(f, "{}", tr!("connexion Wyoming : {error}", error))?,
+            ErrorKind::Json(error) => {
+                write!(f, "{}", tr!("JSON Wyoming invalide : {error}", error))?;
+            }
+            ErrorKind::Protocol(message) => write!(
+                f,
+                "{}",
+                tr!("message Wyoming invalide : {message}", message)
+            )?,
+            ErrorKind::Service { text, .. } => {
+                write!(f, "{}", tr!("erreur du service : {text}", text))?;
+            }
+            ErrorKind::Closed => f.write_str(tr!("le service a fermé la connexion"))?,
+            ErrorKind::Timeout(what) => write!(f, "{}", tr!("délai dépassé : {what}", what))?,
         }
         if self.backtrace.status() == BacktraceStatus::Captured {
             write!(f, "\n{}", self.backtrace)?;

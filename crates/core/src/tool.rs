@@ -4,6 +4,7 @@
 //! ([`Builtin`]) ou les modules WASM. La liste est relue à chaque demande, donc
 //! un module ajouté à chaud est utilisable sans redémarrer.
 
+use albertos_i18n::tr;
 use async_trait::async_trait;
 use serde_json::{Value, json};
 
@@ -89,7 +90,7 @@ impl ToolProvider for Builtin {
                 ..ToolOutput::default()
             }),
             SHOW => show_card(arguments),
-            _ => Err(Error::tool(format!("outil inconnu : {name}"))),
+            _ => Err(Error::tool(tr!("outil inconnu : {name}", name))),
         }
     }
 }
@@ -113,13 +114,13 @@ fn show_card(arguments: &Value) -> Result<ToolOutput, Error> {
         blocks.push(json!({ "type": "text", "title": title, "body": body }));
     }
     if blocks.is_empty() {
-        return Err(Error::tool(
-            "carte vide : donne « body » ou « columns » et « rows »",
-        ));
+        return Err(Error::tool(tr!(
+            "carte vide : donne « body » ou « columns » et « rows »"
+        )));
     }
     Ok(ToolOutput {
-        source: "Assistant".to_owned(),
-        summary: "Carte affichée.".to_owned(),
+        source: tr!("Assistant").to_owned(),
+        summary: tr!("Carte affichée.").to_owned(),
         // Repasse par la validation commune : le modèle peut se tromper de format.
         widgets: widget::parse(&Value::Array(blocks).to_string())?,
     })

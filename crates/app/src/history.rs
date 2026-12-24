@@ -6,6 +6,7 @@
 use albertos_core::database::{Database, Talk};
 use albertos_core::widget::Widget;
 use albertos_core::{Error, clock};
+use albertos_i18n::tr;
 use jiff::{Timestamp, ZonedDateTime};
 use serde::{Deserialize, Serialize};
 
@@ -79,8 +80,9 @@ impl History {
         let Some(title) = requests.next().cloned() else {
             return Ok(());
         };
-        let content = serde_json::to_string(&items)
-            .map_err(|error| Error::config("Conversation non enregistrée").with_source(error))?;
+        let content = serde_json::to_string(&items).map_err(|error| {
+            Error::config(tr!("Conversation non enregistrée")).with_source(error)
+        })?;
         let time = u64::try_from(Timestamp::now().as_millisecond()).unwrap_or(0);
         let talk = Talk {
             id: 0,
@@ -119,7 +121,7 @@ impl History {
             return Ok(None);
         };
         let items = serde_json::from_str(&content)
-            .map_err(|error| Error::config("Conversation illisible").with_source(error))?;
+            .map_err(|error| Error::config(tr!("Conversation illisible")).with_source(error))?;
         Ok(Some((time, items)))
     }
 

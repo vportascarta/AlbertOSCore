@@ -1,6 +1,7 @@
 use albertos_core::Error;
 use albertos_core::config::Secret;
 use albertos_core::provider::{Completion, LanguageModel, Message, OnText, ToolCall, ToolSpec};
+use albertos_i18n::tr;
 use anthropic::types::messages::{
     ContentBlock, ContentBlockParam, EffortLevel, MessageCreateParams, MessageParam, OutputConfig,
     StopReason, Tool, ToolInputSchema, ToolResultBlockParam, ToolUseBlockParam,
@@ -38,9 +39,9 @@ impl Claude {
         if !url.is_empty() {
             builder = builder.base_url(url);
         }
-        let client = builder
-            .build()
-            .map_err(|error| Error::config("Accès à Claude mal configuré").with_source(error))?;
+        let client = builder.build().map_err(|error| {
+            Error::config(tr!("Accès à Claude mal configuré")).with_source(error)
+        })?;
         Ok(Self {
             client,
             model: model.to_owned(),
@@ -52,8 +53,8 @@ impl Claude {
 impl LanguageModel for Claude {
     fn details(&self) -> Vec<(&'static str, String)> {
         vec![
-            ("Moteur", "Claude".to_owned()),
-            ("Modèle", self.model.clone()),
+            (tr!("Moteur"), tr!("Claude").to_owned()),
+            (tr!("Modèle"), self.model.clone()),
         ]
     }
 
@@ -78,7 +79,7 @@ impl LanguageModel for Claude {
         }
         for spec in tools {
             let schema = ToolInputSchema::try_from(spec.parameters.clone()).map_err(|error| {
-                Error::tool(format!("schéma invalide pour l'outil {}", spec.name))
+                Error::tool(tr!("schéma invalide pour l'outil {name}", name = spec.name))
                     .with_source(error)
             })?;
             params = params
@@ -96,13 +97,13 @@ impl LanguageModel for Claude {
         match &reply.stop_reason {
             Some(StopReason::EndTurn | StopReason::ToolUse) => {}
             Some(StopReason::Refusal) => {
-                return Err(Error::provider(
-                    "Claude a refusé de répondre à cette demande",
-                ));
+                return Err(Error::provider(tr!(
+                    "Claude a refusé de répondre à cette demande"
+                )));
             }
             // Un appel d'outil peut alors être incomplet : n'en exécuter aucun.
             other => {
-                return Err(Error::provider("Claude n'a pas terminé sa réponse")
+                return Err(Error::provider(tr!("Claude n'a pas terminé sa réponse"))
                     .with_source(format!("{other:?}")));
             }
         }
@@ -185,20 +186,20 @@ fn refused(error: CallError) -> Error {
     let message = match &error {
         CallError::Api(api) => match api.kind() {
             ApiErrorKind::Authentication | ApiErrorKind::PermissionDenied => {
-                "Claude refuse la clé d'API"
+                tr!("Claude refuse la clé d'API")
             }
-            ApiErrorKind::NotFound => "Modèle Claude introuvable",
+            ApiErrorKind::NotFound => tr!("Modèle Claude introuvable"),
             ApiErrorKind::RateLimit | ApiErrorKind::Overloaded => {
-                "Claude limite les demandes, réessaie plus tard"
+                tr!("Claude limite les demandes, réessaie plus tard")
             }
-            _ => "Claude a refusé la demande",
+            _ => tr!("Claude a refusé la demande"),
         },
-        CallError::Timeout(_) => "Claude met trop de temps à répondre",
-        _ => "Claude est injoignable",
+        CallError::Timeout(_) => tr!("Claude met trop de temps à répondre"),
+        _ => tr!("Claude est injoignable"),
     };
     Error::provider(message).with_source(error)
 }
 
 fn interrupted(error: anthropic::StreamError) -> Error {
-    Error::provider("Claude a coupé la réponse").with_source(error)
+    Error::provider(tr!("Claude a coupé la réponse")).with_source(error)
 }

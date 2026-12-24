@@ -17,6 +17,7 @@ device = ["albertos-ui/device"]
 device-gpu = ["albertos-ui/device-gpu"]
 
 [dependencies]
+albertos-i18n = { workspace = true }
 albertos-admin = { workspace = true }
 albertos-core = { workspace = true }
 albertos-face = { workspace = true }

@@ -1,29 +1,30 @@
 //! Fuseaux horaires, rangés par région pour être choisis du doigt.
 
+use albertos_i18n::{mark, translate};
 use jiff::tz;
 
 /// Régions proposées, avec leur début dans la base de l'IANA.
 const REGIONS: [(&str, &str); 9] = [
-    ("Amérique", "America/"),
-    ("Europe", "Europe/"),
-    ("Afrique", "Africa/"),
-    ("Asie", "Asia/"),
-    ("Océanie", "Australia/"),
-    ("Pacifique", "Pacific/"),
-    ("Atlantique", "Atlantic/"),
-    ("Océan Indien", "Indian/"),
-    ("Antarctique", "Antarctica/"),
+    (mark!("Amérique"), "America/"),
+    (mark!("Europe"), "Europe/"),
+    (mark!("Afrique"), "Africa/"),
+    (mark!("Asie"), "Asia/"),
+    (mark!("Océanie"), "Australia/"),
+    (mark!("Pacifique"), "Pacific/"),
+    (mark!("Atlantique"), "Atlantic/"),
+    (mark!("Océan Indien"), "Indian/"),
+    (mark!("Antarctique"), "Antarctica/"),
 ];
 
-/// Noms des régions.
+/// Noms des régions, dans la langue de l'appareil.
 pub fn regions() -> impl Iterator<Item = &'static str> {
-    REGIONS.iter().map(|(name, _)| *name)
+    REGIONS.iter().map(|(name, _)| translate(name))
 }
 
 /// Fuseaux d'une région : identifiant et nom de ville.
 #[must_use]
 pub fn cities(region: &str) -> Vec<(String, String)> {
-    let Some((_, start)) = REGIONS.iter().find(|(name, _)| *name == region) else {
+    let Some((_, start)) = REGIONS.iter().find(|(name, _)| translate(name) == region) else {
         return Vec::new();
     };
     let mut cities: Vec<(String, String)> = tz::db()

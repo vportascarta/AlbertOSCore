@@ -172,6 +172,7 @@ dependencies = [
  "albertos-core",
  "albertos-face",
  "albertos-host",
+ "albertos-i18n",
  "albertos-llm",
  "albertos-ui",
  "anyhow",
@@ -199,6 +200,7 @@ version = "0.1.0"
 dependencies = [
  "albertos-core",
  "albertos-host",
+ "albertos-i18n",
  "axum",
  "base64",
  "futures-util",
@@ -218,6 +220,7 @@ dependencies = [
 name = "albertos-core"
 version = "0.1.0"
 dependencies = [
+ "albertos-i18n",
  "async-trait",
  "jiff",
  "rusqlite",
@@ -261,6 +264,7 @@ name = "albertos-host"
 version = "0.1.0"
 dependencies = [
  "albertos-core",
+ "albertos-i18n",
  "async-trait",
  "futures-util",
  "getrandom 0.4.4",
@@ -278,10 +282,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "albertos-i18n"
+version = "0.1.0"
+dependencies = [
+ "rspolib 0.2.0",
+]
+
+[[package]]
 name = "albertos-llm"
 version = "0.1.0"
 dependencies = [
  "albertos-core",
+ "albertos-i18n",
  "anthropic",
  "async-trait",
  "reqwest",
@@ -2738,7 +2750,7 @@ dependencies = [
  "rayon",
  "resvg",
  "rowan",
- "rspolib",
+ "rspolib 0.1.2",
  "serde",
  "serde_json",
  "skrifa 0.44.0",
@@ -5171,7 +5183,19 @@ checksum = "4fda9a7796aff63a7b1b39ccc93fffaaf65e20042984b4843041a49ca4677535"
 dependencies = [
  "lazy_static",
  "natord",
- "snafu",
+ "snafu 0.8.9",
+ "unicode-linebreak",
+ "unicode-width",
+]
+
+[[package]]
+name = "rspolib"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65bb471cc9e85d8a215fb75656c53b4bb05ff0e11e7e29311be98c37bafc8906"
+dependencies = [
+ "natord",
+ "snafu 0.9.2",
  "unicode-linebreak",
  "unicode-width",
 ]
@@ -5895,7 +5919,16 @@ version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e84b3f4eacbf3a1ce05eac6763b4d629d60cbc94d632e4092c54ade71f1e1a2"
 dependencies = [
- "snafu-derive",
+ "snafu-derive 0.8.9",
+]
+
+[[package]]
+name = "snafu"
+version = "0.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e45cb604038abb7b926b679887b3226d8d0f23874b66623625a0454be425a4b7"
+dependencies = [
+ "snafu-derive 0.9.2",
 ]
 
 [[package]]
@@ -5903,6 +5936,18 @@ name = "snafu-derive"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1c97747dbf44bb1ca44a561ece23508e99cb592e862f22222dcf42f51d1e451"
+dependencies = [
+ "heck",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "snafu-derive"
+version = "0.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "287f59010008f0d7cf5e3b03196d666c1acc46c8d3e9cf34c28a1a7157601e72"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -7967,6 +8012,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 name = "wyoming"
 version = "0.1.0"
 dependencies = [
+ "albertos-i18n",
  "hound",
  "serde_json",
  "tokio",

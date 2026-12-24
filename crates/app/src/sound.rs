@@ -4,6 +4,7 @@ use albertos_admin::Backend;
 use albertos_core::sound::Sound;
 use albertos_core::voice::Command;
 use albertos_core::{Event, MicrophoneTest};
+use albertos_i18n::tr;
 use albertos_ui::{Logic, MainWindow, SoundStep, State};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tokio::sync::mpsc;
@@ -141,7 +142,7 @@ fn offered(mut devices: Vec<(String, String)>, current: &str) -> (Vec<String>, V
         .iter()
         .position(|(id, _)| id == current)
         .unwrap_or_else(|| {
-            devices.push((current.to_owned(), format!("{current} (absent)")));
+            devices.push((current.to_owned(), tr!("{current} (absent)", current)));
             devices.len() - 1
         });
     let (ids, names) = devices.into_iter().unzip();

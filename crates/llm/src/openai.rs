@@ -6,6 +6,7 @@ use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
 };
 use albertos_core::voice::wav;
+use albertos_i18n::tr;
 use async_trait::async_trait;
 use reqwest::multipart::{Form, Part};
 use reqwest::{Client, RequestBuilder, Response};
@@ -47,13 +48,14 @@ impl OpenAi {
     ///
     /// Échoue si l'adresse est invalide ou si TLS ne peut pas démarrer.
     pub fn new(url: &str, key: Secret) -> Result<Self, Error> {
-        reqwest::Url::parse(url)
-            .map_err(|error| Error::config("Adresse du service invalide").with_source(error))?;
+        reqwest::Url::parse(url).map_err(|error| {
+            Error::config(tr!("Adresse du service invalide")).with_source(error)
+        })?;
         let http = Client::builder()
             .connect_timeout(CONNECT_TIMEOUT)
             .read_timeout(READ_TIMEOUT)
             .build()
-            .map_err(|error| Error::config("Client HTTP indisponible").with_source(error))?;
+            .map_err(|error| Error::config(tr!("Client HTTP indisponible")).with_source(error))?;
         Ok(Self {
             http,
             base: url.trim_end_matches('/').to_owned(),
@@ -96,10 +98,13 @@ impl OpenAi {
         });
         vec![
             (
-                "Moteur",
-                format!("compatible OpenAI ({})", host.unwrap_or_default()),
+                tr!("Moteur"),
+                tr!(
+                    "compatible OpenAI ({host})",
+                    host = host.unwrap_or_default()
+                ),
             ),
-            ("Modèle", self.model.clone()),
+            (tr!("Modèle"), self.model.clone()),
         ]
     }
 
@@ -127,19 +132,19 @@ async fn send(request: RequestBuilder) -> Result<Response, Error> {
         .take(MAX_ERROR)
         .collect();
     let message = match status.as_u16() {
-        401 | 403 => "Le service refuse la clé d'API",
-        404 => "Modèle ou adresse introuvable sur le service",
-        429 => "Le service limite les demandes, réessaie plus tard",
-        _ => "Le service a refusé la demande",
+        401 | 403 => tr!("Le service refuse la clé d'API"),
+        404 => tr!("Modèle ou adresse introuvable sur le service"),
+        429 => tr!("Le service limite les demandes, réessaie plus tard"),
+        _ => tr!("Le service a refusé la demande"),
     };
-    Err(Error::provider(message).with_source(format!("HTTP {status} : {detail}")))
+    Err(Error::provider(message).with_source(tr!("HTTP {status} : {detail}", status, detail)))
 }
 
 fn network(error: reqwest::Error) -> Error {
     let message = if error.is_timeout() {
-        "Le service met trop de temps à répondre"
+        tr!("Le service met trop de temps à répondre")
     } else {
-        "Le service est injoignable"
+        tr!("Le service est injoignable")
     };
     Error::provider(message).with_source(error)
 }
@@ -188,7 +193,7 @@ impl LanguageModel for OpenAi {
         if reply.finished {
             Ok(reply.finish())
         } else {
-            Err(Error::provider("Le service a coupé la réponse"))
+            Err(Error::provider(tr!("Le service a coupé la réponse")))
         }
     }
 }
@@ -219,7 +224,7 @@ fn encode(message: &Message) -> Value {
         } => {
             // Cette API n'a pas de champ d'échec : le texte doit le dire.
             let content = if *failed {
-                format!("ÉCHEC : {content}")
+                tr!("ÉCHEC : {content}", content)
             } else {
                 content.clone()
             };
@@ -245,10 +250,11 @@ struct Partial {
 
 impl Partial {
     fn push(&mut self, data: &str, on_text: &mut OnText<'_>) -> Result<(), Error> {
-        let event: Value = serde_json::from_str(data)
-            .map_err(|error| Error::provider("Réponse illisible du service").with_source(error))?;
+        let event: Value = serde_json::from_str(data).map_err(|error| {
+            Error::provider(tr!("Réponse illisible du service")).with_source(error)
+        })?;
         if !event["error"].is_null() {
-            return Err(Error::provider("Le service a interrompu la réponse")
+            return Err(Error::provider(tr!("Le service a interrompu la réponse"))
                 .with_source(event["error"].to_string()));
         }
         let choice = &event["choices"][0];
@@ -355,7 +361,7 @@ impl SpeechToText for OpenAi {
         reply["text"]
             .as_str()
             .map(|text| text.trim().to_owned())
-            .ok_or_else(|| Error::provider("Transcription illisible"))
+            .ok_or_else(|| Error::provider(tr!("Transcription illisible")))
     }
 }
 
@@ -363,7 +369,7 @@ impl SpeechToText for OpenAi {
 impl TextToSpeech for OpenAi {
     fn details(&self) -> Vec<(&'static str, String)> {
         let mut details = self.engine();
-        details.push(("Voix", self.voice.clone()));
+        details.push((tr!("Voix"), self.voice.clone()));
         details
     }
 

@@ -9,6 +9,7 @@ use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use albertos_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::conversation::Conversations;
@@ -91,7 +92,7 @@ impl Journal {
         let latest = database
             .latest_entries(MAX_ENTRIES)
             .unwrap_or_else(|error| {
-                tracing::warn!(%error, "journal précédent illisible");
+                tracing::warn!(%error, "{}", tr!("journal précédent illisible"));
                 Vec::new()
             });
         for entry in latest {
@@ -154,7 +155,7 @@ impl Journal {
             return Vec::new();
         };
         database.entries(search).unwrap_or_else(|error| {
-            tracing::warn!(%error, "recherche impossible dans le journal");
+            tracing::warn!(%error, "{}", tr!("recherche impossible dans le journal"));
             Vec::new()
         })
     }
@@ -168,7 +169,7 @@ impl Journal {
         // Un message de `tracing` peut revenir dans ce journal.
         drop(store);
         if let Some(Err(error)) = result {
-            tracing::error!(%error, "journal non effacé");
+            tracing::error!(%error, "{}", tr!("journal non effacé"));
         }
     }
 }

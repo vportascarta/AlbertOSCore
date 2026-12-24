@@ -8,6 +8,7 @@ use albertos_admin::Backend;
 use albertos_admin::device::Mode;
 use albertos_core::config::Secret;
 use albertos_core::{Error, clock};
+use albertos_i18n::{Language, mark, tr, translate};
 use albertos_ui::{
     Keys, Logic, MainWindow, Page, Section, State, WelcomeStep, WifiNetwork, WifiStep, Zone,
 };
@@ -24,6 +25,8 @@ use crate::{system, wifi, zones};
 
 /// Marge blanche d'un code QR, en modules : sans elle, des téléphones ne le voient pas.
 const QUIET: i32 = 4;
+/// Message écrit par `albertos-system`, traduit à la lecture.
+const _: &str = mark!("Connexion impossible. Vérifie le mot de passe, puis réessaie.");
 /// Temps que met l'horloge du système à suivre un réglage.
 const SETTLE: Duration = Duration::from_secs(3);
 
@@ -87,10 +90,32 @@ pub fn connect(window: &MainWindow, control: &Control) {
             }
         }
     });
+    connect_language(window, control);
     connect_wifi(window, control);
     connect_clock(window, control);
     show_wifi(window);
     show_clock(window, control);
+}
+
+fn connect_language(window: &MainWindow, control: &Control) {
+    show_language(window, control);
+    window.global::<Logic>().on_choose_language({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |code| {
+            if let Err(error) = control.choose_language(&code) {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show_language(&window, &control);
+            }
+        }
+    });
+}
+
+/// Coche la langue en vigueur ; aucune si elle ne vaut que pour la voix.
+pub fn show_language(window: &MainWindow, control: &Control) {
+    let code = control.config().language;
+    window.global::<State>().set_language(code.into());
 }
 
 fn connect_wifi(window: &MainWindow, control: &Control) {
@@ -121,7 +146,7 @@ fn connect_wifi(window: &MainWindow, control: &Control) {
                 let Some(written) = &written else {
                     state.set_wifi_step(WifiStep::Failed);
                     state.set_wifi_message(
-                        "Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent.".into(),
+                        tr!("Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent.").into(),
                     );
                     return;
                 };
@@ -137,8 +162,6 @@ fn connect_wifi(window: &MainWindow, control: &Control) {
 
 fn connect_clock(window: &MainWindow, control: &Control) {
     let logic = window.global::<Logic>();
-    let state = window.global::<State>();
-    state.set_zone_regions(list(zones::regions().map(SharedString::from)));
     logic.on_list_zones({
         let window = window.as_weak();
         move |region| {
@@ -201,6 +224,16 @@ fn connect_clock(window: &MainWindow, control: &Control) {
     });
 }
 
+/// Propose les langues de l'écran et les régions du choix de fuseau.
+pub fn offer_choices(window: &MainWindow) {
+    let state = window.global::<State>();
+    state.set_languages(list(Language::ALL.into_iter().map(|language| Zone {
+        id: language.code().into(),
+        name: language.name().into(),
+    })));
+    state.set_zone_regions(list(zones::regions().map(SharedString::from)));
+}
+
 /// Avance ou recule une partie de la date : année, mois, jour, heure ou minute.
 fn moved(time: &ZonedDateTime, part: i32, by: i32) -> Option<ZonedDateTime> {
     let span = Span::new();
@@ -251,7 +284,7 @@ fn show_wifi(window: &MainWindow) {
         _ => WifiStep::Idle,
     };
     state.set_wifi_step(step);
-    state.set_wifi_message(report.get("message").into());
+    state.set_wifi_message(translate(report.get("message")).into());
     let networks: Vec<WifiNetwork> = wifi::networks(&report)
         .into_iter()
         .map(|network| WifiNetwork {

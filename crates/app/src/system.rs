@@ -9,6 +9,7 @@ use std::path::Path;
 
 use albertos_admin::device::{Fact, Facts, Mode};
 use albertos_core::config::data_folder;
+use albertos_i18n::tr;
 
 fn read(path: impl AsRef<Path>) -> Option<String> {
     let text = fs::read_to_string(path).ok()?;
@@ -47,50 +48,50 @@ pub fn version() -> String {
 /// Version, matériel et état général.
 #[must_use]
 pub fn about() -> Vec<Facts> {
-    let mut software = vec![("Version", version())];
+    let mut software = vec![(tr!("Version"), version())];
     if mode() == Mode::App {
         // Le reste décrirait l'ordinateur, pas AlbertOS.
-        software.push(("Mode", "Application".to_owned()));
-        software.push(("Données", data_folder().display().to_string()));
+        software.push((tr!("Mode"), tr!("Application").to_owned()));
+        software.push((tr!("Données"), data_folder().display().to_string()));
         return vec![Facts {
-            title: "Logiciel".to_owned(),
+            title: tr!("Logiciel").to_owned(),
             facts: software,
         }];
     }
-    software.push(("Mode", "Système complet".to_owned()));
+    software.push((tr!("Mode"), tr!("Système complet").to_owned()));
     let build = read("/etc/albertos-build");
-    software.extend(build.map(|build| ("Construction", build)));
+    software.extend(build.map(|build| (tr!("Construction"), build)));
     if let Some(slot) = read("/proc/cmdline").as_deref().and_then(slot) {
-        software.push(("Emplacement", slot));
+        software.push((tr!("Emplacement"), slot));
     }
     let data = match read("/run/albertos-data").as_deref() {
-        Some("tpm") => Some("Chiffrées, clé dans la puce TPM"),
-        Some(_) => Some("Non chiffrées, pas de puce TPM"),
+        Some("tpm") => Some(tr!("Chiffrées, clé dans la puce TPM")),
+        Some(_) => Some(tr!("Non chiffrées, pas de puce TPM")),
         None => None,
     };
-    software.extend(data.map(|data| ("Données", data.to_owned())));
+    software.extend(data.map(|data| (tr!("Données"), data.to_owned())));
     if let Some(kernel) = read("/proc/sys/kernel/osrelease") {
-        software.push(("Noyau Linux", kernel));
+        software.push((tr!("Noyau Linux"), kernel));
     }
 
     let mut hardware = Vec::new();
     let model = read("/proc/device-tree/model").or_else(|| read("/sys/class/dmi/id/product_name"));
-    hardware.extend(model.map(|model| ("Appareil", model)));
+    hardware.extend(model.map(|model| (tr!("Appareil"), model)));
     hardware.extend(read("/proc/cpuinfo").as_deref().and_then(processor));
     hardware.extend(read("/proc/meminfo").as_deref().and_then(memory));
     if let Some(degrees) = temperature() {
-        hardware.push(("Température", degrees));
+        hardware.push((tr!("Température"), degrees));
     }
     if let Some(uptime) = read("/proc/uptime").as_deref().and_then(uptime) {
-        hardware.push(("Allumé depuis", uptime));
+        hardware.push((tr!("Allumé depuis"), uptime));
     }
     vec![
         Facts {
-            title: "Logiciel".to_owned(),
+            title: tr!("Logiciel").to_owned(),
             facts: software,
         },
         Facts {
-            title: "Système".to_owned(),
+            title: tr!("Système").to_owned(),
             facts: hardware,
         },
     ]
@@ -115,8 +116,11 @@ fn processor(info: &str) -> Option<Fact> {
         .map(|(_, name)| name.trim().to_owned());
     match (name, cores) {
         (_, 0) => None,
-        (Some(name), cores) => Some(("Processeur", format!("{name}, {cores} cœurs logiques"))),
-        (None, cores) => Some(("Processeur", format!("{cores} cœurs logiques"))),
+        (Some(name), cores) => Some((
+            tr!("Processeur"),
+            tr!("{name}, {cores} cœurs logiques", name, cores),
+        )),
+        (None, cores) => Some((tr!("Processeur"), tr!("{cores} cœurs logiques", cores))),
     }
 }
 
@@ -132,8 +136,12 @@ fn memory(info: &str) -> Option<Fact> {
     let (total, free) = (kilobytes("MemTotal")?, kilobytes("MemAvailable")?);
     let used = total.saturating_sub(free) / 1_024;
     Some((
-        "Mémoire",
-        format!("{used} Mo utilisés sur {} Mo", total / 1_024),
+        tr!("Mémoire"),
+        tr!(
+            "{used} Mo utilisés sur {total} Mo",
+            used,
+            total = total / 1_024
+        ),
     ))
 }
 
@@ -141,10 +149,14 @@ fn uptime(text: &str) -> Option<String> {
     let seconds: u64 = text.split('.').next()?.parse().ok()?;
     let (days, hours, minutes) = (seconds / 86_400, seconds / 3_600 % 24, seconds / 60 % 60);
     Some(match (days, hours) {
-        (0, 0) => format!("{minutes} min"),
-        (0, _) => format!("{hours} h {minutes:02}"),
-        (1, _) => format!("1 jour, {hours} h"),
-        _ => format!("{days} jours, {hours} h"),
+        (0, 0) => tr!("{minutes} min", minutes),
+        (0, _) => tr!(
+            "{hours} h {minutes}",
+            hours,
+            minutes = format_args!("{minutes:02}")
+        ),
+        (1, _) => tr!("1 jour, {hours} h", hours),
+        _ => tr!("{days} jours, {hours} h", days, hours),
     })
 }
 
@@ -181,22 +193,27 @@ pub fn network() -> Vec<Facts> {
         let wireless = folder.join("wireless").exists() || folder.join("phy80211").exists();
         let up = read(folder.join("operstate")).is_some_and(|state| state == "up");
         let mut facts = vec![(
-            "État",
-            if up { "Connecté" } else { "Non connecté" }.to_owned(),
+            tr!("État"),
+            if up {
+                tr!("Connecté")
+            } else {
+                tr!("Non connecté")
+            }
+            .to_owned(),
         )];
         let mine = addresses.iter().filter(|address| address.name == name);
         for address in mine {
             match address.ip() {
-                IpAddr::V4(ip) => facts.push(("Adresse IPv4", ip.to_string())),
+                IpAddr::V4(ip) => facts.push((tr!("Adresse IPv4"), ip.to_string())),
                 // Les adresses de lien ne servent pas à joindre l'appareil.
                 IpAddr::V6(ip) if !ip.is_unicast_link_local() => {
-                    facts.push(("Adresse IPv6", ip.to_string()));
+                    facts.push((tr!("Adresse IPv6"), ip.to_string()));
                 }
                 IpAddr::V6(_) => {}
             }
         }
-        facts.extend(read(folder.join("address")).map(|mac| ("Adresse MAC", mac)));
-        let kind = if wireless { "Wi-Fi" } else { "Câble" };
+        facts.extend(read(folder.join("address")).map(|mac| (tr!("Adresse MAC"), mac)));
+        let kind = if wireless { "Wi-Fi" } else { tr!("Câble") };
         groups.push(Facts {
             title: format!("{kind} ({name})"),
             facts,
@@ -205,10 +222,10 @@ pub fn network() -> Vec<Facts> {
 
     let mut common = Vec::new();
     if let Some(host) = read("/proc/sys/kernel/hostname") {
-        common.push(("Nom sur le réseau", format!("{host}.local")));
+        common.push((tr!("Nom sur le réseau"), format!("{host}.local")));
     }
     if let Some(gateway) = read("/proc/net/route").as_deref().and_then(gateway) {
-        common.push(("Passerelle", gateway));
+        common.push((tr!("Passerelle"), gateway));
     }
     let servers = read("/run/systemd/resolve/resolv.conf").or_else(|| read("/etc/resolv.conf"));
     let servers: Vec<String> = servers
@@ -218,10 +235,10 @@ pub fn network() -> Vec<Facts> {
         .map(|server| server.trim().to_owned())
         .collect();
     if !servers.is_empty() {
-        common.push(("Serveurs de noms", servers.join(", ")));
+        common.push((tr!("Serveurs de noms"), servers.join(", ")));
     }
     groups.push(Facts {
-        title: "Réseau local".to_owned(),
+        title: tr!("Réseau local").to_owned(),
         facts: common,
     });
     groups

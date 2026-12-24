@@ -90,7 +90,7 @@ component Talk inherits ActionButton {
     intent: ButtonIntent.primary;
     disabled: !State.voice && !root.busy;
     glyph: State.phase == Phase.listening ? LucideIcons.check() : root.busy ? LucideIcons.circle-stop() : LucideIcons.mic();
-    label: State.phase == Phase.listening ? "Terminer" : root.busy ? "Arrêter" : "Parler";
+    label: State.phase == Phase.listening ? @tr("Terminer") : root.busy ? @tr("Arrêter") : @tr("Parler");
     activated => { if root.busy { Logic.stop(); } else { Logic.talk(); } }
 }
 
@@ -119,7 +119,7 @@ export component VoicePanel inherits Rectangle {
                     glyph: LucideIcons.moon();
                     ink: KitThemeContext.current.text-secondary;
                     accessible-role: image;
-                    accessible-label: "Ne pas déranger";
+                    accessible-label: @tr("Ne pas déranger");
                 }
             }
             Text {
@@ -143,11 +143,11 @@ export component VoicePanel inherits Rectangle {
             }
         }
         Text {
-            text: State.phase == Phase.listening ? "Je t’écoute"
-                : State.phase == Phase.thinking ? "Je réfléchis"
-                : State.phase == Phase.speaking ? "Je réponds"
-                : State.phase == Phase.error ? "Un problème est survenu"
-                : State.voice ? "Prêt" : "Voix non configurée";
+            text: State.phase == Phase.listening ? @tr("Je t’écoute")
+                : State.phase == Phase.thinking ? @tr("Je réfléchis")
+                : State.phase == Phase.speaking ? @tr("Je réponds")
+                : State.phase == Phase.error ? @tr("Un problème est survenu")
+                : State.voice ? @tr("Prêt") : @tr("Voix non configurée");
             color: KitThemeContext.current.text-primary;
             font-size: 19px;
             font-weight: 600;
@@ -156,7 +156,7 @@ export component VoicePanel inherits Rectangle {
             accessible-label: self.text;
         }
         if State.online: Text {
-            text: "Service en ligne utilisé";
+            text: @tr("Service en ligne utilisé");
             color: KitThemeContext.current.text-secondary;
             font-size: 14px;
             horizontal-alignment: center;
@@ -168,17 +168,17 @@ export component VoicePanel inherits Rectangle {
             if Look.compact: Talk { }
             PanelButton {
                 glyph: LucideIcons.keyboard();
-                label: "Écrire";
+                label: @tr("Écrire");
                 activated => { State.typing = true; State.page = Page.talk; Logic.touched(); }
             }
             PanelButton {
                 glyph: LucideIcons.messages-square();
-                label: "Historique";
+                label: @tr("Historique");
                 activated => { Logic.open-history(); }
             }
             PanelButton {
                 glyph: LucideIcons.settings();
-                label: "Réglages";
+                label: @tr("Réglages");
                 activated => { State.page = Page.settings; Logic.opened(State.section); }
             }
         }

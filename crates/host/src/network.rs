@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use albertos_i18n::tr;
 use futures_util::{SinkExt, StreamExt};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method};
@@ -64,16 +65,19 @@ impl Network {
     }
 
     fn check(&self, url: &str, schemes: [&str; 2]) -> Result<Url, String> {
-        let url = Url::parse(url).map_err(|error| format!("adresse invalide : {error}"))?;
+        let url = Url::parse(url).map_err(|error| tr!("adresse invalide : {error}", error))?;
         if !schemes.contains(&url.scheme()) {
-            return Err(format!("protocole non permis : {}", url.scheme()));
+            return Err(tr!(
+                "protocole non permis : {scheme}",
+                scheme = url.scheme()
+            ));
         }
         if is_approved(&url, &self.hosts) {
             Ok(url)
         } else {
-            Err(format!(
-                "hôte non approuvé : {}",
-                url.host_str().unwrap_or_default()
+            Err(tr!(
+                "hôte non approuvé : {host}",
+                host = url.host_str().unwrap_or_default()
             ))
         }
     }
@@ -91,7 +95,7 @@ impl Network {
         for (name, value) in headers {
             // Un autre en-tête `Host` viserait un site différent sur le même serveur.
             if name.eq_ignore_ascii_case("host") {
-                return Err("en-tête « Host » non permis".to_owned());
+                return Err(tr!("en-tête « Host » non permis").to_owned());
             }
             request = request.header(name, value);
         }
@@ -111,7 +115,7 @@ impl Network {
             .map_err(|error| error.without_url().to_string())?
         {
             if content.len() + chunk.len() > MAX_BODY {
-                return Err("réponse trop volumineuse".to_owned());
+                return Err(tr!("réponse trop volumineuse").to_owned());
             }
             content.extend_from_slice(&chunk);
         }
@@ -120,7 +124,11 @@ impl Network {
             Ok(text)
         } else {
             let detail: String = text.chars().take(300).collect();
-            Err(format!("HTTP {} : {detail}", status.as_u16()))
+            Err(tr!(
+                "HTTP {status} : {detail}",
+                status = status.as_u16(),
+                detail
+            ))
         }
     }
 
@@ -128,7 +136,7 @@ impl Network {
         let url = self.check(url, ["ws", "wss"])?;
         self.sockets.retain(|_, sender| !sender.is_closed());
         if self.sockets.len() >= MAX_SOCKETS {
-            return Err("trop de connexions ouvertes".to_owned());
+            return Err(tr!("trop de connexions ouvertes").to_owned());
         }
         let config = WebSocketConfig::default()
             .max_message_size(Some(MAX_BODY))
@@ -137,7 +145,7 @@ impl Network {
             tokio_tungstenite::connect_async_with_config(url.as_str(), Some(config), true);
         let (socket, _response) = timeout(REQUEST_TIMEOUT, connect)
             .await
-            .map_err(|_elapsed| "connexion trop lente".to_owned())?
+            .map_err(|_elapsed| tr!("connexion trop lente").to_owned())?
             .map_err(|error| error.to_string())?;
 
         let id = self.next;
@@ -183,13 +191,13 @@ impl Network {
     pub(crate) fn send(&self, socket: u32, message: String) -> Result<(), String> {
         let place = Arc::clone(&self.room)
             .try_acquire_many_owned(room_for(&message))
-            .map_err(|_full| "trop de messages en attente".to_owned())?;
+            .map_err(|_full| tr!("trop de messages en attente").to_owned())?;
         self.sockets
             .get(&socket)
-            .ok_or("connexion inconnue")?
+            .ok_or(tr!("connexion inconnue"))?
             // Attendre ici bloquerait le module, qui ne lirait plus ses messages.
             .try_send((message, place))
-            .map_err(|_full_or_closed| "connexion fermée ou saturée".to_owned())
+            .map_err(|_full_or_closed| tr!("connexion fermée ou saturée").to_owned())
     }
 
     pub(crate) fn forget(&mut self, socket: u32) {

@@ -21,6 +21,7 @@ use albertos_core::sound::Sound;
 use albertos_core::voice::Command;
 use albertos_core::widget::CANCEL;
 use albertos_core::{Event, clock};
+use albertos_i18n::{Language, set_language, tr};
 use albertos_ui::{Grip, Logic, MainWindow, State};
 use anyhow::Context;
 use mimalloc::MiMalloc;
@@ -41,6 +42,8 @@ const FRAME: Duration = Duration::from_millis(33);
 const ANSWER: Duration = Duration::from_secs(3);
 
 fn main() -> anyhow::Result<()> {
+    // En attendant la configuration, et pour le banc d'essai qui n'en a pas.
+    set_language(Language::from_code(&locale()));
     let mut arguments = std::env::args().skip(1);
     if arguments.next().as_deref() == Some("module") {
         return bench::main(arguments);
@@ -54,7 +57,7 @@ fn main() -> anyhow::Result<()> {
         .init();
 
     let mode = system::mode();
-    tracing::info!(?mode, "démarrage");
+    tracing::info!(?mode, "{}", tr!("démarrage"));
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
@@ -62,11 +65,11 @@ fn main() -> anyhow::Result<()> {
     let folder = data_folder();
     let (events, received) = mpsc::unbounded_channel();
     let control = Control::new(&folder, events)
-        .with_context(|| format!("dossier de données {}", folder.display()))?;
+        .with_context(|| tr!("dossier de données {folder}", folder = folder.display()))?;
     logs.follow(control.journal());
     let (commands, queue) = mpsc::channel(QUEUE);
 
-    let window = MainWindow::new().context("affichage indisponible")?;
+    let window = MainWindow::new().context(tr!("affichage indisponible"))?;
     let view = connect(&window, &control, &commands, received)?;
     let face = slint::Timer::default();
     face.start(slint::TimerMode::Repeated, FRAME, {
@@ -111,11 +114,20 @@ fn main() -> anyhow::Result<()> {
     runtime.spawn(async move { modules.watch().await });
     runtime.spawn(async move {
         if let Err(error) = control.serve_admin().await {
-            tracing::error!(%error, "administration indisponible");
+            tracing::error!(%error, "{}", tr!("administration indisponible"));
         }
     });
-    window.run().context("affichage interrompu")?;
+    window.run().context(tr!("affichage interrompu"))?;
     Ok(())
+}
+
+/// Langue du système, vide si elle n'est pas réglée.
+fn locale() -> String {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .into_iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|value| !value.is_empty())
+        .unwrap_or_default()
 }
 
 /// Relie l'écran aux services, dans les deux sens.
@@ -221,7 +233,7 @@ fn connect(
             shown.borrow_mut().apply(&window, event);
         }
     })
-    .context("boucle d'événements indisponible")?;
+    .context(tr!("boucle d'événements indisponible"))?;
     Ok(view)
 }
 
@@ -231,7 +243,7 @@ fn chime(control: &Control, sound: Sound) {
         let session = control.session().clone();
         tokio::spawn(async move {
             if let Err(error) = session.play(sound).await {
-                tracing::debug!(%error, ?sound, "geste sans son");
+                tracing::debug!(%error, ?sound, "{}", tr!("geste sans son"));
             }
         });
     }
@@ -241,7 +253,7 @@ fn chime(control: &Control, sound: Sound) {
 fn light(on: bool) {
     let power = if on { "on" } else { "off" };
     if let Err(error) = Helper::default().ask("screen", &[("power", power)]) {
-        tracing::warn!(%error, "rétroéclairage inchangé");
+        tracing::warn!(%error, "{}", tr!("rétroéclairage inchangé"));
     }
 }
 
@@ -251,7 +263,7 @@ fn look_at_night(last: &mut Option<i8>) {
     if now.hour() == 3 && now.minute() == 30 && *last != Some(now.day()) {
         *last = Some(now.day());
         if let Err(error) = Helper::default().ask("nightly", &[]) {
-            tracing::warn!(%error, "recherche de la nuit impossible");
+            tracing::warn!(%error, "{}", tr!("recherche de la nuit impossible"));
         }
     }
 }

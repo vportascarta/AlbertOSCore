@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use albertos_core::Error;
 use albertos_core::config::write_private;
+use albertos_i18n::tr;
 
 const FOLDER: &str = "/run/albertos";
 
@@ -48,14 +49,16 @@ impl Helper {
     ///
     /// Échoue si le service n'existe pas ou si une valeur tient sur plusieurs lignes.
     pub fn ask(&self, name: &str, fields: &[(&str, &str)]) -> Result<(), Error> {
-        let missing = || Error::config("Cet appareil ne se règle pas d’ici");
+        let missing = || Error::config(tr!("Cet appareil ne se règle pas d’ici"));
         if !self.is_available() {
             return Err(missing());
         }
         let mut content = String::new();
         for (key, value) in fields {
             if value.chars().any(char::is_control) {
-                return Err(Error::config("Un réglage contient un caractère interdit"));
+                return Err(Error::config(tr!(
+                    "Un réglage contient un caractère interdit"
+                )));
             }
             content.extend([*key, "=", *value, "\n"]);
         }

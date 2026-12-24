@@ -5,6 +5,7 @@
 
 use std::sync::{PoisonError, RwLock};
 
+use albertos_i18n::tr;
 use jiff::ZonedDateTime;
 use jiff::tz::TimeZone;
 
@@ -22,7 +23,7 @@ pub fn set_zone(name: &str) -> Result<(), Error> {
         None
     } else {
         let zone = TimeZone::get(name)
-            .map_err(|error| Error::config("Fuseau horaire inconnu").with_source(error))?;
+            .map_err(|error| Error::config(tr!("Fuseau horaire inconnu")).with_source(error))?;
         Some(zone)
     };
     *ZONE.write().unwrap_or_else(PoisonError::into_inner) = zone;

@@ -1,6 +1,8 @@
 use std::backtrace::{Backtrace, BacktraceStatus};
 use std::fmt;
 
+use albertos_i18n::tr;
+
 type Source = Box<dyn std::error::Error + Send + Sync>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,7 +82,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.message)?;
         if let Some(source) = &self.source {
-            write!(f, " : {source}")?;
+            write!(f, "{}", tr!(" : {source}", source))?;
         }
         if self.backtrace.status() == BacktraceStatus::Captured {
             write!(f, "\n{}", self.backtrace)?;
@@ -97,6 +99,6 @@ impl std::error::Error for Error {
 
 impl From<wyoming::Error> for Error {
     fn from(error: wyoming::Error) -> Self {
-        Self::provider("Le service vocal ne répond pas correctement").with_source(error)
+        Self::provider(tr!("Le service vocal ne répond pas correctement")).with_source(error)
     }
 }

@@ -48,7 +48,7 @@ export component EntryView inherits VerticalLayout {
     if root.entry.kind == EntryKind.notice: KitChatBubble {
         side: ChatSide.start;
         tone: ChatBubbleTone.muted;
-        author: "Problème";
+        author: @tr("Problème");
         text: root.entry.text;
     }
     // Les widgets d'un outil font partie de l'échange, à leur place dans le fil.
@@ -73,7 +73,7 @@ export component TalkPage inherits VerticalLayout {
     HorizontalLayout {
         spacing: 12px;
         Text {
-            text: "Conversation";
+            text: @tr("Conversation");
             color: KitThemeContext.current.text-primary;
             font-size: 21px;
             font-weight: 600;
@@ -82,7 +82,7 @@ export component TalkPage inherits VerticalLayout {
         }
         ActionButton {
             glyph: LucideIcons.x();
-            label: "Fermer";
+            label: @tr("Fermer");
             activated => { Logic.leave-talk(); }
         }
     }
@@ -109,15 +109,15 @@ export component TalkPage inherits VerticalLayout {
         spacing: 8px;
         input := EntryField {
             horizontal-stretch: 1;
-            name: "Demande écrite";
-            placeholder: "Écrire une demande";
+            name: @tr("Demande écrite");
+            placeholder: @tr("Écrire une demande");
             init => { self.edit(); }
             submitted => { send.activated(); }
         }
         send := ActionButton {
             intent: ButtonIntent.primary;
             glyph: LucideIcons.send-horizontal();
-            label: "Envoyer";
+            label: @tr("Envoyer");
             activated => {
                 if input.text != "" {
                     Logic.ask(input.text);

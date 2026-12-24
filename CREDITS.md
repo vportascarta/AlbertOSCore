@@ -35,6 +35,7 @@ AlbertOS repose sur le travail de ces projets. Leurs licences restent les leurs 
 | [AWS-LC](https://github.com/aws/aws-lc-rs) | Cryptographie | ISC et Apache-2.0 |
 | [SQLite](https://sqlite.org) par [rusqlite](https://github.com/rusqlite/rusqlite) | Historique, journal et rappels | Domaine public ; MIT |
 | [Serde](https://serde.rs), [serde_json](https://github.com/serde-rs/json), [toml](https://github.com/toml-rs/toml) | Lecture et écriture des données | MIT ou Apache-2.0 |
+| [rspolib](https://github.com/mondeja/rspolib) | Lecture des traductions, à la compilation | MIT |
 | [Jiff](https://github.com/BurntSushi/jiff) | Dates, heures et fuseaux | MIT ou Unlicense |
 | [image](https://github.com/image-rs/image) | Images des modules | MIT ou Apache-2.0 |
 | [QR Code generator](https://github.com/nayuki/QR-Code-generator) | Code QR de l'accueil | MIT |

@@ -12,6 +12,7 @@ use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+use albertos_i18n::{decimal, tr};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use wyoming::AudioFormat;
@@ -189,7 +190,7 @@ impl Conversations {
     /// Garde les conversations finies dans `database`, à la suite de celles qui y sont.
     pub(crate) fn open(database: Database) -> Self {
         let next = database.last_trace().unwrap_or_else(|error| {
-            tracing::warn!(%error, "conversations précédentes illisibles");
+            tracing::warn!(%error, "{}", tr!("conversations précédentes illisibles"));
             0
         });
         Self {
@@ -282,7 +283,7 @@ impl Conversations {
                     }
                 }
             }
-            Some(Err(error)) => tracing::warn!(%error, "conversations illisibles"),
+            Some(Err(error)) => tracing::warn!(%error, "{}", tr!("conversations illisibles")),
             None => {}
         }
         found.sort_by_key(|talk| std::cmp::Reverse(talk.id));
@@ -301,7 +302,7 @@ impl Conversations {
         let database = store.database.clone()?;
         drop(store);
         database.trace(id).unwrap_or_else(|error| {
-            tracing::warn!(%error, "conversation illisible");
+            tracing::warn!(%error, "{}", tr!("conversation illisible"));
             None
         })
     }
@@ -322,7 +323,7 @@ impl Conversations {
         let result = store.database.as_ref().map(|base| base.forget_some(ids));
         drop(store);
         if let Some(Err(error)) = result {
-            tracing::error!(%error, "conversations non effacées");
+            tracing::error!(%error, "{}", tr!("conversations non effacées"));
         }
     }
 
@@ -333,7 +334,7 @@ impl Conversations {
         let result = store.database.as_ref().map(Database::forget_traces);
         drop(store);
         if let Some(Err(error)) = result {
-            tracing::error!(%error, "conversations non effacées");
+            tracing::error!(%error, "{}", tr!("conversations non effacées"));
         }
     }
 }
@@ -486,7 +487,7 @@ impl StepTrace {
     /// Ajoute, sous `name`, le temps écoulé depuis le début de l'étape.
     pub fn elapsed(&self, name: &str) {
         let seconds = self.start.elapsed().as_secs_f32();
-        self.detail(name, format!("{seconds:.2} s").replace('.', ","));
+        self.detail(name, decimal(&format!("{seconds:.2} s")).into_owned());
     }
 
     /// Ajoute un volume de micro, entre 0 et 1.

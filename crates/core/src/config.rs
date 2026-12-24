@@ -11,6 +11,7 @@ use std::io::Write;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
+use albertos_i18n::tr;
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
 
@@ -405,7 +406,7 @@ pub struct Ssh {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
-    /// Langue de la voix et des réponses.
+    /// Langue de l'écran, de la voix et des réponses.
     pub language: String,
     /// Consignes ajoutées à celles du core.
     pub instructions: String,
@@ -486,7 +487,8 @@ impl Config {
             }
             Err(error) => {
                 return Err(
-                    Error::config(format!("{} est illisible", path.display())).with_source(error)
+                    Error::config(tr!("{path} est illisible", path = path.display()))
+                        .with_source(error),
                 );
             }
         };
@@ -495,7 +497,11 @@ impl Config {
             let line = error
                 .span()
                 .map_or(0, |span| text[..span.start].matches('\n').count() + 1);
-            Error::config(format!("{} est invalide, ligne {line}", path.display()))
+            Error::config(tr!(
+                "{path} est invalide, ligne {line}",
+                path = path.display(),
+                line
+            ))
         })
     }
 
@@ -506,10 +512,10 @@ impl Config {
     /// Échoue si le dossier n'est pas accessible en écriture.
     pub fn save(&self, folder: &Path) -> Result<(), Error> {
         let text = toml::to_string_pretty(self).map_err(|error| {
-            Error::config("configuration impossible à écrire").with_source(error)
+            Error::config(tr!("configuration impossible à écrire")).with_source(error)
         })?;
         write_private(&folder.join(FILE), text.as_bytes())
-            .map_err(|error| Error::config("configuration non enregistrée").with_source(error))
+            .map_err(|error| Error::config(tr!("configuration non enregistrée")).with_source(error))
     }
 
     /// Indique si la voix ou le texte part vers un service en ligne.

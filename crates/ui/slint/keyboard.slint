@@ -112,7 +112,7 @@ export component Keyboard inherits Rectangle {
                 strong: true;
                 has-glyph: true;
                 active: root.upper;
-                name: root.locked ? "Majuscules verrouillées" : "Majuscule";
+                name: root.locked ? @tr("Majuscules verrouillées") : @tr("Majuscule");
                 glyph: root.locked ? LucideIcons.arrow-big-up-dash() : LucideIcons.arrow-big-up();
                 tapped => {
                     if root.locked { root.locked = false; root.shift = false; }
@@ -129,7 +129,7 @@ export component Keyboard inherits Rectangle {
                 strong: true;
                 repeats: true;
                 has-glyph: true;
-                name: "Effacer";
+                name: @tr("Effacer");
                 glyph: LucideIcons.delete();
                 tapped => { Keys.pressed(Key.Backspace); }
             }
@@ -140,23 +140,23 @@ export component Keyboard inherits Rectangle {
                 size: 1.5;
                 strong: true;
                 label: root.layer == Layer.letters ? "123" : "abc";
-                name: root.layer == Layer.letters ? "Chiffres et symboles" : "Lettres";
+                name: root.layer == Layer.letters ? @tr("Chiffres et symboles") : @tr("Lettres");
                 tapped => { root.layer = root.layer == Layer.letters ? Layer.symbols : Layer.letters; }
             }
             KeyCap {
                 size: 1.5;
                 strong: true;
                 label: root.layer == Layer.accents ? "123" : "àéç";
-                name: root.layer == Layer.accents ? "Chiffres et symboles" : "Accents";
+                name: root.layer == Layer.accents ? @tr("Chiffres et symboles") : @tr("Accents");
                 tapped => { root.layer = root.layer == Layer.accents ? Layer.symbols : Layer.accents; }
             }
-            KeyCap { label: "'"; name: "Apostrophe"; tapped => { root.type("'"); } }
-            KeyCap { size: 5; label: "espace"; tapped => { Keys.pressed(" "); root.shift = false; } }
+            KeyCap { label: "'"; name: @tr("Apostrophe"); tapped => { root.type("'"); } }
+            KeyCap { size: 5; label: @tr("espace"); tapped => { Keys.pressed(" "); root.shift = false; } }
             KeyCap {
                 size: 1.5;
                 strong: true;
                 has-glyph: true;
-                name: "Fermer sans changer";
+                name: @tr("Fermer sans changer");
                 glyph: LucideIcons.keyboard-off();
                 tapped => { root.hide(); }
             }
@@ -165,7 +165,7 @@ export component Keyboard inherits Rectangle {
                 strong: true;
                 has-glyph: true;
                 active: true;
-                name: "Valider";
+                name: @tr("Valider");
                 glyph: LucideIcons.check();
                 tapped => { root.accept(); }
             }

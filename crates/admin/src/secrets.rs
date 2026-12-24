@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use albertos_core::Error;
 use albertos_core::config::Config;
 use albertos_host::{SettingKind, Status, host_of};
+use albertos_i18n::tr;
 use serde_json::{Map, Value, json};
 
 /// Remplace chaque secret par `{"set": bool}` avant l'envoi au navigateur.
@@ -60,7 +61,7 @@ pub(crate) fn restore(
     }
     keep(&mut value, &current);
     serde_json::from_value(value)
-        .map_err(|error| Error::config("Configuration invalide").with_source(error))
+        .map_err(|error| Error::config(tr!("Configuration invalide")).with_source(error))
 }
 
 /// Efface un secret gardé tel quel ; une valeur saisie reste.
@@ -93,7 +94,7 @@ fn reach(module: &Value, urls: Option<&[&str]>) -> BTreeSet<String> {
 
 fn to_json(config: &Config) -> Result<Value, Error> {
     serde_json::to_value(config)
-        .map_err(|error| Error::config("Configuration illisible").with_source(error))
+        .map_err(|error| Error::config(tr!("Configuration illisible")).with_source(error))
 }
 
 fn visit(value: &mut Value, modules: &[Status], hide: &mut impl FnMut(&mut Value)) {

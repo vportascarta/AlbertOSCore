@@ -11,6 +11,7 @@ use albertos_core::reminder::Reminders;
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::widget::{Action, Tone, Widget};
 use albertos_core::{Error, Event};
+use albertos_i18n::tr;
 use async_trait::async_trait;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -27,7 +28,9 @@ use crate::worker::{Handle, Program, Request, spawn};
 const POLL: Duration = Duration::from_secs(2);
 /// Sépare le module de l'outil dans le nom vu par le modèle.
 const SEPARATOR: &str = "__";
-const BAD_NAME: &str = "nom de module invalide : lettres, chiffres, « - » et « _ », 30 au plus";
+fn bad_name() -> &'static str {
+    tr!("nom de module invalide : lettres, chiffres, « - » et « _ », 30 au plus")
+}
 /// Taille maximale d'un fichier `.wasm`.
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 
@@ -232,7 +235,7 @@ impl Modules {
                 .is_ok()
         });
         if !sent {
-            let message = format!("{source} : le module ne répond pas");
+            let message = tr!("{source} : le module ne répond pas", source);
             // L'interface a pu se fermer entre-temps.
             drop(self.inner.events.send(Event::Failure(message)));
         }
@@ -245,10 +248,12 @@ impl Modules {
     /// Échoue si `id` n'est pas un nom de module ou si l'écriture échoue.
     pub fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {
         if !is_identifier(id) {
-            return Err(Error::tool(BAD_NAME));
+            return Err(Error::tool(bad_name()));
         }
         if !content.starts_with(b"\0asm") {
-            return Err(Error::tool("ce fichier n'est pas un module WebAssembly"));
+            return Err(Error::tool(tr!(
+                "ce fichier n'est pas un module WebAssembly"
+            )));
         }
         let folder = &self.inner.folder;
         // Écrit à côté puis renomme : la surveillance ne voit jamais un fichier partiel.
@@ -256,7 +261,7 @@ impl Modules {
         std::fs::create_dir_all(folder)
             .and_then(|()| std::fs::write(&temporary, content))
             .and_then(|()| std::fs::rename(&temporary, temporary.with_extension("wasm")))
-            .map_err(|error| Error::tool("module non enregistré").with_source(error))?;
+            .map_err(|error| Error::tool(tr!("module non enregistré")).with_source(error))?;
         self.inner.changed.notify_one();
         Ok(())
     }
@@ -265,7 +270,7 @@ impl Modules {
         let files = match find(&self.inner.folder).await {
             Ok(files) => files,
             Err(error) => {
-                tracing::warn!(%error, "dossier des modules illisible");
+                tracing::warn!(%error, "{}", tr!("dossier des modules illisible"));
                 return;
             }
         };
@@ -334,13 +339,13 @@ impl Modules {
                     std::mem::replace(&mut slot.handle, handle)
                 }
                 Err(error) => {
-                    tracing::warn!(module = id, %error, "module refusé");
+                    tracing::warn!(module = id, %error, "{}", tr!("module refusé"));
                     // Les réglages refusés peuvent être cités : masquer leurs valeurs.
                     let values = settings.0.settings.values();
                     let secrets = values.map(|value| value.reveal().to_owned());
                     self.inner.journal.recorder(id, secrets).record(
                         Kind::Lifecycle,
-                        "module refusé",
+                        tr!("module refusé"),
                         &error.to_string(),
                         true,
                         None,
@@ -365,12 +370,12 @@ impl Modules {
     /// Compile le fichier et lui demande de se décrire, sans aucune permission.
     async fn load(&self, id: &str) -> Result<Loaded, Error> {
         if !is_identifier(id) {
-            return Err(Error::tool(BAD_NAME));
+            return Err(Error::tool(bad_name()));
         }
         let path = self.inner.folder.join(id).with_extension("wasm");
         let bytes = tokio::fs::read(&path)
             .await
-            .map_err(|error| Error::tool("fichier de module illisible").with_source(error))?;
+            .map_err(|error| Error::tool(tr!("fichier de module illisible")).with_source(error))?;
         let runtime = &self.inner.runtime;
         let digest = digest(&bytes);
         let component = runtime.compile(bytes).await?;
@@ -470,7 +475,7 @@ impl Modules {
         let (source, title) = {
             let slots = lock(&self.inner.slots);
             let handle = slots.get(id).and_then(|slot| slot.handle.as_ref());
-            let handle = handle.ok_or_else(|| Error::tool("le module s'est arrêté"))?;
+            let handle = handle.ok_or_else(|| Error::tool(tr!("le module s'est arrêté")))?;
             let known = handle
                 .manifest
                 .tools
@@ -486,8 +491,9 @@ impl Modules {
             (handle.name.clone(), title.to_owned())
         };
         let mut token = [0; 16];
-        getrandom::fill(&mut token)
-            .map_err(|error| Error::tool("aléa indisponible").with_source(error.to_string()))?;
+        getrandom::fill(&mut token).map_err(|error| {
+            Error::tool(tr!("aléa indisponible")).with_source(error.to_string())
+        })?;
         let token = digest(&token);
         let mut asked = lock(&self.inner.asked);
         asked.retain(|asked| asked.since.elapsed() < CONSENT);
@@ -508,8 +514,8 @@ impl Modules {
             .into_iter()
             .flatten()
             .map(|(key, value)| match value {
-                Value::String(text) => format!("{key} : {text}"),
-                other => format!("{key} : {other}"),
+                Value::String(text) => tr!("{key} : {text}", key, text),
+                other => tr!("{key} : {other}", key, other),
             })
             .collect();
         let mut widgets = Vec::new();
@@ -522,25 +528,27 @@ impl Modules {
         }
         widgets.push(Widget::Actions {
             id: String::new(),
-            title: "Confirmation".to_owned(),
+            title: tr!("Confirmation").to_owned(),
             actions: vec![
                 Action {
                     id: format!("{GRANT}{token}"),
-                    label: format!("Autoriser : {title}"),
+                    label: tr!("Autoriser : {title}", title),
                     tone: Tone::Danger,
                 },
                 Action {
                     id: format!("{DENY}{token}"),
-                    label: "Annuler".to_owned(),
+                    label: tr!("Annuler").to_owned(),
                     tone: Tone::Neutral,
                 },
             ],
         });
         Ok(ToolOutput {
             source,
-            summary: "Rien n'est encore fait : cet outil attend que la personne touche le bouton \
+            summary: tr!(
+                "Rien n'est encore fait : cet outil attend que la personne touche le bouton \
                       à l'écran."
-                .to_owned(),
+            )
+            .to_owned(),
             widgets,
         })
     }
@@ -557,7 +565,7 @@ impl Modules {
         let modules = self.clone();
         tokio::spawn(async move {
             let event = match asked {
-                None => Event::Failure("Cette confirmation a expiré".to_owned()),
+                None => Event::Failure(tr!("Cette confirmation a expiré").to_owned()),
                 Some(asked) => match modules.run(&asked.name, &asked.arguments).await {
                     Ok(output) => {
                         if !output.widgets.is_empty() {
@@ -580,7 +588,7 @@ impl Modules {
     }
 
     async fn run(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
-        let unknown = || Error::tool(format!("outil inconnu : {name}"));
+        let unknown = || Error::tool(tr!("outil inconnu : {name}", name));
         let (id, tool) = name.split_once(SEPARATOR).ok_or_else(unknown)?;
         let requests = lock(&self.inner.slots)
             .get(id)
@@ -593,7 +601,7 @@ impl Modules {
             args: arguments.to_string(),
             reply,
         };
-        let stopped = || Error::tool("le module s'est arrêté");
+        let stopped = || Error::tool(tr!("le module s'est arrêté"));
         if requests.send(request).await.is_err() {
             return Err(stopped());
         }
@@ -701,7 +709,7 @@ impl ToolProvider for Modules {
     }
 
     async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
-        let unknown = || Error::tool(format!("outil inconnu : {name}"));
+        let unknown = || Error::tool(tr!("outil inconnu : {name}", name));
         let (id, tool) = name.split_once(SEPARATOR).ok_or_else(unknown)?;
         match self.mode(id, tool).ok_or_else(unknown)? {
             ToolMode::Free => self.run(name, arguments).await,

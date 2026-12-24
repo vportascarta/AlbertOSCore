@@ -3,6 +3,7 @@ use std::time::Duration;
 use albertos_core::journal::{Kind, Recorder};
 use albertos_core::tool::ToolOutput;
 use albertos_core::{Error, Event, widget};
+use albertos_i18n::tr;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
 use wasmtime::component::Component;
@@ -123,7 +124,7 @@ impl Worker {
                         running = Some(started);
                     }
                     Err(error) => {
-                        tracing::warn!(module = %self.program.id, %error, "relance impossible");
+                        tracing::warn!(module = %self.program.id, %error, "{}", tr!("relance impossible"));
                     }
                 }
                 continue;
@@ -145,9 +146,9 @@ impl Worker {
             };
             match result {
                 Err(Failure::Crash(error)) => {
-                    tracing::warn!(module = %self.program.id, %error, "module arrêté");
+                    tracing::warn!(module = %self.program.id, %error, "{}", tr!("module arrêté"));
                     let delay = self.program.runtime.limits.restart.as_secs();
-                    let summary = format!("module arrêté, relance dans {delay} s");
+                    let summary = tr!("module arrêté, relance dans {delay} s", delay);
                     self.program.recorder.record(
                         Kind::Lifecycle,
                         &summary,
@@ -157,7 +158,7 @@ impl Worker {
                     );
                 }
                 Err(Failure::Refused(message)) => {
-                    tracing::warn!(module = %self.program.id, message, "module en échec");
+                    tracing::warn!(module = %self.program.id, message, "{}", tr!("module en échec"));
                     running = Some((instance, inbox));
                 }
                 Ok(()) => running = Some((instance, inbox)),
@@ -216,7 +217,11 @@ impl Worker {
                         Failure::Refused(message) => message.as_str(),
                         Failure::Crash(error) => error.message(),
                     };
-                    self.emit(Event::Failure(format!("{} : {reason}", self.program.name)));
+                    self.emit(Event::Failure(tr!(
+                        "{name} : {reason}",
+                        name = self.program.name,
+                        reason
+                    )));
                 } else {
                     self.emit(Event::Acted);
                 }
@@ -235,6 +240,8 @@ impl Worker {
 fn refuse(request: Request) {
     if let Request::Call { reply, .. } = request {
         // La demande a pu être interrompue entre-temps.
-        drop(reply.send(Err(Error::tool("le module redémarre, réessaie bientôt"))));
+        drop(reply.send(Err(Error::tool(tr!(
+            "le module redémarre, réessaie bientôt"
+        )))));
     }
 }

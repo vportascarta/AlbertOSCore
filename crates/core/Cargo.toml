@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+albertos-i18n = { workspace = true }
 async-trait = { workspace = true }
 jiff = { workspace = true }
 rusqlite = { workspace = true }

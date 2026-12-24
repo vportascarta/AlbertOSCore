@@ -1,48 +1,55 @@
 //! Dates en toutes lettres.
 
+use albertos_i18n::tr;
 use jiff::ZonedDateTime;
 use jiff::civil::Weekday;
 
-/// Jour en français, comme « mercredi 23 décembre ».
+/// Jour dans la langue de l'appareil, comme « mercredi 23 décembre ».
 #[must_use]
 pub fn day(date: &ZonedDateTime) -> String {
-    let day = match date.weekday() {
-        Weekday::Monday => "lundi",
-        Weekday::Tuesday => "mardi",
-        Weekday::Wednesday => "mercredi",
-        Weekday::Thursday => "jeudi",
-        Weekday::Friday => "vendredi",
-        Weekday::Saturday => "samedi",
-        Weekday::Sunday => "dimanche",
+    let weekday = match date.weekday() {
+        Weekday::Monday => tr!("lundi"),
+        Weekday::Tuesday => tr!("mardi"),
+        Weekday::Wednesday => tr!("mercredi"),
+        Weekday::Thursday => tr!("jeudi"),
+        Weekday::Friday => tr!("vendredi"),
+        Weekday::Saturday => tr!("samedi"),
+        Weekday::Sunday => tr!("dimanche"),
     };
     let month = match date.month() {
-        1 => "janvier",
-        2 => "février",
-        3 => "mars",
-        4 => "avril",
-        5 => "mai",
-        6 => "juin",
-        7 => "juillet",
-        8 => "août",
-        9 => "septembre",
-        10 => "octobre",
-        11 => "novembre",
-        _ => "décembre",
+        1 => tr!("janvier"),
+        2 => tr!("février"),
+        3 => tr!("mars"),
+        4 => tr!("avril"),
+        5 => tr!("mai"),
+        6 => tr!("juin"),
+        7 => tr!("juillet"),
+        8 => tr!("août"),
+        9 => tr!("septembre"),
+        10 => tr!("octobre"),
+        11 => tr!("novembre"),
+        _ => tr!("décembre"),
     };
-    format!("{day} {} {month}", date.day())
+    tr!("{weekday} {day} {month}", weekday, day = date.day(), month)
 }
 
 /// Moment passé ou à venir, vu de `now` : « aujourd'hui à 14:05 », « lundi 21 décembre à 9:30 ».
 #[must_use]
 pub fn moment(then: &ZonedDateTime, now: &ZonedDateTime) -> String {
     let days = match (now.date() - then.date()).get_days() {
-        0 if now.date() == then.date() => "aujourd’hui".to_owned(),
-        1 if now.date().yesterday().is_ok_and(|date| date == then.date()) => "hier".to_owned(),
-        -1 if now.date().tomorrow().is_ok_and(|date| date == then.date()) => "demain".to_owned(),
+        0 if now.date() == then.date() => tr!("aujourd’hui").to_owned(),
+        1 if now.date().yesterday().is_ok_and(|date| date == then.date()) => tr!("hier").to_owned(),
+        -1 if now.date().tomorrow().is_ok_and(|date| date == then.date()) => {
+            tr!("demain").to_owned()
+        }
         _ if now.year() == then.year() => day(then),
-        _ => format!("{} {}", day(then), then.year()),
+        _ => tr!("{day} {year}", day = day(then), year = then.year()),
     };
-    format!("{days} à {}:{:02}", then.hour(), then.minute())
+    tr!(
+        "{day} à {time}",
+        day = days,
+        time = format_args!("{}:{:02}", then.hour(), then.minute())
+    )
 }
 
 #[cfg(test)]

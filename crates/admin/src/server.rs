@@ -9,6 +9,7 @@ use albertos_core::config::Secret;
 use albertos_core::database::Search;
 use albertos_core::journal::Journal;
 use albertos_core::reminder::Action;
+use albertos_i18n::tr;
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -229,7 +230,7 @@ fn failure(status: StatusCode, message: &str) -> Response {
 }
 
 fn refused(error: &Error) -> Response {
-    tracing::warn!(%error, "administration : demande refusée");
+    tracing::warn!(%error, "{}", tr!("administration : demande refusée"));
     failure(StatusCode::BAD_REQUEST, error.message())
 }
 
@@ -249,7 +250,10 @@ async fn check(State(admin): Shared, headers: HeaderMap, request: Request, next:
     if known {
         next.run(request).await
     } else {
-        failure(StatusCode::UNAUTHORIZED, "Entre le code affiché à l'écran")
+        failure(
+            StatusCode::UNAUTHORIZED,
+            tr!("Entre le code affiché à l'écran"),
+        )
     }
 }
 
@@ -271,15 +275,18 @@ async fn login(
     Json(login): Json<Login>,
 ) -> Response {
     if let Err(wait) = admin.try_from(peer) {
-        let message = format!("Trop d'essais. Attends {} s.", wait.as_secs() + 1);
+        let message = tr!(
+            "Trop d'essais. Attends {seconds} s.",
+            seconds = wait.as_secs() + 1
+        );
         return failure(StatusCode::TOO_MANY_REQUESTS, &message);
     }
     sleep(LOGIN_DELAY).await;
     let expected = admin.backend.config().admin.code;
     let given = login.code.trim().to_ascii_uppercase();
     if expected.is_empty() || given != expected.reveal().to_ascii_uppercase() {
-        tracing::warn!(%peer, "administration : code refusé");
-        return failure(StatusCode::FORBIDDEN, "Ce code n'est pas le bon");
+        tracing::warn!(%peer, "{}", tr!("administration : code refusé"));
+        return failure(StatusCode::FORBIDDEN, tr!("Ce code n'est pas le bon"));
     }
     admin
         .failures
@@ -388,7 +395,7 @@ async fn sound(State(admin): Shared, Path(id): Path<u64>) -> Response {
 fn gone() -> Response {
     failure(
         StatusCode::NOT_FOUND,
-        "Cette conversation n’est plus gardée",
+        tr!("Cette conversation n’est plus gardée"),
     )
 }
 

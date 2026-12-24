@@ -8,6 +8,7 @@ use std::path::Path;
 use albertos_admin::device::{Request, Step, Update as Status};
 use albertos_core::Error;
 use albertos_core::config::Update;
+use albertos_i18n::{mark, tr, translate};
 
 use crate::helper::{Helper, Report};
 
@@ -38,6 +39,19 @@ pub fn send(helper: &Helper, request: Request) -> Result<(), Error> {
     helper.ask(name, &[])
 }
 
+/// Messages écrits par `albertos-system`, traduits à la lecture.
+const _: [&str; 9] = [
+    mark!("Adresse des mises à jour invalide."),
+    mark!("Aucune adresse de mise à jour."),
+    mark!("Serveur de mises à jour injoignable."),
+    mark!("Le serveur annonce une version invalide."),
+    mark!("La mise à jour de la clé USB n’est pas signée pour cet appareil."),
+    mark!("Cette version n’a pas tenu au dernier essai."),
+    mark!("Le fichier reçu n’est pas la version annoncée."),
+    mark!("La mise à jour a été refusée."),
+    mark!("Le téléchargement a échoué."),
+];
+
 fn parse(report: &Report) -> Status {
     let field = |name: &str| report.get(name).to_owned();
     let percent: f32 = field("progress").parse().unwrap_or(0.0);
@@ -54,7 +68,7 @@ fn parse(report: &Report) -> Status {
         },
         version: field("version"),
         progress: (percent / 100.0).clamp(0.0, 1.0),
-        message: field("message"),
+        message: translate(report.get("message")).to_owned(),
     }
 }
 
@@ -71,16 +85,18 @@ pub fn save(folder: &Path, update: &Update) -> Result<(), Error> {
         .all(|byte| byte.is_ascii_alphanumeric() || b":/.-_~%".contains(&byte));
     let http = url.starts_with("https://") || url.starts_with("http://");
     if !(url.is_empty() || safe && http) {
-        return Err(Error::config(
-            "L’adresse des mises à jour doit commencer par http:// ou https://",
-        ));
+        return Err(Error::config(tr!(
+            "L’adresse des mises à jour doit commencer par http:// ou https://"
+        )));
     }
     let nightly = if update.nightly { "yes" } else { "no" };
     fs::write(
         folder.join("update.conf"),
         format!("url={url}\nnightly={nightly}\n"),
     )
-    .map_err(|error| Error::config("Réglages de mise à jour non enregistrés").with_source(error))
+    .map_err(|error| {
+        Error::config(tr!("Réglages de mise à jour non enregistrés")).with_source(error)
+    })
 }
 
 #[cfg(test)]

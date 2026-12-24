@@ -1,0 +1,17 @@
+[package]
+name = "albertos-i18n"
+description = "Traductions des textes d'AlbertOS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+rspolib = { workspace = true }
+
+[dev-dependencies]
+rspolib = { workspace = true }
+
+[lints]
+workspace = true

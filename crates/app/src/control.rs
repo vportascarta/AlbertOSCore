@@ -19,6 +19,7 @@ use albertos_core::voice::Session;
 use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
 use albertos_host::{Limits, Modules, Status};
+use albertos_i18n::{Language, set_language, tr};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
@@ -73,12 +74,13 @@ impl Control {
     /// modules ne peut pas démarrer.
     pub fn new(folder: &Path, events: mpsc::UnboundedSender<Event>) -> Result<Self, Error> {
         let mut config = Config::load(folder).unwrap_or_else(|error| {
-            tracing::error!(%error, "configuration ignorée");
+            tracing::error!(%error, "{}", tr!("configuration ignorée"));
             set_aside(folder);
             // Le récepteur vit aussi longtemps que l'interface.
             drop(events.send(Event::Failure(error.message().to_owned())));
             Config::default()
         });
+        set_language(Language::from_code(&config.language));
         if config.admin.code.is_empty() {
             config.admin.code = albertos_admin::new_code();
             config.save(folder)?;
@@ -133,7 +135,7 @@ impl Control {
             }),
         };
         if let Err(error) = control.apply(&config) {
-            tracing::error!(%error, "réglage inutilisable");
+            tracing::error!(%error, "{}", tr!("réglage inutilisable"));
             control.emit(Event::Failure(error.message().to_owned()));
         }
         Ok(control)
@@ -177,6 +179,8 @@ impl Control {
         self.inner
             .assistant
             .set_models(main, fallback, &instructions);
+        // Avant de prévenir l'écran, qui se redessine dans la nouvelle langue.
+        set_language(Language::from_code(&config.language));
         self.show(config);
         self.inner.audio.set_config(config.audio.clone());
         self.inner.session.set_voice(voice);
@@ -191,7 +195,7 @@ impl Control {
     pub fn access(&self) -> (String, String) {
         let admin = self.config().admin;
         let Ok(address) = admin.listen.parse::<SocketAddr>() else {
-            return ("Page désactivée".to_owned(), String::new());
+            return (tr!("Page désactivée").to_owned(), String::new());
         };
         let host = if address.ip().is_unspecified() {
             local_address().unwrap_or_else(|| "adresse-de-l-appareil".to_owned())
@@ -239,7 +243,7 @@ impl Control {
             Ok(Some((time, items))) => traces.forget(&followed(traces, time, &items)),
             Ok(None) => {}
             // Illisible, elle s'efface quand même.
-            Err(error) => tracing::warn!(%error, "traces de la conversation inconnues"),
+            Err(error) => tracing::warn!(%error, "{}", tr!("traces de la conversation inconnues")),
         }
         self.inner.history.forget(id)?;
         // L'assistant ne doit pas citer ce que l'on vient d'effacer.
@@ -326,6 +330,18 @@ impl Control {
         Ok(())
     }
 
+    /// Change la langue de l'écran, de la voix, des réponses et des modules.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la configuration ne s'applique pas ou ne s'enregistre pas.
+    pub fn choose_language(&self, code: &str) -> Result<(), Error> {
+        let mut config = self.config();
+        code.clone_into(&mut config.language);
+        // Contrairement à `change`, refait aussi la voix, l'assistant et les modules.
+        self.save(config)
+    }
+
     /// Désactiver l'historique efface ce qui était gardé.
     fn obey_history(&self, config: &Config) {
         self.inner
@@ -403,7 +419,7 @@ impl Control {
 
     /// Signale un échec à l'écran.
     pub fn report(&self, error: &Error) {
-        tracing::warn!(%error, "demande de l'écran en échec");
+        tracing::warn!(%error, "{}", tr!("demande de l'écran en échec"));
         self.emit(Event::Failure(error.message().to_owned()));
     }
 
@@ -418,7 +434,7 @@ impl Control {
             return Ok(());
         }
         let listener = TcpListener::bind(&listen).await?;
-        tracing::info!(listen, "administration ouverte");
+        tracing::info!(listen, "{}", tr!("administration ouverte"));
         albertos_admin::serve(
             listener,
             Arc::new(self.clone()),
@@ -534,9 +550,9 @@ fn tell_system(before: &Config, after: &Config) -> Result<(), Error> {
     if before.ssh != after.ssh {
         let keys = ssh::read_keys(&after.ssh.keys)?;
         if after.ssh.enabled && keys.is_empty() {
-            return Err(Error::config(
-                "Ajoute ta clé publique avant d’ouvrir SSH : il n’y a pas de mot de passe",
-            ));
+            return Err(Error::config(tr!(
+                "Ajoute ta clé publique avant d’ouvrir SSH : il n’y a pas de mot de passe"
+            )));
         }
         let enabled = if after.ssh.enabled { "yes" } else { "no" };
         let mut fields = vec![("enabled", enabled)];
@@ -553,13 +569,13 @@ fn tell_system(before: &Config, after: &Config) -> Result<(), Error> {
 /// Échoue avec la raison à montrer.
 pub fn check_code(code: &str) -> Result<(), Error> {
     if !(6..=32).contains(&code.len()) || !code.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
-        return Err(Error::config(
-            "Le code doit avoir au moins 6 lettres ou chiffres, sans accent",
-        ));
+        return Err(Error::config(tr!(
+            "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
+        )));
     }
     let first = code.as_bytes()[0];
     if code.bytes().all(|byte| byte == first) || "0123456789".contains(code) {
-        return Err(Error::config("Ce code est trop facile à deviner"));
+        return Err(Error::config(tr!("Ce code est trop facile à deviner")));
     }
     Ok(())
 }
@@ -567,7 +583,7 @@ pub fn check_code(code: &str) -> Result<(), Error> {
 fn set_aside(folder: &Path) {
     let path = folder.join("config.toml");
     if let Err(error) = fs::rename(&path, path.with_extension("invalide.toml")) {
-        tracing::error!(%error, "configuration fautive non mise de côté");
+        tracing::error!(%error, "{}", tr!("configuration fautive non mise de côté"));
     }
 }
 

@@ -1,4 +1,5 @@
 use albertos_core::Error;
+use albertos_i18n::tr;
 
 /// Taille maximale d'un événement : une réponse sans fin de ligne est fautive.
 const MAX_EVENT: usize = 4 * 1024 * 1024;
@@ -25,7 +26,9 @@ impl Decoder {
             }
         }
         if self.pending.len() > MAX_EVENT {
-            return Err(Error::provider("Le service envoie une réponse démesurée"));
+            return Err(Error::provider(tr!(
+                "Le service envoie une réponse démesurée"
+            )));
         }
         Ok(events)
     }

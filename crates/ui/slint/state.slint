@@ -4,7 +4,7 @@ import { Card } from "cards.slint";
 export enum Page { home, talk, settings, welcome, history }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
-export enum Section { widgets, talk, notices, sound, themes, network, time, update, about }
+export enum Section { widgets, talk, notices, sound, themes, language, network, time, update, about }
 export enum WelcomeStep { code, wifi, sound, finish }
 export enum RestMode { off, schedule, always }
 
@@ -155,6 +155,9 @@ export global State {
     in property <[WidgetGroup]> widget-groups;
     in property <[ThemeChoice]> themes;
     in property <string> theme;
+    // Langue en vigueur, et celles que l'écran sait parler.
+    in property <string> language;
+    in property <[Zone]> languages;
     in property <[FactGroup]> network;
     in property <[FactGroup]> about;
     in property <string> admin-address;
@@ -221,6 +224,7 @@ export global Logic {
     callback show-group(module: string, shown: bool);
     callback show-widget(module: string, key: string, shown: bool);
     callback choose-theme(id: string);
+    callback choose-language(code: string);
     callback reduce-motion(on: bool);
     callback check-update();
     callback install-update();

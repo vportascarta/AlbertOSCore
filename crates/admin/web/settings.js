@@ -201,8 +201,7 @@ export function assistant(root) {
       }, "Utiliser un modèle de repli"),
       draft.llm_fallback && model(stack(), ["llm_fallback"])),
     group("Comportement", null,
-      field(["instructions"], "Consignes supplémentaires", { tag: "wa-textarea", rows: 4, resize: "auto", placeholder: "Tutoie-moi. Le chalet est à Tremblant.", hint: "Ajoutées à celles d’AlbertOS à chaque demande." }),
-      choice("Langue", draft.language, [["fr", "Français"], ["en", "Anglais"], ["es", "Espagnol"], ...(["fr", "en", "es"].includes(draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
+      field(["instructions"], "Consignes supplémentaires", { tag: "wa-textarea", rows: 4, resize: "auto", placeholder: "Tutoie-moi. Le chalet est à Tremblant.", hint: "Ajoutées à celles d’AlbertOS à chaque demande." })),
   ]);
 }
 
@@ -447,6 +446,8 @@ export function display(root) {
       },
     });
     root.replaceChildren(heading("Écran", "Ces réglages se changent aussi sur l’appareil, dans Réglages."),
+      group("Langue", "Celle de l’écran, de la voix et des réponses. Cette page reste en français pour l’instant.",
+        choice("Langue de l’appareil", draft.language, [["fr", "Français"], ["en", "English"], ["es", "Español (écran en français)"], ...(["fr", "en", "es"].includes(draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
       group("Apparence", null, choice("Thème", draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
         toggle(["display", "reduce_motion"], "Réduire les animations", "Le visage change d’expression sans bouger.")),
       group("Conversation", null,

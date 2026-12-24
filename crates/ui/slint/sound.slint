@@ -9,13 +9,13 @@ export component SoundPicker inherits VerticalLayout {
     spacing: 14px;
     init => { Logic.list-sound(); }
     Dropdown {
-        label: "Haut-parleur";
+        label: @tr("Haut-parleur");
         options: State.sound-outputs;
         current: State.sound-output;
         chosen(index) => { Logic.choose-sound(false, index); }
     }
     Dropdown {
-        label: "Micro";
+        label: @tr("Micro");
         options: State.sound-inputs;
         current: State.sound-input;
         chosen(index) => { Logic.choose-sound(true, index); }
@@ -28,7 +28,7 @@ export component SoundPicker inherits VerticalLayout {
             intent: ButtonIntent.secondary;
             disabled: root.busy;
             leading-icon: LucideIcons.volume-2();
-            text: "Essayer le son";
+            text: @tr("Essayer le son");
             activated => { Logic.test-speaker(); }
         }
         KitButton {
@@ -36,19 +36,19 @@ export component SoundPicker inherits VerticalLayout {
             intent: ButtonIntent.secondary;
             disabled: root.busy;
             leading-icon: LucideIcons.mic();
-            text: "Essayer le micro";
+            text: @tr("Essayer le micro");
             activated => { Logic.test-microphone(); }
         }
     }
     if State.sound-step == SoundStep.listening: KitProgress { value: State.sound-level; }
     if State.sound-step != SoundStep.idle: Text {
-        text: State.sound-step == SoundStep.playing ? "Tu devrais entendre un son."
-            : State.sound-step == SoundStep.played ? "Rien entendu ? Choisis un autre haut-parleur."
-            : State.sound-step == SoundStep.listening ? "Parle pendant quatre secondes, la barre doit bouger."
-            : State.sound-step == SoundStep.replaying ? "Voici ce que j’ai entendu."
-            : State.sound-step == SoundStep.heard ? "Tu t’es entendu ? Tout est prêt."
-            : State.sound-step == SoundStep.silent ? "Je n’ai rien entendu. Parle plus près, ou choisis un autre micro."
-            : State.sound-message + ". Choisis un autre périphérique.";
+        text: State.sound-step == SoundStep.playing ? @tr("Tu devrais entendre un son.")
+            : State.sound-step == SoundStep.played ? @tr("Rien entendu ? Choisis un autre haut-parleur.")
+            : State.sound-step == SoundStep.listening ? @tr("Parle pendant quatre secondes, la barre doit bouger.")
+            : State.sound-step == SoundStep.replaying ? @tr("Voici ce que j’ai entendu.")
+            : State.sound-step == SoundStep.heard ? @tr("Tu t’es entendu ? Tout est prêt.")
+            : State.sound-step == SoundStep.silent ? @tr("Je n’ai rien entendu. Parle plus près, ou choisis un autre micro.")
+            : @tr("{}. Choisis un autre périphérique.", State.sound-message);
         color: State.sound-step == SoundStep.silent || State.sound-step == SoundStep.failed ? KitThemeContext.current.danger : KitThemeContext.current.text-secondary;
         font-size: 15px;
         wrap: word-wrap;

@@ -5,6 +5,7 @@
 
 use std::fmt;
 
+use albertos_i18n::tr;
 use async_trait::async_trait;
 use serde_json::Value;
 use tokio::sync::mpsc;
@@ -210,8 +211,8 @@ impl Wyoming {
 
     fn engine(&self) -> Vec<(&'static str, String)> {
         vec![
-            ("Moteur", format!("Wyoming ({})", self.address)),
-            ("Langue", self.language.clone()),
+            (tr!("Moteur"), format!("Wyoming ({})", self.address)),
+            (tr!("Langue"), self.language.clone()),
         ]
     }
 
@@ -243,7 +244,10 @@ impl TextToSpeech for Wyoming {
     fn details(&self) -> Vec<(&'static str, String)> {
         let mut details = self.engine();
         let voice = self.voice.clone();
-        details.push(("Voix", voice.unwrap_or_else(|| "par défaut".to_owned())));
+        details.push((
+            tr!("Voix"),
+            voice.unwrap_or_else(|| tr!("par défaut").to_owned()),
+        ));
         details
     }
 

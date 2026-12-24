@@ -2,6 +2,7 @@ use std::fmt;
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
+use albertos_i18n::tr;
 use tokio::sync::{mpsc, watch};
 
 use crate::config::Channel;
@@ -329,7 +330,7 @@ impl Assistant {
             });
             if calls.is_empty() {
                 if text.trim().is_empty() {
-                    return Err(Error::provider("Le modèle a renvoyé une réponse vide"));
+                    return Err(Error::provider(tr!("Le modèle a renvoyé une réponse vide")));
                 }
                 self.emit(Event::Reply(text.clone()));
                 trace.reply(&text);
@@ -367,9 +368,9 @@ impl Assistant {
                 messages.push(self.run(&tools, call, trace).await);
             }
         }
-        Err(Error::provider(
-            "Le modèle enchaîne les outils sans donner de réponse",
-        ))
+        Err(Error::provider(tr!(
+            "Le modèle enchaîne les outils sans donner de réponse"
+        )))
     }
 
     fn tools(&self) -> Vec<(Arc<dyn ToolProvider>, ToolSpec)> {
@@ -400,11 +401,11 @@ impl Assistant {
             .await;
         match (result, &models.fallback) {
             (Err(error), Some(fallback)) => {
-                tracing::warn!(%error, "LLM principal en panne, essai du repli");
+                tracing::warn!(%error, "{}", tr!("LLM principal en panne, essai du repli"));
                 self.emit(Event::Reply(String::new()));
                 self.turn(
                     fallback.as_ref(),
-                    "LLM de repli",
+                    tr!("LLM de repli"),
                     messages,
                     specs,
                     trace,
@@ -436,7 +437,7 @@ impl Assistant {
         let mut silent = true;
         let mut show = |part: &str| {
             if std::mem::take(&mut silent) {
-                step.elapsed("Premier mot après");
+                step.elapsed(tr!("Premier mot après"));
             }
             self.emit(Event::ReplyPart(part.to_owned()));
             say(spoken, part);
@@ -453,7 +454,7 @@ impl Assistant {
                     .map(|call| format!("{} {}", call.name, call.arguments))
                     .collect();
                 if !calls.is_empty() {
-                    step.detail("Outils demandés", calls.len().to_string());
+                    step.detail(tr!("Outils demandés"), calls.len().to_string());
                 }
                 let text = Some(reply.text.clone()).filter(|text| !text.is_empty());
                 let output: Vec<String> = text.into_iter().chain(calls).collect();
@@ -468,9 +469,10 @@ impl Assistant {
     fn note(&self, name: &str, start: Instant, result: &Result<Completion, Error>) {
         let (summary, detail) = match result {
             Ok(reply) if reply.calls.is_empty() => (
-                format!(
-                    "{name} : réponse de {} caractères",
-                    reply.text.chars().count()
+                tr!(
+                    "{name} : réponse de {chars} caractères",
+                    name,
+                    chars = reply.text.chars().count()
                 ),
                 String::new(),
             ),
@@ -481,11 +483,14 @@ impl Assistant {
                     .map(|call| format!("{} {}", call.name, call.arguments))
                     .collect();
                 (
-                    format!("{name} demande : {}", names.join(", ")),
+                    tr!("{name} demande : {names}", name, names = names.join(", ")),
                     details.join("\n"),
                 )
             }
-            Err(error) => (format!("{name} : {}", error.message()), error.to_string()),
+            Err(error) => (
+                tr!("{name} : {message}", name, message = error.message()),
+                error.to_string(),
+            ),
         };
         let duration = Some(start.elapsed());
         self.inner
@@ -500,16 +505,16 @@ impl Assistant {
         call: ToolCall,
         trace: &Trace,
     ) -> Message {
-        tracing::info!(tool = %call.name, "appel d'outil");
-        let step = trace.step(StepKind::Tool, vec![("Outil", call.name.clone())]);
+        tracing::info!(tool = %call.name, "{}", tr!("appel d'outil"));
+        let step = trace.step(StepKind::Tool, vec![(tr!("Outil"), call.name.clone())]);
         step.input(&call.arguments.to_string());
         self.emit(Event::ToolStarted);
         let result = match tools.iter().find(|(_, spec)| spec.name == call.name) {
-            Some(_) if !call.arguments.is_object() => Err(Error::tool(
-                "arguments invalides : un objet JSON est attendu",
-            )),
+            Some(_) if !call.arguments.is_object() => Err(Error::tool(tr!(
+                "arguments invalides : un objet JSON est attendu"
+            ))),
             Some((provider, _)) => provider.call(&call.name, &call.arguments).await,
-            None => Err(Error::tool(format!("outil inconnu : {}", call.name))),
+            None => Err(Error::tool(tr!("outil inconnu : {name}", name = call.name))),
         };
         let acts = tools
             .iter()
@@ -521,7 +526,7 @@ impl Assistant {
                     self.inner.acted.send_modify(|count| *count += 1);
                 }
                 if !output.widgets.is_empty() {
-                    step.detail("Cartes affichées", output.widgets.len().to_string());
+                    step.detail(tr!("Cartes affichées"), output.widgets.len().to_string());
                     if let Ok(widgets) = serde_json::to_value(&output.widgets) {
                         step.raw("widgets", widgets);
                     }
@@ -534,7 +539,7 @@ impl Assistant {
                 (output.summary, false)
             }
             Err(error) => {
-                tracing::warn!(tool = %call.name, %error, "outil en échec");
+                tracing::warn!(tool = %call.name, %error, "{}", tr!("outil en échec"));
                 step.failed(&error.to_string());
                 (error.message().to_owned(), true)
             }

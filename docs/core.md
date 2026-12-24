@@ -44,6 +44,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `crates/wyoming` | Client des services vocaux locaux |
 | `crates/host` | Fait tourner les modules WebAssembly et applique leurs permissions |
 | `crates/admin` | Page d'administration : HTTPS, sessions, API, pages web sans étape de construction |
+| `crates/i18n` | Traductions : `tr!`, `trn!` et langue en vigueur |
 | `crates/face` | Visage animé |
 | `crates/ui` | Composants Slint, à part car Slint génère du code `unsafe` |
 | `crates/app` | Le programme : relie tout, dessine l'état, parle au service système |
@@ -67,6 +68,20 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `modules/demo`, `docs/modules.md`. Icônes : `scripts/icones.py` |
 | Une capacité pour les modules | `wit/module.wit` et `host/`. Le contrat ne change que par une nouvelle version |
 | Une action système | `albertos-system`, la liste des demandes de `post-build.sh`, `app` |
+
+## Traduire
+
+Le français est la langue du code et la clé des traductions ; celles-ci sont dans `lang/en/LC_MESSAGES/` : `albertos-ui.po` pour l'écran, `albertos.po` pour le reste, journaux compris.
+
+- **Écran :** `@tr("Éteindre {}", nom)` dans les `.slint`.
+- **Rust :** `tr!("module refusé : {reason}", reason)`, `trn!(n, "{n} heure", "{n} heures")` pour un pluriel, et `mark!("Océan")` dans une constante, traduite plus tard par `translate`. Pour `tracing`, écris `tracing::warn!(%error, "{}", tr!("image illisible"))`.
+- **Reste en français :** les consignes et descriptions d'outils données au modèle, les `expect`, et les messages d'erreur standard des scripts de l'image.
+- **Une phrase entière par texte**, avec ses valeurs nommées. Un morceau de phrase ne se traduit pas.
+- **Jamais de texte affiché comme identifiant :** il change avec la langue. Un module, un widget ou un thème a un `id`.
+
+Après un texte ajouté ou changé, `ALBERTOS_TRADUCTIONS=1 cargo test -p albertos-i18n` met les catalogues à jour ; remplis ensuite les `msgstr` vides. Sans cette variable, le même test échoue s'il manque une traduction, si une valeur a disparu ou si un texte ne sert plus.
+
+`i18n::set_language` est appelé par `Control` à chaque configuration appliquée. `View` redessine alors ce qui ne change pas de lui-même. Un texte déjà enregistré, comme une ligne du journal, garde la langue où il a été écrit.
 
 ## Boucle de travail
 
@@ -140,7 +155,7 @@ La première construction prend plus d'une heure et télécharge 3 Go ; les suiv
 
 - **Changer une option de Buildroot :** `scripts/build.sh x86_64 menuconfig` pour explorer, puis reporte l'option dans `br2-external/configs/albertos_x86_64_defconfig`. La construction échoue si une option demandée est ignorée.
 - **Reconstruire un paquet dont l'option a changé :** `scripts/build.sh x86_64 NOM-dirclean`, puis une construction normale.
-- **Ne modifie pas `crates/`, `exemples/`, `vendor/`, `wit/` ni `Cargo.*` avant la ligne `albertos local Building`** du journal : Buildroot est en train de les copier.
+- **Ne modifie pas `crates/`, `exemples/`, `lang/`, `vendor/`, `wit/` ni `Cargo.*` avant la ligne `albertos local Building`** du journal : Buildroot est en train de les copier.
 - **Repartir de zéro :** efface `output/x86_64`. Les téléchargements et le cache restent dans `output/dl` et `output/ccache`.
 
 ## Clés de signature

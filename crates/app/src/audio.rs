@@ -9,6 +9,7 @@ use std::process::Stdio;
 use albertos_core::Error;
 use albertos_core::config::Audio;
 use albertos_core::voice::{Microphone, Speaker};
+use albertos_i18n::tr;
 use async_trait::async_trait;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::{Child, Command};
@@ -86,7 +87,7 @@ fn parse(
         Direction::Input => "capture",
         Direction::Output => "playback",
     };
-    let mut devices = vec![(DEFAULT.to_owned(), "Choix du système".to_owned())];
+    let mut devices = vec![(DEFAULT.to_owned(), tr!("Choix du système").to_owned())];
     devices.extend(list.lines().filter_map(|line| {
         let (place, about) = line.split_once(':')?;
         let (card, device) = place.split_once('-')?;
@@ -115,7 +116,12 @@ fn arguments(device: &str, format: AudioFormat) -> Result<Vec<String>, Error> {
         2 => "S16_LE",
         3 => "S24_3LE",
         4 => "S32_LE",
-        width => return Err(Error::provider(format!("Son de {width} octets non géré"))),
+        width => {
+            return Err(Error::provider(tr!(
+                "Son de {width} octets non géré",
+                width
+            )));
+        }
     };
     let device = if device.is_empty() { "default" } else { device };
     Ok([
@@ -145,7 +151,8 @@ async fn complain(program: &str, child: &mut Child) {
     tracing::warn!(
         program,
         detail = detail.trim(),
-        "périphérique audio en échec"
+        "{}",
+        tr!("périphérique audio en échec")
     );
 }
 
@@ -158,11 +165,13 @@ impl Microphone for Alsa {
             .stderr(Stdio::piped())
             .kill_on_drop(true)
             .spawn()
-            .map_err(|error| Error::provider("Le micro est indisponible").with_source(error))?;
+            .map_err(|error| {
+                Error::provider(tr!("Le micro est indisponible")).with_source(error)
+            })?;
         let mut stdout = child
             .stdout
             .take()
-            .ok_or_else(|| Error::provider("Le micro est indisponible"))?;
+            .ok_or_else(|| Error::provider(tr!("Le micro est indisponible")))?;
         let (sender, receiver) = mpsc::channel(QUEUE);
         tokio::spawn(async move {
             loop {
@@ -193,7 +202,7 @@ impl Speaker for Alsa {
             return Ok(());
         };
         let failed = |error: std::io::Error| {
-            Error::provider("Le haut-parleur est indisponible").with_source(error)
+            Error::provider(tr!("Le haut-parleur est indisponible")).with_source(error)
         };
         let mut child = Command::new("aplay")
             .args(arguments(&self.config().output, format)?)
@@ -206,7 +215,7 @@ impl Speaker for Alsa {
         let mut stdin = child
             .stdin
             .take()
-            .ok_or_else(|| Error::provider("Le haut-parleur est indisponible"))?;
+            .ok_or_else(|| Error::provider(tr!("Le haut-parleur est indisponible")))?;
         let mut next = Some(first);
         while let Some(chunk) = next {
             if stdin.write_all(&chunk).await.is_err() {
@@ -221,7 +230,7 @@ impl Speaker for Alsa {
             Ok(())
         } else {
             complain("aplay", &mut child).await;
-            Err(Error::provider("Le haut-parleur est indisponible"))
+            Err(Error::provider(tr!("Le haut-parleur est indisponible")))
         }
     }
 }

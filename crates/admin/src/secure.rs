@@ -15,6 +15,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use albertos_core::Error;
 use albertos_core::config::write_private;
+use albertos_i18n::tr;
 use axum::extract::connect_info::Connected;
 use axum::serve::{IncomingStream, Listener};
 use base64::Engine;
@@ -124,7 +125,7 @@ impl Identity {
 }
 
 fn failed(error: impl std::error::Error + Send + Sync + 'static) -> Error {
-    Error::config("Certificat de l'administration indisponible").with_source(error)
+    Error::config(tr!("Certificat de l'administration indisponible")).with_source(error)
 }
 
 fn create() -> Result<Stored, Error> {
@@ -239,7 +240,7 @@ async fn accept(
         let (stream, address) = match listener.accept().await {
             Ok(accepted) => accepted,
             Err(error) => {
-                tracing::warn!(%error, "administration : connexion refusée");
+                tracing::warn!(%error, "{}", tr!("administration : connexion refusée"));
                 sleep(Duration::from_millis(500)).await;
                 continue;
             }

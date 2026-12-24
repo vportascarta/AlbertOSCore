@@ -23,23 +23,34 @@ component Note inherits Text {
 component CodeStep inherits VerticalLayout {
     alignment: center;
     spacing: 12px;
-    Title { text: "Bonjour, je suis Albert."; }
+    // Chaque langue est écrite dans la sienne : on la trouve sans lire le reste.
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        for language in State.languages: KitButton {
+            control-size: ControlSize.comfortable;
+            intent: State.language == language.id ? ButtonIntent.primary : ButtonIntent.secondary;
+            text: language.name;
+            activated => { Logic.choose-language(language.id); }
+        }
+    }
+    Title { text: @tr("Bonjour, je suis Albert."); }
     Note {
-        text: "Choisis d’abord un code d’au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste.";
+        text: @tr("Choisis d’abord un code d’au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste.");
     }
     HorizontalLayout {
         spacing: 8px;
         code := EntryField {
             horizontal-stretch: 1;
-            name: "Code d’administration";
-            placeholder: "Par exemple LUNE42";
+            name: @tr("Code d’administration");
+            placeholder: @tr("Par exemple LUNE42");
             submitted => { next.activated(); }
         }
         next := KitButton {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.primary;
             disabled: code.text.character-count < 6;
-            text: "Continuer";
+            text: @tr("Continuer");
             activated => {
                 if code.text.character-count >= 6 && Logic.set-code(code.text) {
                     // Déjà branché par un câble, ou réseau géré par l'ordinateur : rien à choisir.
@@ -75,25 +86,25 @@ component WifiStepPage inherits VerticalLayout {
         alignment: center;
         spacing: 12px;
         accessible-role: groupbox;
-        accessible-label: "Aucun réseau";
+        accessible-label: @tr("Aucun réseau");
         HorizontalLayout {
             spacing: 12px;
             VerticalLayout {
                 alignment: center;
                 KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.triangle-alert(); ink: KitThemeContext.current.danger; }
             }
-            Title { text: "Aucun réseau"; horizontal-stretch: 1; }
+            Title { text: @tr("Aucun réseau"); horizontal-stretch: 1; }
         }
-        Note { text: "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."; }
+        Note { text: @tr("Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."); }
         HorizontalLayout {
             alignment: start;
             spacing: 12px;
             KitSpinner { }
-            Text { text: "En attente du réseau"; color: KitThemeContext.current.text-secondary; font-size: 15px; vertical-alignment: center; }
+            Text { text: @tr("En attente du réseau"); color: KitThemeContext.current.text-secondary; font-size: 15px; vertical-alignment: center; }
         }
     }
-    if !root.wired-only: Title { text: "Choisis ton réseau"; }
-    if !root.wired-only: Note { text: "Ou branche un câble Ethernet : la suite s’affichera toute seule."; }
+    if !root.wired-only: Title { text: @tr("Choisis ton réseau"); }
+    if !root.wired-only: Note { text: @tr("Ou branche un câble Ethernet : la suite s’affichera toute seule."); }
     if !root.wired-only: KitScrollArea {
         overlay-scrollbars: true;
         vertical-stretch: 1;
@@ -109,14 +120,14 @@ component WifiStepPage inherits VerticalLayout {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.secondary;
             leading-icon: LucideIcons.chevron-left();
-            text: "Retour";
+            text: @tr("Retour");
             activated => { State.welcome-step = WelcomeStep.code; }
         }
         Rectangle { horizontal-stretch: 1; }
         KitButton {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.secondary;
-            text: "Continuer sans réseau";
+            text: @tr("Continuer sans réseau");
             activated => { State.welcome-step = WelcomeStep.sound; }
         }
     }
@@ -124,7 +135,7 @@ component WifiStepPage inherits VerticalLayout {
 
 component SoundStepPage inherits VerticalLayout {
     spacing: 12px;
-    Title { text: "Tu m’entends ?"; }
+    Title { text: @tr("Tu m’entends ?"); }
     KitScrollArea {
         overlay-scrollbars: true;
         vertical-stretch: 1;
@@ -133,7 +144,7 @@ component SoundStepPage inherits VerticalLayout {
             padding-right: 12px;
             spacing: 12px;
             // Pendant un essai, son résultat prend la place de la consigne.
-            if State.sound-step == SoundStep.idle: Note { text: "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."; }
+            if State.sound-step == SoundStep.idle: Note { text: @tr("Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."); }
             SoundPicker { }
         }
     }
@@ -142,7 +153,7 @@ component SoundStepPage inherits VerticalLayout {
         KitButton {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.primary;
-            text: "Continuer";
+            text: @tr("Continuer");
             activated => { Logic.prepare-address(); State.welcome-step = WelcomeStep.finish; }
         }
     }
@@ -164,7 +175,7 @@ component FinishStep inherits HorizontalLayout {
                 height: 100%;
                 image-rendering: pixelated;
                 accessible-role: image;
-                accessible-label: "Code QR vers \{State.admin-address}";
+                accessible-label: @tr("Code QR vers {}", State.admin-address);
             }
         }
     }
@@ -172,17 +183,21 @@ component FinishStep inherits HorizontalLayout {
         alignment: center;
         spacing: 12px;
         horizontal-stretch: 1;
-        Title { text: "Il reste à me régler"; }
+        Title { text: @tr("Il reste à me régler"); }
         if State.os && !State.connected: Text {
-            text: "L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages.";
+            text: @tr("L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages.");
             color: KitThemeContext.current.danger;
             font-size: 15px;
             wrap: word-wrap;
         }
-        Note { text: (State.os ? "Scanne ce code avec un téléphone du même réseau" : "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau") + ", puis choisis le modèle de langage, la voix et tes modules."; }
+        Note {
+            text: State.os
+                ? @tr("Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules.")
+                : @tr("Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules.");
+        }
         Text { text: State.admin-address; color: KitThemeContext.current.accent-ink; font-size: 19px; font-weight: 600; wrap: char-wrap; }
         Text {
-            text: "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer ».";
+            text: @tr("Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer ».");
             color: KitThemeContext.current.text-secondary;
             font-size: 15px;
             wrap: word-wrap;
@@ -192,7 +207,7 @@ component FinishStep inherits HorizontalLayout {
             KitButton {
                 control-size: ControlSize.comfortable;
                 intent: ButtonIntent.primary;
-                text: "Commencer";
+                text: @tr("Commencer");
                 activated => { Logic.finish-welcome(); }
             }
         }

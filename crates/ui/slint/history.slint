@@ -45,7 +45,7 @@ component TalkRow inherits Rectangle {
             KitIconButton {
                 control-size: ControlSize.comfortable;
                 glyph: LucideIcons.trash();
-                accessible-name: "Effacer « \{root.talk.title} »";
+                accessible-name: @tr("Effacer « {} »", root.talk.title);
                 activated => { Logic.forget-talk(root.talk.id); }
             }
         }
@@ -64,11 +64,11 @@ export component HistoryPage inherits VerticalLayout {
         spacing: 12px;
         if root.reading: ActionButton {
             glyph: LucideIcons.chevron-left();
-            label: "Historique";
+            label: @tr("Historique");
             activated => { Logic.read-talk(""); }
         }
         Text {
-            text: root.reading ? State.past-title : "Historique";
+            text: root.reading ? State.past-title : @tr("Historique");
             color: KitThemeContext.current.text-primary;
             font-size: 21px;
             font-weight: 600;
@@ -79,12 +79,12 @@ export component HistoryPage inherits VerticalLayout {
         }
         if !root.reading && State.past-talks.length > 0 && !root.clearing: ActionButton {
             glyph: LucideIcons.trash();
-            label: "Tout effacer";
+            label: @tr("Tout effacer");
             activated => { root.clearing = true; }
         }
         ActionButton {
             glyph: LucideIcons.x();
-            label: "Fermer";
+            label: @tr("Fermer");
             activated => { root.clearing = false; State.page = Page.home; Logic.touched(); }
         }
     }
@@ -93,13 +93,13 @@ export component HistoryPage inherits VerticalLayout {
         EntryField {
             horizontal-stretch: 1;
             eager: false;
-            name: "Chercher dans l’historique";
-            placeholder: "Un mot, un jour ou une date";
+            name: @tr("Chercher dans l’historique");
+            placeholder: @tr("Un mot, un jour ou une date");
             text <=> State.past-search;
         }
         if State.past-search != "": ActionButton {
             glyph: LucideIcons.x();
-            label: "Effacer la recherche";
+            label: @tr("Effacer la recherche");
             activated => { State.past-search = ""; }
         }
     }
@@ -113,7 +113,7 @@ export component HistoryPage inherits VerticalLayout {
             padding-left: 16px;
             spacing: 12px;
             Text {
-                text: "Effacer toutes les conversations ? Elles ne pourront pas être retrouvées.";
+                text: @tr("Effacer toutes les conversations ? Elles ne pourront pas être retrouvées.");
                 color: KitThemeContext.current.text-primary;
                 font-size: 17px;
                 wrap: word-wrap;
@@ -122,11 +122,11 @@ export component HistoryPage inherits VerticalLayout {
             }
             VerticalLayout {
                 alignment: center;
-                KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.secondary; text: "Annuler"; activated => { root.clearing = false; } }
+                KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.secondary; text: @tr("Annuler"); activated => { root.clearing = false; } }
             }
             VerticalLayout {
                 alignment: center;
-                KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.destructive; text: "Tout effacer"; activated => { root.clearing = false; Logic.forget-talks(); } }
+                KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.destructive; text: @tr("Tout effacer"); activated => { root.clearing = false; Logic.forget-talks(); } }
             }
         }
     }
@@ -134,8 +134,8 @@ export component HistoryPage inherits VerticalLayout {
         alignment: center;
         vertical-stretch: 1;
         Text {
-            text: State.past-search != "" ? "Aucune conversation ne contient « \{State.past-search} »"
-                : State.keep-history ? "Aucune conversation pour l’instant" : "L’historique est désactivé dans les réglages";
+            text: State.past-search != "" ? @tr("Aucune conversation ne contient « {} »", State.past-search)
+                : State.keep-history ? @tr("Aucune conversation pour l’instant") : @tr("L’historique est désactivé dans les réglages");
             color: KitThemeContext.current.text-secondary;
             font-size: 17px;
             horizontal-alignment: center;

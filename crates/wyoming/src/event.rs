@@ -1,3 +1,4 @@
+use albertos_i18n::tr;
 use serde_json::{Map, Value, json};
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
@@ -85,12 +86,12 @@ where
         return Ok(None);
     }
     if line.last() != Some(&b'\n') {
-        return Err(Error::protocol("en-tête tronqué ou trop long"));
+        return Err(Error::protocol(tr!("en-tête tronqué ou trop long")));
     }
     let header: Value = serde_json::from_slice(&line)?;
     let kind = header["type"]
         .as_str()
-        .ok_or_else(|| Error::protocol("champ « type » absent"))?
+        .ok_or_else(|| Error::protocol(tr!("champ « type » absent")))?
         .to_owned();
 
     // `data` peut être dans l'en-tête, dans le bloc qui suit, ou les deux.
@@ -120,13 +121,17 @@ where
         Value::Null => 0,
         value => value
             .as_u64()
-            .ok_or_else(|| Error::protocol(format!("{field} n'est pas un entier")))?,
+            .ok_or_else(|| Error::protocol(tr!("{field} n'est pas un entier", field)))?,
     };
     if length > max {
-        return Err(Error::protocol(format!("{field} trop grand : {length}")));
+        return Err(Error::protocol(tr!(
+            "{field} trop grand : {length}",
+            field,
+            length
+        )));
     }
-    let length =
-        usize::try_from(length).map_err(|error| Error::protocol(format!("{field} : {error}")))?;
+    let length = usize::try_from(length)
+        .map_err(|error| Error::protocol(tr!("{field} : {error}", field, error)))?;
     let mut block = vec![0; length];
     reader.read_exact(&mut block).await?;
     Ok(block)

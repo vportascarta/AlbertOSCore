@@ -14,6 +14,7 @@ use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
 use albertos_host::{Limits, Manifest, Modules, State, Status};
+use albertos_i18n::tr;
 use albertos_ui::{Logic, MainWindow};
 use anyhow::{Context, bail, ensure};
 use serde_json::Value;
@@ -26,7 +27,8 @@ use tokio::time::{sleep, timeout};
 use crate::view::View;
 
 /// Aide de la commande.
-const USAGE: &str = "\
+fn usage() -> &'static str {
+    tr!("\
 albertos module nouveau rust|javascript|python DOSSIER
                             crée un module complet, à part de tout dépôt
 albertos module contrat     écrit le contrat module.wit, à copier dans ton projet
@@ -37,7 +39,8 @@ albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
   --geste ID             touche un bouton après l'outil (répétable)
   --attendre SECONDES    laisse vivre le module avant de conclure
   --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720
-  --petit                dessine en 800 × 480";
+  --petit                dessine en 800 × 480")
+}
 
 /// Contrat entre AlbertOS et un module, embarqué pour qui n'a pas ce dépôt.
 const CONTRACT: &str = include_str!("../../../wit/module.wit");
@@ -104,13 +107,14 @@ impl Request {
             let mut value = || {
                 arguments
                     .next()
-                    .context(format!("{argument} attend une valeur"))
+                    .context(tr!("{argument} attend une valeur", argument))
             };
             match argument.as_str() {
                 "--reglage" => {
                     let pair = value()?;
-                    let (key, value) =
-                        pair.split_once('=').context("écris --reglage clé=valeur")?;
+                    let (key, value) = pair
+                        .split_once('=')
+                        .context(tr!("écris --reglage clé=valeur"))?;
                     request.settings.push((key.to_owned(), value.to_owned()));
                 }
                 "--hote" => request.hosts.push(value()?),
@@ -118,16 +122,24 @@ impl Request {
                 "--attendre" => request.wait = value()?.parse()?,
                 "--image" => request.image = Some(value()?.into()),
                 "--petit" => request.small = true,
-                other if other.starts_with("--") => bail!("option inconnue : {other}\n\n{USAGE}"),
+                other if other.starts_with("--") => bail!(
+                    "{}",
+                    tr!(
+                        "option inconnue : {other}\n\n{usage}",
+                        other,
+                        usage = usage()
+                    )
+                ),
                 _ => free.push(argument),
             }
         }
         let mut free = free.into_iter();
-        request.file = free.next().context(USAGE)?.into();
+        request.file = free.next().context(usage())?.into();
         if let Some(tool) = free.next() {
             let arguments = free.next().unwrap_or_else(|| "{}".to_owned());
-            let arguments = serde_json::from_str(&arguments)
-                .with_context(|| format!("arguments qui ne sont pas du JSON : {arguments}"))?;
+            let arguments = serde_json::from_str(&arguments).with_context(|| {
+                tr!("arguments qui ne sont pas du JSON : {arguments}", arguments)
+            })?;
             request.tool = Some((tool, arguments));
         }
         Ok(request)
@@ -140,16 +152,16 @@ impl Request {
 ///
 /// Échoue si la commande est mal écrite ou si le module ne fait pas ce qu'il doit.
 pub fn main(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<()> {
-    let first = arguments.next().context(USAGE)?;
+    let first = arguments.next().context(usage())?;
     if first == "contrat" {
         print!("{CONTRACT}");
         return Ok(());
     }
     if first == "nouveau" {
-        let language = arguments.next().context(USAGE)?;
-        let folder = PathBuf::from(arguments.next().context(USAGE)?);
+        let language = arguments.next().context(usage())?;
+        let folder = PathBuf::from(arguments.next().context(usage())?);
         let commands = create(&language, &folder)?;
-        println!("Module créé. Compile-le puis essaie-le :\n");
+        println!("{}\n", tr!("Module créé. Compile-le puis essaie-le :"));
         println!("  cd {}\n  {commands}", folder.display());
         return Ok(());
     }
@@ -168,15 +180,25 @@ fn create(language: &str, folder: &Path) -> anyhow::Result<&'static str> {
     let (_, files, commands) = TEMPLATES
         .iter()
         .find(|(name, ..)| *name == language)
-        .with_context(|| format!("langage inconnu : {language}\n\n{USAGE}"))?;
-    ensure!(!folder.exists(), "{} existe déjà", folder.display());
+        .with_context(|| {
+            tr!(
+                "langage inconnu : {language}\n\n{usage}",
+                language,
+                usage = usage()
+            )
+        })?;
+    ensure!(
+        !folder.exists(),
+        "{}",
+        tr!("{folder} existe déjà", folder = folder.display())
+    );
     for (name, content) in files.iter().chain(&[("wit/module.wit", CONTRACT)]) {
         let file = folder.join(name);
         if let Some(parent) = file.parent() {
             std::fs::create_dir_all(parent)?;
         }
         std::fs::write(&file, content)
-            .with_context(|| format!("impossible d'écrire {}", file.display()))?;
+            .with_context(|| tr!("impossible d'écrire {file}", file = file.display()))?;
     }
     Ok(commands)
 }
@@ -192,14 +214,14 @@ async fn run(
         .file
         .file_stem()
         .and_then(|name| name.to_str())
-        .context("nom de fichier illisible")?
+        .context(tr!("nom de fichier illisible"))?
         .to_owned();
     let folder = tempfile::tempdir()?;
     std::fs::copy(
         &request.file,
         folder.path().join(&id).with_extension("wasm"),
     )
-    .with_context(|| format!("module introuvable : {}", request.file.display()))?;
+    .with_context(|| tr!("module introuvable : {file}", file = request.file.display()))?;
 
     let journal = Journal::default();
     let (sender, mut events) = mpsc::unbounded_channel();
@@ -220,7 +242,10 @@ async fn run(
     let result = play(&request, &id, &modules, &mut events, &mut shown).await;
     let notices = reminders.list();
     if !notices.is_empty() {
-        println!("\n== Notifications : {}", notices.len());
+        println!(
+            "\n{}",
+            tr!("== Notifications : {notices}", notices = notices.len())
+        );
         for notice in notices {
             println!("{} ({})\n    {}", notice.title, notice.key, notice.body);
         }
@@ -234,7 +259,7 @@ async fn run(
         }
     }
     result?;
-    println!("\nLe module fonctionne.");
+    println!("\n{}", tr!("Le module fonctionne."));
     Ok(request.image.map(|image| (shown, image, request.small)))
 }
 
@@ -246,11 +271,17 @@ async fn play(
     shown: &mut Vec<(String, Vec<Widget>)>,
 ) -> anyhow::Result<()> {
     let status = until(modules, State::Waiting).await?;
-    let manifest = status.manifest.context("le module ne s'est pas décrit")?;
+    let manifest = status
+        .manifest
+        .context(tr!("le module ne s'est pas décrit"))?;
     describe(&manifest);
     for (key, _) in &request.settings {
         let known = manifest.settings.iter().any(|setting| setting.key == *key);
-        ensure!(known, "réglage non déclaré par le module : {key}");
+        ensure!(
+            known,
+            "{}",
+            tr!("réglage non déclaré par le module : {key}", key)
+        );
     }
 
     // Ce que ferait la personne dans l'administration : tout permettre, outils compris.
@@ -275,61 +306,50 @@ async fn play(
         ..Config::default()
     });
     until(modules, State::Running).await?;
-    println!("\nLe module a démarré.");
+    println!("\n{}", tr!("Le module a démarré."));
 
-    // Un module sans tuile n'en envoie pas : l'absence n'est pas une erreur.
-    let first = async {
-        while let Some(event) = events.recv().await {
-            match event {
-                Event::Tile {
-                    source, widgets, ..
-                } => return Ok(Some((source, widgets))),
-                Event::Failure(message) => bail!("tuile : {message}"),
-                _ => {}
-            }
-        }
-        Ok(None)
-    };
     let pause = Duration::from_secs(if request.tool.is_some() { 3 } else { 8 });
-    if let Ok(tile) = timeout(pause, first).await
+    if let Ok(tile) = timeout(pause, first_tile(events)).await
         && let Some((source, widgets)) = tile?
     {
-        show("Tuile", &widgets)?;
+        show(tr!("Tuile"), &widgets)?;
         shown.push((source, widgets));
     } else {
-        println!("\nPas de tuile reçue : regarde le journal si tu en attendais une.");
+        println!(
+            "\n{}",
+            tr!("Pas de tuile reçue : regarde le journal si tu en attendais une.")
+        );
     }
 
     if let Some((tool, arguments)) = &request.tool {
-        println!("\n== Outil {tool} {arguments}");
+        println!("\n{}", tr!("== Outil {tool} {arguments}", tool, arguments));
         let output = modules
             .call(&format!("{id}__{tool}"), arguments)
             .await
-            .map_err(|error| anyhow::anyhow!("l'outil a échoué : {}", error.message()))?;
-        println!("Résumé pour le modèle : {}", output.summary);
+            .map_err(|error| {
+                anyhow::anyhow!(
+                    "{}",
+                    tr!("l'outil a échoué : {message}", message = error.message())
+                )
+            })?;
+        println!(
+            "{}",
+            tr!(
+                "Résumé pour le modèle : {summary}",
+                summary = output.summary
+            )
+        );
         if output.summary.trim().is_empty() {
-            println!("Attention : résumé vide, le modèle ne saura pas quoi répondre.");
+            println!(
+                "{}",
+                tr!("Attention : résumé vide, le modèle ne saura pas quoi répondre.")
+            );
         }
-        show("Widgets", &output.widgets)?;
+        show(tr!("Widgets"), &output.widgets)?;
         shown.push((manifest.name.clone(), output.widgets));
     }
     for gesture in &request.gestures {
-        println!("\n== Bouton {gesture}");
-        modules.action(&manifest.name, gesture);
-        let outcome = async {
-            while let Some(event) = events.recv().await {
-                match event {
-                    Event::Acted => return Ok(()),
-                    Event::Failure(message) => bail!("le bouton a échoué : {message}"),
-                    _ => {}
-                }
-            }
-            bail!("le module s'est arrêté")
-        };
-        timeout(PATIENCE, outcome)
-            .await
-            .context("le bouton n'a rien donné")??;
-        println!("Fait.");
+        press(modules, &manifest.name, gesture, events).await?;
     }
     if request.wait > 0 {
         sleep(Duration::from_secs(request.wait)).await;
@@ -339,11 +359,55 @@ async fn play(
             source, widgets, ..
         } = event
         {
-            show("Tuile rafraîchie", &widgets)?;
+            show(tr!("Tuile rafraîchie"), &widgets)?;
             shown.retain(|(known, _)| *known != source);
             shown.push((source, widgets));
         }
     }
+    Ok(())
+}
+
+/// Première tuile reçue. Un module sans tuile n'en envoie pas : ce n'est pas une erreur.
+async fn first_tile(
+    events: &mut mpsc::UnboundedReceiver<Event>,
+) -> anyhow::Result<Option<(String, Vec<Widget>)>> {
+    while let Some(event) = events.recv().await {
+        match event {
+            Event::Tile {
+                source, widgets, ..
+            } => return Ok(Some((source, widgets))),
+            Event::Failure(message) => bail!("{}", tr!("tuile : {message}", message)),
+            _ => {}
+        }
+    }
+    Ok(None)
+}
+
+/// Touche un bouton et attend que le module l'ait traité.
+async fn press(
+    modules: &Modules,
+    module: &str,
+    gesture: &str,
+    events: &mut mpsc::UnboundedReceiver<Event>,
+) -> anyhow::Result<()> {
+    println!("\n{}", tr!("== Bouton {gesture}", gesture));
+    modules.action(module, gesture);
+    let outcome = async {
+        while let Some(event) = events.recv().await {
+            match event {
+                Event::Acted => return Ok(()),
+                Event::Failure(message) => {
+                    bail!("{}", tr!("le bouton a échoué : {message}", message))
+                }
+                _ => {}
+            }
+        }
+        bail!("{}", tr!("le module s'est arrêté"))
+    };
+    timeout(PATIENCE, outcome)
+        .await
+        .context(tr!("le bouton n'a rien donné"))??;
+    println!("Fait.");
     Ok(())
 }
 
@@ -353,7 +417,13 @@ async fn until(modules: &Modules, wanted: State) -> anyhow::Result<Status> {
         loop {
             if let Some(status) = modules.status().into_iter().next() {
                 if status.state == State::Failed {
-                    bail!("module refusé : {}", status.error.unwrap_or_default());
+                    bail!(
+                        "{}",
+                        tr!(
+                            "module refusé : {reason}",
+                            reason = status.error.unwrap_or_default()
+                        )
+                    );
                 }
                 if status.state == wanted {
                     return Ok(status);
@@ -364,41 +434,72 @@ async fn until(modules: &Modules, wanted: State) -> anyhow::Result<Status> {
     };
     timeout(PATIENCE, wait)
         .await
-        .context("le module ne répond pas")?
+        .context(tr!("le module ne répond pas"))?
 }
 
 fn describe(manifest: &Manifest) {
     println!("== {} {}", manifest.name, manifest.version);
     println!("{}", manifest.description);
-    println!("Tuile : toutes les {} s", manifest.refresh_seconds);
+    println!(
+        "{}",
+        tr!(
+            "Tuile : toutes les {seconds} s",
+            seconds = manifest.refresh_seconds
+        )
+    );
     for access in &manifest.hosts {
-        println!("Hôte : {} ({})", access.host, access.why);
+        println!(
+            "{}",
+            tr!(
+                "Hôte : {host} ({why})",
+                host = access.host,
+                why = access.why
+            )
+        );
         if access.why.is_empty() {
-            println!("  Attention : dis à quoi sert cet hôte, la personne doit l'approuver.");
+            println!(
+                "{}",
+                tr!("  Attention : dis à quoi sert cet hôte, la personne doit l'approuver.")
+            );
         }
     }
     for setting in &manifest.settings {
         println!(
-            "Réglage : {} « {} » {:?}, par défaut « {} »",
-            setting.key, setting.label, setting.kind, setting.default
+            "{}",
+            tr!(
+                "Réglage : {key} « {label} » {kind}, par défaut « {default} »",
+                key = setting.key,
+                label = setting.label,
+                kind = format_args!("{:?}", setting.kind),
+                default = setting.default
+            )
         );
     }
     for channel in &manifest.channels {
         println!(
-            "Canal : {} « {} » {}",
-            channel.name,
-            channel.label(),
-            channel.description
+            "{}",
+            tr!(
+                "Canal : {name} « {label} » {description}",
+                name = channel.name,
+                label = channel.label(),
+                description = channel.description
+            )
         );
     }
     println!(
-        "Outils : {}",
-        manifest.tools().collect::<Vec<_>>().join(", ")
+        "{}",
+        tr!(
+            "Outils : {tools}",
+            tools = manifest.tools().collect::<Vec<_>>().join(", ")
+        )
     );
 }
 
 fn show(title: &str, widgets: &[Widget]) -> anyhow::Result<()> {
-    println!("\n== {title} : {}", widgets.len());
+    println!(
+        "\n{}",
+        tr!("== {title} : {widgets}", title, widgets = widgets.len())
+    );
     for widget in widgets {
         let mut text = serde_json::to_string(widget)?;
         if text.len() > 400 {
@@ -413,7 +514,7 @@ fn show(title: &str, widgets: &[Widget]) -> anyhow::Result<()> {
 fn draw(cards: Vec<(String, Vec<Widget>)>, path: &Path, small: bool) -> anyhow::Result<()> {
     let size = if small { (800, 480) } else { (1_280, 720) };
     portrait(cards, size, path)?;
-    println!("Image : {}", path.display());
+    println!("{}", tr!("Image : {path}", path = path.display()));
     Ok(())
 }
 

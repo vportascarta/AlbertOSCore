@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
+use albertos_i18n::tr;
 use tokio::time::{sleep, timeout};
 
 use crate::Error;
@@ -99,7 +100,7 @@ async fn changed(reminders: &Reminders, ringing: &[Reminder]) {
 /// Un haut-parleur absent ne retient pas les notifications, qui restent à l'écran.
 fn note(result: Result<(), Error>) {
     if let Err(error) = result {
-        tracing::warn!(%error, "notification sans son");
+        tracing::warn!(%error, "{}", tr!("notification sans son"));
     }
 }
 
@@ -124,9 +125,9 @@ async fn work(session: &Session, reminders: &Reminders) {
         };
         let result = timeout(MAX_TASK, work)
             .await
-            .unwrap_or_else(|_elapsed| Err(Error::provider("Le modèle a mis trop de temps")));
+            .unwrap_or_else(|_elapsed| Err(Error::provider(tr!("Le modèle a mis trop de temps"))));
         if let Err(error) = &result {
-            tracing::warn!(?origin, %error, "travail en arrière-plan en échec");
+            tracing::warn!(?origin, %error, "{}", tr!("travail en arrière-plan en échec"));
         }
         trace.finish(result.as_ref().err().map(Error::message));
         match &job {
@@ -139,7 +140,7 @@ async fn work(session: &Session, reminders: &Reminders) {
                     Err(_) => reminders.display(post, None, false),
                 };
                 if let Err(error) = shown {
-                    tracing::error!(%error, "notification perdue");
+                    tracing::error!(%error, "{}", tr!("notification perdue"));
                 }
             }
         }

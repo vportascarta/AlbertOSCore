@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 use std::time::Duration;
 
+use albertos_i18n::tr;
 use async_trait::async_trait;
 use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::time::{Instant, sleep, sleep_until};
@@ -240,7 +241,7 @@ impl Session {
         if self.voice().sounds
             && let Err(error) = self.sound(sound).await
         {
-            tracing::debug!(%error, ?sound, "conversation sans son");
+            tracing::debug!(%error, ?sound, "{}", tr!("conversation sans son"));
         }
     }
 
@@ -297,7 +298,7 @@ impl Session {
         }
         drop(microphone);
         if heard.is_empty() {
-            return MicrophoneTest::Failed("Le micro ne répond pas".to_owned());
+            return MicrophoneTest::Failed(tr!("Le micro ne répond pas").to_owned());
         }
         if loudest < AUDIBLE {
             return MicrophoneTest::Silent;
@@ -375,7 +376,7 @@ impl Session {
                                 }
                             }
                             Err(error) => {
-                                tracing::warn!(%error, "échange interrompu");
+                                tracing::warn!(%error, "{}", tr!("échange interrompu"));
                                 self.emit(Event::Failure(error.message().to_owned()));
                                 self.emit(Event::Phase(Phase::Error));
                             }
@@ -430,7 +431,7 @@ impl Session {
                 heard = heard => match heard {
                     Ok(true) => return Some((Command::Talk, Origin::Wake)),
                     Ok(false) => {}
-                    Err(error) => tracing::warn!(%error, "mot de réveil indisponible"),
+                    Err(error) => tracing::warn!(%error, "{}", tr!("mot de réveil indisponible")),
                 }
             }
             tokio::select! {
@@ -470,7 +471,7 @@ impl Session {
             Command::Ask(text) => text,
             Command::Talk => {
                 let stt = voice.stt.ok_or_else(|| {
-                    Error::config("Aucun service de transcription n'est configuré")
+                    Error::config(tr!("Aucun service de transcription n'est configuré"))
                 })?;
                 self.listen(stt.as_ref(), end, listening, trace).await?
             }
@@ -551,8 +552,8 @@ impl Session {
                     _ended = &mut end => break,
                 };
                 let Some(chunk) = chunk else {
-                    heard.failed("le micro s'est arrêté");
-                    return Err(Error::provider("Le micro s'est arrêté"));
+                    heard.failed(tr!("le micro s'est arrêté"));
+                    return Err(Error::provider(tr!("Le micro s'est arrêté")));
                 };
                 let volume = level(&chunk);
                 let shown = display_level(volume);
@@ -566,9 +567,9 @@ impl Session {
             listening.store(false, Ordering::Relaxed);
             self.emit(Event::Phase(Phase::Thinking));
             heard.done(match verdict {
-                Verdict::Continue => "Fin demandée par le bouton",
-                Verdict::Finished => "Fin de la parole détectée",
-                Verdict::Silent => "Aucune parole entendue",
+                Verdict::Continue => tr!("Fin demandée par le bouton"),
+                Verdict::Finished => tr!("Fin de la parole détectée"),
+                Verdict::Silent => tr!("Aucune parole entendue"),
             });
             Ok(verdict)
             // `audio` est abandonné ici : c'est la fin de phrase pour le service.
@@ -645,7 +646,10 @@ impl Session {
         );
         let result = synthesis.and(playback);
         if let Some(step) = step.into_inner() {
-            conclude(step, &result.as_ref().map(|()| "Réponse lue en entier"));
+            conclude(
+                step,
+                &result.as_ref().map(|()| tr!("Réponse lue en entier")),
+            );
         }
         result
     }
@@ -672,8 +676,8 @@ impl Session {
                 let now = Instant::now();
                 if due.is_none() {
                     if let Some(step) = step.get() {
-                        step.elapsed("Premier son après");
-                        step.detail("Fréquence", format!("{} Hz", format.rate));
+                        step.elapsed(tr!("Premier son après"));
+                        step.detail(tr!("Fréquence"), format!("{} Hz", format.rate));
                     }
                     self.emit(Event::Phase(Phase::Speaking));
                 }
@@ -715,7 +719,7 @@ pub fn wav(samples: &[u8], format: AudioFormat) -> Result<Vec<u8>, Error> {
     let length = u32::try_from(samples.len())
         .ok()
         .filter(|length| length.checked_add(HEADER).is_some())
-        .ok_or_else(|| Error::provider("Enregistrement trop long"))?;
+        .ok_or_else(|| Error::provider(tr!("Enregistrement trop long")))?;
     let frame = format.width * format.channels;
     let mut file = Vec::with_capacity(samples.len() + 44);
     file.extend_from_slice(b"RIFF");

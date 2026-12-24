@@ -284,6 +284,66 @@ fn parcours_complet() {
     reglables(&bench);
     parametres(&bench);
     accueil(&bench);
+    anglais(&bench);
+}
+
+/// La langue choisie change tout l'écran sans le relancer, et le français revient.
+fn anglais(bench: &Bench) {
+    let folder = tempfile::tempdir().unwrap();
+    let (events, mut received) = tokio::sync::mpsc::unbounded_channel();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _context = runtime.enter();
+    let control = Control::new(folder.path(), events).unwrap();
+    let mut choose = |code: &str| {
+        control.choose_language(code).unwrap();
+        while let Ok(event) = received.try_recv() {
+            bench.apply(event);
+        }
+        bench.ui.global::<State>().set_language(code.into());
+    };
+    let state = bench.ui.global::<State>();
+    let draw = |language: &str| -> Vec<Vec<u8>> {
+        let mut pictures = Vec::new();
+        state.set_page(Page::Settings);
+        for section in [
+            Section::Widgets,
+            Section::Talk,
+            Section::Notices,
+            Section::Sound,
+            Section::Themes,
+            Section::Language,
+            Section::Network,
+            Section::Time,
+            Section::Update,
+            Section::About,
+        ] {
+            state.set_section(section);
+            bench.draw(&format!("{language}-{section:?}"), 1280, 720);
+            pictures.push(bench.draw(&format!("{language}-{section:?}"), 800, 480));
+        }
+        state.set_page(Page::Welcome);
+        for step in [
+            WelcomeStep::Code,
+            WelcomeStep::Wifi,
+            WelcomeStep::Sound,
+            WelcomeStep::Finish,
+        ] {
+            state.set_welcome_step(step);
+            pictures.push(bench.draw(&format!("{language}-accueil-{step:?}"), 800, 480));
+        }
+        state.set_page(Page::Home);
+        pictures
+    };
+    choose("fr");
+    let french = draw("fr");
+    choose("en");
+    assert_eq!(state.get_themes().row_data(0).unwrap().name, "Ocean");
+    let english = draw("en");
+    for (page, (french, english)) in french.iter().zip(&english).enumerate() {
+        assert_ne!(french, english, "la page {page} n'est pas traduite");
+    }
+    choose("fr");
+    assert_eq!(state.get_themes().row_data(0).unwrap().name, "Océan");
 }
 
 /// Programme lancé sur un ordinateur : rien de ce que règle déjà son système.

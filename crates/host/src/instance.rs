@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use albertos_core::Error;
 use albertos_core::journal::{Kind, Recorder};
 use albertos_core::reminder::{Post, Reminders};
+use albertos_i18n::tr;
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 use wasmtime::component::{Component, HasSelf, Linker, ResourceTable};
@@ -116,11 +117,11 @@ impl ModuleImports for Host {
         title: String,
         body: String,
     ) -> Result<(), String> {
-        let summary = format!("notification {channel}/{id}");
+        let summary = tr!("notification {channel}/{id}", channel, id);
         let detail = format!("{title}\n{body}");
         let result = match &self.notifier {
             Some(notifier) => notifier.post(channel, id, title, body).await,
-            None => Err("module non approuvé".to_owned()),
+            None => Err(tr!("module non approuvé").to_owned()),
         };
         let failed = result.is_err();
         let detail = match &result {
@@ -135,7 +136,7 @@ impl ModuleImports for Host {
     async fn withdraw(&mut self, channel: String, id: String) -> Result<(), String> {
         match &self.notifier {
             Some(notifier) => notifier.withdraw(channel, id).await,
-            None => Err("module non approuvé".to_owned()),
+            None => Err(tr!("module non approuvé").to_owned()),
         }
     }
 
@@ -170,12 +171,12 @@ impl ModuleImports for Host {
         let start = Instant::now();
         let result = self.network.connect(&url).await;
         let detail = match &result {
-            Ok(socket) => format!("connexion {socket}"),
+            Ok(socket) => tr!("connexion {socket}", socket),
             Err(error) => error.clone(),
         };
         self.recorder.record(
             Kind::Socket,
-            &format!("ouverture de {url}"),
+            &tr!("ouverture de {url}", url),
             &detail,
             result.is_err(),
             Some(start.elapsed()),
@@ -184,7 +185,7 @@ impl ModuleImports for Host {
     }
 
     async fn ws_send(&mut self, socket: u32, message: String) -> Result<(), String> {
-        let summary = format!("envoi sur la connexion {socket}");
+        let summary = tr!("envoi sur la connexion {socket}", socket);
         let detail = message.clone();
         let result = self.network.send(socket, message);
         let failed = result.is_err();
@@ -209,7 +210,7 @@ pub(crate) struct Notifier {
 impl Notifier {
     fn topic(&self, channel: &str) -> Result<&Topic, String> {
         let known = self.topics.iter().find(|topic| topic.name == channel);
-        known.ok_or_else(|| format!("canal non déclaré : {channel}"))
+        known.ok_or_else(|| tr!("canal non déclaré : {channel}", channel))
     }
 
     async fn post(
@@ -249,7 +250,10 @@ impl Notifier {
 
 fn check_id(id: String) -> Result<String, String> {
     if id.is_empty() || id.len() > MAX_ID {
-        return Err(format!("identifiant de notification : 1 à {MAX_ID} octets"));
+        return Err(tr!(
+            "identifiant de notification : 1 à {max} octets",
+            max = MAX_ID
+        ));
     }
     Ok(id)
 }
@@ -291,7 +295,7 @@ pub(crate) struct Runtime {
 impl Runtime {
     pub(crate) fn new(limits: Limits) -> Result<Self, Error> {
         let failed = |error: wasmtime::Error| {
-            Error::tool("moteur de modules indisponible").with_source(error.to_string())
+            Error::tool(tr!("moteur de modules indisponible")).with_source(error.to_string())
         };
         let mut config = Config::new();
         config.epoch_interruption(true);
@@ -320,9 +324,9 @@ impl Runtime {
         let engine = self.engine.clone();
         tokio::task::spawn_blocking(move || Component::from_binary(&engine, &bytes))
             .await
-            .map_err(|error| Error::tool("compilation du module arrêtée").with_source(error))?
+            .map_err(|error| Error::tool(tr!("compilation du module arrêtée")).with_source(error))?
             .map_err(|error| {
-                Error::tool("fichier de module invalide").with_source(format!("{error:#}"))
+                Error::tool(tr!("fichier de module invalide")).with_source(format!("{error:#}"))
             })
     }
 
@@ -336,8 +340,9 @@ impl Runtime {
         recorder: Recorder,
         notifier: Option<Notifier>,
     ) -> Result<(Instance, mpsc::Receiver<Incoming>), Error> {
-        let (network, inbox) = Network::new(hosts)
-            .map_err(|error| Error::tool("réseau du module indisponible").with_source(error))?;
+        let (network, inbox) = Network::new(hosts).map_err(|error| {
+            Error::tool(tr!("réseau du module indisponible")).with_source(error)
+        })?;
         let host = Host {
             name: name.to_owned(),
             recorder: recorder.clone(),
@@ -364,7 +369,7 @@ impl Runtime {
                         .with_source(detail)
                 }
                 Some(detail) if detail.contains("not found in the linker") => {
-                    Error::tool("le module demande une fonction hors du contrat")
+                    Error::tool(tr!("le module demande une fonction hors du contrat"))
                         .with_source(detail)
                 }
                 _ => error,
@@ -418,9 +423,14 @@ impl Instance {
         let start = Instant::now();
         let call = self.module.call_configure(&mut self.store, config);
         let result = flatten(guard(self.limit, call).await);
-        self.note(Kind::Lifecycle, "démarrage", "", start, &result, |()| {
-            String::new()
-        });
+        self.note(
+            Kind::Lifecycle,
+            tr!("démarrage"),
+            "",
+            start,
+            &result,
+            |()| String::new(),
+        );
         result
     }
 
@@ -428,7 +438,7 @@ impl Instance {
         let start = Instant::now();
         let call = self.module.call_call(&mut self.store, tool, args);
         let result = flatten(guard(self.limit, call).await);
-        let summary = format!("outil {tool}");
+        let summary = tr!("outil {tool}", tool);
         self.note(Kind::Tool, &summary, args, start, &result, |reply| {
             format!("{}\n{}", reply.summary, reply.widgets)
         });
@@ -447,7 +457,7 @@ impl Instance {
         let start = Instant::now();
         let call = self.module.call_on_action(&mut self.store, id);
         let result = flatten(guard(self.limit, call).await);
-        let summary = format!("bouton {id}");
+        let summary = tr!("bouton {id}", id);
         self.note(Kind::Action, &summary, "", start, &result, |()| {
             String::new()
         });
@@ -462,7 +472,7 @@ impl Instance {
                 let call = self.module.call_on_message(&mut self.store, *socket, text);
                 let result = guard(self.limit, call).await.map_err(Failure::Crash);
                 (
-                    format!("reçu sur la connexion {socket}"),
+                    tr!("reçu sur la connexion {socket}", socket),
                     text.as_str(),
                     result,
                 )
@@ -472,7 +482,7 @@ impl Instance {
                 let call = self.module.call_on_close(&mut self.store, *socket);
                 let result = guard(self.limit, call).await.map_err(Failure::Crash);
                 (
-                    format!("connexion {socket} fermée"),
+                    tr!("connexion {socket} fermée", socket),
                     "",
                     result.map(|()| true),
                 )
@@ -516,8 +526,8 @@ async fn guard<T>(
 ) -> Result<T, Error> {
     timeout(limit, call)
         .await
-        .map_err(|_elapsed| Error::tool("le module met trop de temps à répondre"))?
-        .map_err(|error| Error::tool("le module a planté").with_source(format!("{error:#}")))
+        .map_err(|_elapsed| Error::tool(tr!("le module met trop de temps à répondre")))?
+        .map_err(|error| Error::tool(tr!("le module a planté")).with_source(format!("{error:#}")))
 }
 
 fn flatten<T>(result: Result<Result<T, String>, Error>) -> Result<T, Failure> {

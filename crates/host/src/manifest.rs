@@ -1,5 +1,6 @@
 use albertos_core::Error;
 use albertos_core::config::{Channel, ChannelMode, ToolMode};
+use albertos_i18n::tr;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -190,22 +191,29 @@ fn default_refresh() -> u64 {
 
 impl Manifest {
     pub(crate) fn parse(json: &str) -> Result<Self, Error> {
-        let manifest: Self = serde_json::from_str(json)
-            .map_err(|error| Error::tool("description du module illisible").with_source(error))?;
+        let manifest: Self = serde_json::from_str(json).map_err(|error| {
+            Error::tool(tr!("description du module illisible")).with_source(error)
+        })?;
         if manifest.name.trim().is_empty() || manifest.tools.len() > MAX_TOOLS {
-            return Err(Error::tool("module sans nom, ou avec trop d'outils"));
+            return Err(Error::tool(tr!("module sans nom, ou avec trop d'outils")));
         }
         for tool in &manifest.tools {
             if !is_identifier(&tool.name) || !tool.parameters.is_object() {
-                return Err(Error::tool(format!("outil mal décrit : {:?}", tool.name)));
+                return Err(Error::tool(tr!(
+                    "outil mal décrit : {name}",
+                    name = format_args!("{:?}", tool.name)
+                )));
             }
         }
         if manifest.channels.len() > MAX_CHANNELS {
-            return Err(Error::tool("trop de canaux de notification"));
+            return Err(Error::tool(tr!("trop de canaux de notification")));
         }
         for channel in &manifest.channels {
             if !is_identifier(&channel.name) {
-                return Err(Error::tool(format!("canal mal nommé : {:?}", channel.name)));
+                return Err(Error::tool(tr!(
+                    "canal mal nommé : {name}",
+                    name = format_args!("{:?}", channel.name)
+                )));
             }
         }
         Ok(manifest)

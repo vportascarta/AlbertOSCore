@@ -1,6 +1,7 @@
 //! Clés publiques autorisées à ouvrir une session SSH.
 
 use albertos_core::Error;
+use albertos_i18n::tr;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 
@@ -34,7 +35,9 @@ pub fn read_keys(text: &str) -> Result<Vec<String>, Error> {
         })
         .collect::<Option<Vec<String>>>()
         .ok_or_else(|| {
-            Error::config("Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »")
+            Error::config(tr!(
+                "Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »"
+            ))
         })
 }
 

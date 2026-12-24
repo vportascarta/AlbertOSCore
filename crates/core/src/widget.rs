@@ -12,6 +12,7 @@
 //! # Ok::<(), albertos_core::Error>(())
 //! ```
 
+use albertos_i18n::{mark, tr, translate};
 use serde::{Deserialize, Serialize};
 
 use crate::{Error, icon};
@@ -186,20 +187,21 @@ pub struct Group {
 impl Group {
     fn check(&self) -> Result<(), Error> {
         if !self.sliders.iter().all(Slider::is_coherent) {
-            return Err(Error::tool(
-                "curseur incohérent : valeur hors de min et max, ou pas invalide",
-            ));
+            return Err(Error::tool(tr!(
+                "curseur incohérent : valeur hors de min et max, ou pas invalide"
+            )));
         }
         if self
             .level
             .is_some_and(|level| !(0.0..=100.0).contains(&level))
         {
-            return Err(Error::tool("niveau hors de 0 à 100"));
+            return Err(Error::tool(tr!("niveau hors de 0 à 100")));
         }
         if self.buttons.len() > MAX_BUTTONS {
-            return Err(Error::tool(format!(
-                "trop de boutons sur une ligne : {}, maximum {MAX_BUTTONS}",
-                self.buttons.len()
+            return Err(Error::tool(tr!(
+                "trop de boutons sur une ligne : {buttons}, maximum {max}",
+                buttons = self.buttons.len(),
+                max = MAX_BUTTONS
             )));
         }
         let buttons = self.buttons.iter().map(|button| &button.icon);
@@ -208,7 +210,7 @@ impl Group {
         let others = sliders.chain([&self.icon]).filter(|name| !name.is_empty());
         let mut icons = buttons.chain(others);
         match icons.find(|name| icon::find(name).is_none()) {
-            Some(name) => Err(Error::tool(format!("icône inconnue : « {name} »"))),
+            Some(name) => Err(Error::tool(tr!("icône inconnue : « {name} »", name))),
             None => Ok(()),
         }
     }
@@ -363,14 +365,14 @@ impl Widget {
     /// Identifiant, titre et nature du bloc.
     fn labels(&self) -> (&str, &str, &'static str) {
         match self {
-            Self::Kpi { id, title, .. } => (id, title, "Valeur"),
-            Self::Chart { id, title, .. } => (id, title, "Graphique"),
-            Self::Table { id, title, .. } => (id, title, "Tableau"),
-            Self::Timeline { id, title, .. } => (id, title, "Chronologie"),
-            Self::Text { id, title, .. } => (id, title, "Texte"),
-            Self::Actions { id, title, .. } => (id, title, "Commandes"),
-            Self::Controls { id, title, .. } => (id, title, "Réglages"),
-            Self::Image { id, title, .. } => (id, title, "Image"),
+            Self::Kpi { id, title, .. } => (id, title, mark!("Valeur")),
+            Self::Chart { id, title, .. } => (id, title, mark!("Graphique")),
+            Self::Table { id, title, .. } => (id, title, mark!("Tableau")),
+            Self::Timeline { id, title, .. } => (id, title, mark!("Chronologie")),
+            Self::Text { id, title, .. } => (id, title, mark!("Texte")),
+            Self::Actions { id, title, .. } => (id, title, mark!("Commandes")),
+            Self::Controls { id, title, .. } => (id, title, mark!("Réglages")),
+            Self::Image { id, title, .. } => (id, title, mark!("Image")),
         }
     }
 
@@ -389,7 +391,7 @@ impl Widget {
     #[must_use]
     pub fn name(&self) -> &str {
         match self.labels() {
-            (_, "", kind) => kind,
+            (_, "", kind) => translate(kind),
             (_, title, _) => title,
         }
     }
@@ -421,13 +423,15 @@ impl Widget {
             Self::Kpi { .. } | Self::Text { .. } | Self::Image { .. } => (1, true),
         };
         if !coherent {
-            return Err(Error::tool(
-                "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent",
-            ));
+            return Err(Error::tool(tr!(
+                "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
+            )));
         }
         if count > MAX_ITEMS {
-            return Err(Error::tool(format!(
-                "widget trop long : {count} éléments, maximum {MAX_ITEMS}"
+            return Err(Error::tool(tr!(
+                "widget trop long : {count} éléments, maximum {max}",
+                count,
+                max = MAX_ITEMS
             )));
         }
         Ok(())
@@ -444,11 +448,12 @@ pub fn parse(json: &str) -> Result<Vec<Widget>, Error> {
         return Ok(Vec::new());
     }
     let widgets: Vec<Widget> = serde_json::from_str(json)
-        .map_err(|error| Error::tool("widgets invalides").with_source(error))?;
+        .map_err(|error| Error::tool(tr!("widgets invalides")).with_source(error))?;
     if widgets.len() > MAX_WIDGETS {
-        return Err(Error::tool(format!(
-            "trop de widgets : {}, maximum {MAX_WIDGETS}",
-            widgets.len()
+        return Err(Error::tool(tr!(
+            "trop de widgets : {widgets}, maximum {max}",
+            widgets = widgets.len(),
+            max = MAX_WIDGETS
         )));
     }
     widgets.iter().try_for_each(Widget::check)?;

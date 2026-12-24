@@ -10,6 +10,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
+use albertos_i18n::tr;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::Deserialize;
@@ -132,7 +133,7 @@ impl fmt::Debug for Database {
 }
 
 fn failed(error: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Error {
-    Error::config("Historique inaccessible").with_source(error)
+    Error::config(tr!("Historique inaccessible")).with_source(error)
 }
 
 fn signed(number: u64) -> i64 {
@@ -192,7 +193,7 @@ impl Database {
         let connection = match connect(path) {
             Ok(connection) => connection,
             Err(error) => {
-                tracing::error!(%error, "historique illisible, remplacé par un neuf");
+                tracing::error!(%error, "{}", tr!("historique illisible, remplacé par un neuf"));
                 for suffix in ["", "-wal", "-shm"] {
                     let mut file = path.as_os_str().to_owned();
                     file.push(suffix);
@@ -574,7 +575,7 @@ fn write_often(inner: &Weak<Inner>) {
         let result = inner.flush();
         // L'avertissement est lui-même journalisé : un seul par panne.
         if let (Err(error), true) = (&result, healthy) {
-            tracing::warn!(%error, "journal non enregistré");
+            tracing::warn!(%error, "{}", tr!("journal non enregistré"));
         }
         healthy = result.is_ok();
     }

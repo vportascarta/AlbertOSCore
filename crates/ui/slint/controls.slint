@@ -315,7 +315,7 @@ component Device inherits VerticalLayout {
                 on: item.on;
                 tint: item.tint;
                 glyph: item.glyph;
-                label: item.on ? "Éteindre \{item.label}" : "Allumer \{item.label}";
+                label: item.on ? @tr("Éteindre {}", item.label) : @tr("Allumer {}", item.label);
                 activated => { root.pressed(item.toggle); }
             }
         }

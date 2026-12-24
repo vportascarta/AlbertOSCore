@@ -4,6 +4,7 @@
 //! tailles : boutons, champs et bulles suivent donc sans code à part. Les couples
 //! de couleurs sont vérifiés par un test de contraste.
 
+use albertos_i18n::{mark, translate};
 use albertos_ui::{
     ButtonContentLayout, ChartTheme, KitThemeContext, KitThemes, Look, MainWindow, State,
     ThemeChoice,
@@ -30,7 +31,7 @@ struct Palette {
 const PALETTES: [Palette; 10] = [
     Palette {
         id: "ocean",
-        name: "Océan",
+        name: mark!("Océan"),
         dark: true,
         canvas: 0x0a_1018,
         surface: 0x14_1d2a,
@@ -42,7 +43,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "foret",
-        name: "Forêt",
+        name: mark!("Forêt"),
         dark: true,
         canvas: 0x0a_130f,
         surface: 0x13_201a,
@@ -54,7 +55,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "amethyste",
-        name: "Améthyste",
+        name: mark!("Améthyste"),
         dark: true,
         canvas: 0x11_0d19,
         surface: 0x1d_172a,
@@ -66,7 +67,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "braise",
-        name: "Braise",
+        name: mark!("Braise"),
         dark: true,
         canvas: 0x15_0e0a,
         surface: 0x23_1812,
@@ -78,7 +79,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "framboise",
-        name: "Framboise",
+        name: mark!("Framboise"),
         dark: true,
         canvas: 0x16_0c11,
         surface: 0x25_151d,
@@ -90,7 +91,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "clair",
-        name: "Plein jour",
+        name: mark!("Plein jour"),
         dark: false,
         canvas: 0xf0_f3f7,
         surface: 0xff_ffff,
@@ -102,7 +103,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "clairiere",
-        name: "Clairière",
+        name: mark!("Clairière"),
         dark: false,
         canvas: 0xee_f6f1,
         surface: 0xff_ffff,
@@ -114,7 +115,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "lilas",
-        name: "Lilas",
+        name: mark!("Lilas"),
         dark: false,
         canvas: 0xf4_f1fb,
         surface: 0xff_ffff,
@@ -126,7 +127,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "abricot",
-        name: "Abricot",
+        name: mark!("Abricot"),
         dark: false,
         canvas: 0xfb_f3ec,
         surface: 0xff_ffff,
@@ -138,7 +139,7 @@ const PALETTES: [Palette; 10] = [
     },
     Palette {
         id: "petale",
-        name: "Pétale",
+        name: mark!("Pétale"),
         dark: false,
         canvas: 0xfc_f1f5,
         surface: 0xff_ffff,
@@ -177,7 +178,7 @@ fn find(id: &str) -> &'static Palette {
 pub fn offer(window: &MainWindow) {
     let choices = PALETTES.iter().map(|palette| ThemeChoice {
         id: palette.id.into(),
-        name: palette.name.into(),
+        name: translate(palette.name).into(),
         canvas: color(palette.canvas),
         surface: color(palette.surface),
         accent: color(palette.accent),

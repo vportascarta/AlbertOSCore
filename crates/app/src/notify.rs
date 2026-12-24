@@ -6,6 +6,8 @@ use std::os::linux::net::SocketAddrExt;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::net::{SocketAddr, UnixDatagram};
 
+use albertos_i18n::tr;
+
 /// L'interface est prête.
 pub const READY: &str = "READY=1";
 /// L'interface répond encore.
@@ -41,7 +43,7 @@ impl Notifier {
         if let Some(socket) = &self.socket
             && let Err(error) = socket.send(state.as_bytes())
         {
-            tracing::warn!(%error, "systemd ne reçoit pas les signes de vie");
+            tracing::warn!(%error, "{}", tr!("systemd ne reçoit pas les signes de vie"));
         }
     }
 }

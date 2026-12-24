@@ -1,6 +1,7 @@
 use std::fmt;
 use std::time::Duration;
 
+use albertos_i18n::tr;
 use serde_json::{Map, Value, json};
 use tokio::io::{BufReader, BufWriter};
 use tokio::net::TcpStream;
@@ -248,13 +249,13 @@ impl Client {
                 }
             }
         };
-        exchange(send, receive, self.reply_timeout, "mot de réveil").await
+        exchange(send, receive, self.reply_timeout, tr!("mot de réveil")).await
     }
 
     async fn next(&self, reader: &mut Reader) -> Result<Event, Error> {
         timeout(self.reply_timeout, next_event(reader))
             .await
-            .map_err(|_elapsed| Error::new(ErrorKind::Timeout("réponse")))?
+            .map_err(|_elapsed| Error::new(ErrorKind::Timeout(tr!("réponse"))))?
     }
 }
 
@@ -267,7 +268,7 @@ async fn next_event(reader: &mut Reader) -> Result<Event, Error> {
         return Err(Error::new(ErrorKind::Service {
             text: event
                 .str_field("text")
-                .unwrap_or("erreur inconnue")
+                .unwrap_or(tr!("erreur inconnue"))
                 .to_owned(),
             code: event.str_field("code").map(str::to_owned),
         }));
@@ -331,15 +332,15 @@ fn audio_format(data: &Map<String, Value>) -> Result<AudioFormat, Error> {
         data.get(name)
             .and_then(Value::as_u64)
             .filter(|value| *value > 0)
-            .ok_or_else(|| Error::protocol(format!("format audio : {name} invalide")))
+            .ok_or_else(|| Error::protocol(tr!("format audio : {name} invalide", name)))
     };
     let small = |name: &str| {
         u16::try_from(number(name)?)
-            .map_err(|error| Error::protocol(format!("format audio : {name} : {error}")))
+            .map_err(|error| Error::protocol(tr!("format audio : {name} : {error}", name, error)))
     };
     Ok(AudioFormat {
         rate: u32::try_from(number("rate")?)
-            .map_err(|error| Error::protocol(format!("format audio : rate : {error}")))?,
+            .map_err(|error| Error::protocol(tr!("format audio : rate : {error}", error)))?,
         width: small("width")?,
         channels: small("channels")?,
     })

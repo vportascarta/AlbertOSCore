@@ -99,7 +99,7 @@ component Slot inherits Rectangle {
                     border-width: 1px;
                     border-color: KitThemeContext.current.border-strong;
                     accessible-role: button;
-                    accessible-label: "Masquer \{root.card.name}";
+                    accessible-label: @tr("Masquer {}", root.card.name);
                     accessible-action-default => { hide.clicked(); }
                     KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.eye-off(); ink: KitThemeContext.current.text-primary; }
                     hide := TouchArea { clicked => { Logic.show-widget(root.card.module, root.card.name, false); } }
@@ -120,14 +120,14 @@ export component HomePage inherits Rectangle {
         padding: 32px;
         spacing: 8px;
         Text {
-            text: "Aucun widget à afficher";
+            text: @tr("Aucun widget à afficher");
             color: KitThemeContext.current.text-primary;
             font-size: 21px;
             font-weight: 600;
             horizontal-alignment: center;
         }
         Text {
-            text: "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages.";
+            text: @tr("Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages.");
             color: KitThemeContext.current.text-secondary;
             font-size: 17px;
             wrap: word-wrap;
@@ -143,7 +143,7 @@ export component HomePage inherits Rectangle {
             padding-right: Look.margin;
             spacing: 12px;
             Text {
-                text: Look.compact ? "Glisse les widgets" : "Glisse les widgets pour les déplacer";
+                text: Look.compact ? @tr("Glisse les widgets") : @tr("Glisse les widgets pour les déplacer");
                 color: KitThemeContext.current.text-primary;
                 font-size: 19px;
                 font-weight: 600;
@@ -155,7 +155,7 @@ export component HomePage inherits Rectangle {
                 control-size: ControlSize.comfortable;
                 intent: ButtonIntent.primary;
                 leading-icon: LucideIcons.check();
-                text: "Terminé";
+                text: @tr("Terminé");
                 activated => { Logic.edit-home(false); }
             }
         }

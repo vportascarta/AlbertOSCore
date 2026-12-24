@@ -6,6 +6,7 @@ use std::rc::Rc;
 use albertos_admin::Backend;
 use albertos_core::clock;
 use albertos_core::config::FollowUp;
+use albertos_i18n::trn;
 use albertos_ui::{FollowUp as Mode, Logic, MainWindow, Page, PastTalk, State};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -172,7 +173,12 @@ fn list(window: &MainWindow, control: &Control) {
         title: talk.title.into(),
         about: match talk.requests {
             1 => when(talk.time),
-            count => format!("{} · {count} demandes", when(talk.time)),
+            count => trn!(
+                count,
+                "{when} · {n} demande",
+                "{when} · {n} demandes",
+                when = when(talk.time)
+            ),
         }
         .into(),
     });

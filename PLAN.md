@@ -35,6 +35,8 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 10. A/B et RAUC | Fait sur x86\_64, essayé dans QEMU : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
 | 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; à faire : publication par la CI, veille d’un moniteur HDMI |
 
+**Langues :** l’écran, les textes du programme et les journaux existent en français et en anglais ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. **Restent** les modules (description et textes, encore en français) et la page d’administration elle-même.
+
 Le module calendrier de l’architecture n’est rattaché à aucune étape : il reste à écrire.
 
 ### Essayer
@@ -84,6 +86,7 @@ scripts/run-qemu.sh --neuf
 - **`chrono` et `zvariant`, plus maintenus :** Slint amène `chrono`, et l’accessibilité de Slint sur PC amène `zvariant` (absent de l’appareil). Aucune faille connue ; à retirer quand Slint les abandonnera. Notre code utilise `jiff`.
 - **Installation de nuit désactivée par défaut :** la recherche a lieu, l’installation attend un accord.
 - **Projet ouvert sous GPLv3** (`LICENSE`) : Slint embarqué, slint-kit et SlintPlot l’imposent sans licence payante. « GPLv3 seulement », comme Slint et SlintPlot. Qui reçoit une image doit pouvoir en obtenir les sources ; `make legal-info` de Buildroot les réunit. Un appareil vendu à des particuliers devra aussi permettre d’installer une version modifiée, malgré la signature des mises à jour.
+- **Le français est la source des traductions :** les textes restent lisibles dans le code, `.po` pour les autres langues, et un test refuse un texte non traduit. Une langue sans traduction, comme l’espagnol, ne vaut que pour la voix. Les consignes données au modèle restent en français.
 - **Clavier à l’écran** dans nos composants (`keyboard.slint`, `entry.slint`), d’après l’exemple officiel de Slint. Une ligne de saisie au-dessus des touches montre le texte ; le champ ne change qu’à la validation.
 
 ## Principes
@@ -147,6 +150,7 @@ AlbertOS/
     llm/         adaptateurs compatible OpenAI et Claude
     host/        Wasmtime, chargement des modules
     demo/        démonstration : vérification, film et images
+    i18n/        traductions des textes Rust
     face/        visage animé, porté de BoopFace
     ui/          composants Slint et templates de widgets
     app/         programme : relie l’écran, le core, les modules et l’administration
@@ -157,6 +161,7 @@ AlbertOS/
   br2-external/  image Buildroot
   docs/          guides, plaquettes et vidéo
   scripts/       demo.sh, nouveau-module.sh, essayer-module.sh, essayer-exemples.sh, bundle.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
+  lang/          catalogues de traduction .po
   vendor/        slint-kit-core aux versions assouplies
 ```
 

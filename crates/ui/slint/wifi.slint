@@ -19,7 +19,7 @@ component NetworkRow inherits Rectangle {
         : root.network.connected ? KitThemeContext.current.accent-subtle : transparent;
     accessible-role: button;
     accessible-label: root.network.name;
-    accessible-description: root.network.connected ? "Connecté" : root.network.secured ? "Protégé" : "Ouvert";
+    accessible-description: root.network.connected ? @tr("Connecté") : root.network.secured ? @tr("Protégé") : @tr("Ouvert");
     accessible-action-default => { root.chosen(); }
     HorizontalLayout {
         padding-left: 12px;
@@ -45,7 +45,7 @@ component NetworkRow inherits Rectangle {
             overflow: elide;
         }
         if root.network.connected || root.network.known: Text {
-            text: root.network.connected ? "Connecté" : "Enregistré";
+            text: root.network.connected ? @tr("Connecté") : @tr("Enregistré");
             color: KitThemeContext.current.text-secondary;
             font-size: 14px;
             vertical-alignment: center;
@@ -65,7 +65,7 @@ export component WifiPicker inherits VerticalLayout {
     private property <bool> busy: State.wifi-step == WifiStep.scanning || State.wifi-step == WifiStep.connecting;
     spacing: 12px;
 
-    if State.wifi-step == WifiStep.unavailable: Quiet { text: "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."; }
+    if State.wifi-step == WifiStep.unavailable: Quiet { text: @tr("Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."); }
     if State.wifi-step != WifiStep.unavailable && State.wifi-message != "": Text {
         text: State.wifi-message;
         color: State.wifi-step == WifiStep.failed ? KitThemeContext.current.danger : KitThemeContext.current.text-secondary;
@@ -75,7 +75,7 @@ export component WifiPicker inherits VerticalLayout {
     if root.asking: VerticalLayout {
         spacing: 12px;
         Text {
-            text: "Mot de passe de « \{root.chosen.name} »";
+            text: @tr("Mot de passe de « {} »", root.chosen.name);
             color: KitThemeContext.current.text-primary;
             font-size: 17px;
             font-weight: 600;
@@ -85,21 +85,21 @@ export component WifiPicker inherits VerticalLayout {
             spacing: 8px;
             password := EntryField {
                 horizontal-stretch: 1;
-                name: "Mot de passe de « \{root.chosen.name} »";
-                placeholder: "Mot de passe";
+                name: @tr("Mot de passe de « {} »", root.chosen.name);
+                placeholder: @tr("Mot de passe");
                 secret: true;
                 init => { self.edit(); }
                 submitted => { join.activated(); }
             }
             ActionButton {
                 glyph: LucideIcons.x();
-                label: "Annuler";
+                label: @tr("Annuler");
                 activated => { root.asking = false; }
             }
             join := ActionButton {
                 intent: ButtonIntent.primary;
                 glyph: LucideIcons.check();
-                label: "Se connecter";
+                label: @tr("Se connecter");
                 activated => {
                     if password.text != "" {
                         Logic.join-wifi(root.chosen, password.text);
@@ -133,7 +133,7 @@ export component WifiPicker inherits VerticalLayout {
             intent: ButtonIntent.secondary;
             disabled: root.busy;
             leading-icon: LucideIcons.refresh-cw();
-            text: "Chercher les réseaux";
+            text: @tr("Chercher les réseaux");
             activated => { Logic.scan-wifi(); }
         }
         if root.busy: VerticalLayout { alignment: center; KitSpinner { } }

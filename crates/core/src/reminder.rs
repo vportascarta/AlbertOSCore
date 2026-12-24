@@ -14,6 +14,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use albertos_i18n::{tr, trn};
 use async_trait::async_trait;
 use jiff::civil::{Date, Time, Weekday};
 use jiff::tz::TimeZone;
@@ -96,15 +97,15 @@ impl Repeat {
     pub fn label(self) -> String {
         match self {
             Self::None => String::new(),
-            Self::Daily => "tous les jours".to_owned(),
-            Self::Weekdays => "du lundi au vendredi".to_owned(),
-            Self::Weekly => "toutes les semaines".to_owned(),
-            Self::Every(60) => "toutes les heures".to_owned(),
-            Self::Every(1_440) => "toutes les 24 heures".to_owned(),
+            Self::Daily => tr!("tous les jours").to_owned(),
+            Self::Weekdays => tr!("du lundi au vendredi").to_owned(),
+            Self::Weekly => tr!("toutes les semaines").to_owned(),
+            Self::Every(60) => tr!("toutes les heures").to_owned(),
+            Self::Every(1_440) => tr!("toutes les 24 heures").to_owned(),
             Self::Every(minutes) if minutes % 60 == 0 => {
-                format!("toutes les {} heures", minutes / 60)
+                tr!("toutes les {minutes} heures", minutes = minutes / 60)
             }
-            Self::Every(minutes) => format!("toutes les {minutes} minutes"),
+            Self::Every(minutes) => tr!("toutes les {minutes} minutes", minutes),
         }
     }
 }
@@ -206,14 +207,21 @@ impl Reminder {
     #[must_use]
     pub fn announcement(&self) -> String {
         match (self.kind, self.title.as_str()) {
-            (Kind::Timer, "") => "Le minuteur est terminé.".to_owned(),
-            (Kind::Timer, title) => format!("Le minuteur « {title} » est terminé."),
-            (Kind::Reminder | Kind::Task, title) => format!("Rappel : {title}."),
+            (Kind::Timer, "") => tr!("Le minuteur est terminé.").to_owned(),
+            (Kind::Timer, title) => tr!("Le minuteur « {title} » est terminé.", title),
+            (Kind::Reminder | Kind::Task, title) => tr!("Rappel : {title}.", title),
             (Kind::Notice, _) => self.body.clone(),
-            (Kind::Module, title) if self.body.is_empty() => format!("{} : {title}.", self.source),
+            (Kind::Module, title) if self.body.is_empty() => {
+                tr!("{source} : {title}.", source = self.source, title)
+            }
             (Kind::Module, title) => {
                 let body: String = self.body.chars().take(MAX_SPOKEN).collect();
-                format!("{} : {title}. {body}", self.source)
+                tr!(
+                    "{source} : {title}. {body}",
+                    source = self.source,
+                    title,
+                    body
+                )
             }
         }
     }
@@ -333,7 +341,7 @@ fn in_zone(time: u64, zone: &TimeZone) -> ZonedDateTime {
 }
 
 fn missing(id: u64) -> Error {
-    Error::tool(format!("aucun minuteur ni rappel numéro {id}"))
+    Error::tool(tr!("aucun minuteur ni rappel numéro {id}", id))
 }
 
 impl Reminders {
@@ -348,7 +356,7 @@ impl Reminders {
             .into_iter()
             .filter_map(|(id, content)| {
                 let mut public: Reminder = serde_json::from_str(&content)
-                    .inspect_err(|error| tracing::warn!(id, %error, "rappel illisible"))
+                    .inspect_err(|error| tracing::warn!(id, %error, "{}", tr!("rappel illisible")))
                     .ok()?;
                 public.id = id;
                 Some(Item {
@@ -389,7 +397,7 @@ impl Reminders {
 
     fn write(&self, item: &Reminder) -> Result<(), Error> {
         let content = serde_json::to_string(item)
-            .map_err(|error| Error::tool("rappel non enregistré").with_source(error))?;
+            .map_err(|error| Error::tool(tr!("rappel non enregistré")).with_source(error))?;
         self.inner.database.save_reminder(item.id, &content)
     }
 
@@ -409,12 +417,13 @@ impl Reminders {
         // poser un minuteur.
         let running = items.iter().filter(|item| item.public.state != State::Done);
         if public.state != State::Done && running.count() >= MAX_ITEMS {
-            return Err(Error::tool(format!(
-                "déjà {MAX_ITEMS} minuteurs et rappels : il faut en retirer"
+            return Err(Error::tool(tr!(
+                "déjà {max} minuteurs et rappels : il faut en retirer",
+                max = MAX_ITEMS
             )));
         }
         let content = serde_json::to_string(&public)
-            .map_err(|error| Error::tool("rappel non enregistré").with_source(error))?;
+            .map_err(|error| Error::tool(tr!("rappel non enregistré")).with_source(error))?;
         public.id = self.inner.database.add_reminder(&content)?;
         items.push(Item {
             public: public.clone(),
@@ -433,9 +442,9 @@ impl Reminders {
     /// Échoue si la durée est nulle ou trop longue, ou si l'écriture échoue.
     pub fn start_timer(&self, title: &str, length: Duration) -> Result<Reminder, Error> {
         if length.is_zero() || length > MAX_TIMER {
-            return Err(Error::tool(
-                "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel",
-            ));
+            return Err(Error::tool(tr!(
+                "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
+            )));
         }
         let timer = Reminder {
             length: millis(length),
@@ -456,7 +465,7 @@ impl Reminders {
         repeat: Repeat,
     ) -> Result<Reminder, Error> {
         if title.trim().is_empty() {
-            return Err(Error::tool("il manque ce qu'il faut rappeler"));
+            return Err(Error::tool(tr!("il manque ce qu'il faut rappeler")));
         }
         let reminder = Reminder {
             repeat,
@@ -479,11 +488,14 @@ impl Reminders {
         repeat: Repeat,
     ) -> Result<Reminder, Error> {
         if title.trim().is_empty() || request.trim().is_empty() {
-            return Err(Error::tool("il manque le nom ou la demande de la tâche"));
+            return Err(Error::tool(tr!(
+                "il manque le nom ou la demande de la tâche"
+            )));
         }
         if matches!(repeat, Repeat::Every(minutes) if minutes < MIN_EVERY) {
-            return Err(Error::tool(format!(
-                "une tâche se répète au plus toutes les {MIN_EVERY} minutes"
+            return Err(Error::tool(tr!(
+                "une tâche se répète au plus toutes les {min} minutes",
+                min = MIN_EVERY
             )));
         }
         let task = Reminder {
@@ -548,7 +560,10 @@ impl Reminders {
             Ok(Some(text)) => Some(text.trim().chars().take(MAX_REQUEST).collect::<String>()),
             // Un échec qui se répète n'est dit qu'une fois.
             Err(_) if task.failed => return,
-            Err(error) => Some(format!("La tâche n’a pas abouti : {}", error.message())),
+            Err(error) => Some(tr!(
+                "La tâche n’a pas abouti : {message}",
+                message = error.message()
+            )),
         };
         if let Some(index) = source
             && items[index].public.failed != result.is_err()
@@ -564,7 +579,7 @@ impl Reminders {
             (None, Some(index)) => {
                 let id = items.remove(index).public.id;
                 if let Err(error) = self.inner.database.forget_reminder(id) {
-                    tracing::error!(%error, "notification non effacée");
+                    tracing::error!(%error, "{}", tr!("notification non effacée"));
                 }
             }
             (Some(body), Some(index)) => {
@@ -584,7 +599,7 @@ impl Reminders {
                 };
                 match self.add(notice, None) {
                     Ok(notice) => self.announce(notice),
-                    Err(error) => tracing::error!(%error, "notification perdue"),
+                    Err(error) => tracing::error!(%error, "{}", tr!("notification perdue")),
                 }
                 return;
             }
@@ -603,7 +618,7 @@ impl Reminders {
     /// Échoue si le titre manque, si le module en envoie trop ou si la base est illisible.
     pub fn post(&self, post: Post, channel: &Channel) -> Result<(), Error> {
         if post.title.trim().is_empty() {
-            return Err(Error::tool("une notification a un titre"));
+            return Err(Error::tool(tr!("une notification a un titre")));
         }
         if channel.mode == ChannelMode::Off {
             return Ok(());
@@ -614,8 +629,9 @@ impl Reminders {
         }
         if !self.allows(&post.module, 0, MAX_POSTS) {
             self.inner.database.unsee(&key)?;
-            return Err(Error::tool(format!(
-                "trop de notifications : {MAX_POSTS} par heure au plus"
+            return Err(Error::tool(tr!(
+                "trop de notifications : {max} par heure au plus",
+                max = MAX_POSTS
             )));
         }
         match channel.mode {
@@ -746,12 +762,14 @@ impl Reminders {
                 return Ok(next);
             }
             (Action::RunNow, _) => {
-                return Err(Error::tool("seule une tâche se lance à la demande"));
+                return Err(Error::tool(tr!("seule une tâche se lance à la demande")));
             }
             (Action::Extend(_), _)
                 if matches!(next.kind, Kind::Task | Kind::Notice | Kind::Module) =>
             {
-                return Err(Error::tool("seul un minuteur ou un rappel se repousse"));
+                return Err(Error::tool(tr!(
+                    "seul un minuteur ou un rappel se repousse"
+                )));
             }
             (Action::Dismiss, _) => {
                 self.inner.database.forget_reminder(id)?;
@@ -761,7 +779,7 @@ impl Reminders {
                 return Ok(gone);
             }
             (Action::Pause | Action::Resume, _) if next.kind != Kind::Timer => {
-                return Err(Error::tool("seul un minuteur se met en pause"));
+                return Err(Error::tool(tr!("seul un minuteur se met en pause")));
             }
             (Action::Pause, State::Waiting) => {
                 next.state = State::Paused {
@@ -773,7 +791,7 @@ impl Reminders {
             // Déjà fait : rien à changer.
             (Action::Pause, State::Paused { .. }) | (Action::Resume, State::Waiting) => {}
             (Action::Pause | Action::Resume, State::Done) => {
-                return Err(Error::tool("ce minuteur est terminé"));
+                return Err(Error::tool(tr!("ce minuteur est terminé")));
             }
             (Action::Extend(more), state) => {
                 let more = millis(more.min(MAX_TIMER));
@@ -935,7 +953,7 @@ impl Reminders {
             let over = item.public.repeat == Repeat::None
                 && tasks.iter().any(|task| task.id == item.public.id);
             if over && let Err(error) = self.inner.database.forget_reminder(item.public.id) {
-                tracing::error!(%error, "tâche non retirée");
+                tracing::error!(%error, "{}", tr!("tâche non retirée"));
             }
             !over
         });
@@ -945,7 +963,7 @@ impl Reminders {
         }
         for following in next {
             if let Err(error) = self.add(following, None) {
-                tracing::error!(%error, "répétition perdue");
+                tracing::error!(%error, "{}", tr!("répétition perdue"));
             }
         }
         if changed {
@@ -959,7 +977,7 @@ impl Reminders {
     fn persist(&self, item: &Reminder) {
         // L'alerte compte plus que sa trace : elle a lieu quand même.
         if let Err(error) = self.write(item) {
-            tracing::error!(%error, "rappel non enregistré");
+            tracing::error!(%error, "{}", tr!("rappel non enregistré"));
         }
     }
 }
@@ -967,7 +985,7 @@ impl Reminders {
 fn future(due: &ZonedDateTime) -> Result<u64, Error> {
     let time = u64::try_from(due.timestamp().as_millisecond()).unwrap_or(0);
     if time <= wall() {
-        return Err(Error::tool("cette heure est déjà passée"));
+        return Err(Error::tool(tr!("cette heure est déjà passée")));
     }
     Ok(time)
 }
@@ -1095,11 +1113,11 @@ impl ToolProvider for Reminders {
             SCHEDULE => self.tool_schedule(arguments),
             LIST => Ok(self.describe()),
             CHANGE => self.tool_change(arguments),
-            _ => Err(Error::tool(format!("outil inconnu : {name}"))),
+            _ => Err(Error::tool(tr!("outil inconnu : {name}", name))),
         }?;
         // Rien à montrer dans le fil : la notification est déjà à l'écran.
         Ok(ToolOutput {
-            source: "Rappels".to_owned(),
+            source: tr!("Rappels").to_owned(),
             summary,
             widgets: Vec::new(),
         })
@@ -1136,11 +1154,11 @@ impl Reminders {
         };
         let seconds = part("hours", 3_600) + part("minutes", 60) + part("seconds", 1);
         let timer = self.start_timer(text(arguments, "label"), Duration::from_secs(seconds))?;
-        Ok(format!(
-            "Minuteur {} lancé pour {}, fin à {}.",
-            timer.id,
-            spoken(timer.length),
-            local(timer.due).strftime("%H:%M")
+        Ok(tr!(
+            "Minuteur {id} lancé pour {length}, fin à {end}.",
+            id = timer.id,
+            length = spoken(timer.length),
+            end = local(timer.due).strftime("%H:%M")
         ))
     }
 
@@ -1149,17 +1167,17 @@ impl Reminders {
         let due = if let Some(minutes) = number(&arguments["in_minutes"]).filter(|n| *n > 0) {
             let minutes = i64::try_from(minutes.min(5_000_000)).unwrap_or(0);
             now.checked_add(minutes.minutes())
-                .map_err(|error| Error::tool("délai trop long").with_source(error))?
+                .map_err(|error| Error::tool(tr!("délai trop long")).with_source(error))?
         } else {
             moment(&now, text(arguments, "day"), text(arguments, "time"))?
         };
         let repeat = repetition(arguments)?;
         let reminder = self.remind(text(arguments, "text"), &due, repeat)?;
-        Ok(format!(
-            "Rappel {} posé pour {}{}.",
-            reminder.id,
-            when(&due, &now),
-            repeated(repeat)
+        Ok(tr!(
+            "Rappel {id} posé pour {when}{repeated}.",
+            id = reminder.id,
+            when = when(&due, &now),
+            repeated = repeated(repeat)
         ))
     }
 
@@ -1170,7 +1188,7 @@ impl Reminders {
             let minutes = u32::try_from(minutes.min(43_200)).unwrap_or(43_200);
             let due = now
                 .checked_add(i64::from(minutes).minutes())
-                .map_err(|error| Error::tool("délai trop long").with_source(error))?;
+                .map_err(|error| Error::tool(tr!("délai trop long")).with_source(error))?;
             (due, Repeat::Every(minutes))
         } else {
             let due = moment(&now, text(arguments, "day"), text(arguments, "time"))?;
@@ -1178,12 +1196,12 @@ impl Reminders {
         };
         let (name, request) = (text(arguments, "name"), text(arguments, "request"));
         let task = self.schedule(name, request, &due, repeat)?;
-        Ok(format!(
-            "Tâche {} programmée, première fois {}{}. La personne ne sera prévenue que s'il y a \
+        Ok(tr!(
+            "Tâche {id} programmée, première fois {when}{repeated}. La personne ne sera prévenue que s'il y a \
              quelque chose à signaler.",
-            task.id,
-            when(&due, &now),
-            repeated(repeat)
+            id = task.id,
+            when = when(&due, &now),
+            repeated = repeated(repeat)
         ))
     }
 
@@ -1194,10 +1212,10 @@ impl Reminders {
             "resume" => Action::Resume,
             "extend" => {
                 let minutes = number(&arguments["minutes"]).filter(|minutes| *minutes > 0);
-                let minutes = minutes.ok_or_else(|| Error::tool("il manque « minutes »"))?;
+                let minutes = minutes.ok_or_else(|| Error::tool(tr!("il manque « minutes »")))?;
                 Action::Extend(Duration::from_secs(minutes.min(1_440) * 60))
             }
-            other => return Err(Error::tool(format!("action inconnue : {other}"))),
+            other => return Err(Error::tool(tr!("action inconnue : {other}", other))),
         };
         let id = match number(&arguments["id"]) {
             Some(id) => id,
@@ -1205,18 +1223,26 @@ impl Reminders {
         };
         let after = self.act(id, action)?;
         let name = match (after.kind, after.title.as_str()) {
-            (Kind::Timer, "") => "Le minuteur".to_owned(),
-            (Kind::Timer, title) => format!("Le minuteur « {title} »"),
-            (Kind::Task, title) => format!("La tâche « {title} »"),
-            (Kind::Reminder, title) => format!("Le rappel « {title} »"),
-            (Kind::Notice | Kind::Module, title) => format!("La notification « {title} »"),
+            (Kind::Timer, "") => tr!("Le minuteur").to_owned(),
+            (Kind::Timer, title) => tr!("Le minuteur « {title} »", title),
+            (Kind::Task, title) => tr!("La tâche « {title} »", title),
+            (Kind::Reminder, title) => tr!("Le rappel « {title} »", title),
+            (Kind::Notice | Kind::Module, title) => tr!("La notification « {title} »", title),
         };
         Ok(match action {
-            Action::Dismiss => format!("{name} est annulé."),
-            Action::Pause => format!("{name} est en pause, il reste {}.", spoken(after.left(0))),
-            Action::RunNow => format!("{name} commence."),
+            Action::Dismiss => tr!("{name} est annulé.", name),
+            Action::Pause => tr!(
+                "{name} est en pause, il reste {left}.",
+                name,
+                left = spoken(after.left(0))
+            ),
+            Action::RunNow => tr!("{name} commence.", name),
             Action::Resume | Action::Extend(_) => {
-                format!("{name} : il reste {}.", spoken(after.left(wall())))
+                tr!(
+                    "{name} : il reste {left}.",
+                    name,
+                    left = spoken(after.left(wall()))
+                )
             }
         })
     }
@@ -1240,10 +1266,10 @@ impl Reminders {
             .collect();
         match candidates.as_slice() {
             [one] => Ok(*one),
-            [] => Err(Error::tool("aucun minuteur ni rappel ne convient")),
-            _ => Err(Error::tool(format!(
-                "il y en a plusieurs, donne « id » :\n{}",
-                self.describe()
+            [] => Err(Error::tool(tr!("aucun minuteur ni rappel ne convient"))),
+            _ => Err(Error::tool(tr!(
+                "il y en a plusieurs, donne « id » :\n{list}",
+                list = self.describe()
             ))),
         }
     }
@@ -1253,26 +1279,34 @@ impl Reminders {
         let mut lines = String::new();
         for item in self.list() {
             let name = match (item.kind, item.title.as_str()) {
-                (Kind::Timer, "") => "minuteur".to_owned(),
-                (Kind::Timer, title) => format!("minuteur « {title} »"),
-                (Kind::Reminder, title) => format!("rappel « {title} »"),
-                (Kind::Task, title) => format!("tâche « {title} » ({})", item.body),
-                (Kind::Notice | Kind::Module, title) => format!("notification « {title} »"),
+                (Kind::Timer, "") => tr!("minuteur").to_owned(),
+                (Kind::Timer, title) => tr!("minuteur « {title} »", title),
+                (Kind::Reminder, title) => tr!("rappel « {title} »", title),
+                (Kind::Task, title) => tr!("tâche « {title} » ({body})", title, body = item.body),
+                (Kind::Notice | Kind::Module, title) => tr!("notification « {title} »", title),
             };
             let state = match (item.state, item.kind) {
-                (State::Done, _) => "arrivé, pas encore écarté".to_owned(),
-                (State::Paused { left }, _) => format!("en pause, reste {}", spoken(left)),
-                (State::Waiting, Kind::Timer) => format!("reste {}", spoken(item.left(now))),
+                (State::Done, _) => tr!("arrivé, pas encore écarté").to_owned(),
+                (State::Paused { left }, _) => {
+                    tr!("en pause, reste {left}", left = spoken(left))
+                }
+                (State::Waiting, Kind::Timer) => {
+                    tr!("reste {left}", left = spoken(item.left(now)))
+                }
                 (State::Waiting, _) => {
                     let moment = when(&local(item.due), &today);
                     format!("{moment}{}", repeated(item.repeat))
                 }
             };
-            writeln!(lines, "{} : {name}, {state}", item.id)
-                .expect("écrire dans une chaîne n'échoue pas");
+            writeln!(
+                lines,
+                "{}",
+                tr!("{id} : {name}, {state}", id = item.id, name, state)
+            )
+            .expect("écrire dans une chaîne n'échoue pas");
         }
         if lines.is_empty() {
-            lines.push_str("Aucun minuteur ni rappel.");
+            lines.push_str(tr!("Aucun minuteur ni rappel."));
         }
         lines.trim_end().to_owned()
     }
@@ -1284,7 +1318,7 @@ fn repetition(arguments: &Value) -> Result<Repeat, Error> {
         "daily" => Repeat::Daily,
         "weekdays" => Repeat::Weekdays,
         "weekly" => Repeat::Weekly,
-        other => return Err(Error::tool(format!("répétition inconnue : {other}"))),
+        other => return Err(Error::tool(tr!("répétition inconnue : {other}", other))),
     })
 }
 
@@ -1303,9 +1337,9 @@ fn when(time: &ZonedDateTime, now: &ZonedDateTime) -> String {
         .map_or(0, |span| span.get_days());
     let hour = time.strftime("%H:%M");
     match days {
-        0 => format!("aujourd'hui à {hour}"),
-        1 => format!("demain à {hour}"),
-        _ => format!("{} à {hour}", time.strftime("%A %Y-%m-%d")),
+        0 => tr!("aujourd'hui à {hour}", hour),
+        1 => tr!("demain à {hour}", hour),
+        _ => tr!("{date} à {hour}", date = time.strftime("%A %Y-%m-%d"), hour),
     }
 }
 
@@ -1313,17 +1347,26 @@ fn when(time: &ZonedDateTime, now: &ZonedDateTime) -> String {
 fn spoken(length: u64) -> String {
     let seconds = length.div_ceil(1_000);
     let parts = [
-        (seconds / 3_600, "heure"),
-        (seconds / 60 % 60, "minute"),
-        (seconds % 60, "seconde"),
+        (
+            seconds / 3_600,
+            trn!(seconds / 3_600, "{n} heure", "{n} heures"),
+        ),
+        (
+            seconds / 60 % 60,
+            trn!(seconds / 60 % 60, "{n} minute", "{n} minutes"),
+        ),
+        (
+            seconds % 60,
+            trn!(seconds % 60, "{n} seconde", "{n} secondes"),
+        ),
     ];
     let words: Vec<String> = parts
         .into_iter()
         .filter(|(count, _)| *count > 0)
-        .map(|(count, unit)| format!("{count} {unit}{}", if count > 1 { "s" } else { "" }))
+        .map(|(_, text)| text)
         .collect();
     if words.is_empty() {
-        "0 seconde".to_owned()
+        trn!(0_u64, "{n} seconde", "{n} secondes")
     } else {
         words.join(" ")
     }
@@ -1332,7 +1375,9 @@ fn spoken(length: u64) -> String {
 /// Trouve le moment voulu à partir d'un jour et d'une heure donnés par le modèle.
 fn moment(now: &ZonedDateTime, day: &str, time: &str) -> Result<ZonedDateTime, Error> {
     if time.is_empty() {
-        return Err(Error::tool("il manque l'heure : demande-la à la personne"));
+        return Err(Error::tool(tr!(
+            "il manque l'heure : demande-la à la personne"
+        )));
     }
     // « 18h30 » et « 9:00 » sont fréquents chez les modèles.
     let digits = time.to_ascii_lowercase().replace([' ', 'h'], ":");
@@ -1342,7 +1387,7 @@ fn moment(now: &ZonedDateTime, day: &str, time: &str) -> Result<ZonedDateTime, E
         (Some(hour), Some(minute)) => Time::new(hour, minute, 0, 0).ok(),
         _ => None,
     }
-    .ok_or_else(|| Error::tool(format!("heure illisible : {time}, attendu 18:30")))?;
+    .ok_or_else(|| Error::tool(tr!("heure illisible : {time}, attendu 18:30", time)))?;
     let today = now.date();
     let named = |name: &str| {
         Some(match name {
@@ -1359,12 +1404,12 @@ fn moment(now: &ZonedDateTime, day: &str, time: &str) -> Result<ZonedDateTime, E
     let at = |date: Date| {
         date.to_datetime(time)
             .to_zoned_datetime(now.time_zone().clone())
-            .map_err(|error| Error::tool("date impossible").with_source(error))
+            .map_err(|error| Error::tool(tr!("date impossible")).with_source(error))
     };
     let later = |days: i32| {
         today
             .checked_add(days.days())
-            .map_err(|error| Error::tool("date impossible").with_source(error))
+            .map_err(|error| Error::tool(tr!("date impossible")).with_source(error))
     };
     let day = day.to_lowercase();
     let due = match day.as_str() {
@@ -1381,14 +1426,14 @@ fn moment(now: &ZonedDateTime, day: &str, time: &str) -> Result<ZonedDateTime, E
                 if due > *now { due } else { at(later(7)?)? }
             } else {
                 let date: Date = name.parse().map_err(|error: jiff::Error| {
-                    Error::tool(format!("jour illisible : {name}")).with_source(error)
+                    Error::tool(tr!("jour illisible : {name}", name)).with_source(error)
                 })?;
                 at(date)?
             }
         }
     };
     if due <= *now {
-        return Err(Error::tool("cette heure est déjà passée"));
+        return Err(Error::tool(tr!("cette heure est déjà passée")));
     }
     Ok(due)
 }

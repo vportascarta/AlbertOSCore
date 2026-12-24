@@ -13,6 +13,7 @@ use albertos_core::widget::{
     CANCEL, ChartKind, Group, Slider, Tint as CoreTint, Tone as CoreTone, Widget,
 };
 use albertos_core::{Event, Phase as CorePhase};
+use albertos_i18n::{self as i18n, Language, tr};
 use albertos_ui::{
     Card, CardAction, CardKind, ControlGroup, Entry, EntryKind, Grip, IconAction, IconGlyph,
     MainWindow, Page, Phase, SliderItem, State, Step, Tint, Tone, Typing, WidgetChoice,
@@ -26,7 +27,7 @@ use crate::avatar::Avatar;
 use crate::history::{History, Item};
 use crate::layout::{self, Place};
 use crate::notices::Notices;
-use crate::{sound, theme};
+use crate::{sound, theme, welcome};
 
 /// Côté maximal d'une image : borne la mémoire, une image plus grande est refusée.
 const MAX_IMAGE_SIDE: u32 = 4_096;
@@ -53,6 +54,8 @@ struct Tile {
 pub struct View {
     columns: usize,
     display: Display,
+    /// Langue dans laquelle l'écran est dessiné.
+    language: Language,
     /// Par identifiant de module.
     tiles: BTreeMap<String, Tile>,
     entries: Rc<VecModel<Entry>>,
@@ -95,10 +98,11 @@ impl View {
         window
             .global::<State>()
             .set_entries(ModelRc::from(Rc::clone(&entries)));
-        theme::offer(window);
+        label(window);
         let view = Self {
             columns: 1,
             display: Display::default(),
+            language: i18n::language(),
             tiles: BTreeMap::new(),
             entries,
             phase: CorePhase::Idle,
@@ -211,8 +215,17 @@ impl View {
                     theme::apply(window, &display.theme, display.reduce_motion);
                 }
                 self.display = display;
+                self.relabel(window);
                 self.refresh(window);
             }
+        }
+    }
+
+    /// Remet l'écran dans la langue de l'appareil, si elle vient de changer.
+    fn relabel(&mut self, window: &MainWindow) {
+        if std::mem::replace(&mut self.language, i18n::language()) != self.language {
+            label(window);
+            self.notices.tick(window, (self.clock)());
         }
     }
 
@@ -335,7 +348,7 @@ impl View {
         // Une carte mémoire peut mettre du temps : l'écran n'attend pas.
         std::thread::spawn(move || {
             if let Err(error) = history.save(thread) {
-                tracing::warn!(%error, "conversation perdue");
+                tracing::warn!(%error, "{}", tr!("conversation perdue"));
             }
         });
     }
@@ -659,6 +672,21 @@ impl View {
     }
 }
 
+/// Écrit dans la langue de l'appareil les textes qui ne changent pas d'eux-mêmes.
+fn label(window: &MainWindow) {
+    // Sans ce choix, Slint suivrait la langue du système. Le français est la langue du
+    // code, que Slint désigne par un nom vide.
+    let code = match i18n::language() {
+        Language::French => "",
+        Language::English => Language::English.code(),
+    };
+    if let Err(error) = slint::select_bundled_translation(code) {
+        tracing::error!(%error, "{}", tr!("langue de l'écran inchangée"));
+    }
+    theme::offer(window);
+    welcome::offer_choices(window);
+}
+
 /// Note le choix d'afficher ou non un widget ; `name` vide vaut pour tout le module.
 ///
 /// `known` donne les identifiants des widgets du module. L'interrupteur du module suit les leurs : tous
@@ -904,11 +932,11 @@ fn card(widget: Widget) -> Card {
                 ..Card::default()
             },
             Err(error) => {
-                tracing::warn!(%error, "image illisible");
+                tracing::warn!(%error, "{}", tr!("image illisible"));
                 Card {
                     kind: CardKind::Text,
                     title: title.into(),
-                    detail: format!("Image illisible : {alt}").into(),
+                    detail: tr!("Image illisible : {alt}", alt).into(),
                     ..Card::default()
                 }
             }
