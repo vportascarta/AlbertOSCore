@@ -441,7 +441,7 @@ impl Film<'_> {
                     self.wait(1.5)?;
                 }
                 other => {
-                    let request = matches!(other, Event::Request(_));
+                    let request = matches!(other, Event::Request { .. });
                     self.camera.apply(other);
                     if request {
                         self.wait(0.5)?;

@@ -159,7 +159,7 @@ N'installe que des modules dont tu connais l'auteur : un module autorisé lit se
 - **Écrire :** la touche clavier ouvre un clavier à l'écran. Le texte apparaît au-dessus des touches et n'est envoyé qu'avec ✓.
 - **Suite de la conversation :** si Albert pose une question, il réécoute tout seul. Change cela dans **Réglages > Conversation** : toujours, ou jamais.
 - **Retour au repos :** une minute sans rien faire referme la conversation.
-- **Historique :** relis une conversation, cherche un mot ou une date (« 23 décembre »), efface-en une ou toutes.
+- **Historique :** relis une conversation, cherche un mot ou une date (« 23 décembre »), efface-en une ou toutes. Elles disparaissent aussi de l'administration, et Albert les oublie.
 - **Boutons de confirmation :** une action sensible attend deux minutes au plus, puis s'annule.
 
 ### Minuteurs, rappels et vérifications

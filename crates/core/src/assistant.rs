@@ -293,7 +293,10 @@ impl Assistant {
         )];
         messages.extend(self.recall());
         messages.push(Message::User(text.to_owned()));
-        self.emit(Event::Request(text.to_owned()));
+        self.emit(Event::Request {
+            text: text.to_owned(),
+            trace: trace.id(),
+        });
         trace.request(text);
 
         // La liste reste la même pendant toute la demande, même si un module change.

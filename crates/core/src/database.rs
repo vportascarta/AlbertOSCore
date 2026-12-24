@@ -507,6 +507,22 @@ impl Database {
             .map_err(failed)
     }
 
+    /// Efface ces traces, même pas encore écrites.
+    pub(crate) fn forget_some(&self, ids: &[u64]) -> Result<(), Error> {
+        let connection = self.lock();
+        let mut pending = self.inner.pending();
+        pending.traces.retain(|trace| !ids.contains(&trace.id));
+        drop(pending);
+        ids.iter()
+            .try_for_each(|id| {
+                connection
+                    .execute("DELETE FROM traces WHERE id = ?1", [signed(*id)])
+                    .map(drop)
+            })
+            .and_then(|()| wipe(&connection))
+            .map_err(failed)
+    }
+
     pub(crate) fn forget_traces(&self) -> Result<(), Error> {
         let connection = self.lock();
         self.inner.pending().traces.clear();
@@ -749,6 +765,17 @@ mod tests {
         talks.begin(Origin::Text).finish(None);
         database.flush().unwrap();
         assert_eq!(database.traces(&search("")).unwrap().len(), 2);
+
+        // Une seule s'efface, écrite ou non, en mémoire ou non.
+        let last = talks.begin(Origin::Text);
+        last.request("À oublier");
+        talks.keep(true);
+        let id = last.id();
+        last.finish(None);
+        talks.forget(&[id, 1]);
+        database.flush().unwrap();
+        assert!(talks.get(id).is_none() && talks.get(1).is_none());
+        assert!(talks.get(2).is_some());
 
         journal.clear();
         talks.clear();

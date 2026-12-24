@@ -180,7 +180,7 @@ export function conversations(root, argument) {
       view.replaceChildren(...detail(conversation, { older: all[position + 1]?.id, newer: all[position - 1]?.id }));
     } catch (error) {
       if (mine === turn && error.status === 404) view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, "Conversation effacée"),
-        h("p", {}, "Seules les 500 dernières sont gardées."), h("wa-button", { href: "#/conversations" }, "Voir les conversations")));
+        h("p", {}, "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."), h("wa-button", { href: "#/conversations" }, "Voir les conversations")));
     }
   }
   return every(1000, refresh);

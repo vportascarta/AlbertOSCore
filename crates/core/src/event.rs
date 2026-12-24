@@ -40,8 +40,13 @@ pub enum Event {
     Phase(Phase),
     /// Volume du micro ou de la voix, entre 0 et 1.
     Level(f32),
-    /// Nouvelle demande, telle que comprise.
-    Request(String),
+    /// Nouvelle demande.
+    Request {
+        /// Ce qui a été compris.
+        text: String,
+        /// Numéro de sa [trace](crate::conversation::Conversation).
+        trace: u64,
+    },
     /// Nouveau tour du modèle : le texte suivant forme un autre message.
     Turn,
     /// Suite de la réponse en cours.

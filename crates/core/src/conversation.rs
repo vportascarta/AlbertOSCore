@@ -315,6 +315,17 @@ impl Conversations {
         wav(&sound.samples, sound.format).ok()
     }
 
+    /// Efface ces conversations, avec leurs étapes et leur son.
+    pub fn forget(&self, ids: &[u64]) {
+        let mut store = self.lock();
+        store.records.retain(|r| !ids.contains(&r.public.id));
+        let result = store.database.as_ref().map(|base| base.forget_some(ids));
+        drop(store);
+        if let Some(Err(error)) = result {
+            tracing::error!(%error, "conversations non effacées");
+        }
+    }
+
     /// Efface tout ; les numéros continuent.
     pub fn clear(&self) {
         let mut store = self.lock();
@@ -339,6 +350,12 @@ pub struct Trace {
 impl Trace {
     fn edit(&self, change: impl FnOnce(&mut Record)) {
         self.conversations.edit(self.id, change);
+    }
+
+    /// Numéro de la conversation.
+    #[must_use]
+    pub fn id(&self) -> u64 {
+        self.id
     }
 
     /// Note la demande comprise.

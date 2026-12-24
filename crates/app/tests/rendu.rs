@@ -11,7 +11,10 @@ use albertos::control::Control;
 use albertos::history::Item;
 use albertos::past;
 use albertos::view::View;
+use albertos_admin::Backend;
 use albertos_core::config::Display;
+use albertos_core::conversation::Origin;
+use albertos_core::database::Search;
 use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
@@ -191,7 +194,10 @@ fn parcours_complet() {
     let listening = bench.draw("ecoute", 800, 480);
 
     bench.apply(Event::Phase(Phase::Thinking));
-    bench.apply(Event::Request("Quel temps fait-il à Québec ?".to_owned()));
+    bench.apply(Event::Request {
+        text: "Quel temps fait-il à Québec ?".to_owned(),
+        trace: 1,
+    });
     bench.apply(Event::Turn);
     let thinking = bench.draw("reflexion", 800, 480);
     assert_ne!(listening, thinking);
@@ -531,8 +537,24 @@ fn historique(bench: &Bench) {
     logic.invoke_open_history();
     bench.draw("historique-vide", 800, 480);
 
+    // Ce que la page d'administration suit de chaque demande.
+    let followed = control.journal().conversations();
+    let ask = |text: &str| {
+        let trace = followed.begin(Origin::Text);
+        trace.request(text);
+        let id = trace.id();
+        trace.finish(None);
+        id
+    };
     let request = |text: &str| Item::Request {
         text: text.to_owned(),
+        trace: Some(ask(text)),
+    };
+    // Gardée par une version précédente, sans le numéro.
+    ask("Et demain ?");
+    let old = Item::Request {
+        text: "Et demain ?".to_owned(),
+        trace: None,
     };
     let reply = |text: &str| Item::Reply {
         text: text.to_owned(),
@@ -550,7 +572,7 @@ fn historique(bench: &Bench) {
             request("Quel temps fait-il à Québec ?"),
             cards,
             reply("Il fait moins trois degrés."),
-            request("Et demain ?"),
+            old,
             reply("Un peu de neige."),
         ],
     ] {
@@ -571,7 +593,12 @@ fn historique(bench: &Bench) {
     assert_eq!(kinds.len(), 5);
     bench.draw("historique-relire", 1280, 720);
     assert_ne!(bench.draw("historique-relire", 800, 480), list);
+    assert_eq!(followed.search(&Search::default()).len(), 4);
     logic.invoke_forget_talk(found.row_data(0).unwrap().id);
+    // La page d'administration l'oublie aussi, et garde les autres.
+    let left = followed.search(&Search::default());
+    assert_eq!(left.len(), 2);
+    assert!(left.iter().all(|talk| !talk.request.contains("Québec")));
     assert_eq!(state.get_past_talks().row_count(), 0);
     state.set_past_search("".into());
     bench.draw("historique", 1920, 1080);
@@ -596,7 +623,10 @@ fn calme(bench: &Bench) {
     for page in [Page::Talk, Page::History] {
         bench.view.borrow_mut().touch(&bench.ui);
         if page == Page::Talk {
-            bench.apply(Event::Request("Bonjour".to_owned()));
+            bench.apply(Event::Request {
+                text: "Bonjour".to_owned(),
+                trace: 1,
+            });
             bench.apply(Event::Reply("Bonjour !".to_owned()));
             bench.apply(Event::Phase(Phase::Idle));
             state.set_typing(true);

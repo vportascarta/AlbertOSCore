@@ -89,7 +89,9 @@ fn judge(case: &Case, events: &[Event]) -> anyhow::Result<String> {
         _ => None,
     });
     ensure!(
-        events.contains(&Event::Request(case.ask.to_owned())),
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Request { text, .. } if text == case.ask)),
         "la demande n'est pas montrée"
     );
     if case.expect == Expect::Failure {
@@ -187,7 +189,7 @@ async fn background(stage: &mut Stage) -> anyhow::Result<String> {
     ensure!(
         !events.iter().any(|event| matches!(
             event,
-            Event::Request(_) | Event::Reply(_) | Event::Widgets { .. } | Event::Phase(_)
+            Event::Request { .. } | Event::Reply(_) | Event::Widgets { .. } | Event::Phase(_)
         )),
         "la tâche s'est montrée dans la conversation"
     );

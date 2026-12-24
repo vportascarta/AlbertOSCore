@@ -62,7 +62,7 @@ pub fn connect(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>)
     logic.on_forget_talk({
         let (window, control) = (window.as_weak(), control.clone());
         move |id| {
-            let result = id.parse().map(|id| control.history().forget(id));
+            let result = id.parse().map(|id| control.forget_talk(id));
             if let Ok(Err(error)) = result {
                 control.report(&error);
             }

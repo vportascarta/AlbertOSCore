@@ -10,7 +10,8 @@ use albertos_admin::device::{Device, Mode, Request};
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
 use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret};
-use albertos_core::database::Database;
+use albertos_core::conversation::Conversations;
+use albertos_core::database::{Database, Search};
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::Builtin;
@@ -23,7 +24,7 @@ use tokio::sync::mpsc;
 
 use crate::audio::{Alsa, Direction, devices};
 use crate::helper::Helper;
-use crate::history::History;
+use crate::history::{History, Item};
 use crate::{ssh, system, update};
 
 struct Inner {
@@ -225,6 +226,25 @@ impl Control {
     #[must_use]
     pub fn history(&self) -> &History {
         &self.inner.history
+    }
+
+    /// Efface une conversation gardée, et ce que la page web a suivi de ses demandes.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn forget_talk(&self, id: u64) -> Result<(), Error> {
+        let traces = self.inner.journal.conversations();
+        match self.inner.history.read(id) {
+            Ok(Some((time, items))) => traces.forget(&followed(traces, time, &items)),
+            Ok(None) => {}
+            // Illisible, elle s'efface quand même.
+            Err(error) => tracing::warn!(%error, "traces de la conversation inconnues"),
+        }
+        self.inner.history.forget(id)?;
+        // L'assistant ne doit pas citer ce que l'on vient d'effacer.
+        self.inner.assistant.forget();
+        Ok(())
     }
 
     /// Efface toutes les conversations : gardées, suivies par la page web, et celle dont
@@ -455,6 +475,28 @@ impl Backend for Control {
     fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {
         self.inner.modules.install(id, content)
     }
+}
+
+/// Traces des demandes d'une conversation finie à `time`.
+fn followed(traces: &Conversations, time: u64, items: &[Item]) -> Vec<u64> {
+    let requests = items.iter().filter_map(|item| match item {
+        Item::Request { text, trace } => Some((text, *trace)),
+        _ => None,
+    });
+    requests
+        .filter_map(|(text, trace)| {
+            trace.or_else(|| {
+                // Gardée avant que le numéro ne le soit : la dernière demande semblable.
+                let search = Search {
+                    text: text.clone(),
+                    until: time.saturating_add(1),
+                    ..Search::default()
+                };
+                let mut found = traces.search(&search).into_iter();
+                found.find(|trace| trace.request == *text).map(|t| t.id)
+            })
+        })
+        .collect()
 }
 
 /// Transmet au système ce qui vient de changer et qu'il est seul à pouvoir faire.

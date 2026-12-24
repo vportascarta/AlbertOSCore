@@ -115,9 +115,9 @@ impl View {
         match event {
             Event::Phase(phase) => self.set_phase(window, phase),
             Event::Level(level) => self.avatar.set_level(level, (self.clock)()),
-            Event::Request(text) => {
+            Event::Request { text, trace } => {
                 self.open_talk(window);
-                self.hear(text);
+                self.hear(text, trace);
             }
             // Déjà traités par `attend`.
             Event::Microphone(_) | Event::Reminders(_) | Event::Rang(_) => {}
@@ -307,13 +307,16 @@ impl View {
     }
 
     /// Écrit la demande comprise à la place de l'écoute.
-    fn hear(&mut self, text: String) {
+    fn hear(&mut self, text: String, trace: u64) {
         let heard = self.entry(EntryKind::Request, &text);
         match self.live(EntryKind::Request) {
             Some(row) => self.entries.set_row_data(row, heard),
             None => self.push(heard),
         }
-        self.thread.push(Item::Request { text });
+        self.thread.push(Item::Request {
+            text,
+            trace: Some(trace),
+        });
         self.await_reply();
     }
 
@@ -364,7 +367,7 @@ impl View {
     #[must_use]
     pub fn replay(items: Vec<Item>) -> ModelRc<Entry> {
         model(items.into_iter().map(|item| match item {
-            Item::Request { text } => Entry {
+            Item::Request { text, .. } => Entry {
                 kind: EntryKind::Request,
                 text: text.into(),
                 ..Entry::default()

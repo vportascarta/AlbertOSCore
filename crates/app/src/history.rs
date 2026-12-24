@@ -19,6 +19,9 @@ pub enum Item {
     Request {
         /// Ce qui a été compris.
         text: String,
+        /// Numéro de sa trace, pour l'effacer avec elle ; absent des plus anciennes.
+        #[serde(default)]
+        trace: Option<u64>,
     },
     /// Réponse de l'assistant.
     Reply {
@@ -70,7 +73,7 @@ impl History {
     pub fn save(&self, items: Vec<Item>) -> Result<(), Error> {
         let items: Vec<Item> = items.into_iter().filter_map(lighten).collect();
         let mut requests = items.iter().filter_map(|item| match item {
-            Item::Request { text } => Some(text),
+            Item::Request { text, .. } => Some(text),
             _ => None,
         });
         let Some(title) = requests.next().cloned() else {
@@ -142,7 +145,7 @@ impl History {
 /// Textes d'un élément où l'on peut chercher.
 fn texts(item: &Item) -> Vec<&str> {
     match item {
-        Item::Request { text } | Item::Reply { text } | Item::Notice { text } => vec![text],
+        Item::Request { text, .. } | Item::Reply { text } | Item::Notice { text } => vec![text],
         Item::Cards { source, widgets } => {
             let mut found = vec![source.as_str()];
             for widget in widgets {
@@ -179,6 +182,7 @@ mod tests {
     fn request(text: &str) -> Item {
         Item::Request {
             text: text.to_owned(),
+            trace: None,
         }
     }
 
