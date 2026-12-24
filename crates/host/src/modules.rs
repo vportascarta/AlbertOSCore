@@ -84,6 +84,9 @@ struct Asked {
 #[derive(Clone)]
 struct Loaded {
     component: Component,
+    /// Description du module dans toutes ses langues.
+    described: String,
+    /// La même, dans la langue de l'appareil.
     manifest: Manifest,
     digest: String,
 }
@@ -317,8 +320,10 @@ impl Modules {
             (new_file, slot.loaded.clone())
         };
         let loaded = match known {
-            Some(known) if !new_file => Ok(known),
-            _ => self.load(id).await,
+            // La langue a pu changer : elle fait partie des réglages.
+            Some(known) if !new_file => Manifest::parse(&known.described, &settings.1)
+                .map(|manifest| Loaded { manifest, ..known }),
+            _ => self.load(id, &settings.1).await,
         };
         let result = match loaded {
             Ok(loaded) => {
@@ -368,7 +373,7 @@ impl Modules {
     }
 
     /// Compile le fichier et lui demande de se décrire, sans aucune permission.
-    async fn load(&self, id: &str) -> Result<Loaded, Error> {
+    async fn load(&self, id: &str, language: &str) -> Result<Loaded, Error> {
         if !is_identifier(id) {
             return Err(Error::tool(bad_name()));
         }
@@ -383,10 +388,11 @@ impl Modules {
         let (mut instance, _inbox) = runtime
             .start(id, &component, Vec::new(), MAX_UNKNOWN, recorder, None)
             .await?;
-        let manifest = instance.describe().await?;
+        let described = instance.describe().await?;
         Ok(Loaded {
             component,
-            manifest,
+            manifest: Manifest::parse(&described, language)?,
+            described,
             digest,
         })
     }
@@ -398,6 +404,7 @@ impl Modules {
             component,
             manifest,
             digest,
+            ..
         }: &Loaded,
         (settings, language): &(Settings, String),
     ) -> Result<Option<Handle>, Error> {

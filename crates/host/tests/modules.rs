@@ -320,6 +320,41 @@ async fn meteo_reelle() {
     println!("{}", output.summary);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn un_module_suit_la_langue() {
+    let settings = [("url", "http://127.0.0.1:1"), ("token", "jeton")];
+    let mut config = config("home-assistant", &[], &settings);
+    let bench = Bench::with("home-assistant", &config);
+    let named = async |name: &str| {
+        let wait = async {
+            loop {
+                let status = bench.modules.status();
+                let manifest = status.first().and_then(|module| module.manifest.as_ref());
+                // La description et le module relancé changent ensemble.
+                let offered = bench.modules.specs();
+                if manifest.is_some_and(|manifest| manifest.name == name)
+                    && offered
+                        .first()
+                        .is_some_and(|tool| tool.description.starts_with(name))
+                {
+                    return;
+                }
+                sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(Duration::from_secs(10), wait).await.expect(name);
+    };
+    named("Maison").await;
+    "en".clone_into(&mut config.language);
+    bench.modules.set_config(&config);
+    named("Home").await;
+    let unknown = json!({ "entity_id": "light.a", "action": "turn_on" });
+    let error = bench.modules.call("home-assistant__control", &unknown);
+    let error = error.await.unwrap_err();
+    assert!(error.message().starts_with("Home Assistant: "), "{error}");
+}
+
 /// Côté WebSocket du faux Home Assistant.
 async fn live(stream: TcpStream, states: Value, mut pushed: mpsc::Receiver<Value>) {
     let mut socket = tokio_tungstenite::accept_async(stream).await.unwrap();

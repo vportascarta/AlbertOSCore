@@ -190,10 +190,13 @@ fn default_refresh() -> u64 {
 }
 
 impl Manifest {
-    pub(crate) fn parse(json: &str) -> Result<Self, Error> {
-        let manifest: Self = serde_json::from_str(json).map_err(|error| {
-            Error::tool(tr!("description du module illisible")).with_source(error)
-        })?;
+    /// Lit une description et garde ses textes en `language`.
+    pub(crate) fn parse(json: &str, language: &str) -> Result<Self, Error> {
+        let unreadable =
+            |error| Error::tool(tr!("description du module illisible")).with_source(error);
+        let mut described: Value = serde_json::from_str(json).map_err(unreadable)?;
+        choose(&mut described, language);
+        let manifest: Self = serde_json::from_value(described).map_err(unreadable)?;
         if manifest.name.trim().is_empty() || manifest.tools.len() > MAX_TOOLS {
             return Err(Error::tool(tr!("module sans nom, ou avec trop d'outils")));
         }
@@ -225,6 +228,38 @@ impl Manifest {
     }
 }
 
+/// Remplace chaque texte donné en plusieurs langues par celui de `language`, sinon par le
+/// français, sinon par l'anglais.
+///
+/// Un tel texte est un objet dont les clés sont des codes de langue, comme
+/// `{"fr": "Ville", "en": "City"}`.
+fn choose(value: &mut Value, language: &str) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(|item| choose(item, language)),
+        Value::Object(fields) => {
+            let is_code =
+                |key: &str| key.len() == 2 && key.bytes().all(|letter| letter.is_ascii_lowercase());
+            let translated = (fields.contains_key("fr") || fields.contains_key("en"))
+                && fields
+                    .iter()
+                    .all(|(key, text)| is_code(key) && text.is_string());
+            if translated {
+                let base = language.split(['-', '_']).next().unwrap_or_default();
+                let found = [base, "fr", "en"]
+                    .into_iter()
+                    .find(|code| fields.contains_key(*code))
+                    .and_then(|code| fields.remove(code));
+                *value = found.unwrap_or_default();
+            } else {
+                fields
+                    .values_mut()
+                    .for_each(|field| choose(field, language));
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Les API de LLM n'acceptent que ces caractères, et 64 au plus, préfixe compris.
 pub(crate) fn is_identifier(name: &str) -> bool {
     (1..=30).contains(&name.len())
@@ -240,7 +275,9 @@ mod tests {
     #[test]
     fn refuse_les_descriptions_fautives() {
         assert_eq!(
-            Manifest::parse(r#"{"name":"A"}"#).unwrap().refresh_seconds,
+            Manifest::parse(r#"{"name":"A"}"#, "fr")
+                .unwrap()
+                .refresh_seconds,
             300
         );
         for json in [
@@ -251,8 +288,24 @@ mod tests {
             r#"{"name":"A","tools":[{"name":"a","description":"","parameters":1}]}"#,
             r#"{"name":"A","channels":[{"name":"mes événements"}]}"#,
         ] {
-            assert!(Manifest::parse(json).unwrap_err().is_tool(), "{json}");
+            assert!(Manifest::parse(json, "fr").unwrap_err().is_tool(), "{json}");
         }
+    }
+
+    #[test]
+    fn choisit_les_textes_de_la_langue() {
+        let json = r#"{"name":{"fr":"Météo","en":"Weather"},"description":"Seul",
+            "settings":[{"key":"id","label":{"en":"City"},"options":[{"value":"a","label":{"fr":"Un","en":"One"}}]}],
+            "tools":[{"name":"t","description":"","parameters":{"properties":{"en":{"type":"string"}}}}]}"#;
+        let read = |language: &str| Manifest::parse(json, language).unwrap();
+        assert_eq!(read("en-CA").name, "Weather");
+        assert_eq!(read("en").settings[0].options[0].label, "One");
+        // Une langue absente prend le français, ou l'anglais s'il est seul.
+        assert_eq!(read("es").name, "Météo");
+        assert_eq!(read("fr").settings[0].label, "City");
+        assert_eq!(read("fr").description, "Seul");
+        // Un paramètre d'outil nommé « en » n'est pas une traduction.
+        assert!(read("fr").tools[0].parameters["properties"]["en"].is_object());
     }
 
     #[test]

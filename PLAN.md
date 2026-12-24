@@ -35,7 +35,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 10. A/B et RAUC | Fait sur x86\_64, essayé dans QEMU : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
 | 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; à faire : publication par la CI, veille d’un moniteur HDMI |
 
-**Langues :** l’écran, les textes du programme et les journaux existent en français et en anglais ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. **Restent** les modules (description et textes, encore en français) et la page d’administration elle-même.
+**Langues :** l’écran, les textes du programme et les journaux existent en français et en anglais ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Maison et les trois exemples aussi ; un module donne ses textes dans chaque langue. **Reste** la page d’administration elle-même. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
 
 Le module calendrier de l’architecture n’est rattaché à aucune étape : il reste à écrire.
 

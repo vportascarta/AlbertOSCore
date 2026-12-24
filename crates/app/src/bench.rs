@@ -38,6 +38,7 @@ albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
   --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)
   --geste ID             touche un bouton après l'outil (répétable)
   --attendre SECONDES    laisse vivre le module avant de conclure
+  --langue CODE          langue du module, comme en ; sinon celle du système
   --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720
   --petit                dessine en 800 × 480")
 }
@@ -95,13 +96,18 @@ struct Request {
     gestures: Vec<String>,
     wait: u64,
     image: Option<PathBuf>,
+    /// Langue donnée au module.
+    language: String,
     small: bool,
     tool: Option<(String, Value)>,
 }
 
 impl Request {
     fn read(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<Self> {
-        let mut request = Self::default();
+        let mut request = Self {
+            language: albertos_i18n::language().code().to_owned(),
+            ..Self::default()
+        };
         let mut free = Vec::new();
         while let Some(argument) = arguments.next() {
             let mut value = || {
@@ -121,6 +127,7 @@ impl Request {
                 "--geste" => request.gestures.push(value()?),
                 "--attendre" => request.wait = value()?.parse()?,
                 "--image" => request.image = Some(value()?.into()),
+                "--langue" => request.language = value()?,
                 "--petit" => request.small = true,
                 other if other.starts_with("--") => bail!(
                     "{}",
@@ -229,7 +236,10 @@ async fn run(
     let reminders = Reminders::open(database, sender.clone())?;
     let modules = Modules::new(
         folder.path(),
-        &Config::default(),
+        &Config {
+            language: request.language.clone(),
+            ..Config::default()
+        },
         Limits::default(),
         sender,
         &journal,
@@ -303,6 +313,7 @@ async fn play(
     };
     modules.set_config(&Config {
         modules: [(id.to_owned(), module)].into(),
+        language: request.language.clone(),
         ..Config::default()
     });
     until(modules, State::Running).await?;

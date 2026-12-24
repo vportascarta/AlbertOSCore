@@ -12,7 +12,7 @@ use wasmtime::{Config, Engine, ResourceLimiter, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
 use crate::bindings::{Module, ModuleImports};
-use crate::manifest::{Manifest, Topic};
+use crate::manifest::Topic;
 use crate::modules::Wanted;
 use crate::network::{Incoming, Network};
 
@@ -412,11 +412,8 @@ impl From<Failure> for Error {
 }
 
 impl Instance {
-    pub(crate) async fn describe(&mut self) -> Result<Manifest, Failure> {
-        let json = guard(self.limit, self.module.call_describe(&mut self.store))
-            .await
-            .map_err(Failure::Crash)?;
-        Manifest::parse(&json).map_err(Failure::Crash)
+    pub(crate) async fn describe(&mut self) -> Result<String, Error> {
+        guard(self.limit, self.module.call_describe(&mut self.store)).await
     }
 
     pub(crate) async fn configure(&mut self, config: &str) -> Result<(), Failure> {
