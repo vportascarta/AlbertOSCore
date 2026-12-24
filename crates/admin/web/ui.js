@@ -68,6 +68,13 @@ export function say(message, bad = false) {
 }
 const $status = document.querySelector("#status");
 
+/** Bornes d'un jour choisi dans un champ de date, en millisecondes ; vides sans jour. */
+export function bounds(day) {
+  if (!day) return {};
+  const [year, month, date] = day.split("-").map(Number);
+  return { since: new Date(year, month - 1, date).getTime(), until: new Date(year, month - 1, date + 1).getTime() };
+}
+
 /** Met en forme les lignes qui sont du JSON, en gardant les flèches du journal. */
 export function pretty(text) {
   return text.split("\n").map((line) => {

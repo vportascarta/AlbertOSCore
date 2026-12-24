@@ -7,20 +7,24 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use albertos::control::Control;
+use albertos::dates::day;
 use albertos::helper::Helper;
+use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
-use albertos::settings;
 use albertos::view::View;
+use albertos::{past, settings};
+use albertos_admin::Backend;
 use albertos_core::config::data_folder;
 use albertos_core::voice::Command;
 use albertos_core::{Event, clock};
 use albertos_ui::{Logic, MainWindow, State};
 use anyhow::Context;
-use jiff::civil::Weekday;
 use mimalloc::MiMalloc;
 use slint::ComponentHandle;
 use tokio::sync::mpsc;
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 #[global_allocator]
 static GLOBAL: MiMalloc = MiMalloc;
@@ -32,7 +36,12 @@ const FRAME: Duration = Duration::from_millis(33);
 
 fn main() -> anyhow::Result<()> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_unset| EnvFilter::new("info"));
-    tracing_subscriber::fmt().with_env_filter(filter).init();
+    let logs = Logs::default();
+    tracing_subscriber::registry()
+        .with(filter)
+        .with(tracing_subscriber::fmt::layer())
+        .with(logs.clone())
+        .init();
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -42,6 +51,7 @@ fn main() -> anyhow::Result<()> {
     let (events, received) = mpsc::unbounded_channel();
     let control = Control::new(&folder, events)
         .with_context(|| format!("dossier de données {}", folder.display()))?;
+    logs.follow(control.journal());
     let (commands, queue) = mpsc::channel(QUEUE);
 
     let window = MainWindow::new().context("affichage indisponible")?;
@@ -143,6 +153,7 @@ fn connect(
         }
     });
     settings::connect(window, control);
+    past::connect(window, control, &view);
     let (weak, shown, control) = (window.as_weak(), Rc::clone(&view), control.clone());
     slint::spawn_local(async move {
         while let Some(event) = events.recv().await {
@@ -173,28 +184,5 @@ fn show_time(window: &MainWindow) {
     let now = clock::now();
     let state = window.global::<State>();
     state.set_clock(format!("{:02}:{:02}", now.hour(), now.minute()).into());
-    let day = match now.weekday() {
-        Weekday::Monday => "lundi",
-        Weekday::Tuesday => "mardi",
-        Weekday::Wednesday => "mercredi",
-        Weekday::Thursday => "jeudi",
-        Weekday::Friday => "vendredi",
-        Weekday::Saturday => "samedi",
-        Weekday::Sunday => "dimanche",
-    };
-    let month = match now.month() {
-        1 => "janvier",
-        2 => "février",
-        3 => "mars",
-        4 => "avril",
-        5 => "mai",
-        6 => "juin",
-        7 => "juillet",
-        8 => "août",
-        9 => "septembre",
-        10 => "octobre",
-        11 => "novembre",
-        _ => "décembre",
-    };
-    state.set_date(format!("{day} {} {month}", now.day()).into());
+    state.set_date(day(&now).into());
 }

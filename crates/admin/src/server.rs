@@ -6,6 +6,8 @@ use std::time::Duration;
 
 use albertos_core::Error;
 use albertos_core::config::Secret;
+use albertos_core::database::Search;
+use albertos_core::journal::Journal;
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -171,6 +173,7 @@ pub async fn serve(
             put(install).layer(DefaultBodyLimit::max(MAX_MODULE)),
         )
         .route("/api/journal", get(journal).delete(clear_journal))
+        .route("/api/journal/search", get(search_journal))
         .route("/api/conversations", get(conversations))
         .route("/api/conversations/{id}", get(conversation))
         .route("/api/conversations/{id}/sound", get(sound))
@@ -340,12 +343,28 @@ async fn journal(State(admin): Shared, Query(since): Query<Since>) -> Response {
     Json(admin.backend.journal().since(since.after)).into_response()
 }
 
-async fn conversations(State(admin): Shared) -> Response {
-    Json(admin.backend.journal().conversations().list()).into_response()
+/// Lit la base hors des fils de tokio : une carte mémoire peut être lente.
+async fn look<T: Default + Send + 'static>(
+    admin: Arc<Admin>,
+    work: impl FnOnce(&Journal) -> T + Send + 'static,
+) -> T {
+    let task = tokio::task::spawn_blocking(move || work(admin.backend.journal()));
+    task.await.unwrap_or_default()
+}
+
+async fn search_journal(State(admin): Shared, Query(search): Query<Search>) -> Response {
+    Json(look(admin, move |journal| journal.search(&search)).await).into_response()
+}
+
+async fn conversations(State(admin): Shared, Query(search): Query<Search>) -> Response {
+    let found = look(admin, move |journal| {
+        journal.conversations().search(&search)
+    });
+    Json(found.await).into_response()
 }
 
 async fn conversation(State(admin): Shared, Path(id): Path<u64>) -> Response {
-    match admin.backend.journal().conversations().get(id) {
+    match look(admin, move |journal| journal.conversations().get(id)).await {
         Some(conversation) => Json(conversation).into_response(),
         None => gone(),
     }
@@ -361,14 +380,14 @@ async fn sound(State(admin): Shared, Path(id): Path<u64>) -> Response {
 fn gone() -> Response {
     failure(
         StatusCode::NOT_FOUND,
-        "Cette conversation n’est plus en mémoire",
+        "Cette conversation n’est plus gardée",
     )
 }
 
 /// Efface aussi les conversations : tout l'historique disparaît d'un geste.
 async fn clear_journal(State(admin): Shared) -> Response {
     admin.backend.journal().clear();
-    admin.backend.journal().conversations().clear();
+    admin.backend.forget();
     Json(json!({})).into_response()
 }
 

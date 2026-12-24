@@ -1,8 +1,10 @@
 import { Phase } from "look.slint";
 import { Card } from "cards.slint";
 
-export enum Page { home, talk, settings, welcome }
-export enum Section { widgets, themes, network, time, update, about }
+export enum Page { home, talk, settings, welcome, history }
+export struct PastTalk { id: string, title: string, about: string }
+export enum FollowUp { off, question, always }
+export enum Section { widgets, talk, themes, network, time, update, about }
 export enum WelcomeStep { code, wifi, finish }
 
 export enum WifiStep { unavailable, idle, scanning, connecting, failed }
@@ -68,6 +70,17 @@ export global State {
     // Cartes déjà réparties : une liste par colonne.
     in property <[[Card]]> columns;
     in property <[Entry]> entries;
+    // Vrai pendant que l'on déplace les widgets.
+    in property <bool> editing;
+
+    in property <[PastTalk]> past-talks;
+    // Conversation relue ; sans titre, la liste est montrée.
+    in property <string> past-title;
+    // Mots cherchés dans l'historique.
+    in-out property <string> past-search;
+    in property <[Entry]> past;
+    in property <bool> keep-history;
+    in property <FollowUp> follow-up;
 
     in property <[WidgetGroup]> widget-groups;
     in property <[ThemeChoice]> themes;
@@ -105,6 +118,16 @@ export global Logic {
     callback petted();
     callback action(source: string, id: string);
     callback columns-changed(count: int);
+    callback edit-home(on: bool);
+    callback move-widget(from-column: int, from-row: int, to-column: int, to-row: int);
+
+    callback open-history();
+    callback read-talk(id: string);
+    callback search-talks(text: string);
+    callback forget-talk(id: string);
+    callback forget-talks();
+    callback keep-history(on: bool);
+    callback choose-follow-up(mode: FollowUp);
 
     // Paramètres.
     callback opened(section: Section);

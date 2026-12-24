@@ -157,6 +157,8 @@ pub struct Display {
     /// On note ce qui est masqué et non ce qui est montré, pour qu'un widget
     /// nouveau apparaisse de lui-même.
     pub hidden: BTreeMap<String, Vec<String>>,
+    /// Widgets de la page de repos, colonne par colonne : module et nom.
+    pub layout: Vec<Vec<[String; 2]>>,
     /// Garde les conversations pour les relire à l'écran.
     pub history: bool,
 }
@@ -167,6 +169,7 @@ impl Default for Display {
             theme: "ocean".to_owned(),
             reduce_motion: false,
             hidden: BTreeMap::new(),
+            layout: Vec::new(),
             history: true,
         }
     }

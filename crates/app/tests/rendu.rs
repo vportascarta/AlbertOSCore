@@ -7,12 +7,15 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
+use albertos::control::Control;
+use albertos::history::Item;
+use albertos::past;
 use albertos::view::View;
 use albertos_core::config::Display;
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
-    EntryKind, Fact, FactGroup, Keys, Logic, MainWindow, Page, Section, State, UpdateInfo,
-    UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
+    Card, EntryKind, Fact, FactGroup, Keys, Logic, MainWindow, Page, Section, State, Typing,
+    UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -57,7 +60,10 @@ impl Bench {
         slint::platform::set_platform(Box::new(platform)).unwrap();
         let ui = MainWindow::new().unwrap();
         albertos_ui::connect(&ui);
-        let view = Rc::new(RefCell::new(View::new(&ui)));
+        let view = Rc::new(RefCell::new(View::with_clock(&ui, {
+            let clock = Rc::clone(&clock);
+            move || clock.get()
+        })));
         ui.global::<Logic>().on_columns_changed({
             let (ui, view) = (ui.as_weak(), Rc::clone(&view));
             move |count| {
@@ -212,8 +218,178 @@ fn parcours_complet() {
     bench.draw("clavier", 800, 480);
     bench.view.borrow_mut().leave_talk(&bench.ui);
 
+    deplacement(&bench);
+    historique(&bench);
+    calme(&bench);
     parametres(&bench);
     accueil(&bench);
+}
+
+/// Titres de la page de repos, colonne par colonne.
+fn titles(bench: &Bench) -> Vec<Vec<String>> {
+    let columns = bench.ui.global::<State>().get_columns();
+    let titles = |column: ModelRc<Card>| column.iter().map(|card| card.title.into()).collect();
+    columns.iter().map(titles).collect()
+}
+
+/// Glisse le premier widget de la première colonne en tête de la deuxième.
+fn deplacement(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    let moves = Rc::new(RefCell::new(Vec::new()));
+    bench.ui.global::<Logic>().on_move_widget({
+        let moves = Rc::clone(&moves);
+        move |from_column, from_row, to_column, to_row| {
+            let place = |column, row| {
+                let index = |number: i32| usize::try_from(number).unwrap();
+                (index(column), index(row))
+            };
+            let (from, to) = (place(from_column, from_row), place(to_column, to_row));
+            moves.borrow_mut().push((from, to));
+        }
+    });
+    bench.draw("repos", 800, 480);
+    let before = titles(bench);
+    assert_eq!(before.len(), 2);
+    bench.view.borrow_mut().edit(&bench.ui, true);
+    bench.draw("edition", 1280, 720);
+    bench.draw("edition", 800, 480);
+
+    let at = |x, y| slint::LogicalPosition::new(x, y);
+    let button = PointerEventButton::Left;
+    let (start, end) = (at(400.0, 150.0), at(650.0, 100.0));
+    bench
+        .window
+        .dispatch_event(WindowEvent::PointerMoved { position: start });
+    let position = start;
+    bench
+        .window
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    for step in 1..=5_u8 {
+        let part = f32::from(step) / 5.0;
+        let position = at(
+            start.x + (end.x - start.x) * part,
+            start.y + (end.y - start.y) * part,
+        );
+        bench
+            .window
+            .dispatch_event(WindowEvent::PointerMoved { position });
+        slint::platform::update_timers_and_animations();
+    }
+    bench.draw("edition-glisse", 800, 480);
+    let position = end;
+    bench
+        .window
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+    bench.window.dispatch_event(WindowEvent::PointerExited);
+    assert_eq!(*moves.borrow(), [((0, 0), (1, 0))]);
+
+    // La disposition enregistrée revient avec les réglages.
+    let layout = bench.view.borrow().moved((0, 0), (1, 0));
+    bench.apply(Event::Settings {
+        online: false,
+        voice: true,
+        display: Display {
+            layout,
+            ..Display::default()
+        },
+    });
+    let after = titles(bench);
+    assert_eq!(after[1][0], before[0][0]);
+    assert_eq!(after[0], before[0][1..]);
+    bench.view.borrow_mut().edit(&bench.ui, false);
+    assert!(!state.get_editing());
+}
+
+/// Relit et efface de vraies conversations gardées.
+fn historique(bench: &Bench) {
+    let folder = tempfile::tempdir().unwrap();
+    let (events, _received) = tokio::sync::mpsc::unbounded_channel();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _context = runtime.enter();
+    let control = Control::new(folder.path(), events).unwrap();
+    past::connect(&bench.ui, &control, &bench.view);
+    let (state, logic) = (bench.ui.global::<State>(), bench.ui.global::<Logic>());
+    logic.invoke_open_history();
+    bench.draw("historique-vide", 800, 480);
+
+    let request = |text: &str| Item::Request {
+        text: text.to_owned(),
+    };
+    let reply = |text: &str| Item::Reply {
+        text: text.to_owned(),
+    };
+    let cards = Item::Cards {
+        source: "Météo".to_owned(),
+        widgets: widget::parse(TILES).unwrap(),
+    };
+    for items in [
+        vec![request("Éteins la lumière du salon"), reply("C’est fait.")],
+        vec![request(
+            "Mets un minuteur de dix minutes pour les pâtes et préviens-moi une minute avant la fin",
+        )],
+        vec![
+            request("Quel temps fait-il à Québec ?"),
+            cards,
+            reply("Il fait moins trois degrés."),
+            request("Et demain ?"),
+            reply("Un peu de neige."),
+        ],
+    ] {
+        control.history().save(items).unwrap();
+    }
+    logic.invoke_open_history();
+    assert_eq!(state.get_page(), Page::History);
+    assert_eq!(state.get_past_talks().row_count(), 3);
+    bench.draw("historique", 1280, 720);
+    let list = bench.draw("historique", 800, 480);
+
+    state.set_past_search("quebec".into());
+    bench.draw("historique-recherche", 800, 480);
+    let found = state.get_past_talks();
+    assert_eq!(found.row_count(), 1);
+    logic.invoke_read_talk(found.row_data(0).unwrap().id);
+    let kinds: Vec<EntryKind> = state.get_past().iter().map(|entry| entry.kind).collect();
+    assert_eq!(kinds.len(), 5);
+    bench.draw("historique-relire", 1280, 720);
+    assert_ne!(bench.draw("historique-relire", 800, 480), list);
+    logic.invoke_forget_talk(found.row_data(0).unwrap().id);
+    assert_eq!(state.get_past_talks().row_count(), 0);
+    state.set_past_search("".into());
+    bench.draw("historique", 1920, 1080);
+    assert_eq!(state.get_past_talks().row_count(), 2);
+
+    // Ne plus garder l'historique efface celui qui l'est.
+    logic.invoke_keep_history(false);
+    logic.invoke_open_history();
+    assert_eq!(state.get_past_talks().row_count(), 0);
+    bench.apply(settings("ocean"));
+}
+
+/// Une minute sans rien faire ramène à la page de repos, même clavier ouvert.
+fn calme(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    let pass = |seconds| {
+        bench
+            .clock
+            .set(bench.clock.get() + Duration::from_secs(seconds));
+        bench.view.borrow_mut().tick(&bench.ui);
+    };
+    for page in [Page::Talk, Page::History] {
+        bench.view.borrow_mut().touch(&bench.ui);
+        if page == Page::Talk {
+            bench.apply(Event::Request("Bonjour".to_owned()));
+            bench.apply(Event::Reply("Bonjour !".to_owned()));
+            bench.apply(Event::Phase(Phase::Idle));
+            state.set_typing(true);
+        }
+        state.set_page(page);
+        bench.ui.global::<Typing>().set_open(true);
+        pass(58);
+        assert_eq!(state.get_page(), page);
+        pass(3);
+        assert_eq!(state.get_page(), Page::Home);
+        assert!(!bench.ui.global::<Typing>().get_open());
+    }
 }
 
 fn parametres(bench: &Bench) {
@@ -266,6 +442,7 @@ fn parametres(bench: &Bench) {
     let mut seen: Vec<Vec<u8>> = Vec::new();
     for (name, section) in [
         ("widgets", Section::Widgets),
+        ("conversation", Section::Talk),
         ("themes", Section::Themes),
         ("reseau", Section::Network),
         ("heure", Section::Time),
@@ -332,6 +509,30 @@ fn accueil(bench: &Bench) {
     bench.tap(700.0, FIELD);
     assert_eq!(chosen.borrow().as_str(), "albert");
     assert_eq!(state.get_welcome_step(), WelcomeStep::Wifi);
+
+    // Ni Wi-Fi ni câble : l'écran le dit, et repart seul dès que le câble répond.
+    state.set_wifi_step(WifiStep::Unavailable);
+    bench.draw("accueil-sans-reseau", 1280, 720);
+    bench.draw("accueil-sans-reseau", 800, 480);
+    state.set_connected(true);
+    bench.draw("accueil-branche", 800, 480);
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Finish);
+
+    // Déjà branché quand le code est choisi : l'étape du Wi-Fi n'apparaît pas.
+    state.set_welcome_step(WelcomeStep::Code);
+    bench.draw("accueil-code", 800, 480);
+    bench.tap(400.0, FIELD);
+    bench.draw("clavier-vide", 800, 480);
+    for key in "albert".chars() {
+        let (x, y) = place(key);
+        bench.tap(x, y);
+    }
+    bench.tap(750.0, 452.0);
+    bench.draw("accueil-saisi", 800, 480);
+    bench.tap(700.0, FIELD);
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Finish);
+    state.set_connected(false);
+    state.set_welcome_step(WelcomeStep::Wifi);
 
     let network = |name: &str, signal, secured, connected| WifiNetwork {
         name: name.into(),

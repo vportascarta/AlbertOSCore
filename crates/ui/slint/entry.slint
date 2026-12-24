@@ -5,7 +5,7 @@ import { State } from "state.slint";
 
 // Saisie en cours au clavier de l'écran. Le champ touché n'est changé qu'à la
 // validation : fermer le clavier le laisse comme il était.
-global Entry {
+export global Typing {
     in-out property <bool> open;
     in-out property <string> name;
     in-out property <string> text;
@@ -46,17 +46,17 @@ export component EntryField inherits VerticalLayout {
     private property <int> id;
 
     init => {
-        Entry.last-id += 1;
-        root.id = Entry.last-id;
+        Typing.last-id += 1;
+        root.id = Typing.last-id;
     }
     public function edit() {
-        if State.keyboard { Entry.start(root.id, root.name, root.text, root.secret); }
+        if State.keyboard { Typing.start(root.id, root.name, root.text, root.secret); }
     }
-    private property <int> done: Entry.done;
+    private property <int> done: Typing.done;
     changed done => {
         if root.done == root.id && root.id != 0 {
-            root.text = Entry.text;
-            Entry.text = "";
+            root.text = Typing.text;
+            Typing.text = "";
         }
     }
     function pressed(key: string) -> KitKeyResult {
@@ -125,40 +125,40 @@ component Panel inherits Rectangle {
                 padding-bottom: 4px;
                 spacing: 6px;
                 Text {
-                    text: Entry.name;
+                    text: Typing.name;
                     color: KitThemeContext.current.text-secondary;
                     font-size: 14px;
                     overflow: elide;
                 }
-                if !Entry.secret: KitTextField {
+                if !Typing.secret: KitTextField {
                     control-size: ControlSize.comfortable;
-                    accessible-name: Entry.name;
-                    text <=> Entry.text;
+                    accessible-name: Typing.name;
+                    text <=> Typing.text;
                     init => { self.take-focus(); }
                     key-pressed(event) => { return root.pressed(event.text); }
                 }
-                if Entry.secret: KitPasswordField {
+                if Typing.secret: KitPasswordField {
                     control-size: ControlSize.comfortable;
-                    accessible-name: Entry.name;
-                    text <=> Entry.text;
+                    accessible-name: Typing.name;
+                    text <=> Typing.text;
                     init => { self.take-focus(); }
                     key-pressed(event) => { return root.pressed(event.text); }
                 }
             }
             Keyboard {
-                accept => { Entry.finish(); }
-                hide => { Entry.cancel(); }
+                accept => { Typing.finish(); }
+                hide => { Typing.cancel(); }
             }
         }
     }
     function pressed(key: string) -> KitKeyResult {
-        if key == Key.Return { Entry.finish(); return KitKeyResult.accept; }
-        if key == Key.Escape { Entry.cancel(); return KitKeyResult.accept; }
+        if key == Key.Return { Typing.finish(); return KitKeyResult.accept; }
+        if key == Key.Escape { Typing.cancel(); return KitKeyResult.accept; }
         return KitKeyResult.reject;
     }
 }
 
 // À poser en dernier dans la fenêtre : il couvre tout.
 export component EntryPanel inherits Rectangle {
-    if Entry.open: Panel { }
+    if Typing.open: Panel { }
 }

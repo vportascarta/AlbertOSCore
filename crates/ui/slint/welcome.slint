@@ -1,4 +1,4 @@
-import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitScrollArea, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitIcon, KitScrollArea, KitSpinner, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
 import { EntryField } from "entry.slint";
@@ -41,8 +41,14 @@ component CodeStep inherits VerticalLayout {
             text: "Continuer";
             activated => {
                 if code.text.character-count >= 6 && Logic.set-code(code.text) {
-                    State.welcome-step = WelcomeStep.wifi;
-                    Logic.scan-wifi();
+                    // Déjà branché par un câble : rien à choisir.
+                    if State.connected {
+                        Logic.prepare-address();
+                        State.welcome-step = WelcomeStep.finish;
+                    } else {
+                        State.welcome-step = WelcomeStep.wifi;
+                        Logic.scan-wifi();
+                    }
                 }
             }
         }
@@ -56,13 +62,39 @@ component CodeStep inherits VerticalLayout {
 }
 
 component WifiStepPage inherits VerticalLayout {
+    // Sans Wi-Fi, seul un câble peut relier l'appareil.
+    private property <bool> wired-only: State.wifi-step == WifiStep.unavailable;
+    private property <bool> connected: State.connected;
     spacing: 12px;
-    Title { text: "Choisis ton réseau"; }
-    Note {
-        text: State.connected ? "L’appareil est déjà connecté. Tu peux continuer, ou choisir un Wi-Fi."
-            : "Le réseau sert à joindre tes services et la page d’administration.";
+    // Câble branché ou Wi-Fi rejoint : la suite vient d'elle-même.
+    changed connected => {
+        if self.connected { Logic.prepare-address(); State.welcome-step = WelcomeStep.finish; }
     }
-    KitScrollArea {
+    if root.wired-only: VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+        spacing: 12px;
+        accessible-role: groupbox;
+        accessible-label: "Aucun réseau";
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.triangle-alert(); ink: KitThemeContext.current.danger; }
+            }
+            Title { text: "Aucun réseau"; horizontal-stretch: 1; }
+        }
+        Note { text: "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."; }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 12px;
+            KitSpinner { }
+            Text { text: "En attente du réseau"; color: KitThemeContext.current.text-secondary; font-size: 15px; vertical-alignment: center; }
+        }
+    }
+    if !root.wired-only: Title { text: "Choisis ton réseau"; }
+    if !root.wired-only: Note { text: "Ou branche un câble Ethernet : la suite s’affichera toute seule."; }
+    if !root.wired-only: KitScrollArea {
         overlay-scrollbars: true;
         vertical-stretch: 1;
         VerticalLayout {
@@ -83,8 +115,8 @@ component WifiStepPage inherits VerticalLayout {
         Rectangle { horizontal-stretch: 1; }
         KitButton {
             control-size: ControlSize.comfortable;
-            intent: State.connected ? ButtonIntent.primary : ButtonIntent.secondary;
-            text: State.connected ? "Continuer" : "Plus tard";
+            intent: ButtonIntent.secondary;
+            text: "Continuer sans réseau";
             activated => { Logic.prepare-address(); State.welcome-step = WelcomeStep.finish; }
         }
     }
@@ -114,7 +146,13 @@ component FinishStep inherits HorizontalLayout {
         alignment: center;
         spacing: 12px;
         horizontal-stretch: 1;
-        Title { text: "Il reste à me brancher"; }
+        Title { text: "Il reste à me régler"; }
+        if !State.connected: Text {
+            text: "L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages.";
+            color: KitThemeContext.current.danger;
+            font-size: 15px;
+            wrap: word-wrap;
+        }
         Note { text: "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."; }
         Text { text: State.admin-address; color: KitThemeContext.current.accent-ink; font-size: 19px; font-weight: 600; wrap: char-wrap; }
         Text {

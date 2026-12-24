@@ -3,8 +3,13 @@
 pub mod audio;
 pub mod avatar;
 pub mod control;
+pub mod dates;
 pub mod helper;
+pub mod history;
+pub mod layout;
+pub mod logs;
 pub mod notify;
+pub mod past;
 pub mod settings;
 pub mod ssh;
 pub mod system;

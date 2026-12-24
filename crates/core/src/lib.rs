@@ -5,6 +5,7 @@
 //! - [`tool`] définit ce qu'un outil (intégré ou module) doit offrir ;
 //! - [`widget`] décrit ce qui s'affiche ;
 //! - [`conversation`] garde la trace des dernières demandes ;
+//! - [`database`] garde les deux d'un démarrage à l'autre ;
 //! - [`journal`] garde la trace des échanges ;
 //! - [`clock`] donne l'heure dans le fuseau choisi ;
 //! - [`config`] lit et enregistre la configuration.
@@ -15,6 +16,7 @@ mod assistant;
 pub mod clock;
 pub mod config;
 pub mod conversation;
+pub mod database;
 mod error;
 mod event;
 pub mod journal;

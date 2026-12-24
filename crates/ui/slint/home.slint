@@ -1,9 +1,118 @@
-import { KitScrollArea, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitScrollArea, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
-import { CardView } from "cards.slint";
-import { Logic, State } from "state.slint";
+import { Card, CardView } from "cards.slint";
+import { Logic, Page, Section, State } from "state.slint";
 
-// Page de repos : les widgets choisis dans les paramètres.
+// Widget en train d'être glissé, et l'endroit où il tomberait.
+global Drag {
+    in-out property <bool> active;
+    in-out property <string> title;
+    in-out property <int> from-column;
+    in-out property <int> from-row;
+    // Doigt, dans la fenêtre.
+    in-out property <Point> finger;
+    in-out property <int> to-column;
+    in-out property <int> to-row;
+}
+
+// Ligne qui montre où le widget sera posé.
+component Mark inherits Rectangle {
+    in property <bool> shown;
+    height: 4px;
+    border-radius: 2px;
+    background: root.shown ? KitThemeContext.current.accent : transparent;
+}
+
+component Slot inherits Rectangle {
+    in property <Card> card;
+    in property <int> column;
+    in property <int> rank;
+    private property <bool> dragged: Drag.active && Drag.from-column == root.column && Drag.from-row == root.rank;
+    // Le doigt est au-dessus de ce widget : moitié haute, avant ; moitié basse, après.
+    private property <length> depth: Drag.finger.y - self.absolute-position.y;
+    private property <bool> under: Drag.active && Drag.finger.x >= self.absolute-position.x
+        && Drag.finger.x < self.absolute-position.x + self.width && root.depth >= -Look.margin && root.depth < self.height;
+    private property <int> aim: !root.under ? -1 : root.depth < self.height / 2 ? root.rank : root.rank + 1;
+    changed aim => {
+        if root.aim >= 0 { Drag.to-column = root.column; Drag.to-row = root.aim; }
+    }
+
+    VerticalLayout {
+        view := CardView {
+            card: root.card;
+            animated: false;
+            opacity: root.dragged ? 0.35 : 1;
+            action(source, id) => { Logic.action(source, id); }
+        }
+    }
+    if State.editing: Rectangle {
+        // Pendant l'édition, les boutons des widgets ne commandent rien.
+        border-radius: KitThemeContext.current.shape.radius-container;
+        background: KitThemeContext.current.canvas.with-alpha(0.35);
+        border-width: 1px;
+        border-color: KitThemeContext.current.accent;
+        touch := TouchArea {
+            mouse-cursor: grab;
+            changed pressed => {
+                if self.pressed {
+                    Drag.title = root.card.title != "" ? root.card.title : root.card.source;
+                    Drag.from-column = root.column;
+                    Drag.from-row = root.rank;
+                    Drag.to-column = root.column;
+                    Drag.to-row = root.rank;
+                    Drag.finger = { x: self.absolute-position.x + self.mouse-x, y: self.absolute-position.y + self.mouse-y };
+                    Drag.active = true;
+                } else if Drag.active {
+                    Drag.active = false;
+                    Logic.move-widget(Drag.from-column, Drag.from-row, Drag.to-column, Drag.to-row);
+                }
+            }
+            moved => {
+                Drag.finger = { x: self.absolute-position.x + self.mouse-x, y: self.absolute-position.y + self.mouse-y };
+                Logic.touched();
+            }
+        }
+        // Les repères prennent la place du nom du module ; le titre reste lisible.
+        HorizontalLayout {
+            alignment: end;
+            padding: 6px;
+            spacing: 4px;
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 12px;
+                    background: KitThemeContext.current.accent;
+                    KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.grip-vertical(); ink: KitThemeContext.current.on-accent; }
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 12px;
+                    background: hide.pressed ? KitThemeContext.current.pressed : KitThemeContext.current.surface;
+                    border-width: 1px;
+                    border-color: KitThemeContext.current.border-strong;
+                    accessible-role: button;
+                    accessible-label: "Masquer \{root.card.name}";
+                    accessible-action-default => { hide.clicked(); }
+                    KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.eye-off(); ink: KitThemeContext.current.text-primary; }
+                    hide := TouchArea { clicked => { Logic.show-widget(root.card.source, root.card.name, false); } }
+                }
+            }
+        }
+    }
+    Mark {
+        y: -Look.margin / 2 - 2px;
+        shown: Drag.active && Drag.to-column == root.column && Drag.to-row == root.rank;
+    }
+}
+
+// Page de repos : les widgets choisis, à la place qu'on leur a donnée.
 export component HomePage inherits Rectangle {
     if State.columns.length == 0: VerticalLayout {
         alignment: center;
@@ -24,23 +133,95 @@ export component HomePage inherits Rectangle {
             horizontal-alignment: center;
         }
     }
-    KitScrollArea {
+    VerticalLayout {
         // L'ascenseur passe dans la marge, à côté des cartes.
         x: 0px;
         width: root.width + Look.margin;
-        overlay-scrollbars: true;
-        HorizontalLayout {
+        spacing: 12px;
+        if State.editing: HorizontalLayout {
             padding-right: Look.margin;
-            spacing: Look.margin;
-            for column in State.columns: VerticalLayout {
-                alignment: start;
+            spacing: 12px;
+            Text {
+                text: Look.compact ? "Glisse les widgets" : "Glisse les widgets pour les déplacer";
+                color: KitThemeContext.current.text-primary;
+                font-size: 19px;
+                font-weight: 600;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.primary;
+                leading-icon: LucideIcons.check();
+                text: "Terminé";
+                activated => { Logic.edit-home(false); }
+            }
+        }
+        scroll := KitScrollArea {
+            vertical-stretch: 1;
+            overlay-scrollbars: true;
+            HorizontalLayout {
+                padding-right: Look.margin;
+                // La marque du premier rang dépasse au-dessus des cartes.
+                padding-top: State.editing ? 8px : 0px;
                 spacing: Look.margin;
-                width: (root.width - (State.columns.length - 1) * Look.margin) / State.columns.length;
-                for card in column: CardView {
-                    card: card;
-                    animated: false;
-                    action(source, id) => { Logic.action(source, id); }
+                for column[c] in State.columns: Rectangle {
+                    width: (root.width - (State.columns.length - 1) * Look.margin) / State.columns.length;
+                    private property <bool> below: Drag.active && Drag.finger.x >= self.absolute-position.x
+                        && Drag.finger.x < self.absolute-position.x + self.width
+                        && Drag.finger.y >= stack.absolute-position.y + stack.preferred-height;
+                    changed below => {
+                        if self.below { Drag.to-column = c; Drag.to-row = column.length; }
+                    }
+                    stack := VerticalLayout {
+                        alignment: start;
+                        spacing: Look.margin;
+                        for card[r] in column: Slot { card: card; column: c; rank: r; }
+                        // Bout de la colonne, même vide.
+                        if State.editing: Rectangle {
+                            height: 48px;
+                            Mark {
+                                y: -Look.margin / 2 - 2px;
+                                shown: Drag.active && Drag.to-column == c && Drag.to-row >= column.length;
+                            }
+                        }
+                    }
                 }
+            }
+        }
+    }
+    // Près du bord, la page défile sous le doigt.
+    Timer {
+        interval: 16ms;
+        running: Drag.active;
+        triggered => {
+            if Drag.finger.y > scroll.absolute-position.y + scroll.height - 48px {
+                scroll.content-y = max(scroll.height - scroll.content-height, scroll.content-y - 8px);
+            } else if Drag.finger.y < scroll.absolute-position.y + 48px {
+                scroll.content-y = min(0px, scroll.content-y + 8px);
+            }
+        }
+    }
+    if Drag.active: Rectangle {
+        // Sous le doigt, sans sortir de la page.
+        x: max(0px, min(root.width - self.width, Drag.finger.x - root.absolute-position.x - 28px));
+        y: Drag.finger.y - root.absolute-position.y - 28px;
+        width: 220px;
+        height: 56px;
+        border-radius: 14px;
+        background: KitThemeContext.current.accent;
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 8px;
+            VerticalLayout { alignment: center; KitIcon { glyph: LucideIcons.grip-vertical(); ink: KitThemeContext.current.on-accent; } }
+            Text {
+                text: Drag.title;
+                color: KitThemeContext.current.on-accent;
+                font-size: 17px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
             }
         }
     }

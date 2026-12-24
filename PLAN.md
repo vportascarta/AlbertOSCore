@@ -67,7 +67,7 @@ scripts/run-qemu.sh --neuf
 - **Rendu logiciel sur x86\_64** (`SLINT_BACKEND=linuxkms-software`) : aucun pilote OpenGL dans l’image. La variante `device-gpu` servira au Pi.
 - **Claude par son SDK Rust officiel**, encore en bêta.
 - **Administration avec Web Awesome**, embarqué par `scripts/vendor-web.sh` : ni CDN, ni Node pour compiler.
-- **Traces de débogage en mémoire seulement :** 20 conversations, paroles comprises, et 300 échanges par module. L’enregistrement du micro n’est jamais gardé.
+- **Une base SQLite, `/data/history.db`, lisible du seul programme :** 1 000 conversations à relire à l’écran, 500 traces de débogage avec les paroles, 20 000 lignes de journal (modules et messages d’AlbertOS, secrets des modules masqués). Désactiver l’historique efface les conversations et n’en garde plus ; le journal, lui, reste. Ce qui est effacé est écrasé dans le fichier. Le micro n’est jamais enregistré, et le son des réponses reste en mémoire. Écritures groupées toutes les 5 secondes pour ménager la carte mémoire : une coupure de courant perd au plus ces dernières secondes.
 - **Trois essais par version, et non un seul :** avec un seul, une coupure de courant dans les deux premières minutes ferait revenir en silence à l’ancienne version. Une interface qui plante est écartée sans attendre les trois essais.
 - **Racine compressée en gzip :** GRUB y lit le noyau et ne connaît pas zstd.
 - **Voix en flux :** la réponse est lue phrase par phrase pendant que le modèle l’écrit.
@@ -156,7 +156,7 @@ AlbertOS/
 ```
 
 - **Fils d’exécution :** Slint garde le fil principal, tokio et Wasmtime tournent à côté ; retour à l’écran par `slint::invoke_from_event_loop`.
-- **État :** des fichiers sur `/data` (configuration, jetons, dernier rapport de chaque module) ; SQLite seulement pour de l’historique.
+- **État :** des fichiers sur `/data` (configuration, jetons, dernier rapport de chaque module) ; SQLite pour l’historique, les traces et le journal, avec recherche par mots (sans égard aux accents) et par jour.
 - **Développement :** backend `winit` sur PC, `linuxkms` sur l’appareil.
 
 ## Modules WASM
@@ -237,8 +237,10 @@ Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont 
 
 - **Page de repos :** la voix à gauche, les widgets choisis à droite.
 - **Conversation :** elle remplace les widgets dès qu’on parle ou écrit. Les widgets des outils prennent place dans le fil. Retour au repos après une minute de calme.
-- **Accueil au premier démarrage :** code d’administration, Wi-Fi, puis code QR vers l’administration pour régler le reste.
-- **Paramètres :** Widgets, Thèmes, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
+- **Accueil au premier démarrage :** code d’administration, réseau, puis code QR vers l’administration pour régler le reste. L’étape du réseau est sautée si un câble répond déjà ; sans Wi-Fi ni câble, elle demande d’en brancher un et repart seule dès qu’il répond.
+- **Page de repos :** Réglages > Widgets > Déplacer les widgets, puis glisser. La disposition est gardée ; un nouveau widget va au bout de la colonne la plus courte.
+- **Conversation :** le micro se rouvre si l’assistant pose une question (réglable : toujours ou jamais). Une minute sans rien faire ramène à la page de repos. L’historique se relit, se cherche et s’efface, une conversation ou toutes ; il ne garde ni photo ni bouton.
+- **Paramètres :** Widgets, Conversation, Thèmes, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
 - **Tactile :** cibles d’au moins 48 px logiques.
 - **Essais :** 800×480, 1280×720 et 1920×1080.
 

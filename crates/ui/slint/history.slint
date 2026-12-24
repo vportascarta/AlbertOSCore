@@ -1,0 +1,163 @@
+import { ButtonIntent, ControlSize, KitButton, KitIconButton, KitScrollArea, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Look } from "look.slint";
+import { ActionButton } from "action.slint";
+import { Logic, Page, PastTalk, State } from "state.slint";
+import { EntryView } from "talk.slint";
+import { EntryField } from "entry.slint";
+
+component TalkRow inherits Rectangle {
+    in property <PastTalk> talk;
+    min-height: 60px;
+    border-radius: 14px;
+    background: touch.pressed ? KitThemeContext.current.pressed : KitThemeContext.current.surface;
+    accessible-role: button;
+    accessible-label: root.talk.title;
+    accessible-description: root.talk.about;
+    accessible-action-default => { touch.clicked(); }
+    touch := TouchArea { clicked => { Logic.read-talk(root.talk.id); } }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 4px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            Text {
+                text: root.talk.title;
+                color: KitThemeContext.current.text-primary;
+                font-size: 17px;
+                font-weight: 500;
+                overflow: elide;
+            }
+            Text {
+                text: root.talk.about;
+                color: KitThemeContext.current.text-secondary;
+                font-size: 14px;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            KitIconButton {
+                control-size: ControlSize.comfortable;
+                glyph: LucideIcons.trash();
+                accessible-name: "Effacer « \{root.talk.title} »";
+                activated => { Logic.forget-talk(root.talk.id); }
+            }
+        }
+    }
+}
+
+// Conversations passées : la liste, puis celle que l'on relit.
+export component HistoryPage inherits VerticalLayout {
+    private property <bool> clearing;
+    // Suivi ici : le champ peut disparaître avec le dernier résultat.
+    private property <string> wanted: State.past-search;
+    changed wanted => { Logic.search-talks(self.wanted); }
+    private property <bool> reading: State.past-title != "";
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 12px;
+        if root.reading: ActionButton {
+            glyph: LucideIcons.chevron-left();
+            label: "Historique";
+            activated => { Logic.read-talk(""); }
+        }
+        Text {
+            text: root.reading ? State.past-title : "Historique";
+            color: KitThemeContext.current.text-primary;
+            font-size: 21px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+        }
+        if !root.reading && State.past-talks.length > 0 && !root.clearing: ActionButton {
+            glyph: LucideIcons.trash();
+            label: "Tout effacer";
+            activated => { root.clearing = true; }
+        }
+        ActionButton {
+            glyph: LucideIcons.x();
+            label: "Fermer";
+            activated => { root.clearing = false; State.page = Page.home; Logic.touched(); }
+        }
+    }
+    if !root.reading && !root.clearing && (State.past-talks.length > 0 || State.past-search != ""): HorizontalLayout {
+        spacing: 8px;
+        EntryField {
+            horizontal-stretch: 1;
+            name: "Chercher dans l’historique";
+            placeholder: "Un mot, un jour ou une date";
+            text <=> State.past-search;
+        }
+        if State.past-search != "": ActionButton {
+            glyph: LucideIcons.x();
+            label: "Effacer la recherche";
+            activated => { State.past-search = ""; }
+        }
+    }
+    if root.clearing && !root.reading: Rectangle {
+        background: KitThemeContext.current.surface;
+        border-radius: 16px;
+        HorizontalLayout {
+            padding: 12px;
+            padding-left: 16px;
+            spacing: 12px;
+            Text {
+                text: "Effacer toutes les conversations ? Elles ne pourront pas être retrouvées.";
+                color: KitThemeContext.current.text-primary;
+                font-size: 17px;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                alignment: center;
+                KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.secondary; text: "Annuler"; activated => { root.clearing = false; } }
+            }
+            VerticalLayout {
+                alignment: center;
+                KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.destructive; text: "Tout effacer"; activated => { root.clearing = false; Logic.forget-talks(); } }
+            }
+        }
+    }
+    if !root.reading && State.past-talks.length == 0: VerticalLayout {
+        alignment: center;
+        vertical-stretch: 1;
+        Text {
+            text: State.past-search != "" ? "Aucune conversation ne contient « \{State.past-search} »"
+                : State.keep-history ? "Aucune conversation pour l’instant" : "L’historique est désactivé dans les réglages";
+            color: KitThemeContext.current.text-secondary;
+            font-size: 17px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+    // Un défilement par contenu : chacun s'ouvre en haut.
+    for title in [State.past-title]: Rectangle {
+        vertical-stretch: 1;
+        KitScrollArea {
+            x: 0px;
+            width: parent.width + Look.margin;
+            overlay-scrollbars: true;
+            scrolled => { Logic.touched(); }
+            VerticalLayout {
+                alignment: start;
+                padding-right: Look.margin;
+                spacing: title == "" ? 8px : 12px;
+                if title == "": VerticalLayout {
+                    spacing: 8px;
+                    for talk in State.past-talks: TalkRow { talk: talk; }
+                }
+                if title != "": VerticalLayout {
+                    spacing: 12px;
+                    for entry in State.past: EntryView { entry: entry; }
+                }
+            }
+        }
+    }
+}

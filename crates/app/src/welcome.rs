@@ -44,6 +44,8 @@ pub fn connect(window: &MainWindow, control: &Control) {
         let window = window.as_weak();
         move |text| {
             if let Some(window) = window.upgrade() {
+                // Écrire, c'est être là : la page ne doit pas se fermer.
+                window.global::<Logic>().invoke_touched();
                 let window = window.window();
                 window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
                 window.dispatch_event(WindowEvent::KeyReleased { text });
@@ -219,6 +221,13 @@ pub fn refresh(window: &MainWindow, control: &Control) {
     let settings = page == Page::Settings;
     if page == Page::Welcome || settings && section == Section::Network {
         show_wifi(window);
+    }
+    if page == Page::Welcome && state.get_welcome_step() == WelcomeStep::Finish {
+        // L'adresse change si le câble n'est branché qu'à cette étape.
+        let (address, _) = control.access();
+        if state.get_admin_address() != address {
+            show_address(window, control);
+        }
     }
     if settings && section == Section::Time {
         show_clock(window, control);

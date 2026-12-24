@@ -30,7 +30,7 @@ component Dots inherits HorizontalLayout {
     }
 }
 
-component EntryView inherits VerticalLayout {
+export component EntryView inherits VerticalLayout {
     in property <Entry> entry;
     if root.entry.kind == EntryKind.request: KitChatBubble {
         side: ChatSide.end;

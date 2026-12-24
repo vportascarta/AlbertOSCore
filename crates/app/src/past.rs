@@ -1,0 +1,191 @@
+//! Relie l'historique, la suite des conversations et la disposition de l'accueil.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use albertos_admin::Backend;
+use albertos_core::clock;
+use albertos_core::config::FollowUp;
+use albertos_ui::{FollowUp as Mode, Logic, MainWindow, Page, PastTalk, State};
+use slint::{ComponentHandle, ModelRc, VecModel};
+
+use crate::control::Control;
+use crate::dates::moment;
+use crate::history::local;
+use crate::view::View;
+
+/// Relie ces commandes ; `view` garde les conversations à partir de maintenant.
+pub fn connect(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>) {
+    view.borrow_mut().keep(control.history().clone());
+    let logic = window.global::<Logic>();
+    logic.on_open_history({
+        let (window, control) = (window.as_weak(), control.clone());
+        move || {
+            if let Some(window) = window.upgrade() {
+                window.global::<State>().set_past_search("".into());
+                list(&window, &control);
+                window.global::<State>().set_page(Page::History);
+            }
+        }
+    });
+    logic.on_search_talks({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |_text| {
+            if let Some(window) = window.upgrade() {
+                list(&window, &control);
+            }
+        }
+    });
+    logic.on_read_talk({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |id| {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            let Ok(id) = id.parse::<u64>() else {
+                // Sans identifiant : retour à la liste.
+                window.global::<State>().set_past_title("".into());
+                return;
+            };
+            match control.history().read(id) {
+                Ok(Some((time, items))) => {
+                    let state = window.global::<State>();
+                    state.set_past(View::replay(items));
+                    state.set_past_title(when(time).into());
+                }
+                Ok(None) => list(&window, &control),
+                Err(error) => control.report(&error),
+            }
+            window.global::<Logic>().invoke_touched();
+        }
+    });
+    logic.on_forget_talk({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |id| {
+            let result = id.parse().map(|id| control.history().forget(id));
+            if let Ok(Err(error)) = result {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                list(&window, &control);
+            }
+        }
+    });
+    logic.on_forget_talks({
+        let (window, control) = (window.as_weak(), control.clone());
+        move || {
+            control.forget_talks();
+            if let Some(window) = window.upgrade() {
+                list(&window, &control);
+            }
+        }
+    });
+    connect_settings(window, control);
+    connect_home(window, control, view);
+    show(window, control);
+}
+
+fn connect_settings(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
+    logic.on_keep_history({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |on| {
+            if let Err(error) = control.change(|config| config.display.history = on) {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show(&window, &control);
+            }
+        }
+    });
+    logic.on_choose_follow_up({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |mode| {
+            let mode = match mode {
+                Mode::Off => FollowUp::Off,
+                Mode::Question => FollowUp::Question,
+                Mode::Always => FollowUp::Always,
+            };
+            if let Err(error) = control.choose_follow_up(mode) {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show(&window, &control);
+            }
+        }
+    });
+}
+
+/// Déplacement des widgets de la page de repos.
+fn connect_home(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>) {
+    let logic = window.global::<Logic>();
+    logic.on_edit_home({
+        let (window, view) = (window.as_weak(), Rc::clone(view));
+        move |on| {
+            if let Some(window) = window.upgrade() {
+                view.borrow_mut().edit(&window, on);
+            }
+        }
+    });
+    logic.on_move_widget({
+        let (window, control, view) = (window.as_weak(), control.clone(), Rc::clone(view));
+        move |from_column, from_row, to_column, to_row| {
+            let place = |column: i32, row: i32| {
+                Some((usize::try_from(column).ok()?, usize::try_from(row).ok()?))
+            };
+            let (Some(from), Some(to)) = (place(from_column, from_row), place(to_column, to_row))
+            else {
+                return;
+            };
+            let layout = view.borrow().moved(from, to);
+            if let Err(error) = control.change(|config| config.display.layout = layout) {
+                control.report(&error);
+            }
+            // Le réglage revient par un événement ; l'édition, elle, continue.
+            if let Some(window) = window.upgrade() {
+                window.global::<Logic>().invoke_touched();
+            }
+        }
+    });
+}
+
+/// Montre les réglages de la conversation.
+pub fn show(window: &MainWindow, control: &Control) {
+    let (config, state) = (control.config(), window.global::<State>());
+    state.set_keep_history(config.display.history);
+    state.set_follow_up(match config.follow_up {
+        FollowUp::Off => Mode::Off,
+        FollowUp::Question => Mode::Question,
+        FollowUp::Always => Mode::Always,
+    });
+}
+
+fn list(window: &MainWindow, control: &Control) {
+    let state = window.global::<State>();
+    let found = control.history().list(&state.get_past_search());
+    let found = found.unwrap_or_else(|error| {
+        control.report(&error);
+        Vec::new()
+    });
+    let talks = found.into_iter().map(|talk| PastTalk {
+        id: talk.id.to_string().into(),
+        title: talk.title.into(),
+        about: match talk.requests {
+            1 => when(talk.time),
+            count => format!("{} · {count} demandes", when(talk.time)),
+        }
+        .into(),
+    });
+    state.set_past_title("".into());
+    state.set_past_talks(ModelRc::new(talks.collect::<VecModel<_>>()));
+    window.global::<Logic>().invoke_touched();
+}
+
+/// Moment avec sa majuscule : il ouvre la ligne et sert de titre.
+fn when(time: u64) -> String {
+    let text = moment(&local(time), &clock::now());
+    let mut letters = text.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}

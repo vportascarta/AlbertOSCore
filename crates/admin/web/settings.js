@@ -382,6 +382,9 @@ export function display(root) {
     root.replaceChildren(heading("Écran", "Ces réglages se changent aussi sur l’appareil, dans Réglages."),
       group("Apparence", null, choice("Thème", draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
         toggle(["display", "reduce_motion"], "Réduire les animations", "Le visage change d’expression sans bouger.")),
+      group("Conversation", null,
+        choice("Après une réponse, écouter de nouveau", draft.follow_up, [["question", "Si l’assistant pose une question"], ["always", "Toujours, jusqu’à un silence"], ["off", "Jamais"]], (mode) => set(["follow_up"], mode)),
+        toggle(["display", "history"], "Garder l’historique sur l’appareil", "Sans photo ni son. Le désactiver efface les conversations gardées.")),
       group("Widgets de la page de repos", "Un widget masqué reste disponible dans les conversations.",
         offered === null ? h("wa-spinner", {})
           : known.length ? known.map(([source, names]) => widgets(source, names, draw))

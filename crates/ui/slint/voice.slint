@@ -1,4 +1,4 @@
-import { ButtonIntent, KitLevelWaveform, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, IconGlyph, KitIcon, KitLevelWaveform, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Look, Phase } from "look.slint";
@@ -35,6 +35,40 @@ export component Face inherits Rectangle {
         }
         TouchArea { clicked => { Logic.petted(); } }
     }
+}
+
+// Commande secondaire : l'icône seule à l'étroit, au-dessus de son nom sinon.
+component PanelButton inherits Rectangle {
+    in property <IconGlyph> glyph;
+    in property <string> label;
+    callback activated();
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    min-width: 48px;
+    height: Look.compact ? 52px : 64px;
+    border-radius: KitThemeContext.current.shape.radius-control;
+    border-width: 1px;
+    border-color: KitThemeContext.current.control-border;
+    background: touch.pressed ? KitThemeContext.current.pressed : KitThemeContext.current.control-fill;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.activated(); }
+    VerticalLayout {
+        alignment: center;
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: center;
+            KitIcon { control-size: ControlSize.comfortable; glyph: root.glyph; ink: KitThemeContext.current.text-primary; }
+        }
+        if !Look.compact: Text {
+            text: root.label;
+            color: KitThemeContext.current.text-primary;
+            font-size: 14px;
+            font-weight: 500;
+            horizontal-alignment: center;
+        }
+    }
+    touch := TouchArea { clicked => { root.activated(); } }
 }
 
 component Talk inherits ActionButton {
@@ -113,18 +147,19 @@ export component VoicePanel inherits Rectangle {
         if !Look.compact: Talk { }
         HorizontalLayout {
             spacing: 8px;
-            // Sans texte, les trois commandes tiennent sur une rangée.
+            // Sans texte, les quatre commandes tiennent sur une rangée.
             if Look.compact: Talk { }
-            ActionButton {
-                horizontal-stretch: 1;
-                fill: true;
+            PanelButton {
                 glyph: LucideIcons.keyboard();
                 label: "Écrire";
                 activated => { State.typing = true; State.page = Page.talk; Logic.touched(); }
             }
-            ActionButton {
-                horizontal-stretch: 1;
-                fill: true;
+            PanelButton {
+                glyph: LucideIcons.messages-square();
+                label: "Historique";
+                activated => { Logic.open-history(); }
+            }
+            PanelButton {
                 glyph: LucideIcons.settings();
                 label: "Réglages";
                 activated => { State.page = Page.settings; Logic.opened(State.section); }

@@ -1,0 +1,712 @@
+//! Base SQLite de l'appareil : conversations relues à l'écran, traces de débogage et
+//! journal des échanges.
+//!
+//! Les traces y arrivent par lots, toutes les quelques secondes : écrire à chaque
+//! message d'un module userait la carte mémoire. Ce qui est effacé est écrasé.
+
+use std::fmt;
+use std::fs;
+use std::path::Path;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::time::Duration;
+
+use rusqlite::functions::FunctionFlags;
+use rusqlite::{Connection, OptionalExtension, Row, params};
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::Error;
+use crate::conversation::Conversation;
+use crate::journal::Entry;
+
+/// Attente avant d'écrire ce qui s'est accumulé.
+const DELAY: Duration = Duration::from_secs(5);
+/// Échanges gardés, toutes sources confondues.
+const MAX_ENTRIES: u32 = 20_000;
+/// Traces de conversation gardées, avec toutes leurs étapes.
+const MAX_TRACES: u32 = 500;
+/// Conversations gardées pour l'écran.
+const MAX_TALKS: u32 = 1_000;
+/// Au-delà, une trace est gardée sans ses données brutes.
+const MAX_TRACE: usize = 512 * 1024;
+/// Échanges en attente ; plus loin, la base est en panne et les plus vieux partent.
+const MAX_PENDING: usize = 5_000;
+/// Résultats rendus d'un coup.
+const MAX_RESULTS: u32 = 200;
+
+const SCHEMA: &str = "
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+PRAGMA secure_delete = ON;
+CREATE TABLE IF NOT EXISTS talks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, title TEXT NOT NULL,
+    requests INTEGER NOT NULL, words TEXT NOT NULL, items TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS traces (
+    id INTEGER PRIMARY KEY, time INTEGER NOT NULL, summary TEXT NOT NULL,
+    words TEXT NOT NULL, content TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS journal (
+    id INTEGER PRIMARY KEY, time INTEGER NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL,
+    summary TEXT NOT NULL, detail TEXT NOT NULL, failed INTEGER NOT NULL, duration INTEGER) STRICT;
+CREATE INDEX IF NOT EXISTS journal_source ON journal (source, id);
+PRAGMA user_version = 1;
+";
+
+/// Ce que l'on cherche ; un critère vide ou nul ne filtre rien.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Search {
+    /// Mots, tous présents, sans égard aux accents ni aux majuscules.
+    pub text: String,
+    /// Module, ou `assistant`.
+    pub source: String,
+    /// Nature de l'échange, telle qu'écrite en JSON.
+    pub kind: String,
+    /// Seulement les échecs.
+    pub failed: bool,
+    /// Premier moment, en millisecondes depuis 1970.
+    pub since: u64,
+    /// Premier moment exclu.
+    pub until: u64,
+    /// Seulement ce qui précède ce numéro, pour lire la suite.
+    pub before: u64,
+    /// Nombre de résultats, 50 si nul.
+    pub limit: u32,
+}
+
+impl Search {
+    pub(crate) fn count(&self) -> u32 {
+        match self.limit {
+            0 => 50,
+            limit => limit.min(MAX_RESULTS),
+        }
+    }
+
+    pub(crate) fn accepts(&self, id: u64, time: u64, words: &str) -> bool {
+        (self.before == 0 || id < self.before)
+            && time >= self.since
+            && (self.until == 0 || time < self.until)
+            && contains(words, &fold(&self.text))
+    }
+}
+
+/// Conversation gardée pour l'écran, sans son contenu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Talk {
+    /// Numéro.
+    pub id: u64,
+    /// Fin, en millisecondes depuis 1970.
+    pub time: u64,
+    /// Première demande.
+    pub title: String,
+    /// Nombre de demandes.
+    pub requests: u32,
+}
+
+#[derive(Default)]
+struct Pending {
+    entries: Vec<Entry>,
+    traces: Vec<Conversation>,
+}
+
+struct Inner {
+    connection: Mutex<Connection>,
+    pending: Mutex<Pending>,
+}
+
+/// Base ouverte ; les clones désignent la même.
+#[derive(Clone)]
+pub struct Database {
+    inner: Arc<Inner>,
+}
+
+impl fmt::Debug for Database {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Database").finish_non_exhaustive()
+    }
+}
+
+fn failed(error: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Error {
+    Error::config("Historique inaccessible").with_source(error)
+}
+
+fn signed(number: u64) -> i64 {
+    i64::try_from(number).unwrap_or(i64::MAX)
+}
+
+fn number(row: &Row<'_>, column: usize) -> rusqlite::Result<u64> {
+    Ok(u64::try_from(row.get::<_, i64>(column)?).unwrap_or(0))
+}
+
+/// Retire majuscules et accents, pour chercher comme on tape.
+#[must_use]
+pub fn fold(text: &str) -> String {
+    let mut folded = String::with_capacity(text.len());
+    for letter in text.chars().flat_map(char::to_lowercase) {
+        let letter = match letter {
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+            'ç' => 'c',
+            'è' | 'é' | 'ê' | 'ë' => 'e',
+            'ì' | 'í' | 'î' | 'ï' => 'i',
+            'ñ' => 'n',
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' => 'o',
+            'ù' | 'ú' | 'û' | 'ü' => 'u',
+            'ÿ' | 'ý' => 'y',
+            '’' => '\'',
+            'œ' => {
+                folded.push('o');
+                'e'
+            }
+            'æ' => {
+                folded.push('a');
+                'e'
+            }
+            other => other,
+        };
+        folded.push(letter);
+    }
+    folded
+}
+
+/// Vrai si chaque mot de `folded` est dans `text`.
+fn contains(text: &str, folded: &str) -> bool {
+    if folded.trim().is_empty() {
+        return true;
+    }
+    let text = fold(text);
+    folded.split_whitespace().all(|word| text.contains(word))
+}
+
+impl Database {
+    /// Ouvre ou crée la base ; un fichier abîmé est mis de côté.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le dossier n'est pas accessible en écriture.
+    pub fn open(path: &Path) -> Result<Self, Error> {
+        let connection = match connect(path) {
+            Ok(connection) => connection,
+            Err(error) => {
+                tracing::error!(%error, "historique illisible, remplacé par un neuf");
+                for suffix in ["", "-wal", "-shm"] {
+                    let mut file = path.as_os_str().to_owned();
+                    file.push(suffix);
+                    let mut aside = path.as_os_str().to_owned();
+                    aside.push(".abime");
+                    aside.push(suffix);
+                    // Le fichier peut manquer : l'ouverture qui suit tranchera.
+                    drop(fs::rename(file, aside));
+                }
+                connect(path)?
+            }
+        };
+        let inner = Arc::new(Inner {
+            connection: Mutex::new(connection),
+            pending: Mutex::default(),
+        });
+        let weak = Arc::downgrade(&inner);
+        std::thread::Builder::new()
+            .name("historique".to_owned())
+            .spawn(move || write_often(&weak))
+            .map_err(failed)?;
+        Ok(Self { inner })
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Connection> {
+        self.inner.connection()
+    }
+
+    pub(crate) fn add_entry(&self, entry: Entry) {
+        let mut pending = self.inner.pending();
+        if pending.entries.len() >= MAX_PENDING {
+            pending.entries.remove(0);
+        }
+        pending.entries.push(entry);
+    }
+
+    pub(crate) fn add_trace(&self, trace: Conversation) {
+        self.inner.pending().traces.push(trace);
+    }
+
+    /// Écrit tout de suite ce qui attend.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn flush(&self) -> Result<(), Error> {
+        self.inner.flush()
+    }
+
+    /// Échanges trouvés, du plus récent au plus ancien.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn entries(&self, search: &Search) -> Result<Vec<Entry>, Error> {
+        self.flush()?;
+        let connection = self.lock();
+        let mut query = connection
+            .prepare_cached(
+                "SELECT id, time, source, kind, summary, detail, failed, duration FROM journal
+                 WHERE (?1 = 0 OR id < ?1) AND time >= ?2 AND (?3 = 0 OR time < ?3)
+                   AND (?4 = '' OR source = ?4) AND (?5 = '' OR kind = ?5) AND failed >= ?6
+                   AND (?7 = '' OR contains(source || ' ' || summary || ' ' || detail, ?7))
+                 ORDER BY id DESC LIMIT ?8",
+            )
+            .map_err(failed)?;
+        let rows = query.query_map(
+            params![
+                signed(search.before),
+                signed(search.since),
+                signed(search.until),
+                search.source,
+                search.kind,
+                search.failed,
+                fold(search.text.trim()),
+                search.count()
+            ],
+            entry,
+        );
+        rows.and_then(Iterator::collect).map_err(failed)
+    }
+
+    /// Derniers échanges de chaque source, du plus ancien au plus récent.
+    pub(crate) fn latest_entries(&self, per_source: usize) -> Result<Vec<Entry>, Error> {
+        let connection = self.lock();
+        let mut query = connection
+            .prepare(
+                "SELECT id, time, source, kind, summary, detail, failed, duration FROM (
+                   SELECT *, row_number() OVER (PARTITION BY source ORDER BY id DESC) AS rank
+                   FROM journal) WHERE rank <= ?1 ORDER BY id",
+            )
+            .map_err(failed)?;
+        let rows = query.query_map([i64::try_from(per_source).unwrap_or(i64::MAX)], entry);
+        rows.and_then(Iterator::collect).map_err(failed)
+    }
+
+    /// Traces trouvées, sans leurs étapes, de la plus récente à la plus ancienne.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub(crate) fn traces(&self, search: &Search) -> Result<Vec<Conversation>, Error> {
+        let connection = self.lock();
+        let mut query = connection
+            .prepare_cached(
+                "SELECT summary FROM traces
+                 WHERE (?1 = 0 OR id < ?1) AND time >= ?2 AND (?3 = 0 OR time < ?3)
+                   AND (?4 = '' OR contains(words, ?4))
+                 ORDER BY id DESC LIMIT ?5",
+            )
+            .map_err(failed)?;
+        let rows = query.query_map(
+            params![
+                signed(search.before),
+                signed(search.since),
+                signed(search.until),
+                fold(search.text.trim()),
+                search.count()
+            ],
+            |row| row.get::<_, String>(0),
+        );
+        let texts: Vec<String> = rows.and_then(Iterator::collect).map_err(failed)?;
+        // Une trace d'une version précédente peut être illisible : elle est passée.
+        Ok(texts
+            .iter()
+            .filter_map(|text| serde_json::from_str(text).ok())
+            .collect())
+    }
+
+    /// Trace complète.
+    pub(crate) fn trace(&self, id: u64) -> Result<Option<Conversation>, Error> {
+        let text: Option<String> = self
+            .lock()
+            .query_row(
+                "SELECT content FROM traces WHERE id = ?1",
+                [signed(id)],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(failed)?;
+        Ok(text.and_then(|text| serde_json::from_str(&text).ok()))
+    }
+
+    /// Plus grand numéro de trace.
+    pub(crate) fn last_trace(&self) -> Result<u64, Error> {
+        self.lock()
+            .query_row("SELECT coalesce(max(id), 0) FROM traces", [], |row| {
+                number(row, 0)
+            })
+            .map_err(failed)
+    }
+
+    /// Garde une conversation pour l'écran ; `words` sert à la retrouver.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn add_talk(&self, talk: &Talk, words: &str, items: &str) -> Result<(), Error> {
+        let connection = self.lock();
+        connection
+            .execute(
+                "INSERT INTO talks (time, title, requests, words, items) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![signed(talk.time), talk.title, talk.requests, words, items],
+            )
+            .and_then(|_| prune(&connection, "talks", MAX_TALKS))
+            .map_err(failed)
+    }
+
+    /// Conversations gardées qui contiennent `text`, de la plus récente à la plus ancienne.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn talks(&self, text: &str) -> Result<Vec<Talk>, Error> {
+        let connection = self.lock();
+        let mut query = connection
+            .prepare_cached(
+                "SELECT id, time, title, requests FROM talks
+                 WHERE ?1 = '' OR contains(words, ?1) ORDER BY id DESC LIMIT ?2",
+            )
+            .map_err(failed)?;
+        let rows = query.query_map(params![fold(text.trim()), MAX_RESULTS], |row| {
+            Ok(Talk {
+                id: number(row, 0)?,
+                time: number(row, 1)?,
+                title: row.get(2)?,
+                requests: row.get(3)?,
+            })
+        });
+        rows.and_then(Iterator::collect).map_err(failed)
+    }
+
+    /// Moment et contenu d'une conversation, tels que donnés à [`Database::add_talk`].
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn talk(&self, id: u64) -> Result<Option<(u64, String)>, Error> {
+        self.lock()
+            .query_row(
+                "SELECT time, items FROM talks WHERE id = ?1",
+                [signed(id)],
+                |row| Ok((number(row, 0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(failed)
+    }
+
+    /// Efface une conversation gardée pour l'écran.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn forget_talk(&self, id: u64) -> Result<(), Error> {
+        let connection = self.lock();
+        connection
+            .execute("DELETE FROM talks WHERE id = ?1", [signed(id)])
+            .and_then(|_| wipe(&connection))
+            .map_err(failed)
+    }
+
+    /// Efface toutes les conversations gardées pour l'écran.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn forget_talks(&self) -> Result<(), Error> {
+        let connection = self.lock();
+        connection
+            .execute("DELETE FROM talks", [])
+            .and_then(|_| wipe(&connection))
+            .map_err(failed)
+    }
+
+    pub(crate) fn forget_traces(&self) -> Result<(), Error> {
+        let connection = self.lock();
+        self.inner.pending().traces.clear();
+        connection
+            .execute("DELETE FROM traces", [])
+            .and_then(|_| wipe(&connection))
+            .map_err(failed)
+    }
+
+    pub(crate) fn forget_entries(&self) -> Result<(), Error> {
+        let connection = self.lock();
+        self.inner.pending().entries.clear();
+        connection
+            .execute("DELETE FROM journal", [])
+            .and_then(|_| wipe(&connection))
+            .map_err(failed)
+    }
+}
+
+impl Inner {
+    fn connection(&self) -> MutexGuard<'_, Connection> {
+        self.connection
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn pending(&self) -> MutexGuard<'_, Pending> {
+        self.pending.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn flush(&self) -> Result<(), Error> {
+        // La connexion d'abord : un effacement ne peut pas s'intercaler.
+        let mut connection = self.connection();
+        let pending = std::mem::take(&mut *self.pending());
+        if pending.entries.is_empty() && pending.traces.is_empty() {
+            return Ok(());
+        }
+        write(&mut connection, &pending).map_err(failed)
+    }
+}
+
+fn write_often(inner: &Weak<Inner>) {
+    let mut healthy = true;
+    loop {
+        std::thread::sleep(DELAY);
+        let Some(inner) = inner.upgrade() else {
+            return;
+        };
+        let result = inner.flush();
+        // L'avertissement est lui-même journalisé : un seul par panne.
+        if let (Err(error), true) = (&result, healthy) {
+            tracing::warn!(%error, "journal non enregistré");
+        }
+        healthy = result.is_ok();
+    }
+}
+
+fn connect(path: &Path) -> Result<Connection, Error> {
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder).map_err(failed)?;
+    }
+    // SQLite donne à ses fichiers voisins les droits de celui-ci.
+    let mut options = fs::OpenOptions::new();
+    options.append(true).create(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600)
+    };
+    options.open(path).map_err(failed)?;
+    let connection = Connection::open(path).map_err(failed)?;
+    connection.execute_batch(SCHEMA).map_err(failed)?;
+    let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
+    connection
+        .create_scalar_function("contains", 2, flags, |values| {
+            Ok(contains(
+                values.get_raw(0).as_str()?,
+                values.get_raw(1).as_str()?,
+            ))
+        })
+        .map_err(failed)?;
+    Ok(connection)
+}
+
+/// Vide aussi le journal d'écriture de SQLite, où l'effacé resterait lisible.
+fn wipe(connection: &Connection) -> rusqlite::Result<()> {
+    connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_row| Ok(()))
+}
+
+/// Garde les `count` derniers de `table`, nom écrit dans ce fichier.
+fn prune(connection: &Connection, table: &str, count: u32) -> rusqlite::Result<()> {
+    connection.execute(
+        &format!(
+            "DELETE FROM {table} WHERE id <=
+             (SELECT id FROM {table} ORDER BY id DESC LIMIT 1 OFFSET ?1)"
+        ),
+        [count],
+    )?;
+    Ok(())
+}
+
+fn write(connection: &mut Connection, pending: &Pending) -> rusqlite::Result<()> {
+    let transaction = connection.transaction()?;
+    {
+        let mut insert = transaction.prepare_cached(
+            "INSERT OR REPLACE INTO journal (id, time, source, kind, summary, detail, failed, duration)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        )?;
+        for entry in &pending.entries {
+            let kind = serde_json::to_value(entry.kind).unwrap_or_default();
+            insert.execute(params![
+                signed(entry.id),
+                signed(entry.time),
+                entry.source,
+                kind.as_str(),
+                entry.summary,
+                entry.detail,
+                entry.failed,
+                entry.duration.map(signed)
+            ])?;
+        }
+    }
+    for trace in &pending.traces {
+        let mut trace = trace.clone();
+        // Le son reste en mémoire : il pèse trop pour être gardé.
+        trace.sound = false;
+        let mut content = serde_json::to_string(&trace).unwrap_or_default();
+        if content.len() > MAX_TRACE {
+            for step in &mut trace.steps {
+                step.raw = Value::Null;
+            }
+            content = serde_json::to_string(&trace).unwrap_or_default();
+        }
+        let words = trace.words();
+        trace.steps = Vec::new();
+        transaction.execute(
+            "INSERT OR REPLACE INTO traces (id, time, summary, words, content)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                signed(trace.id),
+                signed(trace.time),
+                serde_json::to_string(&trace).unwrap_or_default(),
+                words,
+                content
+            ],
+        )?;
+    }
+    prune(&transaction, "journal", MAX_ENTRIES)?;
+    prune(&transaction, "traces", MAX_TRACES)?;
+    transaction.commit()
+}
+
+fn entry(row: &Row<'_>) -> rusqlite::Result<Entry> {
+    let kind = serde_json::from_value(Value::String(row.get(3)?)).map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(3, rusqlite::types::Type::Text, error.into())
+    })?;
+    Ok(Entry {
+        id: number(row, 0)?,
+        time: number(row, 1)?,
+        source: row.get(2)?,
+        kind,
+        summary: row.get(4)?,
+        detail: row.get(5)?,
+        failed: row.get(6)?,
+        duration: row
+            .get::<_, Option<i64>>(7)?
+            .and_then(|duration| u64::try_from(duration).ok()),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::conversation::Origin;
+    use crate::journal::{Journal, Kind};
+
+    fn search(text: &str) -> Search {
+        Search {
+            text: text.to_owned(),
+            ..Search::default()
+        }
+    }
+
+    #[test]
+    fn retrouve_le_journal_et_les_traces_apres_un_redemarrage() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("history.db");
+        {
+            let database = Database::open(&path).unwrap();
+            let journal = Journal::open(database.clone());
+            let recorder = journal.recorder("maison", ["jeton".to_owned()]);
+            recorder.record(Kind::Http, "Volets ouverts à l'étage", "jeton", false, None);
+            recorder.record(Kind::Tool, "Lumière", "100 %", true, Some(DELAY));
+            let trace = journal.conversations().begin(Origin::Text);
+            trace.request("Ouvre les volets de l’étage");
+            trace.finish(None);
+            database.flush().unwrap();
+        };
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        };
+        let database = Database::open(&path).unwrap();
+        let journal = Journal::open(database.clone());
+        assert_eq!(journal.since(0).len(), 2);
+        assert_eq!(journal.since(0)[1].duration, Some(5_000));
+        // Sans accent ni majuscule, dans n'importe quel ordre, un « % » n'est qu'un signe.
+        assert_eq!(journal.search(&search("ETAGE volets")).len(), 1);
+        assert_eq!(journal.search(&search("100 %")).len(), 1);
+        assert_eq!(journal.search(&search("jeton")), []);
+        let failures = Search {
+            failed: true,
+            kind: "tool".to_owned(),
+            ..Search::default()
+        };
+        assert_eq!(journal.search(&failures)[0].summary, "Lumière");
+        let older = Search {
+            before: 2,
+            ..Search::default()
+        };
+        assert_eq!(journal.search(&older)[0].id, 1);
+
+        let talks = journal.conversations();
+        assert_eq!(talks.search(&search("l'etage")).len(), 1);
+        assert_eq!(talks.search(&search("cave")).len(), 0);
+        assert_eq!(talks.get(1).unwrap().request, "Ouvre les volets de l’étage");
+        // Les numéros continuent : l'ancienne n'est pas remplacée.
+        let next = talks.begin(Origin::Wake);
+        next.request("Bonjour");
+        next.finish(None);
+        let ids: Vec<u64> = talks
+            .search(&search(""))
+            .iter()
+            .map(|talk| talk.id)
+            .collect();
+        assert_eq!(ids, [2, 1]);
+        talks.keep(false);
+        talks.begin(Origin::Text).finish(None);
+        database.flush().unwrap();
+        assert_eq!(database.traces(&search("")).unwrap().len(), 2);
+
+        journal.clear();
+        talks.clear();
+        database.flush().unwrap();
+        assert_eq!(journal.search(&search("")), []);
+        assert_eq!(talks.search(&search("")).len(), 0);
+        for suffix in ["", "-wal"] {
+            let file = folder.path().join(format!("history.db{suffix}"));
+            let content = fs::read(file).unwrap_or_default();
+            let found = content.windows(6).any(|part| part == b"volets");
+            assert!(!found, "effacé mais encore lisible{suffix}");
+        }
+    }
+
+    #[test]
+    fn garde_un_nombre_borne_et_remplace_un_fichier_abime() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("history.db");
+        fs::write(&path, "ceci n'est pas une base, mais alors pas du tout").unwrap();
+        let database = Database::open(&path).unwrap();
+        assert!(folder.path().join("history.db.abime").exists());
+        {
+            let connection = database.lock();
+            for index in 0..10_u32 {
+                let talk = params![index, format!("{index}")];
+                connection
+                    .execute(
+                        "INSERT INTO talks (time, title, requests, words, items)
+                         VALUES (?1, ?2, 1, ?2, '[]')",
+                        talk,
+                    )
+                    .unwrap();
+            }
+            prune(&connection, "talks", 3).unwrap();
+        };
+        let titles: Vec<String> = database
+            .talks("")
+            .unwrap()
+            .into_iter()
+            .map(|talk| talk.title)
+            .collect();
+        assert_eq!(titles, ["9", "8", "7"]);
+        database.forget_talk(9).unwrap();
+        assert_eq!(database.talks("").unwrap().len(), 2);
+        assert_eq!(database.talk(9).unwrap(), None);
+    }
+}

@@ -12,6 +12,8 @@ export struct CardAction { id: string, label: string, tone: Tone }
 // Un widget prêt à dessiner ; seuls les champs de `kind` sont remplis.
 export struct Card {
     kind: CardKind,
+    // Désigne le widget dans les réglages, même sans titre.
+    name: string,
     source: string,
     title: string,
     value: string,

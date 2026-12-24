@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use albertos_admin::device::{Device, Request};
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
-use albertos_core::config::{Config, Secret};
+use albertos_core::config::{Config, FollowUp, Secret};
+use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
@@ -21,6 +22,7 @@ use tokio::sync::mpsc;
 
 use crate::audio::Alsa;
 use crate::helper::Helper;
+use crate::history::History;
 use crate::{ssh, system, update};
 
 struct Inner {
@@ -34,6 +36,7 @@ struct Inner {
     audio: Alsa,
     journal: Journal,
     identity: Identity,
+    history: History,
     /// Noms des widgets proposés, pour choisir ceux de la page de repos.
     widgets: Mutex<BTreeMap<String, Vec<String>>>,
     events: mpsc::UnboundedSender<Event>,
@@ -78,7 +81,9 @@ impl Control {
             config.save(folder)?;
         }
         let model = albertos_llm::OpenAi::new("http://localhost", Secret::default())?;
-        let journal = Journal::default();
+        let database = Database::open(&folder.join("history.db"))?;
+        let journal = Journal::open(database.clone());
+        journal.conversations().keep(config.display.history);
         let modules = Modules::new(
             folder.join("modules"),
             &config,
@@ -112,6 +117,7 @@ impl Control {
                 audio,
                 journal,
                 identity: Identity::open(folder)?,
+                history: History::new(database),
                 widgets: Mutex::default(),
                 events,
             }),
@@ -194,6 +200,35 @@ impl Control {
         self.inner.identity.fingerprint()
     }
 
+    /// Conversations gardées sur l'appareil.
+    #[must_use]
+    pub fn history(&self) -> &History {
+        &self.inner.history
+    }
+
+    /// Efface toutes les conversations : gardées, suivies par la page web, et celle dont
+    /// l'assistant se souvient.
+    pub fn forget_talks(&self) {
+        if let Err(error) = self.inner.history.clear() {
+            self.report(&error);
+        }
+        self.inner.journal.conversations().clear();
+        self.inner.assistant.forget();
+    }
+
+    /// Choisit quand rouvrir le micro après une réponse.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn choose_follow_up(&self, mode: FollowUp) -> Result<(), Error> {
+        self.change(|config| config.follow_up = mode)?;
+        self.inner
+            .session
+            .set_voice(albertos_llm::voice(&self.config())?);
+        Ok(())
+    }
+
     /// Change les réglages faits à l'écran, sans toucher aux services.
     ///
     /// # Errors
@@ -212,9 +247,21 @@ impl Control {
         update::save(&self.inner.folder, &config.update)?;
         config.save(&self.inner.folder)?;
         tell_system(&before, &config)?;
+        self.obey_history(&config);
         self.show(&config);
         self.store(config);
         Ok(())
+    }
+
+    /// Désactiver l'historique efface ce qui était gardé.
+    fn obey_history(&self, config: &Config) {
+        self.inner
+            .journal
+            .conversations()
+            .keep(config.display.history);
+        if self.config().display.history && !config.display.history {
+            self.forget_talks();
+        }
     }
 
     fn store(&self, config: Config) {
@@ -294,6 +341,7 @@ impl Backend for Control {
         self.apply(&config)?;
         config.save(&self.inner.folder)?;
         let told = tell_system(&self.config(), &config);
+        self.obey_history(&config);
         self.store(config);
         told
     }
@@ -324,6 +372,10 @@ impl Backend for Control {
 
     fn request(&self, request: Request) -> Result<(), Error> {
         update::send(&Helper::default(), request)
+    }
+
+    fn forget(&self) {
+        self.forget_talks();
     }
 
     fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {

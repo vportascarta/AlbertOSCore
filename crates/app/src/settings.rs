@@ -12,7 +12,7 @@ use crate::control::Control;
 use crate::helper::Helper;
 use crate::system;
 use crate::view::choose;
-use crate::{update, welcome};
+use crate::{past, update, welcome};
 use albertos_admin::Backend;
 use albertos_admin::device::{Facts, Request, Step};
 
@@ -117,6 +117,7 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
     let state = window.global::<State>();
     match section {
         Section::Widgets | Section::Themes | Section::Time => {}
+        Section::Talk => past::show(window, control),
         Section::Network => {
             state.set_network(groups(system::network()));
             window.global::<Logic>().invoke_scan_wifi();

@@ -1,17 +1,18 @@
 //! Journal des échanges, pour comprendre ce que font les modules et l'assistant.
 //!
-//! Il reste en mémoire : il contient des états de la maison et disparaît au
-//! redémarrage. Les paroles n'y sont jamais écrites. Un [`Recorder`] masque les
-//! secrets de sa source avant d'enregistrer quoi que ce soit.
+//! Les derniers sont en mémoire, et tous vont dans la [base](crate::database) de
+//! l'appareil. Les paroles n'y sont jamais écrites. Un [`Recorder`] masque les secrets
+//! de sa source avant d'enregistrer quoi que ce soit.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::conversation::Conversations;
+use crate::database::{Database, Search};
 
 /// Entrées gardées par source : un module bavard n'efface pas celles des autres.
 const MAX_ENTRIES: usize = 300;
@@ -24,7 +25,7 @@ const MIN_FRAGMENT: usize = 4;
 const MASK: &str = "•••";
 
 /// Nature d'un échange.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
     /// Démarrage, réglage, panne ou relance.
@@ -48,7 +49,7 @@ pub enum Kind {
 /// Échange enregistré.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Entry {
-    /// Numéro croissant, unique depuis le démarrage.
+    /// Numéro croissant.
     pub id: u64,
     /// Moment, en millisecondes depuis 1970.
     pub time: u64,
@@ -77,9 +78,32 @@ struct Store {
 pub struct Journal {
     store: Arc<Mutex<Store>>,
     conversations: Conversations,
+    database: Option<Database>,
 }
 
 impl Journal {
+    /// Reprend le journal et les conversations de `database`, puis y écrit la suite.
+    #[must_use]
+    pub fn open(database: Database) -> Self {
+        let mut store = Store::default();
+        let latest = database
+            .latest_entries(MAX_ENTRIES)
+            .unwrap_or_else(|error| {
+                tracing::warn!(%error, "journal précédent illisible");
+                Vec::new()
+            });
+        for entry in latest {
+            store.next = entry.id;
+            let entries = store.entries.entry(entry.source.clone()).or_default();
+            entries.push_back(entry);
+        }
+        Self {
+            store: Arc::new(Mutex::new(store)),
+            conversations: Conversations::open(database.clone()),
+            database: Some(database),
+        }
+    }
+
     fn lock(&self) -> MutexGuard<'_, Store> {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -121,9 +145,29 @@ impl Journal {
         entries
     }
 
+    /// Échanges trouvés, du plus récent au plus ancien, même d'avant le démarrage.
+    #[must_use]
+    pub fn search(&self, search: &Search) -> Vec<Entry> {
+        let Some(database) = &self.database else {
+            return Vec::new();
+        };
+        database.entries(search).unwrap_or_else(|error| {
+            tracing::warn!(%error, "recherche impossible dans le journal");
+            Vec::new()
+        })
+    }
+
     /// Efface tout ; les numéros continuent.
     pub fn clear(&self) {
-        self.lock().entries.clear();
+        // Le verrou est gardé : rien ne s'ajoute entre les deux effacements.
+        let mut store = self.lock();
+        store.entries.clear();
+        let result = self.database.as_ref().map(Database::forget_entries);
+        // Un message de `tracing` peut revenir dans ce journal.
+        drop(store);
+        if let Some(Err(error)) = result {
+            tracing::error!(%error, "journal non effacé");
+        }
     }
 }
 
@@ -169,6 +213,9 @@ impl Recorder {
         let mut store = self.journal.lock();
         store.next += 1;
         entry.id = store.next;
+        if let Some(database) = &self.journal.database {
+            database.add_entry(entry.clone());
+        }
         let entries = store.entries.entry(self.source.clone()).or_default();
         if entries.len() >= MAX_ENTRIES {
             entries.pop_front();

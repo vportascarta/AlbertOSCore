@@ -1,15 +1,18 @@
 // Échanges bruts des modules, tous mélangés dans l'ordre où ils arrivent.
-import { api, clock, duration, every, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
+import { api, bounds, clock, date, duration, every, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
 
 const KINDS = {
   tool: "Outil", http: "HTTP", socket: "WebSocket", action: "Bouton", tile: "Tuile",
   log: "Message", lifecycle: "Démarrage et panne", model: "Modèle",
 };
-// Au-delà, la page ralentit ; l'appareil garde lui-même 300 échanges par source.
-const MAX = 2000;
+// Au-delà, la page ralentit.
+const MAX = 5000;
+// Échanges lus d'un coup dans la base de l'appareil.
+const BATCH = 200;
 
 export function journal(root, _argument, query) {
-  let entries = [], last = 0, paused = false, broken = false;
+  // `cursor` : plus ancien numéro rendu par la recherche en cours.
+  let entries = [], last = 0, cursor = 0, paused = false, broken = false;
   const items = h("ol", { class: "entries" });
   const counter = h("p", { class: "about", role: "status" });
   const none = h("div", { class: "empty", hidden: true });
@@ -18,9 +21,12 @@ export function journal(root, _argument, query) {
   const source = h("wa-select", { label: "Source", value: wanted, size: "s", onchange: filter }, h("wa-option", { value: "" }, "Toutes"), wanted && h("wa-option", { value: wanted }, wanted));
   const kind = h("wa-select", { label: "Type", value: "", size: "s", onchange: filter }, h("wa-option", { value: "" }, "Tous"), Object.entries(KINDS).map(([value, text]) => h("wa-option", { value }, text)));
   const text = h("wa-input", { label: "Contient", type: "search", size: "s", "with-clear": "", oninput: filter, "onwa-clear": filter });
+  const day = h("wa-input", { label: "Jour", type: "date", size: "s", "with-clear": "", onchange: filter, "onwa-clear": filter });
   const failed = h("wa-switch", { onchange: filter }, "Échecs seulement");
 
   const matches = (entry) => {
+    const { since = 0, until = Infinity } = bounds(day.value);
+    if (entry.time < since || entry.time >= until) return false;
     const words = (text.value ?? "").trim().toLowerCase();
     return (!source.value || entry.source === source.value) && (!kind.value || entry.kind === kind.value)
       && (!failed.checked || entry.failed) && (!words || `${entry.summary}\n${entry.detail}`.toLowerCase().includes(words));
@@ -28,7 +34,7 @@ export function journal(root, _argument, query) {
 
   function draw(entry) {
     const line = [
-      h("time", { class: "when" }, clock(entry.time)),
+      h("time", { class: "when" }, `${new Date(entry.time).toDateString() === new Date().toDateString() ? "" : `${date(entry.time)} `}${clock(entry.time)}`),
       h("span", { class: "from" }, entry.source), h("span", { class: "kind" }, KINDS[entry.kind] ?? entry.kind),
       h("span", { class: "what" }, entry.failed && icon("circle-exclamation", { label: "Échec" }), entry.summary),
       h("span", { class: "long" }, entry.duration === null ? "" : duration(entry.duration)),
@@ -47,13 +53,32 @@ export function journal(root, _argument, query) {
       entries.length ? h("wa-button", { size: "s", onclick: reset }, "Retirer les filtres") : h("p", {}, "Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande."));
   }
 
+  /** Lit dans la base ce qui précède et répond aux filtres. */
+  async function dig() {
+    older.loading = true;
+    const wish = { text: (text.value ?? "").trim(), source: source.value, kind: kind.value, failed: failed.checked, ...bounds(day.value), before: cursor, limit: BATCH };
+    try {
+      const found = await api("GET", `/api/journal/search?${new URLSearchParams(wish)}`);
+      const known = new Set(entries.map((entry) => entry.id));
+      entries = [...entries, ...found.filter((entry) => !known.has(entry.id))].sort((a, b) => a.id - b.id);
+      items.replaceChildren(...entries.map(draw).reverse());
+      cursor = found.at(-1)?.id ?? cursor;
+      older.hidden = found.length < BATCH;
+      if (!found.length) say("Rien de plus ancien ne correspond.");
+      count();
+    } catch (error) { say(error.message, true); } finally { older.loading = false; }
+  }
+  const older = h("wa-button", { appearance: "outlined", size: "s", onclick: dig }, start("arrow-down"), "Chercher plus loin");
+
   function filter() {
+    cursor = 0;
+    older.hidden = false;
     [...items.children].forEach((item, index) => { item.hidden = !matches(entries[entries.length - 1 - index]); });
     count();
   }
 
   function reset() {
-    source.value = ""; kind.value = ""; text.value = ""; failed.checked = false;
+    source.value = ""; kind.value = ""; text.value = ""; day.value = ""; failed.checked = false;
     filter();
   }
 
@@ -89,8 +114,8 @@ export function journal(root, _argument, query) {
   } }, start("download"), "Télécharger");
 
   root.append(
-    heading("Journal des modules", "Tout ce que les modules envoient et reçoivent depuis le démarrage. Leurs jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager.", pause, download),
-    h("div", { class: "filters" }, source, kind, text, failed), counter, none, items);
+    heading("Journal des modules", "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager.", pause, download),
+    h("div", { class: "filters" }, source, kind, text, day, failed), counter, none, items, h("div", { class: "wa-cluster" }, older));
   count();
   return every(1500, refresh);
 }

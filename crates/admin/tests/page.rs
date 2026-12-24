@@ -51,6 +51,10 @@ impl Backend for Fake {
         }
     }
 
+    fn forget(&self) {
+        self.1.conversations().clear();
+    }
+
     fn install(&self, _id: &str, _content: &[u8]) -> Result<(), Error> {
         Ok(())
     }
@@ -121,6 +125,7 @@ async fn entree_lecture_et_enregistrement() {
             "/api/modules",
             "/api/device",
             "/api/journal",
+            "/api/journal/search?text=a",
             "/api/conversations",
             "/api/conversations/1",
             "/api/conversations/1/sound",

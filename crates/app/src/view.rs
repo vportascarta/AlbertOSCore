@@ -12,21 +12,21 @@ use albertos_core::widget::{ChartKind, Tone as CoreTone, Widget};
 use albertos_core::{Event, Phase as CorePhase};
 use albertos_ui::{
     Card, CardAction, CardKind, Entry, EntryKind, MainWindow, Page, Phase, State, Step, Tone,
-    WidgetChoice, WidgetGroup,
+    Typing, WidgetChoice, WidgetGroup,
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedPixelBuffer, SharedString, VecModel};
 
 use crate::avatar::Avatar;
+use crate::history::{History, Item};
+use crate::layout::{self, Place};
 use crate::theme;
 
 /// Côté maximal d'une image : borne la mémoire, une image plus grande est refusée.
 const MAX_IMAGE_SIDE: u32 = 4_096;
 /// Calme après lequel la conversation laisse place à la page de repos.
 const LEAVE_AFTER: Duration = Duration::from_mins(1);
-/// Même chose si un bouton attend une réponse ; une confirmation expire à 2 min.
-const LEAVE_AFTER_CHOICE: Duration = Duration::from_secs(150);
 /// Éléments gardés dans le fil d'une conversation.
 const MAX_ENTRIES: usize = 60;
 /// Marque un module entièrement masqué.
@@ -45,6 +45,11 @@ pub struct View {
     entries: Rc<VecModel<Entry>>,
     phase: CorePhase,
     avatar: Avatar,
+    /// Conversation affichée, telle qu'elle sera gardée.
+    thread: Vec<Item>,
+    history: Option<History>,
+    /// Widgets affichés, à leur place.
+    shown: Vec<Vec<Place>>,
     clock: Clock,
     /// Dernier geste ou dernière parole.
     active: Duration,
@@ -83,11 +88,19 @@ impl View {
             phase: CorePhase::Idle,
             // Deux appareils n'ont pas à cligner des yeux ensemble.
             avatar: Avatar::new(std::process::id()),
+            thread: Vec::new(),
+            history: None,
+            shown: Vec::new(),
             active: clock(),
             clock: Box::new(clock),
         };
         theme::apply(window, &view.display.theme, view.display.reduce_motion);
         view
+    }
+
+    /// Garde les conversations dans `history` une fois refermées.
+    pub fn keep(&mut self, history: History) {
+        self.history = Some(history);
     }
 
     /// Répercute un événement du core sur `window`.
@@ -101,12 +114,7 @@ impl View {
             }
             Event::Request(text) => {
                 self.open_talk(window);
-                let heard = self.entry(EntryKind::Request, &text);
-                match self.live(EntryKind::Request) {
-                    Some(row) => self.entries.set_row_data(row, heard),
-                    None => self.push(heard),
-                }
-                self.await_reply();
+                self.hear(text);
             }
             Event::Turn => match self.live(EntryKind::Reply) {
                 Some(row) if !self.text(row).is_empty() => {
@@ -118,6 +126,9 @@ impl View {
             },
             Event::ReplyPart(part) => self.write(|text| text.push_str(&part)),
             Event::Reply(text) => {
+                if !text.is_empty() {
+                    self.thread.push(Item::Reply { text: text.clone() });
+                }
                 self.await_reply();
                 if let Some(row) = self.live(EntryKind::Reply) {
                     let mut entry = self.entries.row_data(row).unwrap_or_default();
@@ -135,6 +146,10 @@ impl View {
                 }
                 self.open_talk(window);
                 self.settle_all();
+                self.thread.push(Item::Cards {
+                    source: source.clone(),
+                    widgets: widgets.clone(),
+                });
                 self.push(Entry {
                     kind: EntryKind::Cards,
                     cards: model(cards(&source, widgets)),
@@ -156,8 +171,9 @@ impl View {
                 } else {
                     self.tiles.insert(source, widgets);
                 }
-                // Une tuile identique ne redessine rien.
-                if !same {
+                // Une tuile identique ne redessine rien, et redessiner pendant qu'on
+                // déplace un widget l'arracherait au doigt.
+                if !same && !state.get_editing() {
                     self.refresh(window);
                 }
             }
@@ -165,6 +181,9 @@ impl View {
                 self.avatar.fail((self.clock)());
                 self.open_talk(window);
                 self.settle_all();
+                self.thread.push(Item::Notice {
+                    text: message.clone(),
+                });
                 self.push(self.entry(EntryKind::Notice, &message));
                 self.active = (self.clock)();
             }
@@ -248,7 +267,9 @@ impl View {
     pub fn leave_talk(&mut self, window: &MainWindow) {
         let state = window.global::<State>();
         self.entries.clear();
+        self.store();
         state.set_typing(false);
+        window.global::<Typing>().set_open(false);
         if state.get_page() == Page::Talk {
             state.set_page(Page::Home);
         }
@@ -258,6 +279,88 @@ impl View {
         }
     }
 
+    /// Écrit la demande comprise à la place de l'écoute.
+    fn hear(&mut self, text: String) {
+        let heard = self.entry(EntryKind::Request, &text);
+        match self.live(EntryKind::Request) {
+            Some(row) => self.entries.set_row_data(row, heard),
+            None => self.push(heard),
+        }
+        self.thread.push(Item::Request { text });
+        self.await_reply();
+    }
+
+    /// Garde la conversation finie, si la personne le veut.
+    fn store(&mut self) {
+        let thread = std::mem::take(&mut self.thread);
+        let Some(history) = self.history.clone().filter(|_| self.display.history) else {
+            return;
+        };
+        // Une carte mémoire peut mettre du temps : l'écran n'attend pas.
+        std::thread::spawn(move || {
+            if let Err(error) = history.save(thread) {
+                tracing::warn!(%error, "conversation perdue");
+            }
+        });
+    }
+
+    /// Entre dans le mode qui déplace les widgets, ou en sort.
+    pub fn edit(&mut self, window: &MainWindow, on: bool) {
+        let state = window.global::<State>();
+        state.set_editing(on);
+        if on {
+            state.set_page(Page::Home);
+        }
+        self.active = (self.clock)();
+        // Les tuiles reçues entre-temps n'ont pas été dessinées.
+        self.refresh(window);
+    }
+
+    /// Disposition après un déplacement ; la place des widgets absents est gardée.
+    #[must_use]
+    pub fn moved(&self, from: (usize, usize), to: (usize, usize)) -> Vec<Vec<Place>> {
+        let mut layout = layout::moved(self.shown.clone(), from, to);
+        let old = &self.display.layout;
+        if old.len() == layout.len() {
+            for (column, places) in old.iter().enumerate() {
+                for place in places {
+                    if !layout.iter().flatten().any(|known| known == place) {
+                        layout[column].push(place.clone());
+                    }
+                }
+            }
+        }
+        layout
+    }
+
+    /// Bulles d'une conversation gardée.
+    #[must_use]
+    pub fn replay(items: Vec<Item>) -> ModelRc<Entry> {
+        model(items.into_iter().map(|item| match item {
+            Item::Request { text } => Entry {
+                kind: EntryKind::Request,
+                text: text.into(),
+                ..Entry::default()
+            },
+            Item::Reply { text } => Entry {
+                kind: EntryKind::Reply,
+                text: text.into(),
+                ..Entry::default()
+            },
+            Item::Cards { source, widgets } => Entry {
+                kind: EntryKind::Cards,
+                cards: model(cards(&source, widgets)),
+                source: source.into(),
+                ..Entry::default()
+            },
+            Item::Notice { text } => Entry {
+                kind: EntryKind::Notice,
+                text: text.into(),
+                ..Entry::default()
+            },
+        }))
+    }
+
     /// À appeler chaque seconde : retour au repos, puis sommeil.
     pub fn tick(&mut self, window: &MainWindow) {
         if !matches!(self.phase, CorePhase::Idle | CorePhase::Error) {
@@ -265,19 +368,17 @@ impl View {
         }
         let state = window.global::<State>();
         let calm = (self.clock)().saturating_sub(self.active);
-        let waiting = self.entries.iter().any(|entry| {
-            entry
-                .cards
-                .iter()
-                .any(|card| card.kind == CardKind::Actions)
-        });
-        let patience = if waiting {
-            LEAVE_AFTER_CHOICE
-        } else {
-            LEAVE_AFTER
-        };
-        if state.get_page() == Page::Talk && !state.get_typing() && calm > patience {
-            self.leave_talk(window);
+        if calm <= LEAVE_AFTER {
+            return;
+        }
+        match state.get_page() {
+            Page::Talk => self.leave_talk(window),
+            Page::History => {
+                window.global::<Typing>().set_open(false);
+                state.set_page(Page::Home);
+            }
+            Page::Home if state.get_editing() => self.edit(window, false),
+            _ => {}
         }
     }
 
@@ -368,19 +469,38 @@ impl View {
         }
     }
 
-    fn refresh(&self, window: &MainWindow) {
-        let mut columns = vec![Vec::new(); self.columns];
-        let shown = self.tiles.iter().flat_map(|(source, widgets)| {
-            widgets
-                .iter()
-                .filter(|widget| !is_hidden(&self.display.hidden, source, widget.name()))
-                .map(move |widget| (source, widget))
-        });
-        for (index, (source, widget)) in shown.enumerate() {
-            columns[index % self.columns].extend(cards(source, vec![widget.clone()]));
-        }
+    fn refresh(&mut self, window: &MainWindow) {
+        let widgets: Vec<(&String, &Widget)> = self
+            .tiles
+            .iter()
+            .flat_map(|(source, widgets)| widgets.iter().map(move |widget| (source, widget)))
+            .filter(|(source, widget)| !is_hidden(&self.display.hidden, source, widget.name()))
+            .collect();
+        let places: Vec<Place> = widgets
+            .iter()
+            .map(|(source, widget)| [(*source).clone(), widget.name().to_owned()])
+            .collect();
+        let arranged = layout::arrange(&self.display.layout, &places, self.columns);
+        let mut columns: Vec<Vec<Card>> = arranged
+            .iter()
+            .map(|column| {
+                let widgets = column.iter().map(|index| widgets[*index]);
+                widgets
+                    .flat_map(|(source, widget)| cards(source, vec![widget.clone()]))
+                    .collect()
+            })
+            .collect();
+        self.shown = arranged
+            .into_iter()
+            .map(|column| {
+                column
+                    .into_iter()
+                    .map(|index| places[index].clone())
+                    .collect()
+            })
+            .collect();
         // Des colonnes toutes vides laissent place au message d'accueil.
-        if columns[0].is_empty() {
+        if widgets.is_empty() {
             columns.clear();
         }
         let state = window.global::<State>();
@@ -472,9 +592,13 @@ fn convert_tone(tone: CoreTone) -> Tone {
 fn cards(source: &str, widgets: Vec<Widget>) -> Vec<Card> {
     widgets
         .into_iter()
-        .map(|widget| Card {
-            source: source.into(),
-            ..card(widget)
+        .map(|widget| {
+            let name = widget.name().into();
+            Card {
+                source: source.into(),
+                name,
+                ..card(widget)
+            }
         })
         .collect()
 }

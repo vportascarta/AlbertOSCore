@@ -4,7 +4,7 @@ import { ActionButton } from "action.slint";
 import { Stepper, ZonePicker } from "clock.slint";
 import { WifiPicker } from "wifi.slint";
 import { Look } from "look.slint";
-import { FactGroup, Logic, Page, Section, State, ThemeChoice, UpdateStep } from "state.slint";
+import { FactGroup, FollowUp, Logic, Page, Section, State, ThemeChoice, UpdateStep } from "state.slint";
 
 component Title inherits Text {
     color: KitThemeContext.current.text-primary;
@@ -46,6 +46,27 @@ component SettingSwitch inherits KitSwitch {
     control-width: ControlWidth.fill;
     label-position: ChoiceLabelPosition.start;
     padding-inline: 0px;
+}
+
+component ChoiceRow inherits Rectangle {
+    in property <string> label;
+    in property <bool> current;
+    callback chosen();
+    min-height: 48px;
+    border-radius: 12px;
+    background: touch.pressed ? KitThemeContext.current.pressed : root.current ? KitThemeContext.current.accent-subtle : transparent;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checked: root.current;
+    accessible-action-default => { root.chosen(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        Text { text: root.label; color: KitThemeContext.current.text-primary; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+        if root.current: VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.check(); ink: KitThemeContext.current.accent-ink; } }
+    }
+    touch := TouchArea { clicked => { root.chosen(); } }
 }
 
 component NavItem inherits Rectangle {
@@ -141,6 +162,16 @@ component Facts inherits VerticalLayout {
 component WidgetsPage inherits VerticalLayout {
     spacing: 20px;
     Note { text: "Ce qui reste affiché sur la page de repos. Un widget masqué reste disponible dans les conversations."; }
+    HorizontalLayout {
+        alignment: start;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            leading-icon: LucideIcons.grip-vertical();
+            text: "Déplacer les widgets";
+            activated => { Logic.edit-home(true); }
+        }
+    }
     if State.widget-groups.length == 0: Group {
         Note { text: "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."; }
     }
@@ -214,6 +245,26 @@ component ThemesPage inherits VerticalLayout {
             label: "Réduire les animations";
             description: "Le visage change d’expression sans bouger.";
             activated => { Logic.reduce-motion(!Look.reduce-motion); }
+        }
+    }
+}
+
+component TalkSettings inherits VerticalLayout {
+    spacing: 20px;
+    Group {
+        title: "Après une réponse, écouter de nouveau";
+        for mode[index] in [FollowUp.question, FollowUp.always, FollowUp.off]: ChoiceRow {
+            label: ["Si l’assistant pose une question", "Toujours, jusqu’à un silence", "Jamais"][index];
+            current: State.follow-up == mode;
+            chosen => { Logic.choose-follow-up(mode); }
+        }
+    }
+    Group {
+        SettingSwitch {
+            checked: State.keep-history;
+            label: "Garder l’historique";
+            description: "Les conversations restent sur l’appareil, sans photo ni son. Le désactiver efface celles qui sont gardées.";
+            activated => { Logic.keep-history(!State.keep-history); }
         }
     }
 }
@@ -390,13 +441,23 @@ export component SettingsPage inherits HorizontalLayout {
             }
         }
         Rectangle { height: 4px; }
-        NavItem { section: Section.widgets; glyph: LucideIcons.layout-grid(); title: "Widgets"; about: "Page de repos"; }
-        NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: "Thèmes"; about: "Couleurs et animations"; }
-        NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: "Réseau"; about: "Connexion et adresses"; }
-        NavItem { section: Section.time; glyph: LucideIcons.clock(); title: "Date et heure"; about: State.zone-name; }
-        NavItem { section: Section.update; glyph: LucideIcons.download(); title: "Mise à jour"; about: "Version \{State.update.current}"; }
-        NavItem { section: Section.about; glyph: LucideIcons.info(); title: "À propos"; about: "Code et système"; }
-        Rectangle { vertical-stretch: 1; }
+        KitScrollArea {
+            vertical-stretch: 1;
+            overlay-scrollbars: true;
+            VerticalLayout {
+                alignment: start;
+                // La place de l'ascenseur, sur un petit écran.
+                padding-right: 12px;
+                spacing: 6px;
+                NavItem { section: Section.widgets; glyph: LucideIcons.layout-grid(); title: "Widgets"; about: "Page de repos"; }
+                NavItem { section: Section.talk; glyph: LucideIcons.messages-square(); title: "Conversation"; about: "Écoute et historique"; }
+                NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: "Thèmes"; about: "Couleurs et animations"; }
+                NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: "Réseau"; about: "Connexion et adresses"; }
+                NavItem { section: Section.time; glyph: LucideIcons.clock(); title: "Date et heure"; about: State.zone-name; }
+                NavItem { section: Section.update; glyph: LucideIcons.download(); title: "Mise à jour"; about: "Version \{State.update.current}"; }
+                NavItem { section: Section.about; glyph: LucideIcons.info(); title: "À propos"; about: "Code et système"; }
+            }
+        }
     }
     // Un défilement par section : chacune s'ouvre en haut.
     for section in [State.section]: pane := Rectangle {
@@ -412,13 +473,15 @@ export component SettingsPage inherits HorizontalLayout {
                 spacing: 20px;
                 Title {
                     text: section == Section.widgets ? "Widgets"
-                        : section == Section.themes ? "Thèmes"
+                        : section == Section.talk ? "Conversation"
+                    : section == Section.themes ? "Thèmes"
                         : section == Section.network ? "Réseau"
                         : section == Section.time ? "Date et heure"
                     : section == Section.update ? "Mise à jour" : "À propos";
                 }
                 if section == Section.widgets: WidgetsPage { }
-                if section == Section.themes: ThemesPage { available: pane.width; }
+                if section == Section.talk: TalkSettings { }
+            if section == Section.themes: ThemesPage { available: pane.width; }
                 if section == Section.network: NetworkPage { }
                 if section == Section.time: TimePage { }
             if section == Section.update: UpdatePage { }

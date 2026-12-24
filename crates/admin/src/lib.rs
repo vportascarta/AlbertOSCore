@@ -49,6 +49,9 @@ pub trait Backend: Send + Sync {
     /// Échoue si l'appareil n'a pas de service de mise à jour.
     fn request(&self, request: Request) -> Result<(), Error>;
 
+    /// Efface toutes les conversations, y compris celles gardées sur l'appareil.
+    fn forget(&self);
+
     /// Installe ou remplace le module `id`, sans l'approuver.
     ///
     /// # Errors

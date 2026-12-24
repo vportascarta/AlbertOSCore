@@ -1,6 +1,6 @@
 // Suit une demande de bout en bout : ce qui a été entendu, ce que le modèle a reçu
 // et demandé, ce que les outils ont rendu, et le temps passé à chaque étape.
-import { api, clock, date, duration, every, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
+import { api, bounds, clock, date, duration, every, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
 
 const STATUS = {
   running: ["brand", "En cours", "spinner"],
@@ -132,26 +132,32 @@ export function conversations(root, argument) {
   const wanted = Number(argument) || null;
   const list = h("ol", { class: "talks" });
   const view = h("div", { class: "wa-stack talk-view" });
+  let limit = 50;
+  const look = () => { limit = 50; refresh(); };
+  const text = h("wa-input", { label: "Chercher", type: "search", size: "s", "with-clear": "", oninput: look, "onwa-clear": look });
+  const day = h("wa-input", { label: "Jour", type: "date", size: "s", "with-clear": "", onchange: look, "onwa-clear": look });
+  const older = h("wa-button", { size: "s", appearance: "plain", hidden: true, onclick: () => { limit = Math.min(limit * 2, 200); refresh(); } }, "Afficher plus");
   root.append(
-    heading("Conversations", "Les 20 dernières demandes, avec tes paroles. Elles restent en mémoire et disparaissent au redémarrage ; l’enregistrement du micro n’est jamais gardé.",
+    heading("Conversations", "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé. Pour ne rien garder après un redémarrage, désactive l’historique dans les réglages.",
       h("wa-button", { appearance: "outlined", size: "s", onclick: async () => {
         try { await api("DELETE", "/api/journal"); seen = shown = ""; location.hash = "#/conversations"; await refresh(); say("Conversations et journal effacés."); } catch (error) { say(error.message, true); }
       } }, start("trash"), "Effacer l’historique")),
-    h("div", { class: `talk-layout${wanted ? " chosen" : ""}` }, h("nav", { "aria-label": "Conversations" }, list), view));
+    h("div", { class: `talk-layout${wanted ? " chosen" : ""}` }, h("nav", { "aria-label": "Conversations", class: "wa-stack" }, h("div", { class: "filters" }, text, day), list, older), view));
 
   let seen = "", shown = "";
   async function refresh() {
     let all;
-    try { all = await api("GET", "/api/conversations"); } catch (error) { if (error.status !== 401 && seen !== null) { seen = null; say(error.message, true); } return; }
+    try { all = await api("GET", `/api/conversations?${new URLSearchParams({ text: (text.value ?? "").trim(), ...bounds(day.value), limit })}`); } catch (error) { if (error.status !== 401 && seen !== null) { seen = null; say(error.message, true); } return; }
     // Sur ordinateur, la plus récente s'ouvre d'elle-même.
     const id = wanted ?? all[0]?.id;
     const state = JSON.stringify([all, id]);
     if (state !== seen) {
       seen = state;
+      older.hidden = all.length < limit || limit >= 200;
       list.replaceChildren(...all.map((conversation) => listItem(conversation, conversation.id === id)));
       if (!all.length) {
-        view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, "Aucune conversation"),
-          h("p", {}, "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici.")));
+        view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, text.value || day.value ? "Aucune conversation ne correspond" : "Aucune conversation"),
+          h("p", {}, text.value || day.value ? "Essaie un autre mot ou un autre jour." : "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici.")));
         shown = "";
         return;
       }
@@ -170,7 +176,7 @@ export function conversations(root, argument) {
       view.replaceChildren(...detail(conversation, { older: all[position + 1]?.id, newer: all[position - 1]?.id }));
     } catch (error) {
       if (error.status === 404) view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, "Conversation effacée"),
-        h("p", {}, "Seules les 20 dernières sont gardées."), h("wa-button", { href: "#/conversations" }, "Voir les conversations")));
+        h("p", {}, "Seules les 500 dernières sont gardées."), h("wa-button", { href: "#/conversations" }, "Voir les conversations")));
     }
   }
   return every(1000, refresh);

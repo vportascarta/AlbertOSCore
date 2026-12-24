@@ -2,23 +2,25 @@
 //!
 //! Chaque demande donne une [`Conversation`] : écoute, transcription, tours du
 //! modèle, outils et synthèse, avec leurs durées. Contrairement au
-//! [journal](crate::journal), elle contient les paroles : elle ne quitte jamais la
-//! mémoire, et seules les dernières demandes sont gardées. L'enregistrement du
-//! micro n'est pas conservé, seulement son volume.
+//! [journal](crate::journal), elle contient les paroles : elle n'est gardée dans la
+//! [base](crate::database) que si la personne garde son historique. L'enregistrement
+//! du micro n'est pas conservé, seulement son volume ; la réponse parlée reste en
+//! mémoire.
 
 use std::collections::VecDeque;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use wyoming::AudioFormat;
 
+use crate::database::{Database, Search};
 use crate::provider::{Message, ToolSpec};
 use crate::voice::wav;
 
-/// Conversations gardées.
+/// Conversations en mémoire.
 const MAX_CONVERSATIONS: usize = 20;
 /// Réponses parlées gardées : le son pèse bien plus que le texte.
 const MAX_SOUNDS: usize = 5;
@@ -26,7 +28,7 @@ const MAX_SOUNDS: usize = 5;
 const MAX_SOUND: usize = 4 * 1024 * 1024;
 
 /// Ce qui a déclenché une conversation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Origin {
     /// Bouton pour parler.
@@ -38,7 +40,7 @@ pub enum Origin {
 }
 
 /// Avancement d'une conversation ou d'une étape.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Status {
     /// En cours.
@@ -52,7 +54,7 @@ pub enum Status {
 }
 
 /// Nature d'une étape.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StepKind {
     /// Micro ouvert.
@@ -68,7 +70,7 @@ pub enum StepKind {
 }
 
 /// Étape d'une conversation.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Step {
     /// Nature de l'étape.
     pub kind: StepKind,
@@ -91,9 +93,9 @@ pub struct Step {
 }
 
 /// Conversation enregistrée.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Conversation {
-    /// Numéro croissant, unique depuis le démarrage.
+    /// Numéro croissant.
     pub id: u64,
     /// Début, en millisecondes depuis 1970.
     pub time: u64,
@@ -134,6 +136,13 @@ impl fmt::Debug for Conversation {
     }
 }
 
+impl Conversation {
+    /// Texte où chercher.
+    pub(crate) fn words(&self) -> String {
+        format!("{} {} {}", self.request, self.reply, self.error)
+    }
+}
+
 struct Sound {
     format: AudioFormat,
     samples: Vec<u8>,
@@ -149,6 +158,9 @@ struct Record {
 struct Store {
     next: u64,
     records: VecDeque<Record>,
+    database: Option<Database>,
+    /// Faux si la personne ne garde pas d'historique.
+    keep: bool,
 }
 
 /// Dernières conversations ; les clones désignent les mêmes.
@@ -170,6 +182,27 @@ fn since(start: Instant) -> u64 {
 }
 
 impl Conversations {
+    /// Garde les conversations finies dans `database`, à la suite de celles qui y sont.
+    pub(crate) fn open(database: Database) -> Self {
+        let next = database.last_trace().unwrap_or_else(|error| {
+            tracing::warn!(%error, "conversations précédentes illisibles");
+            0
+        });
+        Self {
+            store: Arc::new(Mutex::new(Store {
+                next,
+                records: VecDeque::new(),
+                database: Some(database),
+                keep: true,
+            })),
+        }
+    }
+
+    /// Choisit si les prochaines conversations survivent au redémarrage.
+    pub fn keep(&self, keep: bool) {
+        self.lock().keep = keep;
+    }
+
     fn lock(&self) -> MutexGuard<'_, Store> {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -217,18 +250,40 @@ impl Conversations {
         }
     }
 
-    /// Conversations sans leurs étapes, la plus récente d'abord.
+    /// Conversations trouvées, sans leurs étapes, la plus récente d'abord.
     #[must_use]
-    pub fn list(&self) -> Vec<Conversation> {
+    pub fn search(&self, search: &Search) -> Vec<Conversation> {
         let store = self.lock();
-        let summaries = store.records.iter().rev().map(|record| Conversation {
-            steps: Vec::new(),
-            request: record.public.request.clone(),
-            reply: record.public.reply.clone(),
-            error: record.public.error.clone(),
-            ..record.public
-        });
-        summaries.collect()
+        let database = store.database.clone();
+        let mut found: Vec<Conversation> = store
+            .records
+            .iter()
+            .map(|record| &record.public)
+            .filter(|talk| search.accepts(talk.id, talk.time, &talk.words()))
+            .map(|talk| Conversation {
+                steps: Vec::new(),
+                request: talk.request.clone(),
+                reply: talk.reply.clone(),
+                error: talk.error.clone(),
+                ..*talk
+            })
+            .collect();
+        drop(store);
+        match database.map(|database| database.traces(search)) {
+            Some(Ok(older)) => {
+                for talk in older {
+                    // Celle en mémoire est plus complète.
+                    if found.iter().all(|known| known.id != talk.id) {
+                        found.push(talk);
+                    }
+                }
+            }
+            Some(Err(error)) => tracing::warn!(%error, "conversations illisibles"),
+            None => {}
+        }
+        found.sort_by_key(|talk| std::cmp::Reverse(talk.id));
+        found.truncate(usize::try_from(search.count()).unwrap_or(usize::MAX));
+        found
     }
 
     /// Conversation complète.
@@ -236,7 +291,15 @@ impl Conversations {
     pub fn get(&self, id: u64) -> Option<Conversation> {
         let store = self.lock();
         let record = store.records.iter().find(|r| r.public.id == id);
-        record.map(|record| record.public.clone())
+        if let Some(record) = record {
+            return Some(record.public.clone());
+        }
+        let database = store.database.clone()?;
+        drop(store);
+        database.trace(id).unwrap_or_else(|error| {
+            tracing::warn!(%error, "conversation illisible");
+            None
+        })
     }
 
     /// Réponse parlée, en fichier WAV.
@@ -250,7 +313,13 @@ impl Conversations {
 
     /// Efface tout ; les numéros continuent.
     pub fn clear(&self) {
-        self.lock().records.clear();
+        let mut store = self.lock();
+        store.records.clear();
+        let result = store.database.as_ref().map(Database::forget_traces);
+        drop(store);
+        if let Some(Err(error)) = result {
+            tracing::error!(%error, "conversations non effacées");
+        }
     }
 }
 
@@ -340,6 +409,10 @@ impl Trace {
             record.public.status = status;
             record.public.duration = Some(since(record.start));
             error.clone_into(&mut record.public.error);
+            let finished = record.public.clone();
+            if let Some(database) = store.database.as_ref().filter(|_| store.keep) {
+                database.add_trace(finished);
+            }
         }
         let old = store
             .records
@@ -513,7 +586,7 @@ mod tests {
             trace.hear(AudioFormat::MIC, &vec![0; MAX_SOUND]);
             trace.finish(None);
         }
-        let list = conversations.list();
+        let list = conversations.search(&Search::default());
         assert_eq!(list.len(), MAX_CONVERSATIONS);
         assert!(list[0].id > list[1].id);
         assert_eq!(list.iter().filter(|c| c.sound).count(), MAX_SOUNDS);
@@ -526,6 +599,6 @@ mod tests {
         conversations.clear();
         running.request("après l'effacement");
         running.finish(None);
-        assert_eq!(conversations.list().len(), 0);
+        assert_eq!(conversations.search(&Search::default()).len(), 0);
     }
 }
