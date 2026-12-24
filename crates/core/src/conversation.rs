@@ -39,6 +39,8 @@ pub enum Origin {
     Text,
     /// Tâche programmée, faite en arrière-plan.
     Task,
+    /// Notification d'un module, analysée en arrière-plan.
+    Notice,
 }
 
 /// Avancement d'une conversation ou d'une étape.

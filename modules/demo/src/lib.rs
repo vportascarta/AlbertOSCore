@@ -94,6 +94,12 @@ impl Guest for Demo {
             "version": env!("CARGO_PKG_VERSION"),
             "description": "Maison imaginaire qui montre chaque widget et chaque réponse.",
             "refresh_seconds": 60,
+            "channels": [
+                { "name": "agenda", "title": "Rendez-vous", "description": "Un peu avant chaque rendez-vous." },
+                { "name": "courriel", "title": "Courriels", "description": "À chaque nouveau message.",
+                  "prompt": "Dis-moi en une phrase si je dois répondre ou agir. Ignore les publicités." },
+                { "name": "entretien", "title": "Entretien", "description": "Piles et filtres à changer.", "mode": "silent" },
+            ],
             "tools": tools,
         })
         .to_string()
@@ -188,6 +194,39 @@ impl Guest for Demo {
             "confirm" | "cancel" => return Err("cette confirmation a expiré".to_owned()),
             "lock" if LOCKED.get() => ASKING.set(true),
             "lock" => LOCKED.set(true),
+            // Ce qu'un vrai module enverrait de lui-même, à la demande de la démonstration.
+            "meeting" => {
+                bindings::notify(
+                    "agenda",
+                    "dentiste",
+                    "Dentiste dans 30 minutes",
+                    "Pars à 9 h 05, la route est enneigée.",
+                )?;
+            }
+            "mail" => {
+                bindings::notify(
+                    "courriel",
+                    "nadia",
+                    "Contrat à signer",
+                    "Nadia : bonjour, peux-tu signer le contrat ci-joint avant vendredi midi ? Merci !",
+                )?;
+            }
+            "spam" => {
+                bindings::notify(
+                    "courriel",
+                    "soldes",
+                    "Soldes de janvier",
+                    "Jusqu'à 70 % de rabais sur tout le magasin !",
+                )?;
+            }
+            "filter" => {
+                bindings::notify(
+                    "entretien",
+                    "filtre",
+                    "Filtre à changer",
+                    "L'échangeur d'air tourne depuis six mois.",
+                )?;
+            }
             "vacuum" => return Err("l'aspirateur ne répond plus".to_owned()),
             _ => return Err(format!("bouton inconnu : {id}")),
         }

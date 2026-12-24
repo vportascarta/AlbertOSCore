@@ -3,8 +3,11 @@ import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Stepper, ZonePicker } from "clock.slint";
 import { WifiPicker } from "wifi.slint";
+import { Dropdown } from "dropdown.slint";
+import { EntryField } from "entry.slint";
+import { SoundPicker } from "sound.slint";
 import { Look } from "look.slint";
-import { FactGroup, FollowUp, Logic, Page, Section, State, ThemeChoice, UpdateStep } from "state.slint";
+import { Channel, FactGroup, FollowUp, Logic, Page, Section, State, ThemeChoice, UpdateStep } from "state.slint";
 
 component Title inherits Text {
     color: KitThemeContext.current.text-primary;
@@ -269,6 +272,30 @@ component TalkSettings inherits VerticalLayout {
     }
 }
 
+component ChannelRow inherits VerticalLayout {
+    in property <Channel> channel;
+    spacing: 10px;
+    VerticalLayout {
+        spacing: 2px;
+        Text { text: root.channel.name; color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 600; wrap: word-wrap; }
+        if root.channel.about != "": Note { text: root.channel.about; }
+    }
+    Dropdown {
+        options: ["Afficher et sonner", "Garder en silence", "Analyser avec l’assistant", "Ne rien montrer"];
+        current: root.channel.mode;
+        chosen(index) => { Logic.choose-channel(root.channel.module, root.channel.id, index); }
+    }
+    if root.channel.mode == 2: EntryField {
+        eager: false;
+        name: "Ce que l’assistant doit en faire";
+        placeholder: "Résume, et dis-moi si je dois agir";
+        text: root.channel.prompt;
+        changed text => {
+            if self.text != root.channel.prompt { Logic.set-channel-prompt(root.channel.module, root.channel.id, self.text); }
+        }
+    }
+}
+
 component NoticesPage inherits VerticalLayout {
     spacing: 20px;
     Note { text: "Demande à Albert un minuteur, un rappel, ou une vérification régulière comme « vérifie la maison toutes les heures »."; }
@@ -297,11 +324,12 @@ component NoticesPage inherits VerticalLayout {
         }
         SettingSwitch {
             checked: State.notify-quiet;
-            label: "Vérifications silencieuses la nuit";
-            description: "De 22 h à 7 h, ce qu’Albert trouve s’affiche sans bruit. Minuteurs et rappels sonnent toujours.";
+            label: "Silence la nuit";
+            description: "De 22 h à 7 h, vérifications et modules s’affichent sans bruit. Minuteurs et rappels sonnent toujours.";
             activated => { Logic.notify(State.notify-sound, State.notify-speak, !State.notify-quiet); }
         }
     }
+    for channel in State.channels: Group { ChannelRow { channel: channel; } }
 }
 
 component NetworkPage inherits VerticalLayout {
@@ -487,6 +515,7 @@ export component SettingsPage inherits HorizontalLayout {
                 NavItem { section: Section.widgets; glyph: LucideIcons.layout-grid(); title: "Widgets"; about: "Page de repos"; }
                 NavItem { section: Section.talk; glyph: LucideIcons.messages-square(); title: "Conversation"; about: "Écoute et historique"; }
                 NavItem { section: Section.notices; glyph: LucideIcons.bell(); title: "Notifications"; about: "Minuteurs et rappels"; }
+                NavItem { section: Section.sound; glyph: LucideIcons.volume-2(); title: "Son"; about: "Micro et haut-parleur"; }
                 NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: "Thèmes"; about: "Couleurs et animations"; }
                 if State.os: NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: "Réseau"; about: "Connexion et adresses"; }
                 NavItem { section: Section.time; glyph: LucideIcons.clock(); title: State.os ? "Date et heure" : "Fuseau horaire"; about: State.zone-name; }
@@ -511,6 +540,7 @@ export component SettingsPage inherits HorizontalLayout {
                     text: section == Section.widgets ? "Widgets"
                         : section == Section.talk ? "Conversation"
                         : section == Section.notices ? "Notifications"
+                        : section == Section.sound ? "Son"
                     : section == Section.themes ? "Thèmes"
                         : section == Section.network ? "Réseau"
                         : section == Section.time ? (State.os ? "Date et heure" : "Fuseau horaire")
@@ -519,6 +549,7 @@ export component SettingsPage inherits HorizontalLayout {
                 if section == Section.widgets: WidgetsPage { }
                 if section == Section.talk: TalkSettings { }
                 if section == Section.notices: NoticesPage { }
+                if section == Section.sound: Group { SoundPicker { } }
             if section == Section.themes: ThemesPage { available: pane.width; }
                 if section == Section.network: NetworkPage { }
                 if section == Section.time: TimePage { }

@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use albertos::control::Control;
-use albertos_core::config::{Admin, Config, Llm, Module, Secret, Speech, SpeechKind};
+use albertos_core::config::{
+    Admin, Channel, ChannelMode, Config, Llm, Module, Secret, Speech, SpeechKind,
+};
 use albertos_core::voice::Command;
 use albertos_core::{Event, Phase};
 use anyhow::{Context, bail};
@@ -56,6 +58,13 @@ pub async fn prepare(module: &Path, admin: &str, pace: Pace) -> anyhow::Result<T
             Module {
                 enabled: true,
                 approved: albertos_host::digest(&std::fs::read(module)?),
+                channels: BTreeMap::from([(
+                    "courriel".to_owned(),
+                    Channel {
+                        mode: ChannelMode::Analyze,
+                        ..Channel::default()
+                    },
+                )]),
                 ..Module::default()
             },
         )]),
@@ -117,6 +126,11 @@ impl Stage {
     ) -> anyhow::Result<Vec<Event>> {
         self.control.modules().action("Maison", id);
         self.until(last).await
+    }
+
+    /// Envoie une commande sans attendre.
+    pub async fn send(&self, command: Command) -> anyhow::Result<()> {
+        Ok(self.commands.send(command).await?)
     }
 
     /// Rend ce qui se passe de soi-même jusqu'à `last`.

@@ -88,6 +88,10 @@ pub struct Device {
     pub network: Vec<Facts>,
     /// Logiciel et matériel.
     pub about: Vec<Facts>,
+    /// Micros : identifiant ALSA et nom lisible.
+    pub inputs: Vec<(String, String)>,
+    /// Haut-parleurs, de même.
+    pub outputs: Vec<(String, String)>,
     /// Mise à jour en cours.
     pub update: Update,
     /// Façon dont AlbertOS tourne ; elle décide des réglages offerts.

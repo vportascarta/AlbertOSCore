@@ -3,7 +3,7 @@ import { api, bounds, clock, date, duration, every, fold, h, heading, icon, lazy
 
 const KINDS = {
   tool: "Outil", http: "HTTP", socket: "WebSocket", action: "Bouton", tile: "Tuile",
-  log: "Message", lifecycle: "Démarrage et panne", model: "Modèle",
+  log: "Message", lifecycle: "Démarrage et panne", model: "Modèle", notice: "Notification",
 };
 // Au-delà, la page ralentit.
 const MAX = 5000;

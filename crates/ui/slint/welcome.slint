@@ -2,8 +2,9 @@ import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitIcon, KitScrollA
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
 import { EntryField } from "entry.slint";
-import { Logic, State, WelcomeStep, WifiStep } from "state.slint";
+import { Logic, SoundStep, State, WelcomeStep, WifiStep } from "state.slint";
 import { Face } from "voice.slint";
+import { SoundPicker } from "sound.slint";
 import { WifiPicker } from "wifi.slint";
 
 component Title inherits Text {
@@ -43,8 +44,7 @@ component CodeStep inherits VerticalLayout {
                 if code.text.character-count >= 6 && Logic.set-code(code.text) {
                     // Déjà branché par un câble, ou réseau géré par l'ordinateur : rien à choisir.
                     if State.connected || !State.os {
-                        Logic.prepare-address();
-                        State.welcome-step = WelcomeStep.finish;
+                        State.welcome-step = WelcomeStep.sound;
                     } else {
                         State.welcome-step = WelcomeStep.wifi;
                         Logic.scan-wifi();
@@ -68,7 +68,7 @@ component WifiStepPage inherits VerticalLayout {
     spacing: 12px;
     // Câble branché ou Wi-Fi rejoint : la suite vient d'elle-même.
     changed connected => {
-        if self.connected { Logic.prepare-address(); State.welcome-step = WelcomeStep.finish; }
+        if self.connected { State.welcome-step = WelcomeStep.sound; }
     }
     if root.wired-only: VerticalLayout {
         vertical-stretch: 1;
@@ -117,6 +117,32 @@ component WifiStepPage inherits VerticalLayout {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.secondary;
             text: "Continuer sans réseau";
+            activated => { State.welcome-step = WelcomeStep.sound; }
+        }
+    }
+}
+
+component SoundStepPage inherits VerticalLayout {
+    spacing: 12px;
+    Title { text: "Tu m’entends ?"; }
+    KitScrollArea {
+        overlay-scrollbars: true;
+        vertical-stretch: 1;
+        VerticalLayout {
+            alignment: start;
+            padding-right: 12px;
+            spacing: 12px;
+            // Pendant un essai, son résultat prend la place de la consigne.
+            if State.sound-step == SoundStep.idle: Note { text: "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."; }
+            SoundPicker { }
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
+            text: "Continuer";
             activated => { Logic.prepare-address(); State.welcome-step = WelcomeStep.finish; }
         }
     }
@@ -173,7 +199,7 @@ component FinishStep inherits HorizontalLayout {
     }
 }
 
-// Premier démarrage : un code, un réseau, puis l'adresse de l'administration.
+// Premier démarrage : un code, un réseau, le son, puis l'adresse de l'administration.
 export component WelcomePage inherits HorizontalLayout {
     padding: 24px;
     spacing: 28px;
@@ -186,5 +212,6 @@ export component WelcomePage inherits HorizontalLayout {
     }
     if State.welcome-step == WelcomeStep.code: CodeStep { horizontal-stretch: 1; }
     if State.welcome-step == WelcomeStep.wifi: WifiStepPage { horizontal-stretch: 1; }
+    if State.welcome-step == WelcomeStep.sound: SoundStepPage { horizontal-stretch: 1; }
     if State.welcome-step == WelcomeStep.finish: FinishStep { }
 }

@@ -90,6 +90,7 @@ export component HistoryPage inherits VerticalLayout {
         spacing: 8px;
         EntryField {
             horizontal-stretch: 1;
+            eager: false;
             name: "Chercher dans l’historique";
             placeholder: "Un mot, un jour ou une date";
             text <=> State.past-search;

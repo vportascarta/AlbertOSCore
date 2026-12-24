@@ -12,6 +12,7 @@ pub mod notices;
 pub mod notify;
 pub mod past;
 pub mod settings;
+pub mod sound;
 pub mod ssh;
 pub mod system;
 pub mod theme;

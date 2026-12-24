@@ -32,7 +32,7 @@ component NoticeButtons inherits HorizontalLayout {
         text: "Dans 10 min";
         activated => { Logic.notice(root.notice.id, NoticeAction.snooze); }
     }
-    if root.notice.kind == NoticeKind.notice: ActionButton {
+    if root.notice.kind == NoticeKind.notice || root.notice.kind == NoticeKind.module: ActionButton {
         glyph: LucideIcons.messages-square();
         label: "En parler";
         activated => { Logic.notice(root.notice.id, NoticeAction.discuss); }
@@ -54,7 +54,8 @@ component NoticeText inherits HorizontalLayout {
             control-size: ControlSize.comfortable;
             glyph: root.notice.kind == NoticeKind.timer ? LucideIcons.timer()
                 : root.notice.kind == NoticeKind.reminder ? LucideIcons.bell()
-                : root.notice.kind == NoticeKind.task ? LucideIcons.repeat() : LucideIcons.house();
+                : root.notice.kind == NoticeKind.task ? LucideIcons.repeat()
+                : root.notice.kind == NoticeKind.module ? LucideIcons.blocks() : LucideIcons.house();
             ink: root.notice.done ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
         }
     }
@@ -185,7 +186,7 @@ export component NoticeStatus inherits HorizontalLayout {
     }
     if State.notice-count > 0: Pill {
         horizontal-stretch: 1;
-        strong: true;
+        strong: State.notice-loud;
         text: State.notice-count;
         label: "Notifications à lire : \{State.notice-count}";
     }

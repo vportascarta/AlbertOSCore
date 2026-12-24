@@ -18,6 +18,21 @@ pub enum Phase {
     Error,
 }
 
+/// Déroulement d'un essai du micro.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MicrophoneTest {
+    /// La personne parle ; volume entre 0 et 1.
+    Level(f32),
+    /// Ce qu'elle a dit est rejoué.
+    Replaying,
+    /// Terminé : elle a dû s'entendre.
+    Done,
+    /// Le micro marche mais n'a rien capté.
+    Silent,
+    /// Le micro ou le haut-parleur ne répond pas.
+    Failed(String),
+}
+
 /// Changement à montrer à l'écran.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
@@ -60,6 +75,8 @@ pub enum Event {
     Reminders(Vec<Reminder>),
     /// Un minuteur est terminé ou un rappel arrive.
     Rang(Reminder),
+    /// Avancement d'un essai du micro.
+    Microphone(MicrophoneTest),
     /// Message d'erreur destiné à l'utilisateur.
     Failure(String),
     /// Réglages qui changent l'affichage.

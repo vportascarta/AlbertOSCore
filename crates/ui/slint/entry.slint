@@ -40,6 +40,8 @@ export component EntryField inherits VerticalLayout {
     in property <string> name;
     in property <string> placeholder;
     in property <bool> secret;
+    // Prend le clavier dès l'affichage, pour un champ qui est le sujet de la page.
+    in property <bool> eager: true;
     in-out property <string> text;
     // Entrée sur un vrai clavier.
     callback submitted();
@@ -69,7 +71,7 @@ export component EntryField inherits VerticalLayout {
         accessible-name: root.name;
         placeholder: root.placeholder;
         text <=> root.text;
-        init => { self.take-focus(); }
+        init => { if root.eager { self.take-focus(); } }
         key-pressed(event) => { return root.pressed(event.text); }
     }
     if !State.keyboard && root.secret: KitPasswordField {
@@ -77,7 +79,7 @@ export component EntryField inherits VerticalLayout {
         accessible-name: root.name;
         placeholder: root.placeholder;
         text <=> root.text;
-        init => { self.take-focus(); }
+        init => { if root.eager { self.take-focus(); } }
         key-pressed(event) => { return root.pressed(event.text); }
     }
     if State.keyboard: Rectangle {

@@ -42,6 +42,8 @@ pub enum Kind {
     Action,
     /// Tuile rafraîchie.
     Tile,
+    /// Notification envoyée par un module.
+    Notice,
     /// Appel au LLM.
     Model,
 }

@@ -21,7 +21,7 @@ use crate::journal::Journal;
 use crate::provider::{SpeechToText, TextToSpeech, WakeWord};
 use crate::sentence::Sentences;
 use crate::sound::Sound;
-use crate::{Assistant, Error, Event, Phase};
+use crate::{Assistant, Error, Event, MicrophoneTest, Phase};
 
 /// Silence qui termine une phrase : plus court, il coupe les hésitations.
 const END_SILENCE: Duration = Duration::from_millis(1_200);
@@ -33,6 +33,10 @@ const MAX_SPEECH: Duration = Duration::from_secs(30);
 const PLAYBACK_LEAD: Duration = Duration::from_millis(250);
 /// Pause avant de rappeler un service de mot de réveil en panne.
 const WAKE_RETRY: Duration = Duration::from_secs(10);
+/// Durée d'un essai du micro.
+const TEST: Duration = Duration::from_secs(4);
+/// Volume affiché à partir duquel un essai a capté une voix.
+const AUDIBLE: f32 = 0.15;
 /// Blocs audio en attente : environ une seconde de micro.
 const QUEUE: usize = 32;
 
@@ -68,6 +72,8 @@ pub enum Command {
     Ask(String),
     /// Arrête l'échange en cours.
     Stop,
+    /// Écoute quelques secondes, puis rejoue ce qui a été entendu.
+    TestMicrophone,
 }
 
 /// Services vocaux ; une étape absente est sautée.
@@ -224,6 +230,40 @@ impl Session {
         }
     }
 
+    async fn test_microphone(&self) -> MicrophoneTest {
+        let mut microphone = match self.inner.microphone.open() {
+            Ok(microphone) => microphone,
+            Err(error) => return MicrophoneTest::Failed(error.message().to_owned()),
+        };
+        let mut heard = Vec::new();
+        let mut loudest = 0.0_f32;
+        let end = Instant::now() + TEST;
+        while let Ok(Some(chunk)) = tokio::time::timeout_at(end, microphone.recv()).await {
+            let volume = display_level(level(&chunk));
+            loudest = loudest.max(volume);
+            self.emit(Event::Microphone(MicrophoneTest::Level(volume)));
+            heard.extend(chunk);
+        }
+        drop(microphone);
+        if heard.is_empty() {
+            return MicrophoneTest::Failed("Le micro ne répond pas".to_owned());
+        }
+        if loudest < AUDIBLE {
+            return MicrophoneTest::Silent;
+        }
+        self.emit(Event::Microphone(MicrophoneTest::Replaying));
+        let (sender, audio) = mpsc::channel(1);
+        let feed = async move {
+            // Le haut-parleur a pu refuser : son erreur le dira.
+            drop(sender.send((AudioFormat::MIC, heard)).await);
+        };
+        let (played, ()) = tokio::join!(self.inner.speaker.play(audio), feed);
+        match played {
+            Ok(()) => MicrophoneTest::Done,
+            Err(error) => MicrophoneTest::Failed(error.message().to_owned()),
+        }
+    }
+
     fn emit(&self, event: Event) {
         // L'interface a pu se fermer : la session s'arrête avec ses commandes.
         drop(self.inner.events.send(event));
@@ -244,6 +284,12 @@ impl Session {
             };
             if command == Command::Stop {
                 self.emit(Event::Phase(Phase::Idle));
+                continue;
+            }
+            if command == Command::TestMicrophone {
+                // Ici, et non à part : le mot de réveil a rendu le micro.
+                let step = self.test_microphone().await;
+                self.emit(Event::Microphone(step));
                 continue;
             }
             self.inner.busy.store(true, Ordering::Relaxed);
@@ -293,7 +339,7 @@ impl Session {
         let named = |command: Command| {
             let origin = match command {
                 Command::Ask(_) => Origin::Text,
-                Command::Talk | Command::Stop => Origin::Button,
+                Command::Talk | Command::Stop | Command::TestMicrophone => Origin::Button,
             };
             (command, origin)
         };
@@ -361,7 +407,7 @@ impl Session {
                 })?;
                 self.listen(stt.as_ref(), end, listening, trace).await?
             }
-            Command::Stop => String::new(),
+            Command::Stop | Command::TestMicrophone => String::new(),
         };
         let request = request.trim();
         if request.is_empty() {

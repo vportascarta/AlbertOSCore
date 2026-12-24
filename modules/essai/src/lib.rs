@@ -24,12 +24,12 @@ fn tool(name: &str) -> String {
 impl Guest for Essai {
     fn describe() -> String {
         let tools = [
-            "compte", "config", "http", "ws", "boucle", "memoire", "panique", "fichier",
+            "compte", "config", "http", "ws", "boucle", "memoire", "panique", "fichier", "notifie",
         ]
         .map(tool)
         .join(",");
         format!(
-            r#"{{"name":"Essai","settings":[{{"key":"mot","label":"Mot","default":"défaut"}}],"tools":[{tools}]}}"#
+            r#"{{"name":"Essai","settings":[{{"key":"mot","label":"Mot","default":"défaut"}}],"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
         )
     }
 
@@ -61,6 +61,10 @@ impl Guest for Essai {
             "memoire" => {
                 let hog = vec![1_u8; 600 * 1024 * 1024];
                 std::hint::black_box(&hog).len().to_string()
+            }
+            "notifie" => {
+                bindings::notify(args.trim_matches('"'), "1", "Titre", "Texte")?;
+                String::new()
             }
             "panique" => panic!("volontaire"),
             "fichier" => std::fs::read_to_string("/etc/passwd").map_err(|e| e.to_string())?,

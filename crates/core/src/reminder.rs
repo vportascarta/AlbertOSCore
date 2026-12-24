@@ -8,8 +8,9 @@
 //! redémarrage ou une coupure, ceux qui courent continuent et ceux qui sont passés
 //! entre-temps sonnent en retard.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::fmt::Write as _;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -21,6 +22,7 @@ use serde_json::{Value, json};
 use tokio::sync::{Notify, mpsc};
 use tokio::time::sleep;
 
+use crate::config::{Channel, ChannelMode};
 use crate::database::Database;
 use crate::provider::ToolSpec;
 use crate::tool::{ToolOutput, ToolProvider};
@@ -33,6 +35,14 @@ const MAX_REQUEST: usize = 1_000;
 /// Minutes entre deux exécutions d'une tâche : chacune occupe le modèle, et un service
 /// en ligne la facture.
 const MIN_EVERY: u32 = 5;
+/// Partie d'une notification lue à voix haute.
+const MAX_SPOKEN: usize = 200;
+/// Notifications affichées par module : la plus ancienne laisse sa place.
+const MAX_PER_MODULE: usize = 20;
+/// Notifications acceptées d'un module en une heure, et analyses.
+const MAX_POSTS: usize = 60;
+const MAX_ANALYSES: usize = 12;
+const HOUR: Duration = Duration::from_hours(1);
 /// Longueur d'un titre.
 const MAX_TITLE: usize = 200;
 /// Plus long minuteur ; au-delà, un rappel convient mieux.
@@ -58,6 +68,8 @@ pub enum Kind {
     Task,
     /// Ce qu'une tâche a trouvé à signaler.
     Notice,
+    /// Notification d'un module.
+    Module,
 }
 
 /// Répétition d'un rappel.
@@ -113,6 +125,10 @@ pub enum State {
 
 /// Minuteur ou rappel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "indépendants, et enregistrés tels quels"
+)]
 pub struct Reminder {
     /// Numéro.
     #[serde(default)]
@@ -127,6 +143,15 @@ pub struct Reminder {
     /// Tâche qui a laissé cette notification.
     #[serde(default)]
     pub task: u64,
+    /// Nom affiché du module qui l'envoie.
+    #[serde(default)]
+    pub source: String,
+    /// Module, canal et identifiant choisi par le module.
+    #[serde(default)]
+    pub key: String,
+    /// Gardée en silence : ni bannière, ni son.
+    #[serde(default)]
+    pub quiet: bool,
     /// Vrai si la dernière exécution d'une tâche a échoué.
     #[serde(default)]
     pub failed: bool,
@@ -153,6 +178,9 @@ impl Reminder {
             title: title.to_owned(),
             body: String::new(),
             task: 0,
+            source: String::new(),
+            key: String::new(),
+            quiet: false,
             failed: false,
             due,
             length: 0,
@@ -181,6 +209,11 @@ impl Reminder {
             (Kind::Timer, title) => format!("Le minuteur « {title} » est terminé."),
             (Kind::Reminder | Kind::Task, title) => format!("Rappel : {title}."),
             (Kind::Notice, _) => self.body.clone(),
+            (Kind::Module, title) if self.body.is_empty() => format!("{} : {title}.", self.source),
+            (Kind::Module, title) => {
+                let body: String = self.body.chars().take(MAX_SPOKEN).collect();
+                format!("{} : {title}. {body}", self.source)
+            }
         }
     }
 }
@@ -200,6 +233,47 @@ pub enum Action {
     RunNow,
 }
 
+/// Notification envoyée par un module.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Post {
+    /// Identifiant du module.
+    pub module: String,
+    /// Son nom affiché.
+    pub source: String,
+    /// Identifiant du canal.
+    pub channel: String,
+    /// Nom affiché du canal.
+    pub topic: String,
+    /// Identifiant choisi par le module : le même remplace la notification.
+    pub id: String,
+    /// Titre.
+    pub title: String,
+    /// Texte, venu de l'extérieur.
+    pub body: String,
+}
+
+impl Post {
+    fn key(&self) -> String {
+        format!("{}/{}/{}", self.module, self.channel, self.id)
+    }
+
+    /// Empreinte du contenu, pour reconnaître une notification déjà vue.
+    fn mark(&self) -> i64 {
+        let mut hasher = DefaultHasher::new();
+        (&self.title, &self.body).hash(&mut hasher);
+        hasher.finish().cast_signed()
+    }
+}
+
+/// Travail à faire en arrière-plan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Job {
+    /// Tâche programmée.
+    Task(Reminder),
+    /// Notification à analyser, avec le réglage de son canal.
+    Analysis(Post, Channel),
+}
+
 struct Item {
     public: Reminder,
     /// Échéance d'un minuteur posé depuis le démarrage, insensible aux réglages de
@@ -214,7 +288,9 @@ struct Inner {
     database: Database,
     events: mpsc::UnboundedSender<Event>,
     /// Tâches à faire, dans l'ordre où elles sont arrivées.
-    pending: Mutex<VecDeque<Reminder>>,
+    pending: Mutex<VecDeque<Job>>,
+    /// Envois récents de chaque module, et ceux confiés à l'assistant.
+    posts: Mutex<BTreeMap<String, [VecDeque<Instant>; 2]>>,
     changed: Notify,
     rang: Notify,
     tasks: Notify,
@@ -284,6 +360,7 @@ impl Reminders {
                 database,
                 events,
                 pending: Mutex::default(),
+                posts: Mutex::default(),
                 changed: Notify::new(),
                 rang: Notify::new(),
                 tasks: Notify::new(),
@@ -324,7 +401,10 @@ impl Reminders {
     fn add(&self, mut public: Reminder, anchor: Option<Instant>) -> Result<Reminder, Error> {
         public.title = public.title.trim().chars().take(MAX_TITLE).collect();
         let mut items = self.lock();
-        if items.len() >= MAX_ITEMS {
+        // Ce qui est arrivé ne compte pas : des notifications non lues n'empêchent pas de
+        // poser un minuteur.
+        let running = items.iter().filter(|item| item.public.state != State::Done);
+        if public.state != State::Done && running.count() >= MAX_ITEMS {
             return Err(Error::tool(format!(
                 "déjà {MAX_ITEMS} minuteurs et rappels : il faut en retirer"
             )));
@@ -410,8 +490,8 @@ impl Reminders {
         self.add(task, None)
     }
 
-    /// Attend la prochaine tâche à faire.
-    pub async fn next_task(&self) -> Reminder {
+    /// Attend le prochain travail à faire.
+    pub async fn next_job(&self) -> Job {
         loop {
             let next = self
                 .inner
@@ -419,22 +499,29 @@ impl Reminders {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .pop_front();
-            if let Some(task) = next {
-                return task;
+            if let Some(job) = next {
+                return job;
             }
             self.inner.tasks.notified().await;
         }
     }
 
-    fn queue(&self, task: Reminder) {
+    fn queue(&self, job: Job) {
         let mut pending = self
             .inner
             .pending
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         // Une tâche plus longue que son intervalle ne s'accumule pas.
-        if pending.iter().all(|other| other.id != task.id) {
-            pending.push_back(task);
+        let same = |other: &Job| match (other, &job) {
+            (Job::Task(first), Job::Task(second)) => first.id == second.id,
+            (Job::Analysis(first, _), Job::Analysis(second, _)) => first.key() == second.key(),
+            _ => false,
+        };
+        if let Some(place) = pending.iter_mut().find(|other| same(other)) {
+            *place = job;
+        } else {
+            pending.push_back(job);
         }
         drop(pending);
         self.inner.tasks.notify_one();
@@ -502,6 +589,124 @@ impl Reminders {
         self.publish();
     }
 
+    /// Reçoit la notification d'un module et en fait ce que veut `channel`.
+    ///
+    /// Déjà vue avec le même contenu, elle est ignorée, même si la personne l'a écartée :
+    /// un module peut donc la renvoyer à chaque rafraîchissement.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le titre manque, si le module en envoie trop ou si la base est illisible.
+    pub fn post(&self, post: Post, channel: &Channel) -> Result<(), Error> {
+        if post.title.trim().is_empty() {
+            return Err(Error::tool("une notification a un titre"));
+        }
+        if channel.mode == ChannelMode::Off {
+            return Ok(());
+        }
+        let key = post.key();
+        if !self.inner.database.see(&key, post.mark(), wall())? {
+            return Ok(());
+        }
+        if !self.allows(&post.module, 0, MAX_POSTS) {
+            self.inner.database.unsee(&key)?;
+            return Err(Error::tool(format!(
+                "trop de notifications : {MAX_POSTS} par heure au plus"
+            )));
+        }
+        match channel.mode {
+            ChannelMode::Analyze if self.allows(&post.module, 1, MAX_ANALYSES) => {
+                self.queue(Job::Analysis(post, channel.clone()));
+                Ok(())
+            }
+            // Un module bavard ne fait pas tourner le modèle sans fin.
+            ChannelMode::Analyze | ChannelMode::Silent => self.display(&post, None, true),
+            ChannelMode::Show | ChannelMode::Off => self.display(&post, None, false),
+        }
+    }
+
+    /// Compte un envoi du module ; faux s'il dépasse `most` en une heure.
+    fn allows(&self, module: &str, kind: usize, most: usize) -> bool {
+        let mut posts = self
+            .inner
+            .posts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let recent = &mut posts.entry(module.to_owned()).or_default()[kind];
+        recent.retain(|time| time.elapsed() < HOUR);
+        let allowed = recent.len() < most;
+        if allowed {
+            recent.push_back(Instant::now());
+        }
+        allowed
+    }
+
+    /// Affiche une notification, avec le texte de l'assistant s'il l'a analysée.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn display(&self, post: &Post, analysis: Option<&str>, quiet: bool) -> Result<(), Error> {
+        let key = post.key();
+        let shorten = |text: &str, most| text.trim().chars().take(most).collect::<String>();
+        let body = shorten(analysis.unwrap_or(&post.body), MAX_REQUEST);
+        let mut items = self.lock();
+        if let Some(item) = items.iter_mut().find(|item| item.public.key == key) {
+            // Toujours affichée : elle change sans sonner de nouveau.
+            item.public.title = shorten(&post.title, MAX_TITLE);
+            item.public.body = body;
+            item.public.due = wall();
+            self.persist(&item.public);
+            drop(items);
+            self.publish();
+            return Ok(());
+        }
+        let prefix = format!("{}/", post.module);
+        let mine = |item: &Item| item.public.key.starts_with(&prefix);
+        if items.iter().filter(|item| mine(item)).count() >= MAX_PER_MODULE
+            && let Some(oldest) = items
+                .iter()
+                .enumerate()
+                .filter(|(_, item)| mine(item))
+                .min_by_key(|(_, item)| item.public.due)
+                .map(|(index, _)| index)
+        {
+            let id = items.remove(oldest).public.id;
+            self.inner.database.forget_reminder(id)?;
+        }
+        drop(items);
+        let notice = Reminder {
+            body,
+            source: post.source.clone(),
+            key,
+            quiet,
+            state: State::Done,
+            ringing: !quiet,
+            ..Reminder::new(Kind::Module, &post.title, wall())
+        };
+        let notice = self.add(notice, None)?;
+        if !quiet {
+            self.announce(notice);
+        }
+        Ok(())
+    }
+
+    /// Retire la notification d'un module, qui pourra revenir.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn withdraw(&self, module: &str, channel: &str, id: &str) -> Result<(), Error> {
+        let key = format!("{module}/{channel}/{id}");
+        self.inner.database.unsee(&key)?;
+        let shown = self
+            .lock()
+            .iter()
+            .find(|item| item.public.key == key)
+            .map(|item| item.public.id);
+        shown.map_or(Ok(()), |id| self.act(id, Action::Dismiss).map(drop))
+    }
+
     fn announce(&self, reminder: Reminder) {
         drop(self.inner.events.send(Event::Rang(reminder)));
         self.inner.rang.notify_one();
@@ -533,13 +738,15 @@ impl Reminders {
         match (action, next.state) {
             (Action::RunNow, _) if next.kind == Kind::Task => {
                 drop(items);
-                self.queue(next.clone());
+                self.queue(Job::Task(next.clone()));
                 return Ok(next);
             }
             (Action::RunNow, _) => {
                 return Err(Error::tool("seule une tâche se lance à la demande"));
             }
-            (Action::Extend(_), _) if matches!(next.kind, Kind::Task | Kind::Notice) => {
+            (Action::Extend(_), _)
+                if matches!(next.kind, Kind::Task | Kind::Notice | Kind::Module) =>
+            {
                 return Err(Error::tool("seul un minuteur ou un rappel se repousse"));
             }
             (Action::Dismiss, _) => {
@@ -720,7 +927,7 @@ impl Reminders {
         });
         drop(items);
         for task in tasks {
-            self.queue(task);
+            self.queue(Job::Task(task));
         }
         for following in next {
             if let Err(error) = self.add(following, None) {
@@ -986,7 +1193,8 @@ impl Reminders {
             (Kind::Timer, "") => "Le minuteur".to_owned(),
             (Kind::Timer, title) => format!("Le minuteur « {title} »"),
             (Kind::Task, title) => format!("La tâche « {title} »"),
-            (Kind::Reminder | Kind::Notice, title) => format!("Le rappel « {title} »"),
+            (Kind::Reminder, title) => format!("Le rappel « {title} »"),
+            (Kind::Notice | Kind::Module, title) => format!("La notification « {title} »"),
         };
         Ok(match action {
             Action::Dismiss => format!("{name} est annulé."),
@@ -1034,7 +1242,7 @@ impl Reminders {
                 (Kind::Timer, title) => format!("minuteur « {title} »"),
                 (Kind::Reminder, title) => format!("rappel « {title} »"),
                 (Kind::Task, title) => format!("tâche « {title} » ({})", item.body),
-                (Kind::Notice, title) => format!("notification « {title} » ({})", item.body),
+                (Kind::Notice | Kind::Module, title) => format!("notification « {title} »"),
             };
             let state = match (item.state, item.kind) {
                 (State::Done, _) => "arrivé, pas encore écarté".to_owned(),
@@ -1404,7 +1612,9 @@ mod tests {
         let start = wall();
         // Éteint trois heures : une seule exécution, puis la suite.
         bench.reminders.check(start + 200 * MINUTE, Instant::now());
-        let task = bench.reminders.next_task().await;
+        let Job::Task(task) = bench.reminders.next_job().await else {
+            panic!("une tâche était attendue");
+        };
         assert_eq!(
             (task.kind, task.body.as_str()),
             (Kind::Task, "Vérifie tout")
@@ -1461,6 +1671,89 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn un_module_notifie_selon_son_canal() {
+        let mut bench = Bench::new();
+        let post = |id: &str, body: &str| Post {
+            module: "agenda".to_owned(),
+            source: "Agenda".to_owned(),
+            channel: "events".to_owned(),
+            topic: "Rendez-vous".to_owned(),
+            id: id.to_owned(),
+            title: "Dentiste".to_owned(),
+            body: body.to_owned(),
+        };
+        let mode = |mode| Channel {
+            mode,
+            ..Channel::default()
+        };
+        let show = mode(ChannelMode::Show);
+        bench.reminders.post(post("1", "à 9 h 30"), &show).unwrap();
+        assert_eq!(bench.rang(), ["Agenda : Dentiste. à 9 h 30"]);
+        // La même revient sans bruit ; changée, elle est mise à jour sur place.
+        bench.reminders.post(post("1", "à 9 h 30"), &show).unwrap();
+        bench.reminders.post(post("1", "à 10 h"), &show).unwrap();
+        assert_eq!(bench.rang(), [""; 0]);
+        let list = bench.reminders.list();
+        assert_eq!((list.len(), list[0].body.as_str()), (1, "à 10 h"));
+
+        // Écartée, elle ne revient pas, même après un redémarrage.
+        bench.reminders.act(list[0].id, Action::Dismiss).unwrap();
+        let mut bench = bench.restart();
+        bench.reminders.post(post("1", "à 10 h"), &show).unwrap();
+        assert_eq!(bench.reminders.list(), []);
+        // Retirée par le module, elle peut revenir.
+        bench.reminders.withdraw("agenda", "events", "1").unwrap();
+        bench.reminders.post(post("1", "à 10 h"), &show).unwrap();
+        assert_eq!(bench.rang().len(), 1);
+        bench.reminders.withdraw("agenda", "events", "1").unwrap();
+        assert_eq!(bench.reminders.list(), []);
+
+        bench
+            .reminders
+            .post(post("2", ""), &mode(ChannelMode::Silent))
+            .unwrap();
+        assert_eq!(bench.rang(), [""; 0]);
+        assert!(bench.reminders.list()[0].quiet);
+        bench
+            .reminders
+            .post(post("3", ""), &mode(ChannelMode::Off))
+            .unwrap();
+        assert_eq!(bench.reminders.list().len(), 1);
+        bench
+            .reminders
+            .post(post("4", "x"), &mode(ChannelMode::Analyze))
+            .unwrap();
+        assert_eq!(bench.reminders.list().len(), 1);
+        let job = bench.reminders.next_job().await;
+        assert!(matches!(job, Job::Analysis(post, _) if post.id == "4"));
+
+        // Un module bavard est borné : à l'écran, en analyses et en envois.
+        let analyze = mode(ChannelMode::Analyze);
+        for index in 0..40 {
+            bench
+                .reminders
+                .post(post(&format!("b{index}"), ""), &analyze)
+                .unwrap();
+        }
+        assert_eq!(
+            bench.reminders.inner.pending.lock().unwrap().len(),
+            MAX_ANALYSES - 1
+        );
+        assert_eq!(bench.reminders.list().len(), MAX_PER_MODULE);
+        let sent = (0..40).filter(|index| {
+            bench
+                .reminders
+                .post(post(&format!("c{index}"), ""), &show)
+                .is_ok()
+        });
+        assert!(sent.count() < 20);
+        bench
+            .reminders
+            .start_timer("", Duration::from_mins(1))
+            .unwrap();
+    }
+
+    #[tokio::test]
     async fn une_tache_unique_part_une_fois() {
         let bench = Bench::new();
         let due = clock::now().checked_add(1.minutes()).unwrap();
@@ -1474,7 +1767,8 @@ mod tests {
             .unwrap_err();
         bench.reminders.check(task.due + 1, Instant::now());
         assert_eq!(bench.reminders.list(), []);
-        assert_eq!(bench.reminders.next_task().await.id, task.id);
+        let job = bench.reminders.next_job().await;
+        assert!(matches!(job, Job::Task(job) if job.id == task.id));
         bench
             .reminders
             .report(&task, &Ok(Some("Porte ouverte.".to_owned())));

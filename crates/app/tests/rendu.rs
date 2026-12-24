@@ -15,8 +15,8 @@ use albertos_core::config::Display;
 use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
-    Card, EntryKind, Fact, FactGroup, Keys, Logic, MainWindow, NoticeAction, Page, Section, State,
-    Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
+    Card, Channel, EntryKind, Fact, FactGroup, Keys, Logic, MainWindow, NoticeAction, Page,
+    Section, SoundStep, State, Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -284,7 +284,7 @@ fn application(bench: &Bench) {
             .window
             .dispatch_event(WindowEvent::KeyReleased { text });
     }
-    assert_eq!(state.get_welcome_step(), WelcomeStep::Finish);
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Sound);
     state.set_admin_address("https://192.168.1.20:8080".into());
     bench.draw("app-fin", 800, 480);
     state.set_section(Section::Widgets);
@@ -301,6 +301,9 @@ fn notifications(bench: &Bench) {
         title: title.to_owned(),
         body: body.to_owned(),
         task: 0,
+        source: String::new(),
+        key: String::new(),
+        quiet: false,
         failed: false,
         due,
         length: 600_000,
@@ -592,6 +595,35 @@ fn calme(bench: &Bench) {
     }
 }
 
+fn son_et_canaux(state: &State<'_>) {
+    let texts = |list: &[&str]| {
+        let list: Vec<slint::SharedString> = list.iter().map(|text| (*text).into()).collect();
+        ModelRc::from(list.as_slice())
+    };
+    state.set_sound_outputs(texts(&["Choix du système", "HDA Intel PCH, HDMI 0"]));
+    state.set_sound_inputs(texts(&["Choix du système", "USB Audio, micro de table"]));
+    state.set_sound_input(1);
+    let channel = |id: &str, name: &str, about: &str, mode, prompt: &str| Channel {
+        module: "demo".into(),
+        id: id.into(),
+        name: name.into(),
+        about: about.into(),
+        mode,
+        prompt: prompt.into(),
+    };
+    let asked = "Dis-moi en une phrase si je dois répondre.";
+    state.set_channels(ModelRc::from([
+        channel(
+            "courriel",
+            "Maison : Courriels",
+            "À chaque nouveau message.",
+            2,
+            asked,
+        ),
+        channel("agenda", "Maison : Rendez-vous", "Un peu avant.", 0, ""),
+    ]));
+}
+
 fn parametres(bench: &Bench) {
     let state = bench.ui.global::<State>();
     let facts = |title: &str, facts: &[(&str, &str)]| FactGroup {
@@ -639,11 +671,13 @@ fn parametres(bench: &Bench) {
         ..UpdateInfo::default()
     });
     state.set_page(Page::Settings);
+    son_et_canaux(&state);
     let mut seen: Vec<Vec<u8>> = Vec::new();
     for (name, section) in [
         ("widgets", Section::Widgets),
         ("conversation", Section::Talk),
         ("notifications", Section::Notices),
+        ("son", Section::Sound),
         ("themes", Section::Themes),
         ("reseau", Section::Network),
         ("heure", Section::Time),
@@ -718,7 +752,7 @@ fn accueil(bench: &Bench) {
     bench.draw("accueil-sans-reseau", 800, 480);
     state.set_connected(true);
     bench.draw("accueil-branche", 800, 480);
-    assert_eq!(state.get_welcome_step(), WelcomeStep::Finish);
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Sound);
 
     // Déjà branché quand le code est choisi : l'étape du Wi-Fi n'apparaît pas.
     state.set_welcome_step(WelcomeStep::Code);
@@ -732,7 +766,7 @@ fn accueil(bench: &Bench) {
     bench.tap(750.0, 452.0);
     bench.draw("accueil-saisi", 800, 480);
     bench.tap(700.0, FIELD);
-    assert_eq!(state.get_welcome_step(), WelcomeStep::Finish);
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Sound);
     state.set_connected(false);
     state.set_welcome_step(WelcomeStep::Wifi);
 
@@ -752,6 +786,24 @@ fn accueil(bench: &Bench) {
     ]));
     bench.draw("accueil-wifi", 1280, 720);
     bench.draw("accueil-wifi", 800, 480);
+    state.set_welcome_step(WelcomeStep::Sound);
+    state.set_sound_step(SoundStep::Idle);
+    bench.draw("accueil-son", 1280, 720);
+    let closed = bench.draw("accueil-son", 800, 480);
+    let chosen = Rc::new(RefCell::new(Vec::new()));
+    bench.ui.global::<Logic>().on_choose_sound({
+        let chosen = Rc::clone(&chosen);
+        move |input, index| chosen.borrow_mut().push((input, index))
+    });
+    bench.tap(500.0, 155.0);
+    assert_ne!(bench.draw("accueil-son-liste", 800, 480), closed);
+    bench.tap(500.0, 255.0);
+    assert_eq!(*chosen.borrow(), [(false, 1)]);
+    bench.draw("accueil-son", 800, 480);
+    state.set_sound_step(SoundStep::Listening);
+    state.set_sound_level(0.6);
+    bench.draw("accueil-son-essai", 800, 480);
+    bench.draw("accueil-son-essai", 1280, 720);
     state.set_admin_address("https://192.168.1.42:8080".into());
     state.set_welcome_step(WelcomeStep::Finish);
     bench.draw("accueil-fin", 1280, 720);

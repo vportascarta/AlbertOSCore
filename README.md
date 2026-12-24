@@ -13,6 +13,7 @@ Tu parles ou tu écris ; Albert répond, affiche ce qu'il a trouvé et agit sur 
 - **Piloter la maison** par Home Assistant. Serrures, alarmes et garages attendent toujours un toucher à l'écran.
 - **Se souvenir pour toi** : minuteurs, rappels, et vérifications régulières faites en silence, qui ne te préviennent que s'il y a quelque chose à faire.
 - **S'étendre** par des modules WebAssembly isolés, qui ne joignent que les adresses que tu approuves.
+- **Trier ce qui arrive** : les notifications d'un module sont affichées, gardées en silence, ou analysées par Albert selon ta consigne.
 - **Se régler** à l'écran ou depuis un navigateur, avec un historique que l'on peut chercher et effacer.
 
 ![Une conversation avec ses widgets](docs/images/conversation.png)

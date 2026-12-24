@@ -7,6 +7,7 @@ use std::time::{Duration, Instant, SystemTime};
 use albertos_core::config::{Config, Module as Settings, ToolMode};
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::provider::ToolSpec;
+use albertos_core::reminder::Reminders;
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::widget::{Action, Tone, Widget};
 use albertos_core::{Error, Event};
@@ -18,7 +19,7 @@ use tokio::sync::{Notify, mpsc, oneshot};
 use url::Url;
 use wasmtime::component::Component;
 
-use crate::instance::{Limits, MAX_UNKNOWN, Runtime};
+use crate::instance::{Limits, MAX_UNKNOWN, Notifier, Runtime};
 use crate::manifest::{Manifest, SettingKind, is_identifier};
 use crate::worker::{Handle, Program, Request, spawn};
 
@@ -96,15 +97,19 @@ struct Slot {
     error: Option<String>,
 }
 
+/// Réglages voulus pour chaque module, et langue.
+pub(crate) type Wanted = Arc<Mutex<(BTreeMap<String, Settings>, String)>>;
+
 struct Inner {
     folder: PathBuf,
     runtime: Runtime,
     events: mpsc::UnboundedSender<Event>,
     journal: Journal,
     slots: Mutex<BTreeMap<String, Slot>>,
-    wanted: Mutex<(BTreeMap<String, Settings>, String)>,
+    wanted: Wanted,
     changed: Notify,
     asked: Mutex<Vec<Asked>>,
+    reminders: Reminders,
 }
 
 /// Ensemble des modules installés.
@@ -139,6 +144,7 @@ impl Modules {
         limits: Limits,
         events: mpsc::UnboundedSender<Event>,
         journal: &Journal,
+        reminders: Reminders,
     ) -> Result<Self, Error> {
         Ok(Self {
             inner: Arc::new(Inner {
@@ -147,9 +153,13 @@ impl Modules {
                 events,
                 journal: journal.clone(),
                 slots: Mutex::default(),
-                wanted: Mutex::new((config.modules.clone(), config.language.clone())),
+                wanted: Arc::new(Mutex::new((
+                    config.modules.clone(),
+                    config.language.clone(),
+                ))),
                 changed: Notify::new(),
                 asked: Mutex::default(),
+                reminders,
             }),
         })
     }
@@ -270,7 +280,11 @@ impl Modules {
         let (wanted, language) = lock(&self.inner.wanted).clone();
         for (id, stamp) in files {
             let settings = (
-                wanted.get(&id).cloned().unwrap_or_default(),
+                // Un canal se règle en marche : inutile de relancer le module.
+                Settings {
+                    channels: BTreeMap::new(),
+                    ..wanted.get(&id).cloned().unwrap_or_default()
+                },
                 language.clone(),
             );
             self.update(&id, stamp, settings).await;
@@ -356,7 +370,7 @@ impl Modules {
         let component = runtime.compile(bytes).await?;
         let recorder = self.inner.journal.recorder(id, []);
         let (mut instance, _inbox) = runtime
-            .start(id, &component, Vec::new(), MAX_UNKNOWN, recorder)
+            .start(id, &component, Vec::new(), MAX_UNKNOWN, recorder, None)
             .await?;
         let manifest = instance.describe().await?;
         Ok(Loaded {
@@ -417,6 +431,13 @@ impl Modules {
             recorder: self.inner.journal.recorder(id, secrets),
             runtime: self.inner.runtime.clone(),
             id: id.to_owned(),
+            notifier: Notifier {
+                reminders: self.inner.reminders.clone(),
+                module: id.to_owned(),
+                source: self.display_name(id, manifest),
+                topics: manifest.channels.clone(),
+                wanted: Arc::clone(&self.inner.wanted),
+            },
             name: self.display_name(id, manifest),
             component: component.clone(),
             hosts,

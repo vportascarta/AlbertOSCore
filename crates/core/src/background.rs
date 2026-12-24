@@ -9,7 +9,7 @@ use crate::Error;
 use crate::clock;
 use crate::config::Notify;
 use crate::conversation::Origin;
-use crate::reminder::{Kind, Reminder, Reminders};
+use crate::reminder::{Job, Kind, Reminder, Reminders};
 use crate::sound::Sound;
 use crate::voice::Session;
 
@@ -51,7 +51,7 @@ async fn ring(session: &Session, reminders: &Reminders, settings: &impl Fn() -> 
         // Ce que la personne a choisi sonne toujours ; ce qu'une tâche trouve la nuit
         // attend le matin, à l'écran.
         let asleep = settings.quiet && is_night(clock::now().hour());
-        let aloud = |item: &Reminder| !(asleep && item.kind == Kind::Notice);
+        let aloud = |item: &Reminder| !(asleep && matches!(item.kind, Kind::Notice | Kind::Module));
         let timer = ringing.iter().any(|item| item.kind == Kind::Timer);
         let known = ringing.iter().all(|item| said.contains(&item.id));
         if settings.sound && ringing.iter().any(aloud) {
@@ -114,21 +114,43 @@ fn is_night(hour: i8) -> bool {
 /// Mène les tâches une à une, quand personne ne parle à l'assistant.
 async fn work(session: &Session, reminders: &Reminders) {
     loop {
-        let task = reminders.next_task().await;
+        let job = reminders.next_job().await;
         while session.is_busy() {
             sleep(BUSY).await;
         }
-        tracing::info!(id = task.id, "tâche programmée");
-        let trace = session.journal().conversations().begin(Origin::Task);
-        let check = session.assistant().check(&task.body, &trace);
-        let result = timeout(MAX_TASK, check)
+        let origin = match &job {
+            Job::Task(_) => Origin::Task,
+            Job::Analysis(..) => Origin::Notice,
+        };
+        let trace = session.journal().conversations().begin(origin);
+        let assistant = session.assistant();
+        let work = async {
+            match &job {
+                Job::Task(task) => assistant.check(&task.body, &trace).await,
+                Job::Analysis(post, channel) => assistant.analyze(post, channel, &trace).await,
+            }
+        };
+        let result = timeout(MAX_TASK, work)
             .await
             .unwrap_or_else(|_elapsed| Err(Error::provider("Le modèle a mis trop de temps")));
         if let Err(error) = &result {
-            tracing::warn!(id = task.id, %error, "tâche en échec");
+            tracing::warn!(?origin, %error, "travail en arrière-plan en échec");
         }
         trace.finish(result.as_ref().err().map(Error::message));
-        reminders.report(&task, &result);
+        match &job {
+            Job::Task(task) => reminders.report(task, &result),
+            Job::Analysis(post, _) => {
+                let shown = match &result {
+                    Ok(None) => Ok(()),
+                    Ok(Some(text)) => reminders.display(post, Some(text), false),
+                    // Sans modèle, mieux vaut la notification telle quelle que rien.
+                    Err(_) => reminders.display(post, None, false),
+                };
+                if let Err(error) = shown {
+                    tracing::error!(%error, "notification perdue");
+                }
+            }
+        }
     }
 }
 

@@ -78,7 +78,9 @@ scripts/build.sh x86_64 legal-info
 
 ## Sons
 
-`crates/core/sounds` : `alarm.wav`, `notification.wav` et `error.wav`, fournis par l'auteur du projet. **Origine et licence à préciser avant de distribuer AlbertOS.**
+`crates/core/sounds` : `alarm.wav`, `notification.wav` et `error.wav`, de [Mixkit](https://mixkit.co/free-sound-effects/), sous [Mixkit Sound Effects Free License](https://mixkit.co/license/#sfxFree).
+
+**Ils ne sont pas libres.** Leur licence permet de les intégrer à un produit fini, même commercial, mais pas de les redistribuer seuls ni avec des fichiers sources. Avant de publier ce dépôt, il faut donc les retirer ou les remplacer par des sons libres.
 
 ## Inspirations et outils
 

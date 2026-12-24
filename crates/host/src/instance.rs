@@ -1,8 +1,9 @@
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
 use albertos_core::Error;
 use albertos_core::journal::{Kind, Recorder};
+use albertos_core::reminder::{Post, Reminders};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 use wasmtime::component::{Component, HasSelf, Linker, ResourceTable};
@@ -10,7 +11,8 @@ use wasmtime::{Config, Engine, ResourceLimiter, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
 use crate::bindings::{Module, ModuleImports};
-use crate::manifest::Manifest;
+use crate::manifest::{Manifest, Topic};
+use crate::modules::Wanted;
 use crate::network::{Incoming, Network};
 
 pub(crate) use crate::bindings::Reply;
@@ -25,6 +27,8 @@ const ELEMENT: usize = 16;
 const TICK: Duration = Duration::from_millis(20);
 /// Longueur d'une ligne de journal venue d'un module.
 const MAX_LOG: usize = 1_000;
+/// Longueur de l'identifiant d'une notification.
+const MAX_ID: usize = 200;
 
 /// Compte toute la mémoire d'un module : la limite de Wasmtime vaut pour chaque bloc,
 /// et un module peut en ouvrir des milliers.
@@ -81,6 +85,8 @@ struct Host {
     table: ResourceTable,
     limits: Budget,
     network: Network,
+    /// Absent pendant `describe` : rien n'est encore approuvé.
+    notifier: Option<Notifier>,
 }
 
 impl WasiView for Host {
@@ -101,6 +107,36 @@ impl ModuleImports for Host {
         let message: String = message.chars().take(MAX_LOG).collect();
         tracing::info!(module = %self.name, message, "module");
         self.recorder.record(Kind::Log, &message, "", false, None);
+    }
+
+    async fn notify(
+        &mut self,
+        channel: String,
+        id: String,
+        title: String,
+        body: String,
+    ) -> Result<(), String> {
+        let summary = format!("notification {channel}/{id}");
+        let detail = format!("{title}\n{body}");
+        let result = match &self.notifier {
+            Some(notifier) => notifier.post(channel, id, title, body).await,
+            None => Err("module non approuvé".to_owned()),
+        };
+        let failed = result.is_err();
+        let detail = match &result {
+            Ok(()) => detail,
+            Err(error) => format!("{detail}\n← {error}"),
+        };
+        self.recorder
+            .record(Kind::Notice, &summary, &detail, failed, None);
+        result
+    }
+
+    async fn withdraw(&mut self, channel: String, id: String) -> Result<(), String> {
+        match &self.notifier {
+            Some(notifier) => notifier.withdraw(channel, id).await,
+            None => Err("module non approuvé".to_owned()),
+        }
     }
 
     async fn http_request(
@@ -155,6 +191,73 @@ impl ModuleImports for Host {
         self.recorder
             .record(Kind::Socket, &summary, &detail, failed, None);
         result
+    }
+}
+
+/// Accès d'un module approuvé aux notifications, dans ses seuls canaux.
+#[derive(Clone)]
+pub(crate) struct Notifier {
+    pub(crate) reminders: Reminders,
+    pub(crate) module: String,
+    pub(crate) source: String,
+    /// Canaux déclarés par le module.
+    pub(crate) topics: Vec<Topic>,
+    /// Réglages, relus à chaque envoi.
+    pub(crate) wanted: Wanted,
+}
+
+impl Notifier {
+    fn topic(&self, channel: &str) -> Result<&Topic, String> {
+        let known = self.topics.iter().find(|topic| topic.name == channel);
+        known.ok_or_else(|| format!("canal non déclaré : {channel}"))
+    }
+
+    async fn post(
+        &self,
+        channel: String,
+        id: String,
+        title: String,
+        body: String,
+    ) -> Result<(), String> {
+        let topic = self.topic(&channel)?;
+        let settings = {
+            let wanted = self.wanted.lock().unwrap_or_else(PoisonError::into_inner);
+            let module = wanted.0.get(&self.module);
+            topic.settings(module.and_then(|module| module.channels.get(&channel)))
+        };
+        let post = Post {
+            module: self.module.clone(),
+            source: self.source.clone(),
+            topic: topic.label().to_owned(),
+            channel,
+            id: check_id(id)?,
+            title,
+            body,
+        };
+        let reminders = self.reminders.clone();
+        // L'écriture va jusqu'au disque : hors des fils de tokio.
+        finish(tokio::task::spawn_blocking(move || reminders.post(post, &settings)).await)
+    }
+
+    async fn withdraw(&self, channel: String, id: String) -> Result<(), String> {
+        self.topic(&channel)?;
+        let (reminders, module, id) = (self.reminders.clone(), self.module.clone(), check_id(id)?);
+        let work = move || reminders.withdraw(&module, &channel, &id);
+        finish(tokio::task::spawn_blocking(work).await)
+    }
+}
+
+fn check_id(id: String) -> Result<String, String> {
+    if id.is_empty() || id.len() > MAX_ID {
+        return Err(format!("identifiant de notification : 1 à {MAX_ID} octets"));
+    }
+    Ok(id)
+}
+
+fn finish(done: Result<Result<(), Error>, tokio::task::JoinError>) -> Result<(), String> {
+    match done {
+        Ok(result) => result.map_err(|error| error.message().to_owned()),
+        Err(error) => Err(error.to_string()),
     }
 }
 
@@ -231,6 +334,7 @@ impl Runtime {
         hosts: Vec<String>,
         memory: usize,
         recorder: Recorder,
+        notifier: Option<Notifier>,
     ) -> Result<(Instance, mpsc::Receiver<Incoming>), Error> {
         let (network, inbox) = Network::new(hosts)
             .map_err(|error| Error::tool("réseau du module indisponible").with_source(error))?;
@@ -242,6 +346,7 @@ impl Runtime {
             table: ResourceTable::new(),
             limits: Budget { left: memory },
             network,
+            notifier,
         };
         let mut store = Store::new(&self.engine, host);
         store.limiter(|host| &mut host.limits);

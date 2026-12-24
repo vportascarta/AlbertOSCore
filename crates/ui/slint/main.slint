@@ -5,7 +5,7 @@ import { Look, Phase } from "look.slint";
 import { Card, CardAction, CardKind, Step, Tone } from "cards.slint";
 import { HomePage } from "home.slint";
 import { SettingsPage } from "settings.slint";
-import { Entry, EntryKind, Fact, FactGroup, FollowUp, Logic, Notice, NoticeAction, NoticeKind, Page, PastTalk, Section, State, ThemeChoice, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
+import { Channel, Entry, EntryKind, Fact, FactGroup, FollowUp, Logic, Notice, NoticeAction, NoticeKind, Page, PastTalk, Section, SoundStep, State, ThemeChoice, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
 import { TalkPage } from "talk.slint";
 import { VoicePanel } from "voice.slint";
 import { EntryPanel, Typing } from "entry.slint";
@@ -14,7 +14,7 @@ import { WelcomePage } from "welcome.slint";
 import { HistoryPage } from "history.slint";
 import { Banner, Shade } from "notices.slint";
 
-export { Keys, Typing, Card, CardAction, CardKind, ChartEngine, ChartTheme, Entry, EntryKind, Fact, FactGroup, FollowUp, Logic, Look, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, Section, State, Step, ThemeChoice, Tone, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
+export { Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, Entry, EntryKind, Fact, FactGroup, FollowUp, Logic, Look, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, Section, SoundStep, State, Step, ThemeChoice, Tone, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
 
 export component MainWindow inherits Window {
     private property <bool> compact: root.width < 1000px;

@@ -219,6 +219,36 @@ pub struct Module {
     pub approved: String,
     /// Mode choisi pour un outil ; sinon, celui que le module propose.
     pub tools: BTreeMap<String, ToolMode>,
+    /// Réglage choisi pour un canal de notification ; sinon, celui que le module propose.
+    pub channels: BTreeMap<String, Channel>,
+}
+
+/// Ce que devient une notification d'un module.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ChannelMode {
+    /// Affichée, avec un son.
+    #[default]
+    Show,
+    /// Gardée dans le volet, sans bannière ni son.
+    Silent,
+    /// Confiée à l'assistant, qui n'en montre que ce qui mérite l'attention.
+    Analyze,
+    /// Ignorée.
+    Off,
+}
+
+/// Réglage d'un canal de notification.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Channel {
+    /// Ce que deviennent ses notifications.
+    pub mode: ChannelMode,
+    /// Consigne donnée à l'assistant pour les analyser ; vide, une consigne générale.
+    pub prompt: String,
+    /// Laisse l'analyse se servir des outils. Le texte vient de l'extérieur : un courriel
+    /// piégé pourrait alors faire agir l'assistant.
+    pub tools: bool,
 }
 
 /// Ce que le modèle peut faire d'un outil.
@@ -519,6 +549,14 @@ mod tests {
                 settings: BTreeMap::from([("token".to_owned(), Secret::new("jeton-1234"))]),
                 approved: "abcd".to_owned(),
                 tools: BTreeMap::from([("ouvrir".to_owned(), ToolMode::Ask)]),
+                channels: BTreeMap::from([(
+                    "courriel".to_owned(),
+                    Channel {
+                        mode: ChannelMode::Analyze,
+                        prompt: "Trie".to_owned(),
+                        tools: false,
+                    },
+                )]),
             },
         );
         config.save(folder.path()).unwrap();

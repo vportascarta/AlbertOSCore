@@ -2,7 +2,7 @@
 
 use albertos_core::reminder::{Action, Kind};
 use albertos_core::voice::Command;
-use albertos_core::{Event, Phase};
+use albertos_core::{Event, MicrophoneTest, Phase};
 use anyhow::{Context, bail, ensure};
 
 use crate::scenario::{BACKGROUND, CASES, Case, Expect, kind};
@@ -53,6 +53,12 @@ pub async fn run(stage: &mut Stage) -> anyhow::Result<()> {
         "Tâche lancée, sans conversation",
         background(stage).await,
     );
+    report(
+        "canaux d'un module",
+        "Affiché, silencieux, analysé, ignoré",
+        channels(stage).await,
+    );
+    report("essai du micro", "Écoute puis rejoue", sound(stage).await);
     ensure!(failures == 0, "{failures} vérification(s) en échec");
     println!(
         "Tout est bon : {} demandes, 6 gestes, 1 tâche.",
@@ -194,6 +200,60 @@ async fn background(stage: &mut Stage) -> anyhow::Result<String> {
         notice.body
     );
     Ok("une notification, rien d'autre".to_owned())
+}
+
+async fn channels(stage: &mut Stage) -> anyhow::Result<String> {
+    let reminders = stage.control.alarms().clone();
+    let events = stage
+        .press("meeting", |event| matches!(event, Event::Rang(_)))
+        .await?;
+    ensure!(
+        matches!(events.last(), Some(Event::Rang(notice)) if notice.title.contains("Dentiste"))
+    );
+    // L'analyse remplace le texte du courriel par ce qu'il demande vraiment.
+    let events = stage
+        .press("mail", |event| matches!(event, Event::Rang(_)))
+        .await?;
+    let expected = BACKGROUND[1].reply;
+    ensure!(
+        matches!(events.last(), Some(Event::Rang(notice)) if notice.body == expected),
+        "courriel mal analysé : {:?}",
+        events.last()
+    );
+    stage
+        .press("filter", |event| *event == Event::Acted)
+        .await?;
+    let before = reminders.list().len();
+    stage.press("spam", |event| *event == Event::Acted).await?;
+    // Le même rendez-vous, renvoyé par le module, ne revient pas.
+    stage
+        .press("meeting", |event| *event == Event::Acted)
+        .await?;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    let list = reminders.list();
+    ensure!(list.len() == before, "publicité ou doublon affiché");
+    let silent = list.iter().filter(|item| item.quiet).count();
+    ensure!(silent == 1, "{silent} notification(s) silencieuse(s)");
+    Ok("trois notifications, une publicité écartée".to_owned())
+}
+
+async fn sound(stage: &mut Stage) -> anyhow::Result<String> {
+    stage.send(Command::TestMicrophone).await?;
+    let over = |event: &Event| {
+        matches!(
+            event,
+            Event::Microphone(
+                MicrophoneTest::Done | MicrophoneTest::Silent | MicrophoneTest::Failed(_)
+            )
+        )
+    };
+    let events = stage.wait(over).await?;
+    ensure!(
+        events.last() == Some(&Event::Microphone(MicrophoneTest::Done)),
+        "essai du micro : {:?}",
+        events.last()
+    );
+    Ok("voix entendue et rejouée".to_owned())
 }
 
 async fn broken(stage: &mut Stage) -> anyhow::Result<String> {

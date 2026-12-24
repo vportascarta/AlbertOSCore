@@ -1,10 +1,12 @@
 use albertos_core::Error;
-use albertos_core::config::ToolMode;
+use albertos_core::config::{Channel, ChannelMode, ToolMode};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// Un module trop bavard ralentit chaque demande : tous ses outils vont au modèle.
 const MAX_TOOLS: usize = 32;
+/// Canaux de notification, chacun réglable.
+const MAX_CHANNELS: usize = 12;
 
 /// Nature d'un réglage, pour le bon champ de saisie.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,6 +103,54 @@ pub(crate) struct Tool {
     pub(crate) parameters: Value,
 }
 
+/// Canal de notification.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Topic {
+    /// Identifiant, donné à `notify`.
+    pub name: String,
+    /// Nom affiché ; sinon, `name`.
+    #[serde(default)]
+    pub title: String,
+    /// Ce que ce canal annonce.
+    #[serde(default)]
+    pub description: String,
+    /// Réglage proposé. Un module ne peut pas proposer l'analyse, qui coûte des appels au
+    /// modèle : elle devient un simple affichage.
+    #[serde(default)]
+    pub mode: ChannelMode,
+    /// Consigne proposée si la personne choisit l'analyse.
+    #[serde(default)]
+    pub prompt: String,
+}
+
+impl Topic {
+    /// Réglage en vigueur : celui de la personne, sinon celui que le module propose.
+    #[must_use]
+    pub fn settings(&self, chosen: Option<&Channel>) -> Channel {
+        let mut channel = chosen.cloned().unwrap_or_else(|| Channel {
+            mode: match self.mode {
+                ChannelMode::Analyze => ChannelMode::Show,
+                mode => mode,
+            },
+            ..Channel::default()
+        });
+        if channel.prompt.trim().is_empty() {
+            channel.prompt.clone_from(&self.prompt);
+        }
+        channel
+    }
+
+    /// Nom à montrer.
+    #[must_use]
+    pub fn label(&self) -> &str {
+        if self.title.is_empty() {
+            &self.name
+        } else {
+            &self.title
+        }
+    }
+}
+
 /// Ce qu'un module dit de lui-même.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
@@ -123,6 +173,9 @@ pub struct Manifest {
     pub refresh_seconds: u64,
     #[serde(default)]
     pub(crate) tools: Vec<Tool>,
+    /// Sortes de notifications que le module peut envoyer.
+    #[serde(default)]
+    pub channels: Vec<Topic>,
 }
 
 fn default_refresh() -> u64 {
@@ -139,6 +192,14 @@ impl Manifest {
         for tool in &manifest.tools {
             if !is_identifier(&tool.name) || !tool.parameters.is_object() {
                 return Err(Error::tool(format!("outil mal décrit : {:?}", tool.name)));
+            }
+        }
+        if manifest.channels.len() > MAX_CHANNELS {
+            return Err(Error::tool("trop de canaux de notification"));
+        }
+        for channel in &manifest.channels {
+            if !is_identifier(&channel.name) {
+                return Err(Error::tool(format!("canal mal nommé : {:?}", channel.name)));
             }
         }
         Ok(manifest)
@@ -174,8 +235,27 @@ mod tests {
             r#"{"name":" "}"#,
             r#"{"name":"A","tools":[{"name":"é","description":"","parameters":{}}]}"#,
             r#"{"name":"A","tools":[{"name":"a","description":"","parameters":1}]}"#,
+            r#"{"name":"A","channels":[{"name":"mes événements"}]}"#,
         ] {
             assert!(Manifest::parse(json).unwrap_err().is_tool(), "{json}");
         }
+    }
+
+    #[test]
+    fn le_choix_de_la_personne_l_emporte() {
+        let topic: Topic =
+            serde_json::from_str(r#"{"name":"mail","mode":"analyze","prompt":"Trie"}"#).unwrap();
+        assert_eq!(topic.settings(None).mode, ChannelMode::Show);
+        assert_eq!(topic.label(), "mail");
+        let chosen = Channel {
+            mode: ChannelMode::Analyze,
+            ..Channel::default()
+        };
+        assert_eq!(topic.settings(Some(&chosen)).prompt, "Trie");
+        let own = Channel {
+            prompt: "Résume".to_owned(),
+            ..chosen
+        };
+        assert_eq!(topic.settings(Some(&own)).prompt, "Résume");
     }
 }

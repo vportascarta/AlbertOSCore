@@ -242,12 +242,14 @@ Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont 
 
 - **Page de repos :** la voix à gauche, les widgets choisis à droite.
 - **Conversation :** elle remplace les widgets dès qu’on parle ou écrit. Les widgets des outils prennent place dans le fil. Retour au repos après une minute de calme.
-- **Accueil au premier démarrage :** code d’administration, réseau, puis code QR vers l’administration pour régler le reste. L’étape du réseau est sautée si un câble répond déjà ; sans Wi-Fi ni câble, elle demande d’en brancher un et repart seule dès qu’il répond.
+- **Accueil au premier démarrage :** code d’administration, réseau, son, puis code QR vers l’administration pour régler le reste. L’étape du réseau est sautée si un câble répond déjà ; sans Wi-Fi ni câble, elle demande d’en brancher un et repart seule dès qu’il répond.
 - **Notifications :** un minuteur reste affiché avec son compte à rebours ; un rappel ou le résultat d’une tâche programmée arrive en bannière, puis attend dans le volet. Tout est dans SQLite et survit à un arrêt. Un minuteur ignore les réglages d’horloge tant que l’appareil reste allumé.
+- **Canaux des modules :** chaque sorte de notification est affichée, silencieuse, analysée par l’assistant ou ignorée, au choix de la personne. Une notification déjà vue ne revient pas. Le texte d’un module est tenu pour étranger : l’analyse n’a pas d’outils, sauf permission par canal. `notify` et `withdraw` s’ajoutent au contrat sans casser les modules existants.
+- **Son :** micro et haut-parleur se choisissent et s’essaient à l’accueil et dans les réglages.
 - **Tâches programmées :** une demande faite en arrière-plan à intervalle ou à heure fixe. Le modèle répond « RIEN » s’il n’y a rien à signaler ; sinon, une seule notification par tâche, mise à jour ou retirée au passage suivant. Une tâche ne peut pas en créer d’autres.
 - **Page de repos :** Réglages > Widgets > Déplacer les widgets, puis glisser. La disposition est gardée ; un nouveau widget va au bout de la colonne la plus courte.
 - **Conversation :** le micro se rouvre si l’assistant pose une question (réglable : toujours ou jamais). Une minute sans rien faire ramène à la page de repos. L’historique se relit, se cherche et s’efface, une conversation ou toutes ; il ne garde ni photo ni bouton.
-- **Paramètres :** Widgets, Conversation, Notifications, Thèmes, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
+- **Paramètres :** Widgets, Conversation, Notifications, Son, Thèmes, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
 - **Tactile :** cibles d’au moins 48 px logiques.
 - **Essais :** 800×480, 1280×720 et 1920×1080.
 

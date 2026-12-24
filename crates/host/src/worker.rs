@@ -7,7 +7,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
 use wasmtime::component::Component;
 
-use crate::instance::{Failure, Instance, MAX_MEMORY, Runtime};
+use crate::instance::{Failure, Instance, MAX_MEMORY, Notifier, Runtime};
 use crate::manifest::Manifest;
 use crate::network::Incoming;
 
@@ -39,6 +39,7 @@ pub(crate) struct Program {
     pub(crate) hosts: Vec<String>,
     pub(crate) settings: String,
     pub(crate) recorder: Recorder,
+    pub(crate) notifier: Notifier,
 }
 
 type Running = (Instance, mpsc::Receiver<Incoming>);
@@ -51,6 +52,7 @@ impl Program {
             self.hosts.clone(),
             MAX_MEMORY,
             self.recorder.clone(),
+            Some(self.notifier.clone()),
         );
         let (mut instance, inbox) = start.await?;
         instance.init(&self.settings).await?;

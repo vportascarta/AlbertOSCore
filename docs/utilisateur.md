@@ -116,7 +116,8 @@ cargo run --release -p albertos
 
 1. **Code d'administration.** Choisis au moins 6 lettres ou chiffres. Il protège la page où tout se règle.
 2. **Réseau.** Avec un câble déjà branché, cette étape est sautée. Sinon, choisis ton Wi-Fi. S'il n'y a ni Wi-Fi ni câble, l'écran le dit et continue tout seul dès qu'un câble répond.
-3. **Code QR.** Scanne-le avec un téléphone du même réseau : il ouvre la page d'administration.
+3. **Son.** Choisis le haut-parleur et le micro dans leur liste, puis essaie-les : un son est joué, et ce que tu dis au micro est rejoué. Tout se change ensuite dans **Réglages > Son**.
+4. **Code QR.** Scanne-le avec un téléphone du même réseau : il ouvre la page d'administration.
 
 Le navigateur avertit que la connexion n'est pas sûre : l'appareil a fabriqué son certificat lui-même. Choisis « Avancé », puis « Continuer ». Pour vérifier que tu parles bien à ton appareil, compare l'empreinte du certificat avec celle de **Réglages > À propos**.
 
@@ -179,6 +180,17 @@ Les notifications s'ouvrent en touchant la pastille sous l'heure, ou en glissant
 - **Une vérification peut agir** avec les outils laissés libres, comme éteindre une lampe. Une serrure attendra toujours ton toucher : la notification le dit.
 - **La nuit**, de 22 h à 7 h, les vérifications n'émettent aucun son. Minuteurs et rappels sonnent toujours. Tout se change dans **Réglages > Notifications**.
 
+### Notifications des modules
+
+Un module peut te prévenir de lui-même, par exemple d'un rendez-vous ou d'un courriel. Pour chaque sorte de notification, choisis dans **Réglages > Notifications** ou sur la carte du module dans l'administration :
+
+- **Afficher et sonner.**
+- **Garder en silence :** elle t'attend dans le volet.
+- **Analyser avec l'assistant :** il la lit avec ta consigne, comme « Dis-moi si je dois répondre, ignore les publicités », et n'affiche que ce qui compte. Il utilise ton modèle, 12 fois par heure au plus.
+- **Ne rien montrer.**
+
+Un courriel peut contenir un piège destiné à l'assistant. L'analyse le traite comme un simple texte et n'a pas accès aux outils. Ne lui permets les outils, dans l'administration, que pour une source que toi seul alimentes.
+
 ### Arranger la page de repos
 
 **Réglages > Widgets > Déplacer les widgets**, puis glisse chaque widget. L'œil barré le masque. **Terminé** garde la disposition.
@@ -189,7 +201,8 @@ Les notifications s'ouvrent en touchant la pastille sous l'heure, ou en glissant
 | --- | --- |
 | Widgets | Afficher, masquer, déplacer |
 | Conversation | Réécoute et historique |
-| Notifications | Sons, lecture à voix haute, silence la nuit |
+| Notifications | Sons, lecture à voix haute, silence la nuit, choix pour chaque sorte de notification |
+| Son | Micro et haut-parleur, avec essai |
 | Thèmes | Six thèmes, animations réduites |
 | Réseau (système complet) | Adresses et Wi-Fi |
 | Date et heure | Fuseau ; en système complet, heure automatique ou à la main |
@@ -223,7 +236,7 @@ L'appareil refuse une version non signée par le fabricant de ton image, et tout
 | « Trop d'essais » à l'entrée | Attends le délai indiqué, de 30 secondes à 15 minutes |
 | La page d'administration ne s'ouvre pas | Même réseau ? Adresse commençant par `https://` ? Compare avec **À propos** |
 | Le bouton Parler est grisé | Aucune transcription n'est réglée dans **Voix** |
-| Albert n'entend rien | Dans **Voix > Micro et haut-parleur**, essaie un autre périphérique que `default` |
+| Albert n'entend rien | Dans **Réglages > Son**, essaie le micro, puis un autre périphérique de la liste |
 | « Le service a refusé la demande » | Vérifie l'adresse, le nom du modèle et la clé dans **Assistant** |
 | Une réponse est lente ou fausse | Administration, **Conversations** : chaque étape y est, avec sa durée |
 | Un module est « En panne » | Son message est sur sa carte ; le détail est dans **Journal** |

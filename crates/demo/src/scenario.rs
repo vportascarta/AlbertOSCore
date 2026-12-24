@@ -32,13 +32,29 @@ const DEMO: &str = "{}";
 const RECIPE: &str = r#"{"title":"Crêpes, pour quatre","columns":["Ingrédient","Quantité"],"rows":[["Farine","250 g"],["Œufs","3"],["Lait","500 ml"],["Beurre fondu","50 g"]],"body":"Mélange, laisse reposer 30 minutes, puis cuis une minute de chaque côté."}"#;
 
 /// Ce que la tâche programmée demande au modèle, une fois son heure venue.
-pub const BACKGROUND: [Case; 1] = [Case {
-    about: "tâche en arrière-plan",
-    ask: "Fais le tour de la maison et signale ce qui cloche.",
-    tools: &[("demo__pieces", DEMO)],
-    reply: "Le sous-sol est humide : pense à démarrer le déshumidificateur.",
-    expect: Expect::Widgets(&["table"]),
-}];
+pub const BACKGROUND: [Case; 3] = [
+    Case {
+        about: "tâche en arrière-plan",
+        ask: "Fais le tour de la maison et signale ce qui cloche.",
+        tools: &[("demo__pieces", DEMO)],
+        reply: "Le sous-sol est humide : pense à démarrer le déshumidificateur.",
+        expect: Expect::Widgets(&["table"]),
+    },
+    Case {
+        about: "courriel utile",
+        ask: "Contrat à signer",
+        tools: &[],
+        reply: "Nadia attend ta signature avant vendredi midi.",
+        expect: Expect::Widgets(&[]),
+    },
+    Case {
+        about: "publicité",
+        ask: "Soldes de janvier",
+        tools: &[],
+        reply: "RIEN",
+        expect: Expect::Widgets(&[]),
+    },
+];
 
 /// Demandes de la démonstration, dans l'ordre de la vérification.
 pub const CASES: [Case; 20] = [
@@ -209,6 +225,13 @@ pub fn find(text: &str) -> Option<&'static Case> {
         .iter()
         .chain(&BACKGROUND)
         .find(|case| key(case.ask) == wanted)
+        // Une analyse entoure le texte de la notification de sa consigne.
+        .or_else(|| {
+            let quoted = text.contains("<notification");
+            BACKGROUND
+                .iter()
+                .find(|case| quoted && wanted.contains(&key(case.ask)))
+        })
 }
 
 /// Nom d'un widget dans le contrat des modules.

@@ -22,7 +22,7 @@ use crate::avatar::Avatar;
 use crate::history::{History, Item};
 use crate::layout::{self, Place};
 use crate::notices::Notices;
-use crate::theme;
+use crate::{sound, theme};
 
 /// Côté maximal d'une image : borne la mémoire, une image plus grande est refusée.
 const MAX_IMAGE_SIDE: u32 = 4_096;
@@ -116,6 +116,7 @@ impl View {
                 self.open_talk(window);
                 self.hear(text);
             }
+            Event::Microphone(_) => sound::show(window, &event),
             Event::Reminders(items) => self.notices.set(window, items, (self.clock)()),
             Event::Rang(item) => {
                 // Le visage se réveille avec la sonnerie.

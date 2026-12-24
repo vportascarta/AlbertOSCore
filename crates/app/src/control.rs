@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use albertos_admin::device::{Device, Mode, Request};
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
-use albertos_core::config::{Config, FollowUp, Secret};
+use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder, Reminders};
@@ -21,7 +21,7 @@ use albertos_host::{Limits, Modules, Status};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
-use crate::audio::Alsa;
+use crate::audio::{Alsa, Direction, devices};
 use crate::helper::Helper;
 use crate::history::History;
 use crate::{ssh, system, update};
@@ -93,6 +93,7 @@ impl Control {
             Limits::default(),
             events.clone(),
             &journal,
+            reminders.clone(),
         )?;
         let assistant = Assistant::new(
             model,
@@ -234,6 +235,38 @@ impl Control {
         }
         self.inner.journal.conversations().clear();
         self.inner.assistant.forget();
+    }
+
+    /// Règle un canal de notification, dès son prochain envoi.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn choose_channel(
+        &self,
+        module: &str,
+        channel: &str,
+        settings: Channel,
+    ) -> Result<(), Error> {
+        self.change(|config| {
+            // Un module absent de la configuration n'est pas approuvé : rien à régler.
+            if let Some(module) = config.modules.get_mut(module) {
+                module.channels.insert(channel.to_owned(), settings);
+            }
+        })?;
+        self.inner.modules.set_config(&self.config());
+        Ok(())
+    }
+
+    /// Choisit le micro et le haut-parleur, dès la prochaine ouverture.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn choose_audio(&self, audio: Audio) -> Result<(), Error> {
+        self.change(|config| config.audio = audio.clone())?;
+        self.inner.audio.set_config(audio);
+        Ok(())
     }
 
     /// Choisit quand rouvrir le micro après une réponse.
@@ -388,6 +421,8 @@ impl Backend for Control {
                 Mode::App => Vec::new(),
             },
             about: system::about(),
+            inputs: devices(Direction::Input),
+            outputs: devices(Direction::Output),
             update: update::status(&Helper::default()),
             mode: system::mode(),
         }

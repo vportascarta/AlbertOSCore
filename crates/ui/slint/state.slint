@@ -4,8 +4,9 @@ import { Card } from "cards.slint";
 export enum Page { home, talk, settings, welcome, history }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
-export enum Section { widgets, talk, notices, themes, network, time, update, about }
-export enum WelcomeStep { code, wifi, finish }
+export enum Section { widgets, talk, notices, sound, themes, network, time, update, about }
+export enum WelcomeStep { code, wifi, sound, finish }
+export enum SoundStep { idle, playing, played, listening, replaying, heard, silent, failed }
 
 export enum WifiStep { unavailable, idle, scanning, connecting, failed }
 export struct WifiNetwork {
@@ -18,7 +19,7 @@ export struct WifiNetwork {
     known: bool,
     connected: bool,
 }
-export enum NoticeKind { timer, reminder, task, notice }
+export enum NoticeKind { timer, reminder, task, notice, module }
 export enum NoticeAction { dismiss, pause, resume, extend, snooze, run, discuss }
 export struct Notice {
     id: string,
@@ -33,6 +34,19 @@ export struct Notice {
     // Arrivé : attend d'être écarté.
     done: bool,
     ringing: bool,
+    // Gardé en silence.
+    quiet: bool,
+}
+// Sorte de notification d'un module, et ce que la personne veut en faire.
+export struct Channel {
+    module: string,
+    id: string,
+    // Module et nom du canal, à lire ensemble.
+    name: string,
+    about: string,
+    // Afficher, garder en silence, analyser, ignorer.
+    mode: int,
+    prompt: string,
 }
 export struct Zone { id: string, name: string }
 export enum EntryKind { request, reply, cards, notice }
@@ -89,10 +103,24 @@ export global State {
     in property <[Notice]> notices;
     in property <[Notice]> upcoming;
     in property <int> notice-count;
+    // Vrai si l'une d'elles n'est pas silencieuse.
+    in property <bool> notice-loud;
     in property <string> timer-left;
     in property <Notice> banner;
     in property <bool> banner-shown;
     in-out property <bool> shade;
+    // Micros et haut-parleurs : noms affichés, identifiants, et rang choisi.
+    in property <[string]> sound-inputs;
+    in property <[string]> sound-input-ids;
+    in property <int> sound-input;
+    in property <[string]> sound-outputs;
+    in property <[string]> sound-output-ids;
+    in property <int> sound-output;
+    in property <SoundStep> sound-step;
+    in property <float> sound-level;
+    in property <string> sound-message;
+
+    in property <[Channel]> channels;
     in property <bool> notify-sound;
     in property <bool> notify-speak;
     in property <bool> notify-quiet;
@@ -152,6 +180,15 @@ export global Logic {
     callback notice(id: string, action: NoticeAction);
     callback clear-notices();
     callback notify(sound: bool, speak: bool, quiet: bool);
+
+    callback choose-channel(module: string, channel: string, mode: int);
+    callback set-channel-prompt(module: string, channel: string, prompt: string);
+    callback list-channels();
+
+    callback list-sound();
+    callback choose-sound(input: bool, index: int);
+    callback test-speaker();
+    callback test-microphone();
 
     callback open-history();
     callback read-talk(id: string);

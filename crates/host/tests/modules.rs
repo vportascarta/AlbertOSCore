@@ -7,8 +7,10 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use albertos_core::Event;
-use albertos_core::config::{Config, Module, Secret, ToolMode};
+use albertos_core::config::{Channel, ChannelMode, Config, Module, Secret, ToolMode};
+use albertos_core::database::Database;
 use albertos_core::journal::{Journal, Kind};
+use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
 use albertos_host::{Limits, Modules, State, digest};
@@ -70,7 +72,10 @@ impl Bench {
             restart: Duration::from_millis(50),
         };
         let journal = Journal::default();
-        let modules = Modules::new(folder.path(), config, limits, sender, &journal).unwrap();
+        let database = Database::open(&folder.path().join("history.db")).unwrap();
+        let reminders = Reminders::open(database, sender.clone()).unwrap();
+        let modules =
+            Modules::new(folder.path(), config, limits, sender, &journal, reminders).unwrap();
         let watched = modules.clone();
         tokio::spawn(async move { watched.watch().await });
         Self {
@@ -542,4 +547,43 @@ async fn un_outil_peut_exiger_un_toucher() {
     // Un accord ne sert qu'une fois.
     bench.modules.action("Essai", &actions[0].id);
     bench.outcome(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn un_canal_se_regle_sans_relancer_le_module() {
+    let mut config = config("essai", &[], &[]);
+    let mut bench = Bench::new(&config);
+    bench.until(State::Running).await;
+    bench.call("compte", json!({})).await.unwrap();
+    // Un canal que le module n'a pas déclaré n'existe pas.
+    bench.call("notifie", json!("inconnu")).await.unwrap_err();
+    bench.call("notifie", json!("infos")).await.unwrap();
+    let rang = async {
+        while let Some(event) = bench.events.recv().await {
+            if let Event::Rang(notice) = event {
+                return notice;
+            }
+        }
+        panic!("aucune notification");
+    };
+    let notice = timeout(Duration::from_secs(5), rang).await.unwrap();
+    assert_eq!(
+        (notice.source.as_str(), notice.title.as_str()),
+        ("Essai", "Titre")
+    );
+
+    let quiet = Channel {
+        mode: ChannelMode::Off,
+        ..Channel::default()
+    };
+    let module = config.modules.get_mut("essai").unwrap();
+    module.channels.insert("infos".to_owned(), quiet);
+    bench.modules.set_config(&config);
+    sleep(Duration::from_millis(300)).await;
+    // Même mémoire : il n'a pas redémarré.
+    assert_eq!(bench.call("compte", json!({})).await.unwrap(), "2");
+    let entries = bench.journal.since(0);
+    let sent = entries.iter().filter(|entry| entry.kind == Kind::Notice);
+    assert_eq!(sent.filter(|entry| entry.failed).count(), 1);
 }

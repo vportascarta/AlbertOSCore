@@ -15,6 +15,8 @@ use tokio::process::{Child, Command};
 use tokio::sync::mpsc;
 use wyoming::AudioFormat;
 
+/// Périphérique choisi par ALSA, ou par `PipeWire` sur un PC.
+const DEFAULT: &str = "default";
 /// 50 ms de micro : assez court pour une animation et une détection vives.
 const CHUNK: usize = 1_600;
 /// Blocs de micro en attente ; au-delà, `arecord` patiente.
@@ -50,6 +52,53 @@ impl Alsa {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
+}
+
+/// Périphériques d'un programme ALSA : identifiant et nom lisible.
+///
+/// Le choix par défaut vient en premier. La liste est vide si le programme manque.
+#[must_use]
+pub fn devices(program: Direction) -> Vec<(String, String)> {
+    let program = match program {
+        Direction::Input => "arecord",
+        Direction::Output => "aplay",
+    };
+    let output = std::process::Command::new(program).arg("-L").output();
+    match output {
+        Ok(output) => parse(&String::from_utf8_lossy(&output.stdout)),
+        Err(error) => {
+            tracing::warn!(program, %error, "liste des périphériques indisponible");
+            Vec::new()
+        }
+    }
+}
+
+/// Sens d'un périphérique.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    /// Micro.
+    Input,
+    /// Haut-parleur.
+    Output,
+}
+
+/// Un nom commence une ligne ; sa description suit, en retrait.
+fn parse(list: &str) -> Vec<(String, String)> {
+    let mut devices = vec![(DEFAULT.to_owned(), "Choix du système".to_owned())];
+    let mut lines = list.lines().peekable();
+    while let Some(name) = lines.next() {
+        let about = lines.next_if(|line| line.starts_with(char::is_whitespace));
+        while lines
+            .next_if(|line| line.starts_with(char::is_whitespace))
+            .is_some()
+        {}
+        // « plughw » convertit le son au besoin ; les autres noms mènent aux mêmes cartes.
+        if name.starts_with("plughw:") {
+            let label = about.map_or(name, str::trim).to_owned();
+            devices.push((name.to_owned(), label));
+        }
+    }
+    devices
 }
 
 fn arguments(device: &str, format: AudioFormat) -> Result<Vec<String>, Error> {
@@ -166,5 +215,27 @@ impl Speaker for Alsa {
             complain("aplay", &mut child).await;
             Err(Error::provider("Le haut-parleur est indisponible"))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn liste_les_cartes_une_seule_fois() {
+        let list = "null\n    Discard all samples\ndefault\n    Default\n\
+            hw:CARD=PCH,DEV=0\n    HDA Intel PCH, ALC285 Analog\n    Direct\n\
+            plughw:CARD=PCH,DEV=0\n    HDA Intel PCH, ALC285 Analog\n    Hardware\n\
+            plughw:CARD=USB,DEV=0\nfront:CARD=PCH,DEV=0\n";
+        let devices = parse(list);
+        let names: Vec<&str> = devices.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(
+            names,
+            ["default", "plughw:CARD=PCH,DEV=0", "plughw:CARD=USB,DEV=0"]
+        );
+        assert_eq!(devices[1].1, "HDA Intel PCH, ALC285 Analog");
+        assert_eq!(devices[2].1, "plughw:CARD=USB,DEV=0");
+        assert_eq!(parse("").len(), 1);
     }
 }

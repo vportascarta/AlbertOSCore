@@ -25,6 +25,8 @@ const DELAY: Duration = Duration::from_secs(5);
 const MAX_ENTRIES: u32 = 20_000;
 /// Traces de conversation gardées, avec toutes leurs étapes.
 const MAX_TRACES: u32 = 500;
+/// Notifications de module reconnues si elles reviennent.
+const MAX_SEEN: u32 = 2_000;
 /// Conversations gardées pour l'écran.
 const MAX_TALKS: u32 = 1_000;
 /// Au-delà, une trace est gardée sans ses données brutes.
@@ -50,6 +52,8 @@ CREATE TABLE IF NOT EXISTS journal (
 CREATE INDEX IF NOT EXISTS journal_source ON journal (source, id);
 CREATE TABLE IF NOT EXISTS reminders (
     id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS seen (
+    key TEXT PRIMARY KEY, mark INTEGER NOT NULL, time INTEGER NOT NULL) STRICT;
 PRAGMA user_version = 1;
 ";
 
@@ -430,6 +434,35 @@ impl Database {
             connection.execute("DELETE FROM reminders WHERE id = ?1", [signed(id)])?;
             Ok(())
         })
+    }
+
+    /// Note qu'une notification de module est arrivée ; rend faux si elle l'était déjà,
+    /// avec le même contenu.
+    pub(crate) fn see(&self, key: &str, mark: i64, time: u64) -> Result<bool, Error> {
+        let connection = self.lock();
+        let fresh = connection
+            .execute(
+                "INSERT INTO seen (key, mark, time) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (key) DO UPDATE SET mark = ?2, time = ?3 WHERE mark <> ?2",
+                params![key, mark, signed(time)],
+            )
+            .map_err(failed)?;
+        connection
+            .execute(
+                "DELETE FROM seen WHERE key IN
+                 (SELECT key FROM seen ORDER BY time DESC LIMIT -1 OFFSET ?1)",
+                [MAX_SEEN],
+            )
+            .map_err(failed)?;
+        Ok(fresh > 0)
+    }
+
+    /// Oublie une notification de module : elle pourra revenir.
+    pub(crate) fn unsee(&self, key: &str) -> Result<(), Error> {
+        self.lock()
+            .execute("DELETE FROM seen WHERE key = ?1", [key])
+            .map(drop)
+            .map_err(failed)
     }
 
     /// Écrit jusqu'au disque avant de rendre la main : une coupure de courant ne doit

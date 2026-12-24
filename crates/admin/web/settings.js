@@ -65,7 +65,8 @@ function forgotten(sent, kept) {
 /** Donne à chaque module installé une entrée complète, pour que l'approuver enregistre ce qui est affiché. */
 function complete(config) {
   for (const { id, manifest } of installed) {
-    const entry = (config.modules[id] ??= { enabled: false, approved: "", hosts: (manifest?.hosts ?? []).map(({ host }) => host), settings: {}, tools: {} });
+    const entry = (config.modules[id] ??= { enabled: false, approved: "", hosts: (manifest?.hosts ?? []).map(({ host }) => host), settings: {}, tools: {}, channels: {} });
+    entry.channels ??= {};
     for (const setting of manifest?.settings ?? []) {
       entry.settings[setting.key] ??= setting.kind === "secret" ? { set: false } : setting.default;
     }
@@ -233,6 +234,15 @@ const tab = (name, title, ...children) => [
 ];
 
 export function voice(root) {
+  const devices = h("div", { class: "wa-stack" });
+  const offer = (part, label, known) => {
+    const current = get(["audio", part]) || "default";
+    const options = known.some(([id]) => id === current) ? known : [...known, [current, `${current} (absent)`]];
+    return choice(label, current, options, (value) => set(["audio", part], value));
+  };
+  api("GET", "/api/device").then(({ inputs, outputs }) => devices.replaceChildren(
+    offer("output", "Haut-parleur", outputs), offer("input", "Micro", inputs),
+    h("p", { class: "about" }, "Pour les essayer, ouvre Réglages > Son sur l’écran."))).catch((error) => say(error.message, true));
   root.append(
     heading("Voix", "Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne."),
     h("wa-tab-group", {},
@@ -241,9 +251,8 @@ export function voice(root) {
       tab("wake", "Mot de réveil", h("p", { class: "about" }, "Ouvre le micro sans toucher l’écran. L’écoute reste sur ton réseau."),
         field(["wake", "address"], "Adresse d’openWakeWord", { placeholder: "serveur:10400", hint: "Vide, seul le bouton ouvre le micro." }),
         field(["wake", "names"], "Mots écoutés", { placeholder: "ok_nabu, hey_jarvis", hint: "Séparés par des virgules. Vide, tous ceux du service." }, LIST)),
-      tab("sound", "Micro et haut-parleur", h("p", { class: "about" }, "Périphériques ALSA de l’appareil. « default » convient le plus souvent."),
-        field(["audio", "input"], "Micro", { placeholder: "default" }),
-        field(["audio", "output"], "Haut-parleur", { placeholder: "default" }))));
+      tab("sound", "Micro et haut-parleur", h("p", { class: "about" }, "Choisis ceux de l’appareil, pas de ce navigateur."),
+        devices)));
 }
 
 const STATES = {
@@ -288,9 +297,31 @@ function tool(id, item, settings, draw) {
     mode !== "off" && settings.filter((other) => other.tool === item.name).map((other) => setting(id, other, settings, draw)));
 }
 
+const CHANNELS = [["show", "Afficher et sonner"], ["silent", "Garder en silence"], ["analyze", "Analyser avec l’assistant"], ["off", "Ne rien montrer"]];
+
+/** Une sorte de notification du module, et ce que l'on en fait. */
+function channel(id, item, draw) {
+  const at = ["modules", id, "channels"];
+  const chosen = get(at)[item.name] ?? { mode: item.mode === "analyze" ? "show" : item.mode, prompt: "", tools: false };
+  const change = (part) => set(at, { ...get(at), [item.name]: { ...chosen, ...get(at)[item.name], ...part } });
+  return h("div", { class: "tool wa-stack wa-gap-s" },
+    h("div", {}, h("strong", {}, item.title || item.name), item.description && h("p", { class: "about" }, item.description)),
+    choice("Quand elle arrive", chosen.mode, CHANNELS, (mode) => { change({ mode }); draw(); }),
+    chosen.mode === "analyze" && h("wa-textarea", {
+      label: "Ce que l’assistant doit en faire", rows: 3, resize: "auto", value: chosen.prompt,
+      placeholder: item.prompt || "Résume, et dis-moi si je dois agir. Ignore les publicités.",
+      hint: "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle.",
+      oninput: (event) => change({ prompt: event.target.value }),
+    }),
+    chosen.mode === "analyze" && h("wa-switch", {
+      checked: chosen.tools, onchange: (event) => change({ tools: event.target.checked }),
+      hint: "Laisse-le désactivé si le texte vient de n’importe qui, comme un courriel : un message piégé pourrait faire agir l’assistant.",
+    }, "Permettre d’utiliser les outils"));
+}
+
 function moduleCard({ id, state, error, manifest, digest }) {
   const at = ["modules", id];
-  const { settings = [], tools = [], hosts: asked = [] } = manifest ?? {};
+  const { settings = [], tools = [], hosts: asked = [], channels = [] } = manifest ?? {};
   const body = stack();
   live(body, (draw) => {
     const entry = get(at);
@@ -302,6 +333,7 @@ function moduleCard({ id, state, error, manifest, digest }) {
       h("ul", { class: "asks" },
         h("li", {}, icon("globe"), asked.length ? `à joindre ${asked.map(({ host, why }) => (why ? `${host} (${why.toLowerCase()})` : host)).join(", ")}` : "aucune adresse fixe"),
         settings.some(({ kind }) => kind === "url") && h("li", {}, icon("globe"), "à joindre l’adresse que tu saisiras"),
+        channels.length > 0 && h("li", {}, icon("comments"), `à t’envoyer des notifications : ${channels.map((item) => item.title || item.name).join(", ")}`),
         h("li", {}, icon("wrench"), tools.length ? `à offrir ${plural(tools.length, "outil", "outils")} à l’assistant : ${tools.map((item) => item.title || item.name).join(", ")}` : "aucun outil")),
       manifest && h("div", {}, h("wa-button", { variant: "brand", onclick: approve }, start("check"), entry.approved && entry.enabled ? "Accepter cette version" : "Autoriser ce module")),
     ];
@@ -309,6 +341,8 @@ function moduleCard({ id, state, error, manifest, digest }) {
       h("wa-switch", { checked: true, hint: "Il peut joindre les adresses permises et offrir ses outils à l’assistant.", onchange: () => { set([...at, "enabled"], false); draw(); } }, "Autoriser ce module"),
       settings.filter((item) => !tools.some(({ name }) => name === item.tool)).map((item) => setting(id, item, settings, draw)),
       hosts(id, asked),
+      channels.length > 0 && lazy(plural(channels.length, "sorte de notification", "sortes de notifications"),
+        () => h("div", { class: "wa-stack" }, channels.map((item) => channel(id, item, draw))), { open: true }),
       tools.length > 0 && lazy(plural(tools.length, "outil offert à l’assistant", "outils offerts à l’assistant"),
         () => h("div", { class: "wa-stack" }, tools.map((item) => tool(id, item, settings, draw))), { open: tools.length < 4 }),
     ].flat();
@@ -392,7 +426,7 @@ export function display(root) {
       group("Notifications", "Minuteurs, rappels et ce que trouvent les tâches programmées.",
         toggle(["notify", "sound"], "Sons", "Pour les notifications et les erreurs. Sans son, elles s’affichent quand même."),
         toggle(["notify", "speak"], "Lire à voix haute", "Demande une synthèse vocale."),
-        toggle(["notify", "quiet"], "Vérifications silencieuses la nuit", "De 22 h à 7 h, ce que trouve une tâche s’affiche sans bruit. Minuteurs et rappels sonnent toujours.")),
+        toggle(["notify", "quiet"], "Silence la nuit", "De 22 h à 7 h, tâches et modules s’affichent sans bruit. Minuteurs et rappels sonnent toujours.")),
       group("Widgets de la page de repos", "Un widget masqué reste disponible dans les conversations.",
         offered === null ? h("wa-spinner", {})
           : known.length ? known.map(([source, names]) => widgets(source, names, draw))

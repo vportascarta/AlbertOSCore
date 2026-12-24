@@ -1,0 +1,92 @@
+import { ControlSize, KitIcon, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Look } from "look.slint";
+
+// Liste déroulante au doigt. Elle s'ouvre dans la page, qui défile : une fenêtre
+// flottante sortirait d'un écran de 480 pixels de haut.
+export component Dropdown inherits VerticalLayout {
+    in property <string> label;
+    in property <[string]> options;
+    in property <int> current;
+    callback chosen(index: int);
+    private property <bool> open;
+    spacing: 6px;
+    if root.label != "": Text {
+        text: root.label;
+        color: KitThemeContext.current.text-secondary;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: root.open ? KitThemeContext.current.accent : KitThemeContext.current.field-border;
+        background: KitThemeContext.current.field-background;
+        clip: true;
+        VerticalLayout {
+            Rectangle {
+                min-height: 50px;
+                background: head.pressed ? KitThemeContext.current.pressed : transparent;
+                accessible-role: combobox;
+                accessible-label: root.label;
+                accessible-value: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : "";
+                accessible-expanded: root.open;
+                accessible-expandable: true;
+                accessible-action-default => { head.clicked(); }
+                accessible-action-expand => { head.clicked(); }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 12px;
+                    spacing: 8px;
+                    Text {
+                        text: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : "";
+                        color: KitThemeContext.current.text-primary;
+                        font-size: 17px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        overflow: elide;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        KitIcon {
+                            control-size: ControlSize.comfortable;
+                            glyph: root.open ? LucideIcons.chevron-up() : LucideIcons.chevron-down();
+                            ink: KitThemeContext.current.text-secondary;
+                        }
+                    }
+                }
+                head := TouchArea { clicked => { root.open = !root.open; } }
+            }
+            if root.open: VerticalLayout {
+                for option[index] in root.options: Rectangle {
+                    min-height: 48px;
+                    background: row.pressed ? KitThemeContext.current.pressed
+                        : index == root.current ? KitThemeContext.current.accent-subtle : transparent;
+                    accessible-role: list-item;
+                    accessible-label: option;
+                    accessible-item-selected: index == root.current;
+                    accessible-action-default => { row.clicked(); }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 12px;
+                        spacing: 8px;
+                        Text {
+                            text: option;
+                            color: KitThemeContext.current.text-primary;
+                            font-size: 17px;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            wrap: word-wrap;
+                        }
+                        if index == root.current: VerticalLayout {
+                            alignment: center;
+                            KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.check(); ink: KitThemeContext.current.accent-ink; }
+                        }
+                    }
+                    row := TouchArea { clicked => { root.open = false; root.chosen(index); } }
+                }
+            }
+        }
+    }
+}

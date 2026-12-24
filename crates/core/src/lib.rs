@@ -34,4 +34,4 @@ pub use assistant::{Answer, Assistant};
 #[doc(inline)]
 pub use error::Error;
 #[doc(inline)]
-pub use event::{Event, Phase};
+pub use event::{Event, MicrophoneTest, Phase};

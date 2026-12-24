@@ -116,7 +116,7 @@ pub fn refresh(window: &MainWindow, control: &Control) {
 fn fill(window: &MainWindow, control: &Control, section: Section) {
     let state = window.global::<State>();
     match section {
-        Section::Widgets | Section::Themes | Section::Time => {}
+        Section::Widgets | Section::Themes | Section::Time | Section::Sound => {}
         Section::Talk => past::show(window, control),
         Section::Notices => notices::show(window, control),
         Section::Network => {

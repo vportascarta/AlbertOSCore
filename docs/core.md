@@ -54,7 +54,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 
 **Une demande :** `Session` (`core/voice.rs`) écoute et transcrit, `Assistant` (`core/assistant.rs`) dialogue avec le modèle et appelle les outils, puis `Event` décrit chaque étape. `View` (`app/view.rs`) traduit ces événements pour Slint. Le journal et les traces passent par `core/journal.rs` et `core/conversation.rs`.
 
-**Sans demande :** `core/reminder.rs` garde minuteurs, rappels, tâches et notifications dans SQLite et surveille les échéances. `core/background.rs` les fait sonner et mène les tâches avec `Assistant::check`, muet à l'écran et sans mémoire de la conversation. Un outil peut s'exclure de ces tâches avec `ToolProvider::in_background`. Les sons sont dans `crates/core/sounds`, en WAV non compressé.
+**Sans demande :** `core/reminder.rs` garde minuteurs, rappels, tâches et notifications dans SQLite et surveille les échéances. `core/background.rs` les fait sonner et mène les tâches avec `Assistant::check`, muet à l'écran et sans mémoire de la conversation. Un outil peut s'exclure de ces tâches avec `ToolProvider::in_background`. **Notifications des modules :** `Notifier` (`host/instance.rs`) vérifie le canal, `Reminders::post` applique le choix de la personne et reconnaît ce qui a déjà été vu, et `Assistant::analyze` traite le texte comme une donnée étrangère, sans outils par défaut. Les sons sont dans `crates/core/sounds`, en WAV non compressé.
 
 **Droits :** le programme tourne sans privilège. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
 

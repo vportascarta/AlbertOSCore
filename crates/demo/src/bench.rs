@@ -1,11 +1,14 @@
 //! Banc d'essai d'un module : le vrai hôte et la vraie interface, sans appareil.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use albertos_core::Event;
 use albertos_core::config::{Config, Module, Secret, ToolMode};
+use albertos_core::database::Database;
 use albertos_core::journal::Journal;
+use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
 use albertos_host::{Limits, Manifest, Modules, State, Status};
@@ -101,18 +104,28 @@ pub async fn run(
 
     let journal = Journal::default();
     let (sender, mut events) = mpsc::unbounded_channel();
+    let database = Database::open(&folder.path().join("history.db"))?;
+    let reminders = Reminders::open(database, sender.clone())?;
     let modules = Modules::new(
         folder.path(),
         &Config::default(),
         Limits::default(),
         sender,
         &journal,
+        reminders.clone(),
     )?;
     let watched = modules.clone();
     tokio::spawn(async move { watched.watch().await });
 
     let mut shown = Vec::new();
     let result = play(&request, &id, &modules, &mut events, &mut shown).await;
+    let notices = reminders.list();
+    if !notices.is_empty() {
+        println!("\n== Notifications : {}", notices.len());
+        for notice in notices {
+            println!("{} ({})\n    {}", notice.title, notice.key, notice.body);
+        }
+    }
     println!("\n== Journal");
     for entry in journal.since(0) {
         let mark = if entry.failed { "✗" } else { " " };
@@ -156,6 +169,7 @@ async fn play(
             .tools()
             .map(|tool| (tool.to_owned(), ToolMode::Free))
             .collect(),
+        channels: BTreeMap::new(),
     };
     modules.set_config(&Config {
         modules: [(id.to_owned(), module)].into(),
@@ -263,6 +277,14 @@ fn describe(manifest: &Manifest) {
         println!(
             "Réglage : {} « {} » {:?}, par défaut « {} »",
             setting.key, setting.label, setting.kind, setting.default
+        );
+    }
+    for channel in &manifest.channels {
+        println!(
+            "Canal : {} « {} » {}",
+            channel.name,
+            channel.label(),
+            channel.description
         );
     }
     println!(
