@@ -77,6 +77,16 @@ impl Language {
             .map_or(text, |place| table[place].1)
     }
 
+    /// Textes de la page d'administration, en JSON : une traduction, ou ses deux formes,
+    /// pour chaque texte français. Vide en français.
+    #[must_use]
+    pub const fn page(self) -> &'static str {
+        match self {
+            Self::French => "{}",
+            Self::English => EN_PAGE,
+        }
+    }
+
     /// Traduit un texte dont la forme dépend de `count`.
     #[must_use]
     pub fn translate_plural(

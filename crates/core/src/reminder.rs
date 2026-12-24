@@ -1032,68 +1032,78 @@ impl ToolProvider for Reminders {
         vec![
             spec(
                 TIMER,
-                "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix \
-                 minutes pour les pâtes ».",
+                tr!(
+                    "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix \
+                 minutes pour les pâtes »."
+                ),
                 json!({
                     "type": "object",
                     "properties": {
                         "hours": { "type": "integer" },
                         "minutes": { "type": "integer" },
                         "seconds": { "type": "integer" },
-                        "label": { "type": "string", "description": "Nom court, seulement si la personne dit à quoi il sert : « Pâtes »" }
+                        "label": { "type": "string", "description": tr!("Nom court, seulement si la personne dit à quoi il sert : « Pâtes »") }
                     }
                 }),
             ),
             spec(
                 REMIND,
-                "Pose un rappel, montré et lu à l'heure dite. Donne « time », ou « in_minutes » \
-                 pour un délai. Si la personne ne dit pas quand, demande-le-lui.",
+                tr!(
+                    "Pose un rappel, montré et lu à l'heure dite. Donne « time », ou « in_minutes » \
+                 pour un délai. Si la personne ne dit pas quand, demande-le-lui."
+                ),
                 json!({
                     "type": "object",
                     "properties": {
-                        "text": { "type": "string", "description": "Ce qu'il faut rappeler, court : « Sortir les poubelles »" },
-                        "time": { "type": "string", "description": "Heure locale sur 24 heures, comme 18:30" },
-                        "day": { "type": "string", "description": "today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ. Absent : la prochaine fois qu'il sera cette heure" },
-                        "in_minutes": { "type": "integer", "description": "Délai en minutes, à la place de time" },
-                        "repeat": { "type": "string", "enum": ["none", "daily", "weekdays", "weekly"], "description": "Seulement si la personne demande une répétition" }
+                        "text": { "type": "string", "description": tr!("Ce qu'il faut rappeler, court : « Sortir les poubelles »") },
+                        "time": { "type": "string", "description": tr!("Heure locale sur 24 heures, comme 18:30") },
+                        "day": { "type": "string", "description": tr!("today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ. Absent : la prochaine fois qu'il sera cette heure") },
+                        "in_minutes": { "type": "integer", "description": tr!("Délai en minutes, à la place de time") },
+                        "repeat": { "type": "string", "enum": ["none", "daily", "weekdays", "weekly"], "description": tr!("Seulement si la personne demande une répétition") }
                     },
                     "required": ["text"]
                 }),
             ),
             spec(
                 SCHEDULE,
-                "Programme une demande que tu feras plus tard, seul et en silence, avec tes \
+                tr!(
+                    "Programme une demande que tu feras plus tard, seul et en silence, avec tes \
                  outils ; la personne n'est prévenue que s'il y a quelque chose à signaler. Pour \
                  une surveillance ou une action à heure fixe : « vérifie la maison toutes les \
-                 heures ». Pour seulement rappeler un texte, utilise set_reminder.",
+                 heures ». Pour seulement rappeler un texte, utilise set_reminder."
+                ),
                 json!({
                     "type": "object",
                     "properties": {
-                        "name": { "type": "string", "description": "Nom court : « Vérifier la maison »" },
-                        "request": { "type": "string", "description": "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »" },
-                        "every_minutes": { "type": "integer", "description": "Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la place de time" },
-                        "time": { "type": "string", "description": "Heure locale sur 24 heures, comme 22:00" },
-                        "day": { "type": "string", "description": "today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ" },
-                        "repeat": { "type": "string", "enum": ["none", "daily", "weekdays", "weekly"], "description": "Répétition, avec time" }
+                        "name": { "type": "string", "description": tr!("Nom court : « Vérifier la maison »") },
+                        "request": { "type": "string", "description": tr!("Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »") },
+                        "every_minutes": { "type": "integer", "description": tr!("Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la place de time") },
+                        "time": { "type": "string", "description": tr!("Heure locale sur 24 heures, comme 22:00") },
+                        "day": { "type": "string", "description": tr!("today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ") },
+                        "repeat": { "type": "string", "enum": ["none", "daily", "weekdays", "weekly"], "description": tr!("Répétition, avec time") }
                     },
                     "required": ["name", "request"]
                 }),
             ),
             spec(
                 LIST,
-                "Donne les minuteurs, rappels et tâches programmées, avec leur numéro et le temps restant.",
+                tr!(
+                    "Donne les minuteurs, rappels et tâches programmées, avec leur numéro et le temps restant."
+                ),
                 json!({ "type": "object", "properties": {} }),
             ),
             spec(
                 CHANGE,
-                "Modifie un minuteur, un rappel ou une tâche programmée : l'annuler ou arrêter sa sonnerie, le mettre en \
-                 pause, le reprendre, lui ajouter du temps.",
+                tr!(
+                    "Modifie un minuteur, un rappel ou une tâche programmée : l'annuler ou arrêter sa sonnerie, le mettre en \
+                 pause, le reprendre, lui ajouter du temps."
+                ),
                 json!({
                     "type": "object",
                     "properties": {
                         "action": { "type": "string", "enum": ["cancel", "pause", "resume", "extend"] },
-                        "id": { "type": "integer", "description": "Numéro donné par list_reminders. Inutile s'il n'y en a qu'un" },
-                        "minutes": { "type": "integer", "description": "Minutes à ajouter, pour extend" }
+                        "id": { "type": "integer", "description": tr!("Numéro donné par list_reminders. Inutile s'il n'y en a qu'un") },
+                        "minutes": { "type": "integer", "description": tr!("Minutes à ajouter, pour extend") }
                     },
                     "required": ["action"]
                 }),

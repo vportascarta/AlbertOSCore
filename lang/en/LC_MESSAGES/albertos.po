@@ -46,6 +46,9 @@ msgstr "Invalid update address."
 msgid "Adresse du service invalide"
 msgstr "Invalid service address"
 
+msgid "Affiche une carte à l'écran quand aucun autre outil ne montre déjà l'information : recette, liste, comparaison, étapes."
+msgstr "Shows a card on the screen when no other tool already shows the information: recipe, list, comparison, steps."
+
 msgid "Afrique"
 msgstr "Africa"
 
@@ -117,6 +120,9 @@ msgstr "This code is too easy to guess"
 
 msgid "Ce code n'est pas le bon"
 msgstr "This isn't the right code"
+
+msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
+msgstr "What to remind, short: “Take out the trash”"
 
 msgid "Certificat de l'administration indisponible"
 msgstr "Administration certificate unavailable"
@@ -208,17 +214,32 @@ msgstr "Conversation not saved"
 msgid "Câble"
 msgstr "Cable"
 
+msgid "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »"
+msgstr "Complete, self-contained request, with what deserves to be reported: “Check doors, windows and temperatures; report anything open or abnormal”"
+
 msgid "Dernier essai en échec, prochain {due}"
 msgstr "Last try failed, next {due}"
 
+msgid "Donne la date, l'heure et le fuseau horaire locaux."
+msgstr "Gives the local date, time and time zone."
+
+msgid "Donne les minuteurs, rappels et tâches programmées, avec leur numéro et le temps restant."
+msgstr "Gives the timers, reminders and scheduled tasks, with their number and the time left."
+
 msgid "Données"
 msgstr "Data"
+
+msgid "Délai en minutes, à la place de time"
+msgstr "Delay in minutes, instead of time"
 
 msgid "Emplacement"
 msgstr "Slot"
 
 msgid "En pause"
 msgstr "Paused"
+
+msgid "En-têtes, pour un tableau"
+msgstr "Headers, for a table"
 
 msgid "Enregistrement trop long"
 msgstr "Recording too long"
@@ -256,6 +277,12 @@ msgstr "Chart"
 msgid "HTTP {status} : {detail}"
 msgstr "HTTP {status}: {detail}"
 
+msgid "Heure locale sur 24 heures, comme 18:30"
+msgstr "Local time on a 24-hour clock, such as 18:30"
+
+msgid "Heure locale sur 24 heures, comme 22:00"
+msgstr "Local time on a 24-hour clock, such as 22:00"
+
 msgid "Historique inaccessible"
 msgstr "History unavailable"
 
@@ -270,6 +297,9 @@ msgstr "Image: {path}"
 
 msgid "Image illisible : {alt}"
 msgstr "Unreadable image: {alt}"
+
+msgid "Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la place de time"
+msgstr "Interval in minutes, at least 5: 60 for every hour. Instead of time"
 
 msgid "JSON Wyoming invalide : {error}"
 msgstr "invalid Wyoming JSON: {error}"
@@ -294,6 +324,9 @@ msgstr "The task failed: {message}"
 
 msgid "La tâche « {title} »"
 msgstr "The task “{title}”"
+
+msgid "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix minutes pour les pâtes »."
+msgstr "Starts a timer, shown with its countdown. For a duration: “ten minutes for the pasta”."
 
 msgid "Langue"
 msgstr "Language"
@@ -379,6 +412,9 @@ msgstr "The voice service isn't responding properly"
 msgid "Le téléchargement a échoué."
 msgstr "The download failed."
 
+msgid "Lignes du tableau"
+msgstr "Rows of the table"
+
 msgid "Lilas"
 msgstr "Lilac"
 
@@ -391,6 +427,9 @@ msgstr "The update address must start with http:// or https://"
 msgid "Manqué, prévu {due}"
 msgstr "Missed, was due {due}"
 
+msgid "Minutes à ajouter, pour extend"
+msgstr "Minutes to add, for extend"
+
 msgid "Minuteur"
 msgstr "Timer"
 
@@ -399,6 +438,9 @@ msgstr "Timer {id} started for {length}, ends at {end}."
 
 msgid "Mode"
 msgstr "Mode"
+
+msgid "Modifie un minuteur, un rappel ou une tâche programmée : l'annuler ou arrêter sa sonnerie, le mettre en pause, le reprendre, lui ajouter du temps."
+msgstr "Changes a timer, a reminder or a scheduled task: cancel it or stop it ringing, pause it, resume it, add time to it."
 
 msgid "Module créé. Compile-le puis essaie-le :"
 msgstr "Module created. Compile it, then try it:"
@@ -418,6 +460,12 @@ msgstr "Engine"
 msgid "Mémoire"
 msgstr "Memory"
 
+msgid "Nom court : « Vérifier la maison »"
+msgstr "Short name: “Check the house”"
+
+msgid "Nom court, seulement si la personne dit à quoi il sert : « Pâtes »"
+msgstr "Short name, only if the person says what it is for: “Pasta”"
+
 msgid "Nom sur le réseau"
 msgstr "Name on the network"
 
@@ -429,6 +477,9 @@ msgstr "Not connected"
 
 msgid "Noyau Linux"
 msgstr "Linux kernel"
+
+msgid "Numéro donné par list_reminders. Inutile s'il n'y en a qu'un"
+msgstr "Number given by list_reminders. Not needed if there is only one"
 
 msgid "Océan"
 msgstr "Ocean"
@@ -466,6 +517,9 @@ msgstr "Gateway"
 msgid "Plein jour"
 msgstr "Daylight"
 
+msgid "Pose un rappel, montré et lu à l'heure dite. Donne « time », ou « in_minutes » pour un délai. Si la personne ne dit pas quand, demande-le-lui."
+msgstr "Sets a reminder, shown and read aloud at the given time. Give “time”, or “in_minutes” for a delay. If the person doesn't say when, ask them."
+
 msgid "Premier mot après"
 msgstr "First word after"
 
@@ -474,6 +528,9 @@ msgstr "First sound after"
 
 msgid "Processeur"
 msgstr "Processor"
+
+msgid "Programme une demande que tu feras plus tard, seul et en silence, avec tes outils ; la personne n'est prévenue que s'il y a quelque chose à signaler. Pour une surveillance ou une action à heure fixe : « vérifie la maison toutes les heures ». Pour seulement rappeler un texte, utilise set_reminder."
+msgstr "Schedules a request that you will carry out later, alone and silently, with your tools; the person is only notified if there is something to report. For monitoring or an action at a set time: “check the house every hour”. To simply remind a text, use set_reminder."
 
 msgid "Pétale"
 msgstr "Petal"
@@ -490,6 +547,9 @@ msgstr "Reminders"
 msgid "Rien n'est encore fait : cet outil attend que la personne touche le bouton à l'écran."
 msgstr "Nothing has been done yet: this tool is waiting for the person to touch the button on the screen."
 
+msgid "Rouvre le micro après ta réponse. À appeler seulement si la personne doit continuer, par exemple pour dicter une liste ou jouer, et que tu ne poses pas de question."
+msgstr "Reopens the microphone after your reply. Call it only if the person needs to continue, for example to dictate a list or play, and you are not asking a question."
+
 msgid "Réglage : {key} « {label} » {kind}, par défaut « {default} »"
 msgstr "Setting: {key} “{label}” {kind}, default “{default}”"
 
@@ -505,6 +565,9 @@ msgstr "Unreadable reply from the service"
 msgid "Réponse lue en entier"
 msgstr "Reply read to the end"
 
+msgid "Répétition, avec time"
+msgstr "Repetition, with time"
+
 msgid "Réseau local"
 msgstr "Local network"
 
@@ -516,6 +579,9 @@ msgstr "Update server unreachable."
 
 msgid "Serveurs de noms"
 msgstr "Name servers"
+
+msgid "Seulement si la personne demande une répétition"
+msgstr "Only if the person asks for a repetition"
 
 msgid "Son de {width} octets non géré"
 msgstr "{width}-byte audio not supported"
@@ -540,6 +606,12 @@ msgstr "Finished {due}, device was off"
 
 msgid "Texte"
 msgstr "Text"
+
+msgid "Texte de la carte"
+msgstr "Text of the card"
+
+msgid "Titre court"
+msgstr "Short title"
 
 msgid "Transcription illisible"
 msgstr "Unreadable transcription"
@@ -1098,6 +1170,12 @@ msgstr "only a task can be run on demand"
 
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "systemd isn't receiving the watchdog signals"
+
+msgid "today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ"
+msgstr "today, tomorrow, a day such as monday, or a YYYY-MM-DD date"
+
+msgid "today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ. Absent : la prochaine fois qu'il sera cette heure"
+msgstr "today, tomorrow, a day such as monday, or a YYYY-MM-DD date. Absent: the next time it will be that hour"
 
 msgid "tous les jours"
 msgstr "every day"

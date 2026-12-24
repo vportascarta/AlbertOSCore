@@ -60,8 +60,13 @@ fn literal(code: &str) -> Option<(String, &str)> {
 /// Textes donnés aux appels `call` dans `code`.
 fn calls(code: &str, call: &str, plural: bool, separator: char, found: &mut Texts) {
     for (place, _) in code.match_indices(call) {
-        // `include_str!(` finit aussi par `tr!(`.
-        if code[..place].ends_with(|letter: char| letter.is_alphanumeric() || letter == '_') {
+        // `include_str!(` finit aussi par `tr!(`, et `at(` par `t(`.
+        if code[..place]
+            .ends_with(|letter: char| letter.is_alphanumeric() || matches!(letter, '_' | '.'))
+        {
+            continue;
+        }
+        if code[..place].ends_with("function ") {
             continue;
         }
         let mut rest = &code[place + call.len()..];
@@ -105,6 +110,35 @@ fn slint() -> Texts {
         let code = fs::read_to_string(path).unwrap();
         calls(&code, "@tr(", true, '|', &mut found);
     }
+    found
+}
+
+/// Textes de la page d'administration : appels des scripts, puis ce qu'affiche le HTML.
+fn page() -> Texts {
+    let folder = root().join("crates/admin/web");
+    let mut found = Texts::new();
+    for entry in fs::read_dir(&folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|extension| extension == "js") {
+            let code = fs::read_to_string(path).unwrap();
+            calls(&code, "t(", false, ',', &mut found);
+            calls(&code, "tn(", true, ',', &mut found);
+        }
+    }
+    let html = fs::read_to_string(folder.join("index.html")).unwrap();
+    let body = &html[html.find("<body>").unwrap()..];
+    let shown = body
+        .split('>')
+        .filter_map(|part| part.split('<').next())
+        .map(str::trim);
+    let attributes = [" label=\"", " hint=\"", " aria-label=\""]
+        .into_iter()
+        .flat_map(|name| body.split(name).skip(1))
+        .filter_map(|part| part.split('"').next());
+    // Le nom du programme ne se traduit pas.
+    let texts = shown.chain(attributes);
+    let texts = texts.filter(|text| !text.is_empty() && *text != "AlbertOS");
+    found.extend(texts.map(|text| (text.to_owned(), None)));
     found
 }
 
@@ -178,6 +212,11 @@ fn check(texts: &Texts, domain: &str) {
 #[test]
 fn les_textes_rust_sont_traduits() {
     check(&rust(), "albertos");
+}
+
+#[test]
+fn les_textes_de_la_page_sont_traduits() {
+    check(&page(), "albertos-admin");
 }
 
 #[test]

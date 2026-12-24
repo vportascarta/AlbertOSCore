@@ -71,11 +71,12 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 
 ## Traduire
 
-Le français est la langue du code et la clé des traductions ; celles-ci sont dans `lang/en/LC_MESSAGES/` : `albertos-ui.po` pour l'écran, `albertos.po` pour le reste, journaux compris.
+Le français est la langue du code et la clé des traductions ; celles-ci sont dans `lang/en/LC_MESSAGES/` : `albertos-ui.po` pour l'écran, `albertos-admin.po` pour la page d'administration, `albertos.po` pour le reste, journaux et descriptions d'outils compris.
 
 - **Écran :** `@tr("Éteindre {}", nom)` dans les `.slint`.
 - **Rust :** `tr!("module refusé : {reason}", reason)`, `trn!(n, "{n} heure", "{n} heures")` pour un pluriel, et `mark!("Océan")` dans une constante, traduite plus tard par `translate`. Pour `tracing`, écris `tracing::warn!(%error, "{}", tr!("image illisible"))`.
-- **Reste en français :** les consignes et descriptions d'outils données au modèle, les `expect`, et les messages d'erreur standard des scripts de l'image.
+- **Administration :** `t("Version {version}", { version })` dans les scripts, `tn(count, "{n} outil", "{n} outils")` pour un pluriel, avec des guillemets droits. Le texte de `index.html` est traduit tel quel. L'appareil sert la langue et les textes dans `/lang.js`, même avant l'entrée ; la page se relit quand la langue change.
+- **Reste en français :** les consignes générales données au modèle, les `expect`, et les messages d'erreur standard des scripts de l'image.
 - **Une phrase entière par texte**, avec ses valeurs nommées. Un morceau de phrase ne se traduit pas.
 - **Jamais de texte affiché comme identifiant :** il change avec la langue. Un module, un widget ou un thème a un `id`.
 

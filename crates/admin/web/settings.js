@@ -1,6 +1,6 @@
 // Pages de réglages. Elles modifient un brouillon ; rien ne change sur l'appareil
 // avant « Enregistrer ».
-import { api, every, h, heading, icon, lazy, plural, say, start } from "/ui.js";
+import { api, every, h, heading, icon, lazy, say, start, t, tn } from "/ui.js";
 
 let saved = null, draft = null, installed = [];
 let notify = () => {};
@@ -40,6 +40,8 @@ function merge(now, before, after) {
  */
 async function refresh() {
   const now = complete(await api("GET", "/api/config"));
+  // La langue a changé sur l'appareil : relire toute la page, sauf un brouillon en cours.
+  if (now.language !== saved.language && !dirty()) location.reload();
   draft = merge(now, saved, draft);
   saved = now;
   notify(dirty());
@@ -57,6 +59,9 @@ export async function apply() {
   discard();
   return lost;
 }
+
+/** Langue enregistrée, qui est aussi celle de la page. */
+export const languageOf = () => saved.language;
 
 /** Vrai si l'appareil a effacé un secret gardé : il ne suit pas un changement d'adresse. */
 function forgotten(sent, kept) {
@@ -125,9 +130,9 @@ function secret(path, label, hint) {
       box.replaceChildren(h("div", { class: "secret" },
         h("span", { class: "secret-label" }, label),
         h("div", { class: "wa-cluster wa-gap-s" },
-          h("span", { class: "wa-cluster wa-gap-xs" }, icon("lock"), "Valeur enregistrée"),
-          h("wa-button", { size: "s", appearance: "outlined", onclick: () => { draw(true); box.querySelector("wa-input").focus(); } }, "Remplacer"),
-          h("wa-button", { size: "s", appearance: "plain", variant: "danger", onclick: () => { set(path, ""); draw(true); } }, "Effacer"))));
+          h("span", { class: "wa-cluster wa-gap-xs" }, icon("lock"), t("Valeur enregistrée")),
+          h("wa-button", { size: "s", appearance: "outlined", onclick: () => { draw(true); box.querySelector("wa-input").focus(); } }, t("Remplacer")),
+          h("wa-button", { size: "s", appearance: "plain", variant: "danger", onclick: () => { set(path, ""); draw(true); } }, t("Effacer")))));
       return;
     }
     const kept = value?.set ? value : { set: false };
@@ -150,12 +155,12 @@ function live(root, build) {
 }
 
 const PROVIDERS = {
-  ollama: { name: "Ollama (local)", kind: "open-ai", url: "http://localhost:11434/v1", model: "qwen3:8b" },
+  ollama: { name: t("Ollama (local)"), kind: "open-ai", url: "http://localhost:11434/v1", model: "qwen3:8b" },
   claude: { name: "Claude", kind: "claude", url: "", model: "claude-opus-5-6", key: true },
   openai: { name: "OpenAI", kind: "open-ai", url: "https://api.openai.com/v1", model: "", key: true },
   openrouter: { name: "OpenRouter", kind: "open-ai", url: "https://openrouter.ai/api/v1", model: "", key: true },
   gemini: { name: "Gemini", kind: "open-ai", url: "https://generativelanguage.googleapis.com/v1beta/openai", model: "", key: true },
-  other: { name: "Autre service compatible OpenAI", kind: "open-ai", url: "", model: "", key: true, address: true },
+  other: { name: t("Autre service compatible OpenAI"), kind: "open-ai", url: "", model: "", key: true, address: true },
 };
 function provider(llm) {
   if (llm.kind === "claude") return "claude";
@@ -169,16 +174,16 @@ function model(root, path) {
     const name = provider(llm);
     const preset = PROVIDERS[name];
     return [
-      choice("Fournisseur", name, Object.entries(PROVIDERS).map(([key, { name: text }]) => [key, text]), (key) => {
+      choice(t("Fournisseur"), name, Object.entries(PROVIDERS).map(([key, { name: text }]) => [key, text]), (key) => {
         const next = PROVIDERS[key];
         // La clé d'un service ne doit pas partir chez un autre.
         set(path, { kind: next.kind, url: next.url, model: next.model, api_key: "" });
         draw();
       }),
-      (name === "ollama" || preset.address) && field([...path, "url"], "Adresse", { placeholder: "http://serveur:11434/v1", inputmode: "url", ...moved([...path, "url"], llm.url, [[...path, "api_key"]], draw) }),
-      field([...path, "model"], "Modèle", { placeholder: name === "ollama" ? "qwen3:8b" : "", hint: name === "ollama" ? "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama." : undefined }),
-      preset.key && secret([...path, "api_key"], "Clé d’API"),
-      preset.key && !preset.address && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("globe", { slot: "icon" }), "Tes demandes et les réponses des modules partiront vers ce service en ligne."),
+      (name === "ollama" || preset.address) && field([...path, "url"], t("Adresse"), { placeholder: t("http://serveur:11434/v1"), inputmode: "url", ...moved([...path, "url"], llm.url, [[...path, "api_key"]], draw) }),
+      field([...path, "model"], t("Modèle"), { placeholder: name === "ollama" ? "qwen3:8b" : "", hint: name === "ollama" ? t("Il doit savoir appeler des outils et être déjà téléchargé dans Ollama.") : undefined }),
+      preset.key && secret([...path, "api_key"], t("Clé d’API")),
+      preset.key && !preset.address && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("globe", { slot: "icon" }), t("Tes demandes et les réponses des modules partiront vers ce service en ligne.")),
     ];
   });
   return root;
@@ -188,9 +193,9 @@ const stack = () => h("div", { class: "wa-stack" });
 
 export function assistant(root) {
   live(root, (draw) => [
-    heading("Assistant", "Le modèle qui comprend tes demandes et choisit les outils."),
-    group("Modèle principal", null, model(stack(), ["llm"])),
-    group("Modèle de repli", "Prend le relais si le modèle principal est en panne.",
+    heading(t("Assistant"), t("Le modèle qui comprend tes demandes et choisit les outils.")),
+    group(t("Modèle principal"), null, model(stack(), ["llm"])),
+    group(t("Modèle de repli"), t("Prend le relais si le modèle principal est en panne."),
       h("wa-switch", {
         checked: Boolean(draft.llm_fallback),
         onchange: (event) => {
@@ -198,14 +203,14 @@ export function assistant(root) {
           set(["llm_fallback"], event.target.checked ? (saved.llm_fallback ? structuredClone(saved.llm_fallback) : { kind, url, model: name, api_key: "" }) : null);
           draw();
         },
-      }, "Utiliser un modèle de repli"),
+      }, t("Utiliser un modèle de repli")),
       draft.llm_fallback && model(stack(), ["llm_fallback"])),
-    group("Comportement", null,
-      field(["instructions"], "Consignes supplémentaires", { tag: "wa-textarea", rows: 4, resize: "auto", placeholder: "Tutoie-moi. Le chalet est à Tremblant.", hint: "Ajoutées à celles d’AlbertOS à chaque demande." })),
+    group(t("Comportement"), null,
+      field(["instructions"], t("Consignes supplémentaires"), { tag: "wa-textarea", rows: 4, resize: "auto", placeholder: t("Tutoie-moi. Le chalet est à Tremblant."), hint: t("Ajoutées à celles d’AlbertOS à chaque demande.") })),
   ]);
 }
 
-const SERVICES = [["off", "Désactivé"], ["wyoming", "Wyoming (local)"], ["open-ai", "API audio compatible OpenAI"]];
+const SERVICES = [["off", t("Désactivé")], ["wyoming", "Wyoming (local)"], ["open-ai", "API audio compatible OpenAI"]];
 // Un service choisi mais sans adresse n'existe que dans la page.
 const chosen = new Set();
 
@@ -215,16 +220,16 @@ function speech(part, port) {
     const service = get([part]);
     const current = service.address || chosen.has(part) ? service.kind : "off";
     return [
-      choice("Service", current, SERVICES, (kind) => {
+      choice(t("Service"), current, SERVICES, (kind) => {
         if (kind === "off") chosen.delete(part); else chosen.add(part);
         const address = kind === "open-ai" ? "https://api.openai.com/v1" : "";
         set([part], { kind: kind === "off" ? "wyoming" : kind, address, model: "", voice: "", api_key: "" });
         draw();
       }),
-      current !== "off" && field([part, "address"], "Adresse", { placeholder: current === "wyoming" ? `serveur:${port}` : "https://api.openai.com/v1", ...moved([part, "address"], service.address, [[part, "api_key"]], draw) }),
-      current === "open-ai" && field([part, "model"], "Modèle", { placeholder: part === "stt" ? "gpt-4o-mini-transcribe" : "gpt-4o-mini-tts" }),
-      current !== "off" && part === "tts" && field([part, "voice"], "Voix", { placeholder: current === "wyoming" ? "fr_FR-siwis-medium" : "alloy", hint: current === "wyoming" ? "Vide, le service choisit sa voix par défaut." : undefined }),
-      current === "open-ai" && secret([part, "api_key"], "Clé d’API"),
+      current !== "off" && field([part, "address"], t("Adresse"), { placeholder: current === "wyoming" ? t("serveur:{port}", { port }) : "https://api.openai.com/v1", ...moved([part, "address"], service.address, [[part, "api_key"]], draw) }),
+      current === "open-ai" && field([part, "model"], t("Modèle"), { placeholder: part === "stt" ? "gpt-4o-mini-transcribe" : "gpt-4o-mini-tts" }),
+      current !== "off" && part === "tts" && field([part, "voice"], t("Voix"), { placeholder: current === "wyoming" ? t("fr_FR-siwis-medium") : "alloy", hint: current === "wyoming" ? t("Vide, le service choisit sa voix par défaut.") : undefined }),
+      current === "open-ai" && secret([part, "api_key"], t("Clé d’API")),
     ];
   });
   return root;
@@ -239,32 +244,32 @@ export function voice(root) {
   const devices = h("div", { class: "wa-stack" });
   const offer = (part, label, known) => {
     const current = get(["audio", part]) || "default";
-    const options = known.some(([id]) => id === current) ? known : [...known, [current, `${current} (absent)`]];
+    const options = known.some(([id]) => id === current) ? known : [...known, [current, t("{current} (absent)", { current })]];
     return choice(label, current, options, (value) => set(["audio", part], value));
   };
   api("GET", "/api/device").then(({ inputs, outputs }) => devices.replaceChildren(
-    offer("output", "Haut-parleur", outputs), offer("input", "Micro", inputs),
-    h("p", { class: "about" }, "Pour les essayer, ouvre Réglages > Son sur l’écran."))).catch((error) => say(error.message, true));
+    offer("output", t("Haut-parleur"), outputs), offer("input", t("Micro"), inputs),
+    h("p", { class: "about" }, t("Pour les essayer, ouvre Réglages > Son sur l’écran.")))).catch((error) => say(error.message, true));
   root.append(
-    heading("Voix", "Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne."),
+    heading(t("Voix"), t("Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne.")),
     h("wa-tab-group", {},
-      tab("stt", "Transcription", h("p", { class: "about" }, "Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé."), speech("stt", 10300)),
-      tab("tts", "Synthèse", h("p", { class: "about" }, "Lit les réponses à voix haute. Sans elle, elles restent écrites."), speech("tts", 10200)),
-      tab("wake", "Mot de réveil", h("p", { class: "about" }, "Ouvre le micro sans toucher l’écran. L’écoute reste sur ton réseau."),
-        field(["wake", "address"], "Adresse d’openWakeWord", { placeholder: "serveur:10400", hint: "Vide, seul le bouton ouvre le micro." }),
-        field(["wake", "names"], "Mots écoutés", { placeholder: "ok_nabu, hey_jarvis", hint: "Séparés par des virgules. Vide, tous ceux du service." }, LIST)),
-      tab("sound", "Micro et haut-parleur", h("p", { class: "about" }, "Choisis ceux de l’appareil, pas de ce navigateur."),
+      tab("stt", t("Transcription"), h("p", { class: "about" }, t("Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé.")), speech("stt", 10300)),
+      tab("tts", t("Synthèse"), h("p", { class: "about" }, t("Lit les réponses à voix haute. Sans elle, elles restent écrites.")), speech("tts", 10200)),
+      tab("wake", t("Mot de réveil"), h("p", { class: "about" }, t("Ouvre le micro sans toucher l’écran. L’écoute reste sur ton réseau.")),
+        field(["wake", "address"], t("Adresse d’openWakeWord"), { placeholder: t("serveur:10400"), hint: t("Vide, seul le bouton ouvre le micro.") }),
+        field(["wake", "names"], t("Mots écoutés"), { placeholder: "ok_nabu, hey_jarvis", hint: t("Séparés par des virgules. Vide, tous ceux du service.") }, LIST)),
+      tab("sound", t("Micro et haut-parleur"), h("p", { class: "about" }, t("Choisis ceux de l’appareil, pas de ce navigateur.")),
         devices)));
 }
 
 const STATES = {
-  loading: ["neutral", "Lecture en cours"],
-  waiting: ["warning", "À autoriser"],
-  running: ["success", "En marche"],
-  failed: ["danger", "En panne"],
+  loading: ["neutral", t("Lecture en cours")],
+  waiting: ["warning", t("À autoriser")],
+  running: ["success", t("En marche")],
+  failed: ["danger", t("En panne")],
 };
 
-const MODES = [["free", "Libre"], ["ask", "Demander à l’écran"], ["off", "Désactivé"]];
+const MODES = [["free", t("Libre")], ["ask", t("Demander à l’écran")], ["off", t("Désactivé")]];
 
 /** Champ d'un réglage de module, selon sa nature. */
 function setting(id, item, settings, draw) {
@@ -273,7 +278,7 @@ function setting(id, item, settings, draw) {
   if (item.kind === "choice") return choice(item.label, get(at) || item.default, item.options.map(({ value, label }) => [value, label]), (value) => set(at, value), { hint: item.hint });
   if (item.kind === "toggle") return h("wa-switch", { hint: item.hint, checked: (get(at) || item.default) === "yes", onchange: (event) => set(at, event.target.checked ? "yes" : "no") }, item.label);
   const secrets = settings.filter(({ kind }) => kind === "secret").map(({ key }) => ["modules", id, "settings", key]);
-  return field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: "Le module pourra joindre cette adresse. En changer efface le jeton enregistré.", ...moved(at, get(at), secrets, draw) } : {}) });
+  return field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: t("Le module pourra joindre cette adresse. En changer efface le jeton enregistré."), ...moved(at, get(at), secrets, draw) } : {}) });
 }
 
 /** Hôtes que le module demande, un interrupteur chacun, puis ceux ajoutés à la main. */
@@ -282,12 +287,12 @@ function hosts(id, asked) {
   const known = asked.map(({ host }) => host);
   const extra = { read: () => get(at).filter((host) => !known.includes(host)).join(", "), write: (text) => [...get(at).filter((host) => known.includes(host)), ...LIST.write(text)] };
   return h("div", { class: "wa-stack wa-gap-s" },
-    h("h3", { class: "wa-heading-s" }, "Réseau"),
+    h("h3", { class: "wa-heading-s" }, t("Réseau")),
     asked.length > 0 ? asked.map(({ host, why }) => h("wa-switch", {
-      checked: get(at).includes(host), hint: why || "Le module ne dit pas à quoi sert cette adresse.",
+      checked: get(at).includes(host), hint: why || t("Le module ne dit pas à quoi sert cette adresse."),
       onchange: (event) => set(at, event.target.checked ? [...get(at), host] : get(at).filter((other) => other !== host)),
-    }, host)) : h("p", { class: "about" }, "Ce module ne demande aucune adresse fixe."),
-    field(at, "Autres hôtes permis", { placeholder: "api.exemple.ca, serveur:8123", hint: "Séparés par des virgules. Tout le reste est bloqué." }, extra));
+    }, host)) : h("p", { class: "about" }, t("Ce module ne demande aucune adresse fixe.")),
+    field(at, t("Autres hôtes permis"), { placeholder: t("api.exemple.ca, serveur:8123"), hint: t("Séparés par des virgules. Tout le reste est bloqué.") }, extra));
 }
 
 function tool(id, item, settings, draw) {
@@ -295,11 +300,11 @@ function tool(id, item, settings, draw) {
   const mode = get(at)[item.name] ?? item.mode;
   return h("div", { class: "option wa-stack wa-gap-s" },
     h("div", {}, h("strong", {}, item.title || item.name), h("p", { class: "about" }, item.description)),
-    choice("Quand l’assistant l’utilise", mode, MODES, (value) => { set(at, { ...get(at), [item.name]: value }); draw(); }),
+    choice(t("Quand l’assistant l’utilise"), mode, MODES, (value) => { set(at, { ...get(at), [item.name]: value }); draw(); }),
     mode !== "off" && settings.filter((other) => other.tool === item.name).map((other) => setting(id, other, settings, draw)));
 }
 
-const CHANNELS = [["show", "Afficher et sonner"], ["silent", "Garder en silence"], ["analyze", "Analyser avec l’assistant"], ["off", "Ne rien montrer"]];
+const CHANNELS = [["show", t("Afficher et sonner")], ["silent", t("Garder en silence")], ["analyze", t("Analyser avec l’assistant")], ["off", t("Ne rien montrer")]];
 
 /** Une sorte de notification du module, et ce que l'on en fait. */
 function channel(id, item, draw) {
@@ -308,17 +313,17 @@ function channel(id, item, draw) {
   const change = (part) => set(at, { ...get(at), [item.name]: { ...chosen, ...get(at)[item.name], ...part } });
   return h("div", { class: "option wa-stack wa-gap-s" },
     h("div", {}, h("strong", {}, item.title || item.name), item.description && h("p", { class: "about" }, item.description)),
-    choice("Quand elle arrive", chosen.mode, CHANNELS, (mode) => { change({ mode }); draw(); }),
+    choice(t("Quand elle arrive"), chosen.mode, CHANNELS, (mode) => { change({ mode }); draw(); }),
     chosen.mode === "analyze" && h("wa-textarea", {
-      label: "Ce que l’assistant doit en faire", rows: 3, resize: "auto", value: chosen.prompt,
-      placeholder: item.prompt || "Résume, et dis-moi si je dois agir. Ignore les publicités.",
-      hint: "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle.",
+      label: t("Ce que l’assistant doit en faire"), rows: 3, resize: "auto", value: chosen.prompt,
+      placeholder: item.prompt || t("Résume, et dis-moi si je dois agir. Ignore les publicités."),
+      hint: t("Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle."),
       oninput: (event) => change({ prompt: event.target.value }),
     }),
     chosen.mode === "analyze" && h("wa-switch", {
       checked: chosen.tools, onchange: (event) => change({ tools: event.target.checked }),
-      hint: "Laisse-le désactivé si le texte vient de n’importe qui, comme un courriel : un message piégé pourrait faire agir l’assistant.",
-    }, "Permettre d’utiliser les outils"));
+      hint: t("Laisse-le désactivé si le texte vient de n’importe qui, comme un courriel : un message piégé pourrait faire agir l’assistant."),
+    }, t("Permettre d’utiliser les outils")));
 }
 
 function moduleCard({ id, state, error, manifest, digest }) {
@@ -338,27 +343,27 @@ function moduleCard({ id, state, error, manifest, digest }) {
   live(body, (draw) => {
     const entry = get(at);
     const enabled = entry.enabled && entry.approved === digest;
-    const [variant, text] = enabled && state === "waiting" ? ["brand", "À enregistrer"] : STATES[state];
+    const [variant, text] = enabled && state === "waiting" ? ["brand", t("À enregistrer")] : STATES[state];
     badge.variant = variant;
     badge.textContent = text;
     const approve = () => { entry.enabled = true; set([...at, "approved"], digest); draw(); };
     if (!enabled) return [
-      entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), "Le fichier de ce module a changé. La nouvelle version attend ton accord."),
-      h("h3", { class: "wa-heading-s" }, "Ce module demande"),
+      entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
+      h("h3", { class: "wa-heading-s" }, t("Ce module demande")),
       h("ul", { class: "asks" },
-        h("li", {}, icon("globe"), asked.length ? `à joindre ${asked.map(({ host, why }) => (why ? `${host} (${why.toLowerCase()})` : host)).join(", ")}` : "aucune adresse fixe"),
-        settings.some(({ kind }) => kind === "url") && h("li", {}, icon("globe"), "à joindre l’adresse que tu saisiras"),
-        channels.length > 0 && h("li", {}, icon("comments"), `à t’envoyer des notifications : ${channels.map((item) => item.title || item.name).join(", ")}`),
-        h("li", {}, icon("wrench"), tools.length ? `à offrir ${plural(tools.length, "outil", "outils")} à l’assistant : ${tools.map((item) => item.title || item.name).join(", ")}` : "aucun outil")),
-      manifest && h("div", {}, h("wa-button", { variant: "brand", onclick: approve }, start("check"), entry.approved && entry.enabled ? "Accepter cette version" : "Autoriser ce module")),
+        h("li", {}, icon("globe"), asked.length ? t("à joindre {hosts}", { hosts: asked.map(({ host, why }) => (why ? `${host} (${why.toLowerCase()})` : host)).join(", ") }) : t("aucune adresse fixe")),
+        settings.some(({ kind }) => kind === "url") && h("li", {}, icon("globe"), t("à joindre l’adresse que tu saisiras")),
+        channels.length > 0 && h("li", {}, icon("comments"), t("à t’envoyer des notifications : {names}", { names: channels.map((item) => item.title || item.name).join(", ") })),
+        h("li", {}, icon("wrench"), tools.length ? tn(tools.length, "à offrir {n} outil à l’assistant : {names}", "à offrir {n} outils à l’assistant : {names}", { names: tools.map((item) => item.title || item.name).join(", ") }) : t("aucun outil"))),
+      manifest && h("div", {}, h("wa-button", { variant: "brand", onclick: approve }, start("check"), entry.approved && entry.enabled ? t("Accepter cette version") : t("Autoriser ce module"))),
     ];
     return [
-      h("wa-switch", { checked: true, hint: "Il peut joindre les adresses permises et offrir ses outils à l’assistant.", onchange: () => { set([...at, "enabled"], false); draw(); } }, "Autoriser ce module"),
+      h("wa-switch", { checked: true, hint: t("Il peut joindre les adresses permises et offrir ses outils à l’assistant."), onchange: () => { set([...at, "enabled"], false); draw(); } }, t("Autoriser ce module")),
       settings.filter((item) => !tools.some(({ name }) => name === item.tool)).map((item) => setting(id, item, settings, draw)),
       hosts(id, asked),
-      channels.length > 0 && section("channels", plural(channels.length, "sorte de notification", "sortes de notifications"),
+      channels.length > 0 && section("channels", tn(channels.length, "{n} sorte de notification", "{n} sortes de notifications"),
         () => h("div", { class: "wa-stack" }, channels.map((item) => channel(id, item, draw)))),
-      tools.length > 0 && section("tools", plural(tools.length, "outil offert à l’assistant", "outils offerts à l’assistant"),
+      tools.length > 0 && section("tools", tn(tools.length, "{n} outil offert à l’assistant", "{n} outils offerts à l’assistant"),
         () => h("div", { class: "wa-stack" }, tools.map((item) => tool(id, item, settings, draw)))),
     ].flat();
   });
@@ -367,10 +372,10 @@ function moduleCard({ id, state, error, manifest, digest }) {
       h("div", { class: "wa-split" },
         h("h2", { class: "wa-heading-m" }, manifest?.name ?? id),
         badge),
-      h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.version && `Version ${manifest.version}`].filter(Boolean).join(" · "))),
+      h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.version && t("Version {version}", { version: manifest.version })].filter(Boolean).join(" · "))),
     error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
     body,
-    h("div", {}, h("wa-button", { size: "s", appearance: "plain", href: `#/journal?source=${encodeURIComponent(id)}` }, start("list-ul"), "Voir ses échanges"))));
+    h("div", {}, h("wa-button", { size: "s", appearance: "plain", href: `#/journal?source=${encodeURIComponent(id)}` }, start("list-ul"), t("Voir ses échanges")))));
 }
 
 export function modules(root) {
@@ -388,17 +393,17 @@ export function modules(root) {
         installed = await api("GET", "/api/modules");
         await refresh();
         draw();
-        say("Module installé. Autorise-le pour le démarrer.");
+        say(t("Module installé. Autorise-le pour le démarrer."));
       } catch (error) { say(error.message, true); } finally { button.loading = false; }
     },
   });
-  const button = h("wa-button", { appearance: "outlined", onclick: () => file.click() }, start("upload"), "Installer un module");
+  const button = h("wa-button", { appearance: "outlined", onclick: () => file.click() }, start("upload"), t("Installer un module"));
   const list = stack();
   const draw = () => list.replaceChildren(...(installed.length ? installed.map(moduleCard) : [h("div", { class: "empty" },
-    icon("puzzle-piece"), h("h2", { class: "wa-heading-m" }, "Aucun module"),
-    h("p", {}, "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Installe un fichier .wasm pour commencer."))]));
+    icon("puzzle-piece"), h("h2", { class: "wa-heading-m" }, t("Aucun module")),
+    h("p", {}, t("Un module ajoute des outils à l’assistant et des tuiles à l’écran. Installe un fichier .wasm pour commencer.")))]));
   draw();
-  root.append(heading("Modules", "Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets.", button, file), list);
+  root.append(heading(t("Modules"), t("Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets."), button, file), list);
   // Un module en cours de lecture change d'état sans action de la personne.
   const timer = setInterval(async () => {
     if (document.hidden || dirty() || root.contains(document.activeElement)) return;
@@ -408,7 +413,7 @@ export function modules(root) {
   return () => clearInterval(timer);
 }
 
-const THEMES = [["ocean", "Océan"], ["foret", "Forêt"], ["amethyste", "Améthyste"], ["braise", "Braise"], ["framboise", "Framboise"], ["clair", "Plein jour"], ["clairiere", "Clairière"], ["lilas", "Lilas"], ["abricot", "Abricot"], ["petale", "Pétale"]];
+const THEMES = [["ocean", t("Océan")], ["foret", t("Forêt")], ["amethyste", t("Améthyste")], ["braise", t("Braise")], ["framboise", t("Framboise")], ["clair", t("Plein jour")], ["clairiere", t("Clairière")], ["lilas", t("Lilas")], ["abricot", t("Abricot")], ["petale", t("Pétale")]];
 
 /** Interrupteurs des widgets d'un module, dont le premier suit les autres ; « * » masque le module entier. */
 function widgets(module, offer, draw) {
@@ -445,26 +450,26 @@ export function display(root) {
         if (Number.isInteger(hours * 60 + minutes)) set(["notify", "rest", key], hours * 60 + minutes);
       },
     });
-    root.replaceChildren(heading("Écran", "Ces réglages se changent aussi sur l’appareil, dans Réglages."),
-      group("Langue", "Celle de l’écran, de la voix et des réponses. Cette page reste en français pour l’instant.",
-        choice("Langue de l’appareil", draft.language, [["fr", "Français"], ["en", "English"], ["es", "Español (écran en français)"], ...(["fr", "en", "es"].includes(draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
-      group("Apparence", null, choice("Thème", draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
-        toggle(["display", "reduce_motion"], "Réduire les animations", "Le visage change d’expression sans bouger.")),
-      group("Conversation", null,
-        choice("Après une réponse, écouter de nouveau", draft.follow_up, [["question", "Si l’assistant pose une question"], ["always", "Toujours, jusqu’à un silence"], ["off", "Jamais"]], (mode) => set(["follow_up"], mode)),
-        toggle(["display", "history"], "Garder l’historique sur l’appareil", "Sans photo ni son. Le désactiver efface les conversations gardées.")),
-      group("Notifications", "Minuteurs, rappels et ce que trouvent les tâches programmées.",
-        toggle(["notify", "sound"], "Sons", "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même."),
-        toggle(["notify", "speak"], "Lire à voix haute", "Demande une synthèse vocale.")),
-      group("Ne pas déranger", "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute.",
-        choice("Quand", rest.mode, [["off", "Jamais"], ["schedule", "Chaque jour, entre deux heures"], ["always", "Maintenant, jusqu’à ce que je l’arrête"]], (mode) => { set(["notify", "rest", "mode"], mode); draw(); }),
-        rest.mode === "schedule" && h("div", { class: "wa-cluster" }, hour("De", "start"), hour("À", "end")),
-        rest.mode !== "off" && toggle(["notify", "rest", "alarms"], "Laisser sonner minuteurs et rappels", "Tu en as choisi l’heure toi-même."),
-        rest.mode !== "off" && toggle(["notify", "rest", "screen"], "Éteindre l’écran", "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille.")),
-      group("Widgets de la page de repos", "Un widget masqué reste disponible dans les conversations.",
+    root.replaceChildren(heading(t("Écran"), t("Ces réglages se changent aussi sur l’appareil, dans Réglages.")),
+      group(t("Langue"), t("Celle de l’écran, de la voix, des réponses, des modules et de cette page."),
+        choice(t("Langue de l’appareil"), draft.language, [["fr", "Français"], ["en", "English"], ["es", t("Español (écran en français)")], ...(["fr", "en", "es"].includes(draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
+      group(t("Apparence"), null, choice(t("Thème"), draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
+        toggle(["display", "reduce_motion"], t("Réduire les animations"), t("Le visage change d’expression sans bouger."))),
+      group(t("Conversation"), null,
+        choice(t("Après une réponse, écouter de nouveau"), draft.follow_up, [["question", t("Si l’assistant pose une question")], ["always", t("Toujours, jusqu’à un silence")], ["off", t("Jamais")]], (mode) => set(["follow_up"], mode)),
+        toggle(["display", "history"], t("Garder l’historique sur l’appareil"), t("Sans photo ni son. Le désactiver efface les conversations gardées."))),
+      group(t("Notifications"), t("Minuteurs, rappels et ce que trouvent les tâches programmées."),
+        toggle(["notify", "sound"], t("Sons"), t("Conversations, notifications et erreurs. Sans son, tout s’affiche quand même.")),
+        toggle(["notify", "speak"], t("Lire à voix haute"), t("Demande une synthèse vocale."))),
+      group(t("Ne pas déranger"), t("Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."),
+        choice(t("Quand"), rest.mode, [["off", t("Jamais")], ["schedule", t("Chaque jour, entre deux heures")], ["always", t("Maintenant, jusqu’à ce que je l’arrête")]], (mode) => { set(["notify", "rest", "mode"], mode); draw(); }),
+        rest.mode === "schedule" && h("div", { class: "wa-cluster" }, hour(t("De"), "start"), hour(t("À"), "end")),
+        rest.mode !== "off" && toggle(["notify", "rest", "alarms"], t("Laisser sonner minuteurs et rappels"), t("Tu en as choisi l’heure toi-même.")),
+        rest.mode !== "off" && toggle(["notify", "rest", "screen"], t("Éteindre l’écran"), t("Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."))),
+      group(t("Widgets de la page de repos"), t("Un widget masqué reste disponible dans les conversations."),
         offered === null ? h("wa-spinner", {})
           : known.length ? known.map(([module, offer]) => widgets(module, offer, draw))
-            : h("p", { class: "about" }, "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules.")));
+            : h("p", { class: "about" }, t("Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."))));
   };
   draw();
   // Un réglage a pu changer sur l'appareil depuis l'ouverture de la page.
@@ -473,15 +478,15 @@ export function display(root) {
 }
 
 const STEPS = {
-  unavailable: () => ["Cet appareil ne se met pas à jour lui-même."],
-  idle: () => ["Aucune recherche depuis le démarrage."],
-  checking: () => ["Recherche en cours…"],
-  latest: () => ["Tout est à jour."],
-  available: (update) => [`Version ${update.version} disponible.`, update.message],
-  downloading: (update) => [`Téléchargement de la version ${update.version}…`],
-  installing: (update) => [`Installation de la version ${update.version}…`],
-  ready: (update) => [`Version ${update.version} installée.`, "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."],
-  failed: (update) => ["La mise à jour a échoué.", update.message],
+  unavailable: () => [t("Cet appareil ne se met pas à jour lui-même.")],
+  idle: () => [t("Aucune recherche depuis le démarrage.")],
+  checking: () => [t("Recherche en cours…")],
+  latest: () => [t("Tout est à jour.")],
+  available: (update) => [t("Version {version} disponible.", update), update.message],
+  downloading: (update) => [t("Téléchargement de la version {version}…", update)],
+  installing: (update) => [t("Installation de la version {version}…", update)],
+  ready: (update) => [t("Version {version} installée.", update), t("Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle.")],
+  failed: (update) => [t("La mise à jour a échoué."), update.message],
 };
 
 export function device(root) {
@@ -505,12 +510,12 @@ export function device(root) {
       const ready = Boolean(saved.update.url);
       state.replaceChildren(...[
         h("p", {}, h("strong", {}, lines[0])), lines[1] && h("p", { class: "about" }, lines[1]),
-        h("p", { class: "about" }, `Version actuelle : ${now.version}`),
-        update.step === "downloading" && h("progress", { max: "1", value: update.progress, "aria-label": "Téléchargement" }),
-        update.step === "available" && ask("install", "download", "Installer", "brand"),
-        update.step === "ready" && ask("restart", "rotate-right", "Redémarrer maintenant", "brand"),
-        ["idle", "latest", "failed"].includes(update.step) && (ready ? ask("check", "rotate-right", "Rechercher une mise à jour")
-          : h("p", { class: "about" }, "Enregistre une adresse des versions pour pouvoir chercher.")),
+        h("p", { class: "about" }, t("Version actuelle : {version}", now)),
+        update.step === "downloading" && h("progress", { max: "1", value: update.progress, "aria-label": t("Téléchargement") }),
+        update.step === "available" && ask("install", "download", t("Installer"), "brand"),
+        update.step === "ready" && ask("restart", "rotate-right", t("Redémarrer maintenant"), "brand"),
+        ["idle", "latest", "failed"].includes(update.step) && (ready ? ask("check", "rotate-right", t("Rechercher une mise à jour"))
+          : h("p", { class: "about" }, t("Enregistre une adresse des versions pour pouvoir chercher."))),
       ].filter(Boolean));
     }
     const table = JSON.stringify([now.network, now.about]);
@@ -524,24 +529,24 @@ export function device(root) {
   const system = h("div", { class: "wa-stack wa-gap-l" });
   // L'horloge et SSH appartiennent à l'image complète ; sur un ordinateur, seul le fuseau compte.
   const drawSystem = () => system.replaceChildren(...[
-    group(os ? "Date et heure" : "Fuseau horaire", null,
-      choice("Fuseau horaire", draft.clock.zone, [["", "Celui du système"], ...Intl.supportedValuesOf("timeZone").map((zone) => [zone, zone.replaceAll("_", " ")])], (zone) => set(["clock", "zone"], zone)),
-      os && toggle(["clock", "automatic"], "Régler l’heure automatiquement", "L’appareil demande l’heure exacte sur Internet. Pour la régler à la main, utilise l’écran.")),
-    os && group("Accès SSH", "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps.",
-      toggle(["ssh", "enabled"], "Ouvrir SSH"),
-      field(["ssh", "keys"], "Clés publiques autorisées", { tag: "wa-textarea", rows: 3, resize: "auto", placeholder: "ssh-ed25519 AAAA… moi@poste", hint: "Une par ligne. Il n’y a pas de mot de passe." })),
+    group(os ? t("Date et heure") : t("Fuseau horaire"), null,
+      choice(t("Fuseau horaire"), draft.clock.zone, [["", t("Celui du système")], ...Intl.supportedValuesOf("timeZone").map((zone) => [zone, zone.replaceAll("_", " ")])], (zone) => set(["clock", "zone"], zone)),
+      os && toggle(["clock", "automatic"], t("Régler l’heure automatiquement"), t("L’appareil demande l’heure exacte sur Internet. Pour la régler à la main, utilise l’écran."))),
+    os && group(t("Accès SSH"), t("Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."),
+      toggle(["ssh", "enabled"], t("Ouvrir SSH")),
+      field(["ssh", "keys"], t("Clés publiques autorisées"), { tag: "wa-textarea", rows: 3, resize: "auto", placeholder: "ssh-ed25519 AAAA… moi@poste", hint: t("Une par ligne. Il n’y a pas de mot de passe.") })),
   ].filter(Boolean));
   const draw = () => settings.replaceChildren(
-    field(["update", "url"], "Adresse des versions", { type: "url", placeholder: "https://exemple.ca/albertos", hint: "Dossier où les versions sont publiées. La signature de chaque version est vérifiée." }),
-    toggle(["update", "nightly"], "Installer la nuit", "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre."));
+    field(["update", "url"], t("Adresse des versions"), { type: "url", placeholder: t("https://exemple.ca/albertos"), hint: t("Dossier où les versions sont publiées. La signature de chaque version est vérifiée.") }),
+    toggle(["update", "nightly"], t("Installer la nuit"), t("Vers 3 h 30, l’appareil installe une nouvelle version et redémarre.")));
   draw();
   drawSystem();
   refresh().then(() => { draw(); drawSystem(); }).catch(() => {});
-  const access = group("Code d’accès", "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs.",
-    secret(["admin", "code"], "Code", "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."));
+  const access = group(t("Code d’accès"), t("Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."),
+    secret(["admin", "code"], t("Code"), t("Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas.")));
   root.append(...(os
-    ? [heading("Appareil", "Mises à jour, accès, réseau et système."), group("Mise à jour", null, state, settings)]
-    : [heading("Application", "AlbertOS tourne ici comme un programme : le réseau, l’heure et les mises à jour se règlent dans le système de l’ordinateur.")]), access, system, facts);
+    ? [heading(t("Appareil"), t("Mises à jour, accès, réseau et système.")), group(t("Mise à jour"), null, state, settings)]
+    : [heading(t("Application"), t("AlbertOS tourne ici comme un programme : le réseau, l’heure et les mises à jour se règlent dans le système de l’ordinateur."))]), access, system, facts);
   let failed = false;
   return every(2000, () => read().then(() => { failed = false; }, (error) => {
     // Pendant un redémarrage l'appareil ne répond pas : le dire une seule fois.

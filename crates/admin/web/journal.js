@@ -1,9 +1,9 @@
 // Échanges bruts des modules, tous mélangés dans l'ordre où ils arrivent.
-import { api, bounds, clock, date, duration, every, fold, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
+import { api, bounds, clock, date, duration, every, fold, h, heading, icon, lazy, number, pretty, save, say, start, t, tn } from "/ui.js";
 
 const KINDS = {
-  tool: "Outil", http: "HTTP", socket: "WebSocket", action: "Bouton", tile: "Tuile",
-  log: "Message", lifecycle: "Démarrage et panne", model: "Modèle", notice: "Notification",
+  tool: t("Outil"), http: "HTTP", socket: "WebSocket", action: t("Bouton"), tile: t("Tuile"),
+  log: t("Message"), lifecycle: t("Démarrage et panne"), model: t("Modèle"), notice: t("Notification"),
 };
 // Au-delà, la page ralentit.
 const MAX = 5000;
@@ -18,11 +18,11 @@ export function journal(root, _argument, query) {
   const none = h("div", { class: "empty", hidden: true });
   const wanted = query.get("source") ?? "";
 
-  const source = h("wa-select", { label: "Source", value: wanted, size: "s", onchange: filter }, h("wa-option", { value: "" }, "Toutes"), wanted && h("wa-option", { value: wanted }, wanted));
-  const kind = h("wa-select", { label: "Type", value: "", size: "s", onchange: filter }, h("wa-option", { value: "" }, "Tous"), Object.entries(KINDS).map(([value, text]) => h("wa-option", { value }, text)));
-  const text = h("wa-input", { label: "Contient", type: "search", size: "s", "with-clear": "", oninput: filter, "onwa-clear": filter });
-  const day = h("wa-input", { label: "Jour", type: "date", size: "s", "with-clear": "", onchange: filter, "onwa-clear": filter });
-  const failed = h("wa-switch", { onchange: filter }, "Échecs seulement");
+  const source = h("wa-select", { label: t("Source"), value: wanted, size: "s", onchange: filter }, h("wa-option", { value: "" }, t("Toutes")), wanted && h("wa-option", { value: wanted }, wanted));
+  const kind = h("wa-select", { label: t("Type"), value: "", size: "s", onchange: filter }, h("wa-option", { value: "" }, t("Tous")), Object.entries(KINDS).map(([value, text]) => h("wa-option", { value }, text)));
+  const text = h("wa-input", { label: t("Contient"), type: "search", size: "s", "with-clear": "", oninput: filter, "onwa-clear": filter });
+  const day = h("wa-input", { label: t("Jour"), type: "date", size: "s", "with-clear": "", onchange: filter, "onwa-clear": filter });
+  const failed = h("wa-switch", { onchange: filter }, t("Échecs seulement"));
 
   const matches = (entry) => {
     const { since = 0, until = Infinity } = bounds(day.value);
@@ -37,7 +37,7 @@ export function journal(root, _argument, query) {
     const line = [
       h("time", { class: "when" }, `${new Date(entry.time).toDateString() === new Date().toDateString() ? "" : `${date(entry.time)} `}${clock(entry.time)}`),
       h("span", { class: "from" }, entry.source), h("span", { class: "kind" }, KINDS[entry.kind] ?? entry.kind),
-      h("span", { class: "what" }, entry.failed && icon("circle-exclamation", { label: "Échec" }), entry.summary),
+      h("span", { class: "what" }, entry.failed && icon("circle-exclamation", { label: t("Échec") }), entry.summary),
       h("span", { class: "long" }, entry.duration === null ? "" : duration(entry.duration)),
     ];
     const row = h("span", { class: "row" }, line);
@@ -48,10 +48,10 @@ export function journal(root, _argument, query) {
 
   function count() {
     const shown = entries.filter(matches).length;
-    counter.textContent = `${plural(shown, "échange affiché", "échanges affichés")} sur ${entries.length.toLocaleString("fr-CA")}${paused ? ", en pause" : ""}`;
+    counter.textContent = tn(shown, "{n} échange affiché sur {total}", "{n} échanges affichés sur {total}", { total: number(entries.length) }) + (paused ? t(", en pause") : "");
     none.hidden = shown > 0;
-    none.replaceChildren(icon("list-ul"), h("h2", { class: "wa-heading-m" }, entries.length ? "Aucun échange ne correspond" : "Aucun échange"),
-      entries.length ? h("wa-button", { size: "s", onclick: reset }, "Retirer les filtres") : h("p", {}, "Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande."));
+    none.replaceChildren(icon("list-ul"), h("h2", { class: "wa-heading-m" }, entries.length ? t("Aucun échange ne correspond") : t("Aucun échange")),
+      entries.length ? h("wa-button", { size: "s", onclick: reset }, t("Retirer les filtres")) : h("p", {}, t("Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande.")));
   }
 
   /** Lit dans la base ce qui précède et répond aux filtres. */
@@ -65,11 +65,11 @@ export function journal(root, _argument, query) {
       items.replaceChildren(...entries.map(draw).reverse());
       cursor = found.at(-1)?.id ?? cursor;
       older.hidden = found.length < BATCH;
-      if (!found.length) say("Rien de plus ancien ne correspond.");
+      if (!found.length) say(t("Rien de plus ancien ne correspond."));
       count();
     } catch (error) { say(error.message, true); } finally { older.loading = false; }
   }
-  const older = h("wa-button", { appearance: "outlined", size: "s", onclick: dig }, start("arrow-down"), "Chercher plus loin");
+  const older = h("wa-button", { appearance: "outlined", size: "s", onclick: dig }, start("arrow-down"), t("Chercher plus loin"));
 
   function filter() {
     cursor = 0;
@@ -107,15 +107,15 @@ export function journal(root, _argument, query) {
 
   const pause = h("wa-button", { appearance: "outlined", size: "s", onclick: () => {
     paused = !paused;
-    pause.replaceChildren(start(paused ? "play" : "pause"), paused ? "Reprendre" : "Mettre en pause");
+    pause.replaceChildren(start(paused ? "play" : "pause"), paused ? t("Reprendre") : t("Mettre en pause"));
     count();
-  } }, start("pause"), "Mettre en pause");
+  } }, start("pause"), t("Mettre en pause"));
   const download = h("wa-button", { appearance: "outlined", size: "s", onclick: () => {
     save("albertos-journal.jsonl", entries.filter(matches).map((entry) => JSON.stringify(entry)).join("\n"), "application/x-ndjson");
-  } }, start("download"), "Télécharger");
+  } }, start("download"), t("Télécharger"));
 
   root.append(
-    heading("Journal", "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager.", pause, download),
+    heading(t("Journal"), t("Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."), pause, download),
     h("div", { class: "filters" }, source, kind, text, day, failed), counter, none, items, h("div", { class: "wa-cluster" }, older));
   count();
   return every(1500, refresh);

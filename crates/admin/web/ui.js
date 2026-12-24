@@ -1,5 +1,6 @@
 // Outils communs aux pages. Tout texte passe par le DOM, jamais par du HTML : le
 // contenu vient aussi de modules et de serveurs tiers.
+import { language, texts } from "/lang.js";
 
 /** Crée un élément. Une propriété connue de l'élément est affectée, sinon c'est un attribut. */
 export function h(tag, props = {}, ...children) {
@@ -20,11 +21,19 @@ export const icon = (name, props = {}) => h("wa-icon", { name, ...props });
 /** Icône posée au début d'un bouton. */
 export const start = (name) => icon(name, { slot: "start" });
 
-const plurals = new Intl.PluralRules("fr");
-/** Choisit la forme d'un nom : plural(2, "échange", "échanges"). */
-export const plural = (count, one, other) => `${count.toLocaleString("fr-CA")} ${plurals.select(count) === "one" ? one : other}`;
+const LOCALE = { fr: "fr-CA", en: "en-CA" }[language];
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+/** Texte dans la langue de l'appareil, avec ses {valeurs}. Le français sert de clé. */
+export const t = (text, values = {}) => fill(texts[text] ?? text, values);
+const plurals = new Intl.PluralRules(language);
+/** Choisit la forme d'après un nombre, écrit {n}, un singulier et un pluriel. */
+export function tn(count, one, other, values = {}) {
+  const forms = texts[one] ?? [one, other];
+  return fill(forms[plurals.select(count) === "one" ? 0 : 1], { n: number(count), ...values });
+}
+export const number = (value) => value.toLocaleString(LOCALE);
 
-const seconds = new Intl.NumberFormat("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const seconds = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Durée lisible à partir de millisecondes. */
 export const duration = (ms) => (ms < 1000 ? `${ms} ms` : `${seconds.format(ms / 1000)} s`);
 
@@ -34,8 +43,21 @@ export function clock(ms) {
   const time = new Date(ms);
   return `${two(time.getHours())}:${two(time.getMinutes())}:${two(time.getSeconds())}`;
 }
-const day = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long" });
+const day = new Intl.DateTimeFormat(LOCALE, { dateStyle: "long" });
 export const date = (ms) => day.format(ms);
+
+/** Met la page de base, écrite en français, dans la langue de l'appareil. */
+export function translate(root) {
+  document.documentElement.lang = language;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode, text = node.data.trim();
+    if (text) node.data = node.data.replace(text, () => t(text));
+  }
+  for (const name of ["label", "hint", "aria-label"]) {
+    for (const element of root.querySelectorAll(`[${name}]`)) element.setAttribute(name, t(element.getAttribute(name)));
+  }
+}
 
 /** Appelle l'appareil. Une session expirée ramène à l'écran d'entrée. */
 export async function api(method, path, body) {
@@ -53,7 +75,7 @@ export async function api(method, path, body) {
   }
   const reply = await response.json().catch(() => ({}));
   if (response.status === 401) dispatchEvent(new Event("albertos-login"));
-  if (!response.ok) throw Object.assign(new Error(reply.error || `Erreur ${response.status} de l’appareil.`), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(reply.error || t("Erreur {status} de l’appareil.", { status: response.status })), { status: response.status });
   return reply;
 }
 
@@ -76,7 +98,7 @@ function keptIcon(name, props = {}) {
   return h("span", { class: "glyph", ...rest, ...(label ? { role: "img", "aria-label": label } : {}) }, drawing);
 }
 
-const LOST = "AlbertOS ne répond pas : il est arrêté, ou hors du réseau. La page se reconnectera toute seule.";
+const LOST = t("AlbertOS ne répond pas : il est arrêté, ou hors du réseau. La page se reconnectera toute seule.");
 let waiting = false;
 /** Guette le retour d'AlbertOS après un arrêt, puis prévient la page. */
 async function waitForReturn() {
@@ -96,7 +118,7 @@ let hideTimer;
 /** Annonce un résultat. Une erreur reste affichée jusqu'à ce qu'on la ferme. */
 export function say(message, bad = false) {
   clearTimeout(hideTimer);
-  const close = h("wa-button", { size: "s", appearance: "plain", onclick: () => $status.replaceChildren() }, keptIcon("xmark", { label: "Fermer le message" }));
+  const close = h("wa-button", { size: "s", appearance: "plain", onclick: () => $status.replaceChildren() }, keptIcon("xmark", { label: t("Fermer le message") }));
   $status.replaceChildren(h("wa-callout", { variant: bad ? "danger" : "success", appearance: "filled-outlined" },
     keptIcon(bad ? "circle-exclamation" : "circle-check", { slot: "icon" }),
     h("div", { class: "toast-line" }, h("span", {}, message), close)));

@@ -1,25 +1,25 @@
 // Suit une demande de bout en bout : ce qui a été entendu, ce que le modèle a reçu
 // et demandé, ce que les outils ont rendu, et le temps passé à chaque étape.
-import { api, bounds, clock, date, duration, every, h, heading, icon, lazy, plural, pretty, save, say, start } from "/ui.js";
+import { api, bounds, clock, date, duration, every, h, heading, icon, lazy, pretty, save, say, start, t, tn } from "/ui.js";
 
 const STATUS = {
-  running: ["brand", "En cours", "spinner"],
-  done: ["success", "Terminée", "check"],
-  failed: ["danger", "Échec", "xmark"],
-  interrupted: ["warning", "Interrompue", "ban"],
+  running: ["brand", t("En cours"), "spinner"],
+  done: ["success", t("Terminée"), "check"],
+  failed: ["danger", t("Échec"), "xmark"],
+  interrupted: ["warning", t("Interrompue"), "ban"],
 };
-const ORIGIN = { button: ["hand-pointer", "Bouton"], wake: ["ear-listen", "Mot de réveil"], text: ["keyboard", "Demande écrite"], task: ["rotate-right", "Tâche programmée"], notice: ["puzzle-piece", "Notification analysée"] };
+const ORIGIN = { button: ["hand-pointer", t("Bouton")], wake: ["ear-listen", t("Mot de réveil")], text: ["keyboard", t("Demande écrite")], task: ["rotate-right", t("Tâche programmée")], notice: ["puzzle-piece", t("Notification analysée")] };
 const STEP = {
-  listen: ["microphone", "Écoute"],
-  transcribe: ["ear-listen", "Transcription"],
-  model: ["brain", "Modèle"],
-  tool: ["wrench", "Outil"],
-  speak: ["volume-high", "Synthèse et lecture"],
+  listen: ["microphone", t("Écoute")],
+  transcribe: ["ear-listen", t("Transcription")],
+  model: ["brain", t("Modèle")],
+  tool: ["wrench", t("Outil")],
+  speak: ["volume-high", t("Synthèse et lecture")],
 };
 
 const badge = (status) => h("wa-badge", { variant: STATUS[status][0], appearance: "filled" }, STATUS[status][1]);
 /** Ce qui remplace une demande absente. */
-const silence = (conversation) => ({ running: "Écoute en cours…", done: "Aucune parole entendue", failed: "Demande non comprise", interrupted: "Écoute interrompue" })[conversation.status];
+const silence = (conversation) => ({ running: t("Écoute en cours…"), done: t("Aucune parole entendue"), failed: t("Demande non comprise"), interrupted: t("Écoute interrompue") })[conversation.status];
 const excerpt = (conversation) => conversation.request || silence(conversation);
 
 function listItem(conversation, selected) {
@@ -33,10 +33,10 @@ function listItem(conversation, selected) {
 
 function bubbles(conversation) {
   return h("div", { class: "bubbles" },
-    conversation.request && h("div", { class: "bubble mine" }, h("span", { class: "wa-visually-hidden" }, "Demande : "), conversation.request),
-    conversation.reply && h("div", { class: "bubble theirs" }, h("span", { class: "wa-visually-hidden" }, "Réponse : "), conversation.reply),
+    conversation.request && h("div", { class: "bubble mine" }, h("span", { class: "wa-visually-hidden" }, t("Demande : ")), conversation.request),
+    conversation.reply && h("div", { class: "bubble theirs" }, h("span", { class: "wa-visually-hidden" }, t("Réponse : ")), conversation.reply),
     !conversation.request && h("p", { class: "about" }, silence(conversation)),
-    conversation.sound && conversation.status !== "running" && h("audio", { controls: true, preload: "none", src: `/api/conversations/${conversation.id}/sound`, "aria-label": "Réponse parlée" }),
+    conversation.sound && conversation.status !== "running" && h("audio", { controls: true, preload: "none", src: `/api/conversations/${conversation.id}/sound`, "aria-label": t("Réponse parlée") }),
     conversation.error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), conversation.error));
 }
 
@@ -45,8 +45,9 @@ function titles(steps) {
   const turns = steps.filter((step) => step.kind === "model").length;
   let turn = 0;
   return steps.map((step) => {
-    if (step.kind === "model" && turns > 1) return `Modèle, tour ${++turn}`;
-    if (step.kind === "tool") return step.details.find(([name]) => name === "Outil")?.[1] ?? "Outil";
+    if (step.kind === "model" && turns > 1) return t("Modèle, tour {turn}", { turn: ++turn });
+    // Le premier détail nomme l'outil ; son titre dépend de la langue.
+    if (step.kind === "tool") return step.details[0]?.[1] ?? t("Outil");
     return STEP[step.kind][1];
   });
 }
@@ -74,19 +75,19 @@ function levels(values) {
     return bar;
   }));
   return h("div", { class: "wa-stack wa-gap-2xs" }, bars,
-    h("p", { class: "about" }, `Volume du micro, ${Math.max(...values)} % au plus fort.`));
+    h("p", { class: "about" }, t("Volume du micro, {level} % au plus fort.", { level: Math.max(...values) })));
 }
 
 const block = (label, text) => text && h("div", { class: "wa-stack wa-gap-2xs" }, h("h3", { class: "label" }, label), h("pre", { class: "text" }, pretty(text)));
 
 const LABELS = {
-  listen: [null, "Fin de l’écoute"],
-  transcribe: [null, "Texte compris"],
-  model: ["Dernier message reçu", "Réponse du modèle"],
-  tool: ["Arguments", "Résultat rendu au modèle"],
-  speak: ["Texte lu", "Résultat"],
+  listen: [null, t("Fin de l’écoute")],
+  transcribe: [null, t("Texte compris")],
+  model: [t("Dernier message reçu"), t("Réponse du modèle")],
+  tool: [t("Arguments"), t("Résultat rendu au modèle")],
+  speak: [t("Texte lu"), t("Résultat")],
 };
-const RAW = { messages: "Messages envoyés au modèle", tools: "Outils offerts au modèle", widgets: "Cartes affichées à l’écran" };
+const RAW = { messages: t("Messages envoyés au modèle"), tools: t("Outils offerts au modèle"), widgets: t("Cartes affichées à l’écran") };
 
 function stepCard(step, title) {
   const [input, output] = LABELS[step.kind];
@@ -96,7 +97,7 @@ function stepCard(step, title) {
       h("h2", { class: "wa-heading-s step-title" }, h("span", { class: `dot ${step.kind}` }, icon(STEP[step.kind][0])), title),
       h("span", { class: "wa-cluster wa-gap-s" }, h("span", { class: "time" }, step.duration === null ? "" : duration(step.duration)),
         // Une réussite est la norme : une simple coche suffit.
-        step.status === "done" ? icon("circle-check", { label: "Réussie", class: "fine" }) : badge(step.status))),
+        step.status === "done" ? icon("circle-check", { label: t("Réussie"), class: "fine" }) : badge(step.status))),
     step.details.length > 0 && h("dl", { class: "facts" }, step.details.flatMap(([name, value]) => [h("dt", {}, name), h("dd", {}, value)])),
     step.levels.length > 0 && levels(step.levels),
     input && block(input, step.input),
@@ -113,15 +114,15 @@ function detail(conversation, neighbours) {
   const move = (id, name, label) => h("wa-button", { size: "s", appearance: "outlined", disabled: !id, href: id ? `#/conversations/${id}` : undefined }, icon(name, { label }));
   return [
     h("div", { class: "wa-split" },
-      h("wa-button", { class: "back", size: "s", appearance: "plain", href: "#/conversations" }, start("arrow-left"), "Conversations"),
+      h("wa-button", { class: "back", size: "s", appearance: "plain", href: "#/conversations" }, start("arrow-left"), t("Conversations")),
       h("div", { class: "wa-cluster wa-gap-xs" },
-        move(neighbours.older, "chevron-left", "Conversation précédente"),
-        move(neighbours.newer, "chevron-right", "Conversation suivante"),
-        h("wa-button", { size: "s", appearance: "outlined", onclick: () => save(`albertos-conversation-${conversation.id}.json`, JSON.stringify(conversation, null, 2), "application/json") }, start("download"), "Télécharger"))),
+        move(neighbours.older, "chevron-left", t("Conversation précédente")),
+        move(neighbours.newer, "chevron-right", t("Conversation suivante")),
+        h("wa-button", { size: "s", appearance: "outlined", onclick: () => save(`albertos-conversation-${conversation.id}.json`, JSON.stringify(conversation, null, 2), "application/json") }, start("download"), t("Télécharger")))),
     h("wa-card", {}, h("div", { class: "wa-stack" },
       h("div", { class: "wa-split" },
-        h("h2", { class: "wa-heading-m" }, `${date(conversation.time)} à ${clock(conversation.time)}`), badge(conversation.status)),
-      h("p", { class: "about wa-cluster wa-gap-xs" }, icon(glyph), [origin, conversation.duration !== null && duration(conversation.duration), plural(conversation.steps.length, "étape", "étapes")].filter(Boolean).join(" · ")),
+        h("h2", { class: "wa-heading-m" }, t("{date} à {time}", { date: date(conversation.time), time: clock(conversation.time) })), badge(conversation.status)),
+      h("p", { class: "about wa-cluster wa-gap-xs" }, icon(glyph), [origin, conversation.duration !== null && duration(conversation.duration), tn(conversation.steps.length, "{n} étape", "{n} étapes")].filter(Boolean).join(" · ")),
       bubbles(conversation),
       conversation.steps.length > 0 && timeline(conversation, names, cards))),
     ...cards,
@@ -134,16 +135,16 @@ export function conversations(root, argument) {
   const view = h("div", { class: "wa-stack talk-view" });
   let limit = 50;
   const look = () => { limit = 50; refresh(); };
-  const text = h("wa-input", { label: "Chercher", type: "search", size: "s", "with-clear": "", oninput: look, "onwa-clear": look });
-  const day = h("wa-input", { label: "Jour", type: "date", size: "s", "with-clear": "", onchange: look, "onwa-clear": look });
-  const older = h("wa-button", { size: "s", appearance: "plain", hidden: true, onclick: () => { limit = Math.min(limit * 2, 200); refresh(); } }, "Afficher plus");
+  const text = h("wa-input", { label: t("Chercher"), type: "search", size: "s", "with-clear": "", oninput: look, "onwa-clear": look });
+  const day = h("wa-input", { label: t("Jour"), type: "date", size: "s", "with-clear": "", onchange: look, "onwa-clear": look });
+  const older = h("wa-button", { size: "s", appearance: "plain", hidden: true, onclick: () => { limit = Math.min(limit * 2, 200); refresh(); } }, t("Afficher plus"));
   root.append(
-    heading("Conversations", "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé. Pour ne rien garder après un redémarrage, désactive l’historique dans les réglages.",
+    heading(t("Conversations"), t("Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé. Pour ne rien garder après un redémarrage, désactive l’historique dans les réglages."),
       h("wa-button", { appearance: "outlined", size: "s", onclick: async () => {
-        if (!confirm("Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière.")) return;
-        try { await api("DELETE", "/api/journal"); seen = shown = ""; location.hash = "#/conversations"; await refresh(); say("Conversations et journal effacés."); } catch (error) { say(error.message, true); }
-      } }, start("trash"), "Effacer conversations et journal")),
-    h("div", { class: `talk-layout${wanted ? " chosen" : ""}` }, h("nav", { "aria-label": "Conversations", class: "wa-stack" }, h("div", { class: "filters" }, text, day), list, older), view));
+        if (!confirm(t("Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."))) return;
+        try { await api("DELETE", "/api/journal"); seen = shown = ""; location.hash = "#/conversations"; await refresh(); say(t("Conversations et journal effacés.")); } catch (error) { say(error.message, true); }
+      } }, start("trash"), t("Effacer conversations et journal"))),
+    h("div", { class: `talk-layout${wanted ? " chosen" : ""}` }, h("nav", { "aria-label": t("Conversations"), class: "wa-stack" }, h("div", { class: "filters" }, text, day), list, older), view));
 
   let seen = "", shown = "", turn = 0;
   async function refresh() {
@@ -160,8 +161,8 @@ export function conversations(root, argument) {
       older.hidden = all.length < limit || limit >= 200;
       list.replaceChildren(...all.map((conversation) => listItem(conversation, conversation.id === id)));
       if (!all.length) {
-        view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, text.value || day.value ? "Aucune conversation ne correspond" : "Aucune conversation"),
-          h("p", {}, text.value || day.value ? "Essaie un autre mot ou un autre jour." : "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici.")));
+        view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, text.value || day.value ? t("Aucune conversation ne correspond") : t("Aucune conversation")),
+          h("p", {}, text.value || day.value ? t("Essaie un autre mot ou un autre jour.") : t("Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."))));
         shown = "";
         return;
       }
@@ -180,8 +181,8 @@ export function conversations(root, argument) {
       shown = content;
       view.replaceChildren(...detail(conversation, { older: all[position + 1]?.id, newer: all[position - 1]?.id }));
     } catch (error) {
-      if (mine === turn && error.status === 404) view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, "Conversation effacée"),
-        h("p", {}, "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."), h("wa-button", { href: "#/conversations" }, "Voir les conversations")));
+      if (mine === turn && error.status === 404) view.replaceChildren(h("div", { class: "empty" }, icon("comments"), h("h2", { class: "wa-heading-m" }, t("Conversation effacée")),
+        h("p", {}, t("Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières.")), h("wa-button", { href: "#/conversations" }, t("Voir les conversations"))));
     }
   }
   return every(1000, refresh);

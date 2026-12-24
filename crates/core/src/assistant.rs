@@ -79,10 +79,12 @@ fn says_nothing(text: &str) -> bool {
 fn listen_spec() -> ToolSpec {
     ToolSpec {
         name: LISTEN.to_owned(),
-        description: "Rouvre le micro après ta réponse. À appeler seulement si la personne doit \
+        description: tr!(
+            "Rouvre le micro après ta réponse. À appeler seulement si la personne doit \
                       continuer, par exemple pour dicter une liste ou jouer, et que tu ne poses \
                       pas de question."
-            .to_owned(),
+        )
+        .to_owned(),
         parameters: serde_json::json!({ "type": "object", "properties": {} }),
         acts: false,
     }

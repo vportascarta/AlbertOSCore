@@ -177,6 +177,16 @@ async fn entree_lecture_et_enregistrement() {
     };
     assert_eq!(save(&value).await, StatusCode::OK);
     assert_eq!(backend.config().language, "en");
+    // Les textes suivent, et se lisent même avant l'entrée.
+    let texts = async || {
+        let reply = http.get(url("/lang.js")).send().await.unwrap();
+        reply.text().await.unwrap()
+    };
+    let english = texts().await;
+    assert!(english.starts_with("export const language = \"en\";"));
+    assert!(english.contains("\"Enregistrer\":\"Save\""), "{english}");
+    backend.0.lock().unwrap().language = "fr".to_owned();
+    assert!(texts().await.contains("texts = {}"));
     assert_eq!(backend.config().llm.api_key.reveal(), "cle-1234");
     let recorder = backend.journal().recorder("maison", []);
     recorder.record(Kind::Tool, "un", "", false, None);

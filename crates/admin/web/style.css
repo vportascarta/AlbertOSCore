@@ -42,7 +42,8 @@ wa-tab-panel { --padding: var(--wa-space-l) 0 0; }
 .toast-line { display: flex; align-items: flex-start; gap: var(--wa-space-s); }
 .toast-line > span { flex: 1; min-width: 0; padding-block: var(--wa-space-2xs); overflow-wrap: anywhere; }
 .toast-line > wa-button { flex-shrink: 0; }
-.toast { position: fixed; z-index: 3; top: var(--wa-space-m); inset-inline: 0; width: min(32rem, calc(100% - 2 * var(--wa-space-m))); margin-inline: auto; }
+/* Au-dessus de l'en-tête de wa-page, qui est à 5. */
+.toast { position: fixed; z-index: 10; top: var(--wa-space-m); inset-inline: 0; width: min(32rem, calc(100% - 2 * var(--wa-space-m))); margin-inline: auto; }
 
 /* Réglages */
 .secret { display: flex; flex-direction: column; gap: var(--wa-space-2xs); }

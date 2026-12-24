@@ -56,25 +56,27 @@ impl ToolProvider for Builtin {
         vec![
             ToolSpec {
                 name: NOW.to_owned(),
-                description: "Donne la date, l'heure et le fuseau horaire locaux.".to_owned(),
+                description: tr!("Donne la date, l'heure et le fuseau horaire locaux.").to_owned(),
                 parameters: json!({ "type": "object", "properties": {} }),
                 acts: false,
             },
             ToolSpec {
                 name: SHOW.to_owned(),
-                description: "Affiche une carte à l'écran quand aucun autre outil ne montre déjà \
+                description: tr!(
+                    "Affiche une carte à l'écran quand aucun autre outil ne montre déjà \
                               l'information : recette, liste, comparaison, étapes."
-                    .to_owned(),
+                )
+                .to_owned(),
                 parameters: json!({
                     "type": "object",
                     "properties": {
-                        "title": { "type": "string", "description": "Titre court" },
-                        "body": { "type": "string", "description": "Texte de la carte" },
+                        "title": { "type": "string", "description": tr!("Titre court") },
+                        "body": { "type": "string", "description": tr!("Texte de la carte") },
                         "columns": { "type": "array", "items": { "type": "string" },
-                            "description": "En-têtes, pour un tableau" },
+                            "description": tr!("En-têtes, pour un tableau") },
                         "rows": { "type": "array",
                             "items": { "type": "array", "items": { "type": "string" } },
-                            "description": "Lignes du tableau" }
+                            "description": tr!("Lignes du tableau") }
                     },
                     "required": ["title"]
                 }),

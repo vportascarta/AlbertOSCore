@@ -9,7 +9,7 @@ use albertos_core::config::Secret;
 use albertos_core::database::Search;
 use albertos_core::journal::Journal;
 use albertos_core::reminder::Action;
-use albertos_i18n::tr;
+use albertos_i18n::{Language, tr};
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -191,6 +191,7 @@ pub async fn serve(
     for (path, kind, content) in FILES {
         app = app.route(path, get(move || file(kind, content)));
     }
+    let app = app.route("/lang.js", get(texts));
     let app = app.merge(private).layer(from_fn(harden)).with_state(admin);
     let listener = SecureListener::new(listener, identity)?;
     axum::serve(listener, app.into_make_service_with_connect_info::<Peer>()).await
@@ -202,6 +203,19 @@ async fn file(kind: &'static str, content: &'static str) -> impl IntoResponse {
         [(header::CONTENT_TYPE, format!("{kind}; charset=utf-8"))],
         content,
     )
+}
+
+/// Langue et textes de la page, donnés aussi avant l'entrée : ils ne disent rien d'autre
+/// de l'appareil.
+async fn texts(State(admin): Shared) -> impl IntoResponse {
+    let language = Language::from_code(&admin.backend.config().language);
+    let script = format!(
+        "export const language = \"{}\";\nexport const texts = {};\n",
+        language.code(),
+        language.page()
+    );
+    let kind = "text/javascript; charset=utf-8";
+    ([(header::CONTENT_TYPE, kind)], script)
 }
 
 async fn harden(request: Request, next: Next) -> Response {
