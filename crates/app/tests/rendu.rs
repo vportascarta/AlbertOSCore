@@ -693,6 +693,15 @@ fn parametres(bench: &Bench) {
         );
         seen.push(picture);
     }
+    // La zone claire d'un réglage survolé.
+    state.set_section(Section::Notices);
+    bench.draw("survol", 800, 480);
+    let position = slint::LogicalPosition::new(500.0, 250.0);
+    bench
+        .window
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    bench.draw("survol", 800, 480);
+    bench.window.dispatch_event(WindowEvent::PointerExited);
     state.set_page(Page::Home);
     let mut themes: Vec<Vec<u8>> = Vec::new();
     for theme in ["foret", "amethyste", "braise", "framboise", "clair"] {
