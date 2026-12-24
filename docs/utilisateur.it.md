@@ -148,7 +148,7 @@ Un modulo aggiunge capacità. **Meteo** e **Home Assistant** sono inclusi; **Ins
 
 Se il file di un modulo cambia, il modulo si ferma e chiede di nuovo la tua autorizzazione.
 
-**Home Assistant:** nel tuo profilo Home Assistant, pagina Sicurezza, crea un token di accesso di lunga durata. Incollalo nel modulo insieme all'indirizzo, poi scegli le entità visibili e comandabili, per esempio `light.*, climate.salotto`. **Entità sempre mostrate** sceglie quelle della pagina di riposo; se vuoto, mostra le prime 40, una scheda per ogni area di Home Assistant. Serrature, allarmi, garage e scene richiedono sempre un tocco sullo schermo: l'assistente da solo non può azionarli. Le scene possono essere liberate nelle impostazioni.
+**Home Assistant:** nel tuo profilo Home Assistant, pagina Sicurezza, crea un token di accesso di lunga durata. Incollalo nel modulo insieme all'indirizzo, poi scegli le entità visibili e comandabili, per esempio `light.*, climate.salotto`. **Entità sempre mostrate** sceglie quelle della pagina di riposo; se vuoto, mostra le prime 40, una scheda per ogni area di Home Assistant. Un'entità nascosta in Home Assistant non viene mostrata né trovata dall'assistente, e ogni sensore mantiene la precisione di visualizzazione scelta lì. Serrature, allarmi, garage e scene richiedono sempre un tocco sullo schermo: l'assistente da solo non può azionarli. Le scene possono essere liberate nelle impostazioni.
 
 Per regolare un apparecchio dalla sua scheda, aggiungilo alle **entità comandabili**, sotto lo strumento **Comanda un dispositivo**: `light.*, fan.*, climate.*, media_player.*, cover.*`. Una luce regolabile, un ventilatore a più velocità, un termostato o un lettore avranno allora il loro cursore e i loro pulsanti.
 

@@ -148,7 +148,7 @@ Um módulo acrescenta capacidades. **Tempo** e **Home Assistant** já vêm inclu
 
 Se o arquivo de um módulo mudar, ele para e pede sua autorização de novo.
 
-**Home Assistant:** no seu perfil do Home Assistant, página Segurança, crie um token de acesso de longa duração. Cole-o no módulo com o endereço e escolha as entidades visíveis e controláveis, por exemplo `light.*, climate.sala`. **Entidades sempre mostradas** escolhe as da página de repouso; vazio, mostra as 40 primeiras, um cartão por área do Home Assistant. Fechaduras, alarmes, garagens e cenas sempre exigem um toque na tela: o assistente sozinho não pode acioná-los. As cenas podem ser liberadas nas configurações.
+**Home Assistant:** no seu perfil do Home Assistant, página Segurança, crie um token de acesso de longa duração. Cole-o no módulo com o endereço e escolha as entidades visíveis e controláveis, por exemplo `light.*, climate.sala`. **Entidades sempre mostradas** escolhe as da página de repouso; vazio, mostra as 40 primeiras, um cartão por área do Home Assistant. Uma entidade oculta no Home Assistant não é mostrada nem encontrada pelo assistente, e cada sensor mantém a precisão de exibição escolhida lá. Fechaduras, alarmes, garagens e cenas sempre exigem um toque na tela: o assistente sozinho não pode acioná-los. As cenas podem ser liberadas nas configurações.
 
 Para ajustar um aparelho pelo seu cartão, adicione-o às **entidades controláveis**, na ferramenta **Controlar um dispositivo**: `light.*, fan.*, climate.*, media_player.*, cover.*`. Uma lâmpada com intensidade regulável, um ventilador de várias velocidades, um termostato ou um reprodutor passam a ter seu controle deslizante e seus botões.
 

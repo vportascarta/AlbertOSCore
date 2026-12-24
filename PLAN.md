@@ -136,7 +136,7 @@ Le core ne parle qu’à quatre interfaces Rust : `LanguageModel`, `SpeechToText
 
 ## Home Assistant
 
-- **Tout dans le module :** connexion WebSocket, jeton, liste des entités visibles ou commandables, outils et tuiles.
+- **Tout dans le module :** connexion WebSocket, jeton, liste des entités visibles ou commandables, outils et tuiles. Il suit les choix d’affichage de Home Assistant : entités masquées et décimales des capteurs.
 - **Ce que le core fournit :** des capacités génériques (HTTP, WebSocket, configuration secrète, widgets), utilisables par n’importe quel module.
 - **Actions sensibles :** pour une serrure ou le garage, le module n’agit pas tout de suite. Il affiche un bouton, et seul un toucher déclenche `on-action` ; le LLM ne le peut pas.
 - **Caméras :** résumé du modèle vision produit par une automatisation Home Assistant, puis affiché par le module.

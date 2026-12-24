@@ -148,7 +148,7 @@ A module adds abilities. **Weather** and **Home Assistant** are included; **Inst
 
 If a module's file changes, the module stops and asks for your approval again.
 
-**Home Assistant:** in your Home Assistant profile, on the Security page, create a long-lived access token. Paste it into the module along with the address, then choose which entities can be seen and controlled, for example `light.*, climate.living_room`. **Entities always shown** selects those on the home page; if empty, it shows the first 40, one card per Home Assistant area. Locks, alarms, garage doors and scenes always require a touch on the screen: the assistant cannot operate them on its own. Scenes can be freed in the settings.
+**Home Assistant:** in your Home Assistant profile, on the Security page, create a long-lived access token. Paste it into the module along with the address, then choose which entities can be seen and controlled, for example `light.*, climate.living_room`. **Entities always shown** selects those on the home page; if empty, it shows the first 40, one card per Home Assistant area. An entity hidden in Home Assistant is neither shown nor found by the assistant, and each sensor keeps the display precision set there. Locks, alarms, garage doors and scenes always require a touch on the screen: the assistant cannot operate them on its own. Scenes can be freed in the settings.
 
 To adjust a device from its card, add it to the **controllable entities**, under the **Control a device** tool: `light.*, fan.*, climate.*, media_player.*, cover.*`. A dimmable light, a multi-speed fan, a thermostat or a media player then gets its slider and buttons.
 
