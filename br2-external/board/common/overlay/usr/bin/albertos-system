@@ -206,6 +206,16 @@ explorer() {
     done
     montrer_wifi idle
 }
+# Demande la connexion. iwd peut avoir commencé seul, et refuser parce qu'il est occupé :
+# seul compte le réseau sur lequel il se trouve à la fin.
+connecter() {
+    for _ in 1 2 3; do
+        iwd call "$1" net.connman.iwd.Network Connect >/dev/null 2>&1 && return
+        sleep 2
+        case $(iwd get-property "$1" net.connman.iwd.Network Connected 2>/dev/null) in *true*) return ;; esac
+    done
+    return 1
+}
 rejoindre() {
     chemin=$(un path)
     nom=$(un name)
@@ -224,7 +234,7 @@ rejoindre() {
         printf '[Security]\nPassphrase=%s\n' "$phrase" > "$reseau"
         sleep 1
     fi
-    if iwd call "$chemin" net.connman.iwd.Network Connect >/dev/null 2>&1; then
+    if connecter "$chemin"; then
         montrer_wifi idle
         # L'adresse arrive un instant après la connexion.
         sleep 4
