@@ -48,6 +48,15 @@ const FIDGET: [Mood; 14] = [
 ];
 /// Quand on touche le visage.
 const PET: [Mood; 3] = [Mood::Surprised, Mood::Loving, Mood::Pleading];
+/// Tant que ça sonne.
+const RING: [Mood; 4] = [
+    Mood::Surprised,
+    Mood::Bouncing,
+    Mood::Waving,
+    Mood::Grooving,
+];
+/// Temps laissé à chacune : certaines ne finissent pas d'elles-mêmes.
+const RING_TURN: Duration = Duration::from_millis(1_800);
 /// Échecs de suite, du premier au dernier.
 const FAIL: [Mood; 3] = [Mood::Sad, Mood::Refusing, Mood::Angry];
 
@@ -73,6 +82,7 @@ pub struct Avatar {
     next_fidget: Duration,
     dozed: bool,
     working: bool,
+    ringing: bool,
     /// Expression qui conclura la demande, si un outil en a décidé.
     ending: Option<Mood>,
     failures: usize,
@@ -95,6 +105,7 @@ impl Avatar {
             next_fidget: Duration::from_secs(20),
             dozed: false,
             working: false,
+            ringing: false,
             ending: None,
             failures: 0,
             pets: 0,
@@ -196,6 +207,21 @@ impl Avatar {
         }
     }
 
+    /// Une sonnerie commence ou finit.
+    pub fn set_ringing(&mut self, ringing: bool, now: Duration) {
+        if std::mem::replace(&mut self.ringing, ringing) == ringing || !self.is_calm() {
+            return;
+        }
+        self.stir(now);
+        // Surpris d'abord, soulagé à la fin.
+        let mood = if ringing {
+            Mood::Surprised
+        } else {
+            Mood::Happy
+        };
+        self.show(mood, now);
+    }
+
     /// On touche l'écran.
     pub fn touch(&mut self, now: Duration) {
         self.stir(now);
@@ -259,6 +285,15 @@ impl Avatar {
             return;
         }
         if !self.is_calm() {
+            return;
+        }
+        if self.ringing {
+            let over = now.saturating_sub(self.since) > RING_TURN || mood == Mood::Idle;
+            // Sans mouvement, la surprise suffit : la bannière dit le reste.
+            if over && !still {
+                let mood = self.pick(&RING);
+                self.show(mood, now);
+            }
             return;
         }
         match mood {
@@ -357,6 +392,32 @@ mod tests {
             seen.insert(avatar.mood());
         }
         seen
+    }
+
+    #[test]
+    fn s_agite_tant_que_ca_sonne() {
+        let mut avatar = Avatar::new(3);
+        let at = Duration::from_millis;
+        avatar.set_ringing(true, at(0));
+        assert_eq!(avatar.mood(), Mood::Surprised);
+        let mut seen = HashSet::new();
+        for step in 1..200 {
+            avatar.draw(at(step * 100), false, false);
+            // Au repos le temps d'une image, entre deux expressions.
+            if avatar.mood() != Mood::Idle {
+                seen.insert(avatar.mood());
+            }
+        }
+        assert!(
+            seen.len() >= 3 && seen.iter().all(|mood| RING.contains(mood)),
+            "{seen:?}"
+        );
+        avatar.set_ringing(false, at(21_000));
+        assert_eq!(avatar.mood(), Mood::Happy);
+        // Une conversation passe avant.
+        avatar.set_phase(Phase::Listening, at(22_000));
+        avatar.set_ringing(true, at(22_100));
+        assert_eq!(avatar.mood(), Mood::Listening);
     }
 
     #[test]

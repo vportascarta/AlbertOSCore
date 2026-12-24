@@ -203,7 +203,7 @@ Un courriel peut contenir un piège destiné à l'assistant. L'analyse le traite
 | Conversation | Réécoute et historique |
 | Notifications | Sons, lecture à voix haute, silence la nuit, choix pour chaque sorte de notification |
 | Son | Micro et haut-parleur, avec essai |
-| Thèmes | Six thèmes, animations réduites |
+| Thèmes | Dix thèmes, cinq sombres et cinq clairs ; animations réduites |
 | Réseau (système complet) | Adresses et Wi-Fi |
 | Date et heure | Fuseau ; en système complet, heure automatique ou à la main |
 | Mise à jour (système complet) | Chercher, installer, installer la nuit |

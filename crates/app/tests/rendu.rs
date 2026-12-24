@@ -383,6 +383,12 @@ fn notifications(bench: &Bench) {
 
 fn banniere(bench: &Bench, mut all: Vec<Reminder>) {
     let state = bench.ui.global::<State>();
+    // Un clic sur la barre du haut aussi, mais pas ailleurs sur le bord.
+    bench.tap(150.0, 8.0);
+    assert!(!state.get_shade());
+    bench.tap(400.0, 8.0);
+    assert!(state.get_shade());
+    state.set_shade(false);
     // Glisser depuis le haut ouvre aussi le volet.
     bench.swipe_down(400.0);
     assert!(state.get_shade());
@@ -404,6 +410,13 @@ fn banniere(bench: &Bench, mut all: Vec<Reminder>) {
     };
     pass(30);
     assert!(state.get_banner_shown());
+    assert!(state.get_ringing());
+    let first = bench.draw("notif-sonne", 1280, 720);
+    bench
+        .clock
+        .set(bench.clock.get() + Duration::from_millis(330));
+    assert_ne!(bench.draw("notif-sonne", 1280, 720), first);
+    bench.draw("notif-sonne", 800, 480);
     let done = Rc::new(RefCell::new(Vec::new()));
     bench.ui.global::<Logic>().on_notice({
         let done = Rc::clone(&done);
@@ -419,7 +432,10 @@ fn banniere(bench: &Bench, mut all: Vec<Reminder>) {
     bench.apply(Event::Rang(all[0].clone()));
     assert!(state.get_banner_shown());
     bench.draw("notif-rappel", 800, 480);
-    pass(13);
+    assert!(state.get_ringing());
+    pass(5);
+    assert!(!state.get_ringing() && state.get_banner_shown());
+    pass(8);
     assert!(!state.get_banner_shown());
     assert_eq!(state.get_notice_count(), 2);
     bench.apply(Event::Reminders(Vec::new()));
@@ -704,7 +720,17 @@ fn parametres(bench: &Bench) {
     bench.window.dispatch_event(WindowEvent::PointerExited);
     state.set_page(Page::Home);
     let mut themes: Vec<Vec<u8>> = Vec::new();
-    for theme in ["foret", "amethyste", "braise", "framboise", "clair"] {
+    for theme in [
+        "foret",
+        "amethyste",
+        "braise",
+        "framboise",
+        "clair",
+        "clairiere",
+        "lilas",
+        "abricot",
+        "petale",
+    ] {
         bench.apply(settings(theme));
         let picture = bench.draw(&format!("theme-{theme}"), 1280, 720);
         assert!(

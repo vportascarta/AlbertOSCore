@@ -108,6 +108,9 @@ impl View {
 
     /// Répercute un événement du core sur `window`.
     pub fn apply(&mut self, window: &MainWindow, event: Event) {
+        let Some(event) = self.attend(window, event) else {
+            return;
+        };
         let state = window.global::<State>();
         match event {
             Event::Phase(phase) => self.set_phase(window, phase),
@@ -116,13 +119,8 @@ impl View {
                 self.open_talk(window);
                 self.hear(text);
             }
-            Event::Microphone(_) => sound::show(window, &event),
-            Event::Reminders(items) => self.notices.set(window, items, (self.clock)()),
-            Event::Rang(item) => {
-                // Le visage se réveille avec la sonnerie.
-                self.avatar.touch((self.clock)());
-                self.notices.ring(window, item.id, (self.clock)());
-            }
+            // Déjà traités par `attend`.
+            Event::Microphone(_) | Event::Reminders(_) | Event::Rang(_) => {}
             Event::Turn => match self.live(EntryKind::Reply) {
                 Some(row) if !self.text(row).is_empty() => {
                     self.settle(row);
@@ -237,6 +235,31 @@ impl View {
             }
             CorePhase::Thinking | CorePhase::Speaking => {}
         }
+    }
+
+    /// Traite ce qui ne vient pas de la conversation ; rend le reste.
+    fn attend(&mut self, window: &MainWindow, event: Event) -> Option<Event> {
+        let now = (self.clock)();
+        match event {
+            Event::Microphone(_) => sound::show(window, &event),
+            Event::Reminders(items) => {
+                self.notices.set(window, items, now);
+                self.follow_ring();
+            }
+            Event::Rang(item) => {
+                self.avatar.touch(now);
+                self.notices.ring(window, item.id, now);
+                self.follow_ring();
+            }
+            other => return Some(other),
+        }
+        None
+    }
+
+    /// Le visage s'agite tant que ça sonne.
+    fn follow_ring(&mut self) {
+        self.avatar
+            .set_ringing(self.notices.is_ringing(), (self.clock)());
     }
 
     /// Change le nombre de colonnes de cartes.
@@ -368,6 +391,7 @@ impl View {
     /// À appeler chaque seconde : retour au repos, puis sommeil.
     pub fn tick(&mut self, window: &MainWindow) {
         self.notices.tick(window, (self.clock)());
+        self.follow_ring();
         if !matches!(self.phase, CorePhase::Idle | CorePhase::Error) {
             return;
         }
@@ -512,14 +536,13 @@ impl View {
         let state = window.global::<State>();
         state.set_columns(model(columns.into_iter().map(model)));
         state.set_widget_groups(model(self.tiles.iter().map(|(source, widgets)| {
-            let hidden = self.display.hidden.get(source);
-            let listed = |name: &str| hidden.is_some_and(|names| names.iter().any(|n| n == name));
+            let shown = |widget: &Widget| !is_hidden(&self.display.hidden, source, widget.name());
             WidgetGroup {
                 source: source.into(),
-                shown: !listed(WHOLE),
+                shown: widgets.iter().any(shown),
                 widgets: model(widgets.iter().map(|widget| WidgetChoice {
                     title: widget.name().into(),
-                    shown: !listed(widget.name()),
+                    shown: shown(widget),
                 })),
             }
         })));
@@ -527,26 +550,36 @@ impl View {
 }
 
 /// Note le choix d'afficher ou non un widget ; `name` vide vaut pour tout le module.
-pub fn choose(display: &mut Display, source: &str, name: &str, shown: bool) {
-    let name = if name.is_empty() { WHOLE } else { name };
-    set_hidden(&mut display.hidden, source, name, !shown);
+///
+/// `known` nomme les widgets du module. L'interrupteur du module suit les leurs : tous
+/// masqués, il l'est aussi ; en montrer un le remontre, sans les autres.
+pub fn choose(display: &mut Display, source: &str, name: &str, shown: bool, known: &[String]) {
+    let hidden = display.hidden.remove(source).unwrap_or_default();
+    let whole = hidden.iter().any(|name| name == WHOLE);
+    let mut names = match (name, shown) {
+        ("", true) => Vec::new(),
+        ("", false) => vec![WHOLE.to_owned()],
+        _ if whole => known.to_vec(),
+        _ => hidden,
+    };
+    if !name.is_empty() {
+        names.retain(|other| other != name);
+        if !shown {
+            names.push(name.to_owned());
+        }
+        if !known.is_empty() && known.iter().all(|name| names.contains(name)) {
+            names = vec![WHOLE.to_owned()];
+        }
+    }
+    if !names.is_empty() {
+        display.hidden.insert(source.to_owned(), names);
+    }
 }
 
 fn is_hidden(hidden: &BTreeMap<String, Vec<String>>, source: &str, name: &str) -> bool {
     hidden
         .get(source)
         .is_some_and(|names| names.iter().any(|hidden| hidden == WHOLE || hidden == name))
-}
-
-fn set_hidden(hidden: &mut BTreeMap<String, Vec<String>>, source: &str, name: &str, hide: bool) {
-    let names = hidden.entry(source.to_owned()).or_default();
-    names.retain(|known| known != name);
-    if hide {
-        names.push(name.to_owned());
-    }
-    if names.is_empty() {
-        hidden.remove(source);
-    }
 }
 
 /// Vrai si un widget demande une confirmation : on peut l'annuler.
@@ -746,17 +779,21 @@ mod tests {
     }
 
     #[test]
-    fn masque_un_widget_ou_tout_un_module() {
-        let mut hidden = BTreeMap::new();
-        set_hidden(&mut hidden, "Météo", "Québec", true);
-        assert!(is_hidden(&hidden, "Météo", "Québec"));
-        assert!(!is_hidden(&hidden, "Météo", "Prévisions"));
-        set_hidden(&mut hidden, "Météo", WHOLE, true);
-        assert!(is_hidden(&hidden, "Météo", "Prévisions"));
-        // Le choix fait widget par widget survit au module masqué puis remontré.
-        set_hidden(&mut hidden, "Météo", WHOLE, false);
-        assert!(is_hidden(&hidden, "Météo", "Québec"));
-        set_hidden(&mut hidden, "Météo", "Québec", false);
-        assert!(hidden.is_empty());
+    fn l_interrupteur_du_module_suit_ses_widgets() {
+        let known = ["Québec".to_owned(), "Prévisions".to_owned()];
+        let mut display = Display::default();
+        let mut set = |name: &str, shown| {
+            choose(&mut display, "Météo", name, shown, &known);
+            let hidden = |name: &str| is_hidden(&display.hidden, "Météo", name);
+            (hidden("Québec"), hidden("Prévisions"), hidden("Nouveau"))
+        };
+        assert_eq!(set("Québec", false), (true, false, false));
+        // Le dernier masqué emporte le module, et ce qui viendra.
+        assert_eq!(set("Prévisions", false), (true, true, true));
+        assert_eq!(set("Québec", true), (false, true, false));
+        assert_eq!(set("Prévisions", true), (false, false, false));
+        assert_eq!(set("", false), (true, true, true));
+        assert_eq!(set("", true), (false, false, false));
+        assert!(display.hidden.is_empty());
     }
 }

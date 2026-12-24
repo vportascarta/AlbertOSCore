@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use jiff::civil::{Date, Time, Weekday};
+use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan, ZonedDateTime};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -321,11 +322,14 @@ fn millis(length: Duration) -> u64 {
 }
 
 fn local(time: u64) -> ZonedDateTime {
+    in_zone(time, clock::now().time_zone())
+}
+
+fn in_zone(time: u64, zone: &TimeZone) -> ZonedDateTime {
     let time = i64::try_from(time)
         .ok()
         .and_then(|time| Timestamp::from_millisecond(time).ok());
-    time.unwrap_or_default()
-        .to_zoned_datetime(clock::now().time_zone().clone())
+    time.unwrap_or_default().to_zoned_datetime(zone.clone())
 }
 
 fn missing(id: u64) -> Error {
@@ -896,7 +900,12 @@ impl Reminders {
                 if item.public.repeat != Repeat::None {
                     // Écrite avant d'agir : une tâche qui ferait planter l'appareil ne
                     // recommence pas à chaque démarrage.
-                    item.public.due = following_time(item.public.due, now, item.public.repeat);
+                    item.public.due = following_time(
+                        item.public.due,
+                        now,
+                        item.public.repeat,
+                        clock::now().time_zone(),
+                    );
                     self.persist(&item.public);
                 }
                 continue;
@@ -904,7 +913,12 @@ impl Reminders {
             if item.public.repeat != Repeat::None {
                 // Le prochain attend déjà pendant que celui-ci s'affiche.
                 let mut following = item.public.clone();
-                following.due = following_time(item.public.due, now, item.public.repeat);
+                following.due = following_time(
+                    item.public.due,
+                    now,
+                    item.public.repeat,
+                    clock::now().time_zone(),
+                );
                 next.push(following);
                 item.public.repeat = Repeat::None;
             }
@@ -959,14 +973,14 @@ fn future(due: &ZonedDateTime) -> Result<u64, Error> {
 }
 
 /// Prochaine fois après `now`, à la même heure locale.
-fn following_time(due: u64, now: u64, repeat: Repeat) -> u64 {
+fn following_time(due: u64, now: u64, repeat: Repeat, zone: &TimeZone) -> u64 {
     if let Repeat::Every(minutes) = repeat {
         let step = u64::from(minutes.max(MIN_EVERY)) * 60_000;
         // Après un arrêt, une seule exécution rattrape toutes celles manquées.
         return due + (now.saturating_sub(due) / step + 1) * step;
     }
     let step = if repeat == Repeat::Weekly { 7 } else { 1 };
-    let mut time = local(due);
+    let mut time = in_zone(due, zone);
     // Deux ans d'arrêt au plus : la borne évite une boucle sans fin.
     for _ in 0..800 {
         let Ok(later) = time.checked_add(step.days()) else {
@@ -1557,19 +1571,18 @@ mod tests {
         // Vendredi soir, puis lundi.
         let millis =
             |time: ZonedDateTime| u64::try_from(time.timestamp().as_millisecond()).unwrap();
-        clock::set_zone("America/Toronto").unwrap();
+        let zone = TimeZone::get("America/Toronto").unwrap();
         let friday = millis(at("2026-12-25T18:00"));
         assert_eq!(
-            following_time(friday, friday + 1, Repeat::Weekdays),
+            following_time(friday, friday + 1, Repeat::Weekdays, &zone),
             millis(at("2026-12-28T18:00"))
         );
         // Le passage à l'heure d'été garde 7 h du matin.
         let saturday = millis(at("2027-03-13T07:00"));
         assert_eq!(
-            following_time(saturday, saturday + 1, Repeat::Daily),
+            following_time(saturday, saturday + 1, Repeat::Daily, &zone),
             millis(at("2027-03-14T07:00"))
         );
-        clock::set_zone("").unwrap();
     }
 
     #[test]

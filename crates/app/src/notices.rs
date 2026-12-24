@@ -29,6 +29,8 @@ const MODES: [ChannelMode; 4] = [
 ];
 /// Temps d'affichage d'une bannière ; celle d'un minuteur reste tant qu'il sonne.
 const BANNER: Duration = Duration::from_secs(12);
+/// Durée de l'animation d'une notification qui arrive.
+const SHAKE: Duration = Duration::from_secs(4);
 /// Temps ajouté à un minuteur, et report d'un rappel.
 const MORE: Duration = Duration::from_mins(1);
 const SNOOZE: Duration = Duration::from_mins(10);
@@ -41,6 +43,7 @@ pub struct Notices {
     upcoming: Rc<VecModel<Notice>>,
     /// Numéro montré en bannière, et depuis quand.
     banner: Option<(u64, Duration)>,
+    ringing: bool,
 }
 
 impl std::fmt::Debug for Notices {
@@ -75,6 +78,12 @@ impl Notices {
         self.tick(window, now);
     }
 
+    /// Vrai pendant qu'une sonnerie doit se voir.
+    #[must_use]
+    pub fn is_ringing(&self) -> bool {
+        self.ringing
+    }
+
     /// Avance les comptes à rebours ; à appeler chaque seconde.
     pub fn tick(&mut self, window: &MainWindow, now: Duration) {
         let time = wall();
@@ -95,6 +104,14 @@ impl Notices {
             nearest.map_or_else(SharedString::default, |notice| notice.left.clone()),
         );
 
+        // Un rappel ne sonne qu'un instant : son animation dure le temps d'être vue.
+        self.ringing = active.iter().any(|notice| {
+            let fresh = self.banner.is_some_and(|(id, since)| {
+                notice.id == id.to_string() && now.saturating_sub(since) < SHAKE
+            });
+            notice.done && (fresh || notice.ringing && notice.kind == NoticeKind::Timer)
+        });
+        state.set_ringing(self.ringing);
         if let Some((id, since)) = self.banner {
             let shown = active.iter().find(|notice| notice.id == id.to_string());
             match shown {

@@ -505,7 +505,7 @@ async fn un_minuteur_sonne_en_boucle_jusqu_a_ce_qu_on_l_arrete() {
     let (opened, played) = *speaker.0.lock().unwrap();
     // Une fois pour l'annonce, puis une seule ouverture pour toute la boucle.
     assert_eq!(opened, 2);
-    assert!((8..=10).contains(&played), "{played}");
+    assert!((12..=15).contains(&played), "{played}");
     reminders.act(timer.id, Action::Dismiss).unwrap();
     sleep(Duration::from_millis(100)).await;
     let stopped = *speaker.0.lock().unwrap();

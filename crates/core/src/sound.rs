@@ -68,8 +68,8 @@ mod tests {
     fn chaque_son_se_lit() {
         for sound in [Sound::Alarm, Sound::Notification, Sound::Error] {
             let (format, samples) = sound.samples().unwrap();
-            assert_eq!((format.rate, format.width, format.channels), (44_100, 2, 2));
-            let seconds = samples.len() / (44_100 * 4);
+            assert_eq!((format.rate, format.width, format.channels), (44_100, 2, 1));
+            let seconds = samples.len() / (44_100 * 2);
             assert!((1..5).contains(&seconds), "{sound:?} : {seconds} s");
         }
     }

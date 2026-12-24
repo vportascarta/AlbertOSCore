@@ -27,7 +27,7 @@ struct Palette {
     on_accent: u32,
 }
 
-const PALETTES: [Palette; 6] = [
+const PALETTES: [Palette; 10] = [
     Palette {
         id: "ocean",
         name: "Océan",
@@ -98,6 +98,54 @@ const PALETTES: [Palette; 6] = [
         text: 0x17_202c,
         muted: 0x50_5e74,
         accent: 0x1d_62d1,
+        on_accent: 0xff_ffff,
+    },
+    Palette {
+        id: "clairiere",
+        name: "Clairière",
+        dark: false,
+        canvas: 0xee_f6f1,
+        surface: 0xff_ffff,
+        line: 0xcb_dfd3,
+        text: 0x14_241b,
+        muted: 0x4a_6254,
+        accent: 0x0e_7848,
+        on_accent: 0xff_ffff,
+    },
+    Palette {
+        id: "lilas",
+        name: "Lilas",
+        dark: false,
+        canvas: 0xf4_f1fb,
+        surface: 0xff_ffff,
+        line: 0xdb_d2ec,
+        text: 0x22_1a33,
+        muted: 0x60_557a,
+        accent: 0x6b_42c6,
+        on_accent: 0xff_ffff,
+    },
+    Palette {
+        id: "abricot",
+        name: "Abricot",
+        dark: false,
+        canvas: 0xfb_f3ec,
+        surface: 0xff_ffff,
+        line: 0xec_dacb,
+        text: 0x2b_1c11,
+        muted: 0x72_5747,
+        accent: 0xad_480b,
+        on_accent: 0xff_ffff,
+    },
+    Palette {
+        id: "petale",
+        name: "Pétale",
+        dark: false,
+        canvas: 0xfc_f1f5,
+        surface: 0xff_ffff,
+        line: 0xf0_d3dd,
+        text: 0x2e_1620,
+        muted: 0x78_5061,
+        accent: 0xbd_245d,
         on_accent: 0xff_ffff,
     },
 ];

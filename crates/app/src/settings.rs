@@ -51,15 +51,30 @@ pub fn connect(window: &MainWindow, control: &Control) {
     logic.on_show_group({
         let control = control.clone();
         move |source, shown| {
-            let change = control.change(|config| choose(&mut config.display, &source, "", shown));
+            let change = control.change(|config| {
+                choose(
+                    &mut config.display,
+                    &source,
+                    "",
+                    shown,
+                    &control.known(&source),
+                );
+            });
             report(&control, change);
         }
     });
     logic.on_show_widget({
         let control = control.clone();
         move |source, title, shown| {
-            let change =
-                control.change(|config| choose(&mut config.display, &source, &title, shown));
+            let change = control.change(|config| {
+                choose(
+                    &mut config.display,
+                    &source,
+                    &title,
+                    shown,
+                    &control.known(&source),
+                );
+            });
             report(&control, change);
         }
     });

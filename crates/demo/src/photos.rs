@@ -94,6 +94,8 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
         "braise",
         "framboise",
         "clair",
+        "clairiere",
+        "petale",
         "ocean",
     ] {
         camera

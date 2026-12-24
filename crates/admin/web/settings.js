@@ -291,7 +291,7 @@ function hosts(id, asked) {
 function tool(id, item, settings, draw) {
   const at = ["modules", id, "tools"];
   const mode = get(at)[item.name] ?? item.mode;
-  return h("div", { class: "tool wa-stack wa-gap-s" },
+  return h("div", { class: "option wa-stack wa-gap-s" },
     h("div", {}, h("strong", {}, item.title || item.name), h("p", { class: "about" }, item.description)),
     choice("Quand l’assistant l’utilise", mode, MODES, (value) => { set(at, { ...get(at), [item.name]: value }); draw(); }),
     mode !== "off" && settings.filter((other) => other.tool === item.name).map((other) => setting(id, other, settings, draw)));
@@ -304,7 +304,7 @@ function channel(id, item, draw) {
   const at = ["modules", id, "channels"];
   const chosen = get(at)[item.name] ?? { mode: item.mode === "analyze" ? "show" : item.mode, prompt: "", tools: false };
   const change = (part) => set(at, { ...get(at), [item.name]: { ...chosen, ...get(at)[item.name], ...part } });
-  return h("div", { class: "tool wa-stack wa-gap-s" },
+  return h("div", { class: "option wa-stack wa-gap-s" },
     h("div", {}, h("strong", {}, item.title || item.name), item.description && h("p", { class: "about" }, item.description)),
     choice("Quand elle arrive", chosen.mode, CHANNELS, (mode) => { change({ mode }); draw(); }),
     chosen.mode === "analyze" && h("wa-textarea", {
@@ -396,21 +396,27 @@ export function modules(root) {
   return () => clearInterval(timer);
 }
 
-const THEMES = [["ocean", "Océan"], ["foret", "Forêt"], ["amethyste", "Améthyste"], ["braise", "Braise"], ["framboise", "Framboise"], ["clair", "Plein jour"]];
+const THEMES = [["ocean", "Océan"], ["foret", "Forêt"], ["amethyste", "Améthyste"], ["braise", "Braise"], ["framboise", "Framboise"], ["clair", "Plein jour"], ["clairiere", "Clairière"], ["lilas", "Lilas"], ["abricot", "Abricot"], ["petale", "Pétale"]];
 
-/** Interrupteurs des widgets d'un module ; « * » masque le module entier. */
+/** Interrupteurs des widgets d'un module, dont le premier suit les autres ; « * » masque le module entier. */
 function widgets(source, names, draw) {
-  const hidden = () => draft.display.hidden[source] ?? [];
-  const change = (name, shown) => {
-    const next = hidden().filter((item) => item !== name);
-    if (!shown) next.push(name);
+  const hidden = draft.display.hidden[source] ?? [];
+  const isShown = (name) => !hidden.includes("*") && !hidden.includes(name);
+  const save = (next) => {
     if (next.length) draft.display.hidden[source] = next;
     else delete draft.display.hidden[source];
     notify(dirty());
+    draw();
   };
-  const line = (label, name, redraw) => h("wa-switch", { checked: !hidden().includes(name), onchange: (event) => { change(name, event.target.checked); redraw?.(); } }, label);
-  return h("div", { class: "wa-stack wa-gap-s" }, line(h("strong", {}, source), "*", draw),
-    !hidden().includes("*") && h("div", { class: "nested wa-stack wa-gap-s" }, names.map((name) => line(name, name))));
+  const change = (name, shown) => {
+    // Un module masqué l'est pour tous ses widgets : en montrer un garde les autres masqués.
+    const next = (hidden.includes("*") ? names : hidden).filter((item) => item !== name);
+    if (!shown) next.push(name);
+    save(names.every((item) => next.includes(item)) ? ["*"] : next);
+  };
+  return h("div", { class: "wa-stack wa-gap-s" },
+    h("wa-switch", { checked: names.some(isShown), onchange: (event) => save(event.target.checked ? [] : ["*"]) }, h("strong", {}, source)),
+    h("div", { class: "nested wa-stack wa-gap-s" }, names.map((name) => h("wa-switch", { checked: isShown(name), onchange: (event) => change(name, event.target.checked) }, name))));
 }
 
 export function display(root) {

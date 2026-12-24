@@ -348,6 +348,14 @@ impl Control {
         }
     }
 
+    /// Noms des widgets que propose le module affiché sous le nom `source`.
+    #[must_use]
+    pub fn known(&self, source: &str) -> Vec<String> {
+        let known = self.inner.widgets.lock();
+        let known = known.unwrap_or_else(PoisonError::into_inner);
+        known.get(source).cloned().unwrap_or_default()
+    }
+
     /// Signale un échec à l'écran.
     pub fn report(&self, error: &Error) {
         tracing::warn!(%error, "demande de l'écran en échec");

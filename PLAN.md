@@ -24,7 +24,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | Étape | État |
 | --- | --- |
 | 1. Wyoming sur tes services | Client testé contre la bibliothèque officielle ; **reste l’essai sur tes serveurs** |
-| 2. Interface adaptable | Refaite : page de repos, conversation en bulles, paramètres par catégories, six thèmes et visage ; dessinée à trois tailles par `crates/app/tests/rendu.rs` |
+| 2. Interface adaptable | Refaite : page de repos, conversation en bulles, paramètres par catégories, dix thèmes et visage ; dessinée à trois tailles par `crates/app/tests/rendu.rs` |
 | 3. Assistant du core | Fait : quatre interfaces, adaptateurs compatible OpenAI et Claude, repli ; **reste l’essai avec ton Ollama** |
 | 4. Modules WASM | Fait : contrat WIT, réseau limité, rechargement à chaud, module météo |
 | 5. Home Assistant | Module testé contre un faux serveur ; **reste l’essai sur ta maison** |

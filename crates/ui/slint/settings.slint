@@ -43,25 +43,13 @@ component Group inherits VerticalLayout {
     }
 }
 
-// Libellé d'abord, interrupteur au bord : la ligne entière se touche.
-// La zone claire déborde du texte de chaque côté, dans la marge du groupe, et le texte
-// reste aligné sur le reste de la page.
-component SettingSwitch inherits Rectangle {
-    private property <length> overhang: 12px;
-    in-out property <bool> checked <=> inner.checked;
-    in property <string> label <=> inner.label;
-    in property <string> description <=> inner.description;
-    callback activated <=> inner.activated;
-    min-height: inner.min-height;
-    preferred-height: inner.preferred-height;
-    inner := KitSwitch {
-        x: -root.overhang;
-        width: root.width + 2 * root.overhang;
-        control-size: ControlSize.comfortable;
-        control-width: ControlWidth.fill;
-        label-position: ChoiceLabelPosition.start;
-        padding-inline: root.overhang;
-    }
+// Libellé d'abord, interrupteur au bord : la ligne entière se touche. La zone claire
+// garde une marge avec le bloc, et le texte une marge avec elle.
+component SettingSwitch inherits KitSwitch {
+    control-size: ControlSize.comfortable;
+    control-width: ControlWidth.fill;
+    label-position: ChoiceLabelPosition.start;
+    padding-inline: 14px;
 }
 
 component ChoiceRow inherits Rectangle {
@@ -197,8 +185,8 @@ component WidgetsPage inherits VerticalLayout {
             label: group.source;
             activated => { Logic.show-group(group.source, !group.shown); }
         }
-        if group.shown: Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
-        if group.shown: VerticalLayout {
+        Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
+        VerticalLayout {
             spacing: 12px;
             for widget in group.widgets: SettingSwitch {
                 checked: widget.shown;

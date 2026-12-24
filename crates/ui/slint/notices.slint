@@ -46,17 +46,24 @@ component NoticeButtons inherits HorizontalLayout {
 
 component NoticeText inherits HorizontalLayout {
     in property <Notice> notice;
+    // Fait trembler l'icône pendant la sonnerie.
+    in property <bool> shaking;
     spacing: 12px;
     VerticalLayout {
         alignment: start;
         padding-top: 2px;
-        KitIcon {
+        Rectangle {
+            width: 22px;
+            height: 22px;
+            KitIcon {
+            x: root.shaking ? 3px * sin(1deg * mod(animation-tick() / 1ms, 260) / 260 * 360) : 0px;
             control-size: ControlSize.comfortable;
             glyph: root.notice.kind == NoticeKind.timer ? LucideIcons.timer()
                 : root.notice.kind == NoticeKind.reminder ? LucideIcons.bell()
                 : root.notice.kind == NoticeKind.task ? LucideIcons.repeat()
                 : root.notice.kind == NoticeKind.module ? LucideIcons.blocks() : LucideIcons.house();
             ink: root.notice.done ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
+            }
         }
     }
     VerticalLayout {
@@ -286,7 +293,7 @@ export component Banner inherits Rectangle {
     content := VerticalLayout {
         padding: 16px;
         spacing: 12px;
-        NoticeText { notice: State.banner; }
+        NoticeText { notice: State.banner; shaking: State.ringing && !Look.reduce-motion; }
         NoticeButtons { notice: State.banner; }
     }
 }
