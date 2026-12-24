@@ -58,7 +58,7 @@ cargo tree --workspace --prefix none --format "{p} {l}" | sort -u
 | [Linux](https://kernel.org) | Noyau | GPL-2.0 |
 | [systemd](https://systemd.io) | Services, réseau, heure | LGPL-2.1 ou ultérieure |
 | [RAUC](https://rauc.io) | Mises à jour signées | LGPL-2.1 |
-| [Caddy](https://caddyserver.com) | Serveur des mises à jour, hors de l’image | Apache-2.0 |
+| [nginx](https://nginx.org) | Serveur des mises à jour, hors de l’image | BSD-2-Clause |
 | [GNU GRUB](https://www.gnu.org/software/grub/) | Démarrage | GPL-3.0 ou ultérieure |
 | [BusyBox](https://busybox.net) | Commandes de base | GPL-2.0 |
 | [iwd](https://iwd.wiki.kernel.org) | Wi-Fi | LGPL-2.1 ou ultérieure |

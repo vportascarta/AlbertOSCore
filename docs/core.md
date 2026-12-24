@@ -248,22 +248,14 @@ Un serveur de fichiers, en Docker Compose, dans `serveur/`. Il ne contient aucun
 
    ```sh
    ssh moi@serveur mkdir -p albertos-maj/versions
-   scp serveur/compose.yaml serveur/Caddyfile moi@serveur:albertos-maj/
+   scp serveur/compose.yaml serveur/nginx.conf moi@serveur:albertos-maj/
    ```
 
-2. **Réseau local :** rien à régler. **Internet :** fais pointer un nom de domaine vers la machine, ouvre les ports 80 et 443, et crée `albertos-maj/.env` :
+2. Démarre-le, dans `albertos-maj` : `docker compose up -d`. Il écoute sur le port 8099 ; `PORT=8080` dans un fichier `.env` le change.
+3. Publie avec `scripts/publier.sh`, puis contrôle : `curl http://ADRESSE:8099/albertos-x86_64.version`.
+4. Dans l'administration, donne `http://ADRESSE:8099` comme **Adresse des versions**.
 
-   ```sh
-   SITE=maj.exemple.ca
-   PORT_HTTP=80
-   PORT_HTTPS=443
-   ```
-
-   Caddy obtient et renouvelle alors le certificat seul. Derrière un proxy qui fait déjà le HTTPS, garde le réglage du réseau local et dirige-le vers le port 8099.
-
-3. Démarre-le, dans `albertos-maj` : `docker compose up -d`.
-4. Publie avec `scripts/publier.sh`, puis contrôle : `curl http://ADRESSE:8099/albertos-x86_64.version`.
-5. Dans l'administration, donne `http://ADRESSE:8099`, ou `https://maj.exemple.ca`, comme **Adresse des versions**. Un certificat auto-signé serait refusé.
+**Sur Internet :** ce serveur parle HTTP seulement. Les mises à jour étant signées, cela suffit pour le contenu ; pour le HTTPS, mets devant lui un proxy qui a un certificat reconnu. Un certificat auto-signé serait refusé.
 
 Un appareil saute directement à la dernière version annoncée : les anciens `.raucb` peuvent être effacés, sauf pendant un [changement d'autorité](#changer-dautorité).
 
