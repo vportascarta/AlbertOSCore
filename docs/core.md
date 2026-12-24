@@ -53,6 +53,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `modules/` | Modules, espace de travail séparé |
 | `wit/` | Contrat entre le core et les modules |
 | `br2-external/` | Tout ce que l'image ajoute à Buildroot, qui n'est jamais modifié |
+| `vendor/` | Deux bibliothèques de Slint copiées et adaptées, refaites par `scripts/vendor-*.sh` ; les correctifs sont dans `vendor/correctifs/` |
 | `serveur/` | Le serveur qui distribue les mises à jour, en Docker Compose |
 
 **Une demande :** `Session` (`core/voice.rs`) écoute et transcrit, `Assistant` (`core/assistant.rs`) dialogue avec le modèle et appelle les outils, puis `Event` décrit chaque étape. `View` (`app/view.rs`) traduit ces événements pour Slint. Le journal et les traces passent par `core/journal.rs` et `core/conversation.rs`.

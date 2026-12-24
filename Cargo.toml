@@ -65,6 +65,8 @@ wasmtime-wasi = { version = "52", default-features = false }
 # Versions assouplies, voir scripts/vendor-slint-kit.sh.
 [patch.crates-io]
 slint-kit-core = { path = "vendor/slint-kit-core" }
+# Dessine en mémoire ordinaire, voir scripts/vendor-slint-linuxkms.sh.
+i-slint-backend-linuxkms = { path = "vendor/i-slint-backend-linuxkms" }
 
 # Les erreurs gardent leurs numéros de ligne ; le débogage complet prenait 100 Go.
 [profile.dev]

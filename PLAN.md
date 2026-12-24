@@ -78,6 +78,7 @@ scripts/run-qemu.sh --neuf
 - **Racine compressée en gzip :** GRUB y lit le noyau et ne connaît pas zstd.
 - **Voix en flux :** la réponse est lue phrase par phrase pendant que le modèle l’écrit.
 - **slint-kit-core embarqué** (`vendor/`, refait par `scripts/vendor-slint-kit.sh`) : ses versions figées excluaient Wasmtime. À retirer quand slint-kit les assouplit.
+- **i-slint-backend-linuxkms embarqué et corrigé** (`vendor/`, refait par `scripts/vendor-slint-linuxkms.sh`) : Slint 1.19.1 dessinait droit dans la mémoire vidéo et redessinait tout l’écran à chaque image. Relire cette mémoire pour un voile transparent prenait 522 ms par image en 1080p sur une puce Intel, contre 4 ms en mémoire ordinaire. À retirer quand Slint dessinera lui-même en mémoire ordinaire.
 - **Visage BoopFace porté en Rust** (`crates/face`, licence MIT) : aucun moteur JavaScript.
 - **Boutons à icône seule sous 1000 px de large**, avec leur texte au-delà ; le libellé reste lu par un lecteur d’écran.
 - **Pas d’écran de moins de 800 px de large :** la disposition en portrait est abandonnée.

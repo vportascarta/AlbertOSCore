@@ -1,0 +1,113 @@
+diff -ru a/display/swdisplay/dumbbuffer.rs b/display/swdisplay/dumbbuffer.rs
+--- a/display/swdisplay/dumbbuffer.rs
++++ b/display/swdisplay/dumbbuffer.rs
+@@ -2,7 +2,7 @@
+ // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+ 
+ // cSpell: ignore Uyvy Vyuy Xbgr Yuyv Yvyu
+-use std::cell::RefCell;
++use std::cell::{Cell, RefCell};
+ use std::sync::Arc;
+ 
+ use crate::drmoutput::DrmOutput;
+@@ -18,6 +18,11 @@
+     back_buffer: RefCell<DumbBuffer>,
+     /// Buffer currently on the way to the display, to become front_buffer
+     in_flight_buffer: RefCell<DumbBuffer>,
++    /// Frame in regular memory. Blending reads pixels back, which is very slow in the
++    /// write-combined dumb buffers, so they only ever receive finished frames.
++    frame: RefCell<Box<[u8]>>,
++    /// Whether `frame` holds the previous frame, so that only changes need repainting.
++    frame_is_valid: Cell<bool>,
+ }
+ 
+ impl DumbBufferDisplay {
+@@ -60,7 +65,19 @@
+         )?
+         .into();
+ 
+-        Ok(Arc::new(Self { drm_output, front_buffer, back_buffer, in_flight_buffer }))
++        let frame_size = {
++            let buffer = &front_buffer.borrow().buffer_handle;
++            buffer.pitch() as usize * buffer.size().1 as usize
++        };
++
++        Ok(Arc::new(Self {
++            drm_output,
++            front_buffer,
++            back_buffer,
++            in_flight_buffer,
++            frame: RefCell::new(vec![0; frame_size].into_boxed_slice()),
++            frame_is_valid: Cell::new(false),
++        }))
+     }
+ }
+ 
+@@ -78,7 +95,6 @@
+         ) -> Result<(), PlatformError>,
+     ) -> Result<(), PlatformError> {
+         let mut back_buffer = self.back_buffer.borrow_mut();
+-        let age = back_buffer.age;
+         let format = back_buffer.format;
+         let pitch = back_buffer.buffer_handle.pitch();
+         let height = back_buffer.buffer_handle.size().1;
+@@ -87,13 +103,24 @@
+             .map_dumb_buffer(&mut back_buffer.buffer_handle)
+             .map_err(|e| PlatformError::Other(format!("Error mapping dumb buffer: {e}")))
+             .and_then(|mut buffer| {
+-                callback(mapped_pixel_buffer(buffer.as_mut(), pitch, height)?, age, format)
++                let target = mapped_pixel_buffer(buffer.as_mut(), pitch, height)?;
++                let mut frame = self.frame.borrow_mut();
++                if frame.len() != target.len() {
++                    return Err("DRM dumb buffers differ in pitch".into());
++                }
++                // The frame is always the latest one, whichever buffer is up next.
++                let age = u8::from(self.frame_is_valid.replace(false));
++                callback(&mut frame, age, format)?;
++                target.copy_from_slice(&frame);
++                self.frame_is_valid.set(true);
++                Ok(())
+             })
+     }
+ 
+     fn is_write_combined_memory(&self) -> bool {
+-        // The kernel maps dumb buffers write-combined on most architectures.
+-        true
++        // `map_back_buffer` hands out a regular heap buffer; the write-combined
++        // dumb buffer is only written to, once the frame is complete.
++        false
+     }
+ 
+     fn as_presenter(self: Arc<Self>) -> Arc<dyn crate::display::Presenter> {
+@@ -123,14 +150,6 @@
+         self.back_buffer.swap(&self.front_buffer);
+         self.front_buffer.swap(&self.in_flight_buffer);
+ 
+-        self.in_flight_buffer.borrow_mut().age = 1;
+-        for buffer in [&self.back_buffer, &self.front_buffer] {
+-            let mut buffer_borrow = buffer.borrow_mut();
+-            if buffer_borrow.age != 0 {
+-                buffer_borrow.age += 1;
+-            }
+-        }
+-
+         // TODO: dirty framebuffer
+         self.drm_output.present(
+             self.in_flight_buffer.borrow().buffer_handle,
+@@ -143,7 +162,6 @@
+ struct DumbBuffer {
+     fb_handle: drm::control::framebuffer::Handle,
+     buffer_handle: drm::control::dumbbuffer::DumbBuffer,
+-    age: u8,
+     format: drm::buffer::DrmFourcc,
+     depth: u32,
+     bpp: u32,
+@@ -244,7 +262,7 @@
+             format!("Error creating framebuffer for dumb buffer for format {format}: {e}")
+         })?;
+ 
+-        Ok(Self { fb_handle, buffer_handle, age: 0, format, depth, bpp })
++        Ok(Self { fb_handle, buffer_handle, format, depth, bpp })
+     }
+ }
+ 

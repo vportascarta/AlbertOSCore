@@ -1,10 +1,10 @@
 {
   "0.3.1": {
-    "fr": ["Le Wi-Fi se connecte aussi quand le nom du réseau n’a que des lettres, des chiffres ou des espaces."],
-    "en": ["Wi-Fi now also connects when the network name has only letters, digits or spaces."],
-    "es": ["El Wi-Fi también se conecta cuando el nombre de la red solo tiene letras, números o espacios."],
-    "it": ["Il Wi-Fi si connette anche quando il nome della rete ha solo lettere, cifre o spazi."],
-    "pt": ["O Wi-Fi também se conecta quando o nome da rede só tem letras, números ou espaços."]
+    "fr": ["Le Wi-Fi se connecte aussi quand le nom du réseau n’a que des lettres, des chiffres ou des espaces.", "L’écran reste fluide avec le clavier ou les notifications ouverts."],
+    "en": ["Wi-Fi now also connects when the network name has only letters, digits or spaces.", "The screen stays smooth with the keyboard or notifications open."],
+    "es": ["El Wi-Fi también se conecta cuando el nombre de la red solo tiene letras, números o espacios.", "La pantalla sigue fluida con el teclado o las notificaciones abiertos."],
+    "it": ["Il Wi-Fi si connette anche quando il nome della rete ha solo lettere, cifre o spazi.", "Lo schermo resta fluido con la tastiera o le notifiche aperte."],
+    "pt": ["O Wi-Fi também se conecta quando o nome da rede só tem letras, números ou espaços.", "A tela continua fluida com o teclado ou as notificações abertos."]
   },
   "0.3.0": {
     "fr": ["Un appareil neuf connaît déjà l’adresse des mises à jour. Elle se change dans la page d’administration."],

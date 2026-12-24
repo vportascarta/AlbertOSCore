@@ -6,7 +6,7 @@ AlbertOS repose sur le travail de ces projets. Leurs licences restent les leurs 
 
 | Projet | Rôle | Licence |
 | --- | --- | --- |
-| [Slint](https://slint.dev) | Interface graphique | GPL-3.0, ou licences Slint |
+| [Slint](https://slint.dev) | Interface graphique. `vendor/i-slint-backend-linuxkms` est une copie corrigée de son affichage sans bureau | GPL-3.0, ou licences Slint |
 | [slint-kit](https://github.com/damione1/slint-kit) | Composants et thèmes. `vendor/slint-kit-core` en est une copie aux versions assouplies | GPL-3.0 ou ultérieure |
 | [SlintPlot](https://github.com/trondegil/slintplot) | Graphiques | GPL-3.0, ou licences SlintPlot |
 | [BoopFace](https://github.com/CX-ArtLab/BoopFace) | Expressions du visage, portées en Rust dans `crates/face` | MIT, © 2026 CX ART Lab |
