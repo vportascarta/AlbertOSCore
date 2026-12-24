@@ -48,10 +48,11 @@ component NoticeText inherits HorizontalLayout {
     in property <Notice> notice;
     // Fait trembler l'icône pendant la sonnerie.
     in property <bool> shaking;
+    // Sur une seule ligne, tout se centre sur les boutons d'à côté.
+    in property <bool> centered;
     spacing: 12px;
     VerticalLayout {
-        alignment: start;
-        padding-top: 2px;
+        alignment: root.centered ? center : start;
         Rectangle {
             width: 22px;
             height: 22px;
@@ -67,7 +68,7 @@ component NoticeText inherits HorizontalLayout {
         }
     }
     VerticalLayout {
-        alignment: start;
+        alignment: root.centered ? center : start;
         horizontal-stretch: 1;
         min-width: 0px;
         spacing: 2px;
@@ -120,11 +121,16 @@ component Upcoming inherits Rectangle {
     in property <Notice> notice;
     background: KitThemeContext.current.surface;
     border-radius: 16px;
+    border-width: 1px;
+    border-color: KitThemeContext.current.border-subtle;
     HorizontalLayout {
-        padding: 10px;
-        padding-left: 14px;
+        padding: 14px;
+        // Le bouton, sans fond, a déjà de l'air autour de son icône.
+        padding-top: 8px;
+        padding-bottom: 8px;
+        padding-right: 2px;
         spacing: 4px;
-        NoticeText { horizontal-stretch: 1; notice: root.notice; }
+        NoticeText { horizontal-stretch: 1; centered: true; notice: root.notice; }
         if root.notice.kind == NoticeKind.task: VerticalLayout {
             alignment: center;
             KitIconButton {
@@ -222,8 +228,11 @@ export component Shade inherits Rectangle {
         TouchArea { }
         VerticalLayout {
             padding: Look.margin;
+            // L'ascenseur passe dans la marge : les cartes s'alignent sur le bouton Fermer.
+            padding-right: 0px;
             spacing: Look.margin;
             header := HorizontalLayout {
+                padding-right: Look.margin;
                 spacing: 12px;
                 Text {
                     text: "Notifications";
@@ -250,8 +259,7 @@ export component Shade inherits Rectangle {
                 scrolled => { Logic.touched(); }
                 list := VerticalLayout {
                     alignment: start;
-                    // La place de l'ascenseur.
-                    padding-right: 12px;
+                    padding-right: Look.margin;
                     spacing: 10px;
                     if root.empty: Text {
                         text: "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière.";
