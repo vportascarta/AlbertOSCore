@@ -153,7 +153,7 @@ La première construction prend plus d'une heure et télécharge 3 Go ; les suiv
 
 | Variable | Rôle |
 | --- | --- |
-| `ALBERTOS_VERSION` | Version, comme `1.4.2`. Sinon : `MAJEUR.MINEUR` de `Cargo.toml`, puis le nombre de commits |
+| `ALBERTOS_VERSION` | Version d'un essai, comme `1.4.2`. Sinon, celle de `Cargo.toml`, la même que l'application |
 | `ALBERTOS_KEYS` | Dossier des clés. Sinon `~/.config/albertos/ota` |
 | `ALBERTOS_SSH_KEY` | Clé publique autorisée dès le départ. **Pour les essais seulement** : l'image s'ouvre alors en SSH |
 
@@ -207,7 +207,7 @@ Construis ensuite avec la même variable. Une image d'essai refuse tes vraies mi
 
 ## Publier une version
 
-1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. La version par défaut compte les commits.
+1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. La version est celle de `Cargo.toml` ; elle a déjà monté avec chaque changement, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md).
 2. Construis **sans** `ALBERTOS_SSH_KEY` :
 
    ```sh

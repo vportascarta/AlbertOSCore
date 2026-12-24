@@ -312,7 +312,7 @@ flowchart TD
 - **Modèle à copier :** [rasputin-os](https://github.com/geekdojo/rasputin-os) (Buildroot, RAUC, `tryboot`).
 - **Limite du Pi :** le firmware ne compte pas les tentatives de démarrage, d’où le watchdog et le contrôle de santé.
 - **Signature :** l’image contient l’autorité et la liste des clés révoquées ; la clé de signature et l’autorité restent hors du dépôt, sauvegardées.
-- **Versions :** `MAJEUR.MINEUR.CORRECTIF`. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
+- **Versions :** `MAJEUR.MINEUR.CORRECTIF`, un seul numéro pour l’app et l’OS, dans `Cargo.toml`. Le mineur monte à chaque fonctionnalité, le correctif quand il n’y a que des corrections. Les images d’essai numérotées jusqu’à 0.2.64 précèdent cette règle ; la première vraie version est la 0.2.0. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
 - **Clé USB :** un `albertos-x86_64-<version>.raucb` à la racine de la clé est proposé à l’écran. Même signature exigée, et rien ne s’installe sans un toucher.
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
 - **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.

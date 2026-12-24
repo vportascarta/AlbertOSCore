@@ -16,6 +16,19 @@ bibliothèque ou ressource s'ajoute à `CREDITS.md`, avec sa licence.
 Commite souvent : un commit par changement cohérent qui compile et passe les tests,
 avec un message qui dit ce qui change et pourquoi. N'attends pas la fin d'une étape.
 
+## Versions
+
+L'app et l'OS partagent un seul numéro, `version` dans `[workspace.package]` de
+`Cargo.toml`. Monte-le dans le même commit que le changement :
+
+- **Fonctionnalité ajoutée :** le mineur monte et le correctif revient à zéro (0.2.3 → 0.3.0).
+- **Corrections seulement :** le correctif monte (0.2.3 → 0.2.4).
+- **Ni l'un ni l'autre** (documentation, plan, tests, outils de développement) : rien ne change.
+
+Reporte le numéro dans les dépendances `crates/*` de `Cargo.toml` et dans
+`crates/demo/Cargo.toml`, puis lance `cargo check` pour `Cargo.lock`. Les modules et
+le contrat WIT ont leur propre version.
+
 ## Skills
 
 Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).
