@@ -481,7 +481,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 **À essayer avant tout le reste,** car trois points peuvent changer le choix : compiler ces bibliothèques hors ligne dans Buildroot (`sherpa-onnx` télécharge les siennes) ; faire cohabiter `ort` et `sherpa-onnx` avec un seul ONNX Runtime ; lire les voix Piper récentes, dont certaines exigent Piper 1.5.
 
-**Licences :** les modèles fournis par openWakeWord sont réservés à un usage non commercial, et chaque voix Piper a la sienne. L'image ne les contient pas ; la licence s'affiche avant le téléchargement. Pour un appareil vendu, il faudrait d'autres modèles, par exemple ceux de microWakeWord (Apache 2.0).
+**Licences :** les modèles fournis par openWakeWord sont réservés à un usage non commercial, et chaque voix Piper a la sienne. Cela convient à AlbertOS, projet ouvert sans but commercial. Le dépôt et l'image ne les contiennent pas, car la GPLv3 permet à d'autres un usage commercial que ces modèles interdisent : l'appareil les télécharge à la source, après avoir montré leur licence.
 
 **Fini quand :** Internet coupé et aucun serveur vocal, avec Ollama sur le réseau de la maison, on réveille Albert, on lui parle et il répond ; délais mesurés et notés ici.
 
@@ -513,7 +513,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Facultatif, par personne :** éteint par défaut, activé par la personne elle-même avec son NIP, effacé d'un toucher.
 - **Rien n'est enregistré :** seules des empreintes chiffrées restent sur l'appareil. Elles ne partent ni vers le LLM, ni vers un module, ni dans le journal. L'écran montre quand la caméra est ouverte.
 - **Image :** ajouter les caméras USB au noyau (`CONFIG_USB_VIDEO_CLASS`).
-- **Hors de la maison :** au Québec, une entreprise qui crée une banque biométrique doit la déclarer à la CAI et obtenir un consentement exprès. À vérifier avant toute installation au travail.
+- **Prévu pour la maison :** le guide d'utilisation dira qu'une entreprise qui l'installe a ses propres obligations sur la biométrie, comme la déclaration à la CAI au Québec.
 
 **Fini quand :** les erreurs sont mesurées avec les vraies personnes de la maison et des invités, et le seuil est choisi d'après ces mesures.
 
@@ -527,7 +527,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 ### À décider pour la suite
 
 - [ ] Reconnaissance : suffit-elle pour le contenu personnel, ou faut-il toujours le NIP ?
-- [ ] Appareil pour la maison seulement, ou vendu un jour ? Cela change les modèles vocaux permis.
+- [x] Jamais de produit commercial : AlbertOS reste un projet ouvert. Les modèles réservés à un usage non commercial conviennent.
 - [ ] Mini PC, micro, haut-parleur et caméra : quels modèles ?
 
 ## Risques
