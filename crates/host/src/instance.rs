@@ -354,7 +354,22 @@ impl Runtime {
         store.epoch_deadline_async_yield_and_update(1);
         let start = Module::instantiate_async(&mut store, component, &self.linker);
         let limit = self.limits.call;
-        let module = guard(limit, start).await?;
+        let module = guard(limit, start).await.map_err(|error| {
+            // Une fonction absente vient presque toujours d'un ancien contrat, une de trop
+            // des options de l'outil qui a produit le composant.
+            let detail = std::error::Error::source(&error).map(ToString::to_string);
+            match detail {
+                Some(detail) if detail.contains("no export") => {
+                    Error::tool("le module suit un autre contrat : recompile-le avec l'actuel")
+                        .with_source(detail)
+                }
+                Some(detail) if detail.contains("not found in the linker") => {
+                    Error::tool("le module demande une fonction hors du contrat")
+                        .with_source(detail)
+                }
+                _ => error,
+            }
+        })?;
         let instance = Instance {
             store,
             module,
@@ -399,9 +414,9 @@ impl Instance {
         Manifest::parse(&json).map_err(Failure::Crash)
     }
 
-    pub(crate) async fn init(&mut self, config: &str) -> Result<(), Failure> {
+    pub(crate) async fn configure(&mut self, config: &str) -> Result<(), Failure> {
         let start = Instant::now();
-        let call = self.module.call_init(&mut self.store, config);
+        let call = self.module.call_configure(&mut self.store, config);
         let result = flatten(guard(self.limit, call).await);
         self.note(Kind::Lifecycle, "démarrage", "", start, &result, |()| {
             String::new()

@@ -61,7 +61,7 @@ scripts/run-qemu.sh --neuf
 
 ### Documentation
 
-`docs/` a un guide par lecteur : [utilisation](docs/utilisateur.md), [modules](docs/modules.md), écrit pour être donné à Claude, et [core](docs/core.md), avec la construction, les clés et la publication. `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets.
+`docs/` a un guide par lecteur : [utilisation](docs/utilisateur.md), [modules](docs/modules.md), écrit pour être donné à Claude, et [core](docs/core.md), avec la construction, les clés et la publication. `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets. Un module peut vivre hors du dépôt et dans un autre langage : le programme embarque le contrat, le banc d’essai et trois exemples (`albertos module nouveau rust|javascript|python`), et `scripts/essayer-exemples.sh` les essaie. Le contrat 0.2 nomme `configure` l’ancienne fonction `init`, qui faisait planter l’outil Python.
 
 ### Décisions prises en route
 
@@ -156,7 +156,7 @@ AlbertOS/
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
   docs/          guides, plaquettes et vidéo
-  scripts/       demo.sh, nouveau-module.sh, essayer-module.sh, bundle.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
+  scripts/       demo.sh, nouveau-module.sh, essayer-module.sh, essayer-exemples.sh, bundle.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
   vendor/        slint-kit-core aux versions assouplies
 ```
 
@@ -184,7 +184,7 @@ flowchart LR
 ```
 
 ```wit
-package albertos:module@0.1.0;
+package albertos:module@0.2.0;
 
 world module {
   import log: func(message: string);
@@ -196,7 +196,7 @@ world module {
   record reply { summary: string, widgets: string }    // texte pour le LLM, blocs JSON pour l'écran
 
   export describe: func() -> string;                   // JSON : nom, config, permissions, outils
-  export init: func(config: string) -> result<_, string>;
+  export configure: func(config: string) -> result<_, string>;
   export call: func(tool: string, args: string) -> result<reply, string>;
   export refresh: func() -> result<string, string>;    // tuile permanente, sans LLM
   export on-action: func(id: string) -> result<_, string>;

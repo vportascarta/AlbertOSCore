@@ -55,7 +55,7 @@ impl Program {
             Some(self.notifier.clone()),
         );
         let (mut instance, inbox) = start.await?;
-        instance.init(&self.settings).await?;
+        instance.configure(&self.settings).await?;
         Ok((instance, inbox))
     }
 }

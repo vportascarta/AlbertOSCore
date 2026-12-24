@@ -108,6 +108,12 @@ Après un changement du core ou de l'interface, rejoue aussi les 20 demandes, 6 
 scripts/demo.sh verifier
 ```
 
+Après un changement de `wit/` ou de `exemples/`, crée, compile et essaie un module dans chaque langage, hors du dépôt. Il faut npm, `python3-venv` et Internet :
+
+```sh
+scripts/essayer-exemples.sh
+```
+
 Mets à jour le guide concerné dans `docs/` et, s'il y a une décision, `PLAN.md`.
 
 ## Construire l'image

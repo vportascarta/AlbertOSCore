@@ -33,7 +33,7 @@ impl Guest for Essai {
         )
     }
 
-    fn init(config: String) -> Result<(), String> {
+    fn configure(config: String) -> Result<(), String> {
         if config.contains("refuse") {
             return Err("réglage refusé".to_owned());
         }

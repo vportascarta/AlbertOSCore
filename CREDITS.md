@@ -80,6 +80,10 @@ scripts/build.sh x86_64 legal-info
 
 `crates/core/sounds` : composés pour AlbertOS par `scripts/sons.py`, sans aucun enregistrement. Domaine public, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr).
 
+## Modules d'exemple
+
+`exemples/` s'appuie sur [jco et ComponentizeJS](https://github.com/bytecodealliance/jco) (JavaScript, TypeScript) et [componentize-py](https://github.com/bytecodealliance/componentize-py) (Python), Apache-2.0 avec exception LLVM. Installés par qui écrit un module, ils ne sont pas livrés avec AlbertOS ; un module compilé contient leur moteur. Les jours fériés viennent de [Canada Holidays](https://canada-holidays.ca), MIT.
+
 ## Inspirations et outils
 
 - [Cornelius](https://github.com/lfpoulain/Cornelius) : principes d'un assistant dont les modules remplissent des cartes. Aucun code repris.

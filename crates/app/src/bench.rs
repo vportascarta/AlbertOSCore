@@ -1,7 +1,9 @@
 //! Banc d'essai d'un module : le vrai hôte et la vraie interface, sans appareil.
 
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::Duration;
 
 use albertos_core::Event;
@@ -12,14 +14,23 @@ use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
 use albertos_host::{Limits, Manifest, Modules, State, Status};
+use albertos_ui::{Logic, MainWindow};
 use anyhow::{Context, bail, ensure};
 use serde_json::Value;
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, WindowAdapter};
+use slint::{ComponentHandle, PhysicalSize, PlatformError, Rgb8Pixel, SharedPixelBuffer};
 use tokio::sync::mpsc;
 use tokio::time::{sleep, timeout};
 
+use crate::view::View;
+
 /// Aide de la commande.
-pub const USAGE: &str = "\
-albertos-demo module FICHIER.wasm [options] [outil '{\"argument\":1}']
+const USAGE: &str = "\
+albertos module nouveau rust|javascript|python DOSSIER
+                            crée un module complet, à part de tout dépôt
+albertos module contrat     écrit le contrat module.wit, à copier dans ton projet
+albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
 
   --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)
   --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)
@@ -28,6 +39,47 @@ albertos-demo module FICHIER.wasm [options] [outil '{\"argument\":1}']
   --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720
   --petit                dessine en 800 × 480";
 
+/// Contrat entre AlbertOS et un module, embarqué pour qui n'a pas ce dépôt.
+const CONTRACT: &str = include_str!("../../../wit/module.wit");
+/// Nom et contenu de chaque fichier.
+type Files = &'static [(&'static str, &'static str)];
+
+/// Module d'exemple dans chaque langage : fichiers, puis commandes qui le compilent.
+const TEMPLATES: [(&str, Files, &str); 3] = [
+    (
+        "rust",
+        &[
+            ("Cargo.toml", include_str!("../../../exemples/rust/Cargo.toml")),
+            ("src/lib.rs", include_str!("../../../exemples/rust/src/lib.rs")),
+            (".gitignore", "/target\n"),
+        ],
+        "cargo build --release --target wasm32-wasip2
+  albertos module target/wasm32-wasip2/release/jours_feries.wasm next_holidays",
+    ),
+    (
+        "javascript",
+        &[
+            ("package.json", include_str!("../../../exemples/javascript/package.json")),
+            ("module.js", include_str!("../../../exemples/javascript/module.js")),
+            (".gitignore", "/node_modules\n*.wasm\n"),
+        ],
+        "npm install
+  npm run build
+  albertos module jours-feries.wasm next_holidays",
+    ),
+    (
+        "python",
+        &[
+            ("requirements.txt", include_str!("../../../exemples/python/requirements.txt")),
+            ("module.py", include_str!("../../../exemples/python/module.py")),
+            (".gitignore", "/.venv\n__pycache__\n*.wasm\n"),
+        ],
+        "python3 -m venv .venv
+  .venv/bin/pip install -r requirements.txt
+  .venv/bin/componentize-py -d wit/module.wit -w module componentize --stub-wasi module -o jours-feries.wasm
+  albertos module jours-feries.wasm next_holidays",
+    ),
+];
 /// Temps laissé au module pour se décrire, démarrer et donner sa première tuile.
 const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -82,10 +134,57 @@ impl Request {
     }
 }
 
+/// Répond à `albertos module …`.
+///
+/// # Errors
+///
+/// Échoue si la commande est mal écrite ou si le module ne fait pas ce qu'il doit.
+pub fn main(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<()> {
+    let first = arguments.next().context(USAGE)?;
+    if first == "contrat" {
+        print!("{CONTRACT}");
+        return Ok(());
+    }
+    if first == "nouveau" {
+        let language = arguments.next().context(USAGE)?;
+        let folder = PathBuf::from(arguments.next().context(USAGE)?);
+        let commands = create(&language, &folder)?;
+        println!("Module créé. Compile-le puis essaie-le :\n");
+        println!("  cd {}\n  {commands}", folder.display());
+        return Ok(());
+    }
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    let arguments = std::iter::once(first).chain(arguments);
+    if let Some((cards, image, small)) = runtime.block_on(run(arguments))? {
+        draw(cards, &image, small)?;
+    }
+    Ok(())
+}
+
+/// Écrit dans `folder` un module complet et son contrat ; rend de quoi le compiler.
+fn create(language: &str, folder: &Path) -> anyhow::Result<&'static str> {
+    let (_, files, commands) = TEMPLATES
+        .iter()
+        .find(|(name, ..)| *name == language)
+        .with_context(|| format!("langage inconnu : {language}\n\n{USAGE}"))?;
+    ensure!(!folder.exists(), "{} existe déjà", folder.display());
+    for (name, content) in files.iter().chain(&[("wit/module.wit", CONTRACT)]) {
+        let file = folder.join(name);
+        if let Some(parent) = file.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&file, content)
+            .with_context(|| format!("impossible d'écrire {}", file.display()))?;
+    }
+    Ok(commands)
+}
+
 /// Essaie un module et montre tout ce qu'il fait ; échoue si une étape échoue.
 ///
 /// Rend les widgets à dessiner, l'image demandée et si elle est petite.
-pub async fn run(
+async fn run(
     arguments: impl Iterator<Item = String>,
 ) -> anyhow::Result<Option<(Vec<(String, Vec<Widget>)>, PathBuf, bool)>> {
     let request = Request::read(arguments)?;
@@ -306,16 +405,95 @@ fn show(title: &str, widgets: &[Widget]) -> anyhow::Result<()> {
 }
 
 /// Écrit l'image des widgets.
-pub fn draw(cards: Vec<(String, Vec<Widget>)>, path: &Path, small: bool) -> anyhow::Result<()> {
+fn draw(cards: Vec<(String, Vec<Widget>)>, path: &Path, small: bool) -> anyhow::Result<()> {
     let size = if small { (800, 480) } else { (1_280, 720) };
-    crate::camera::portrait(cards, size, path)?;
+    portrait(cards, size, path)?;
     println!("Image : {}", path.display());
     Ok(())
+}
+
+/// Dessine des widgets sur la page de repos, sans aucun service.
+fn portrait(
+    cards: Vec<(String, Vec<Widget>)>,
+    (width, height): (u32, u32),
+    path: &Path,
+) -> anyhow::Result<()> {
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    let clock = Rc::new(Cell::new(Duration::from_secs(1)));
+    slint::platform::set_platform(Box::new(Offscreen(Rc::clone(&window), Rc::clone(&clock))))
+        .map_err(|error| anyhow::anyhow!("{error}"))?;
+    let ui = MainWindow::new()?;
+    albertos_ui::connect(&ui);
+    let time = Rc::clone(&clock);
+    let view = Rc::new(RefCell::new(View::with_clock(&ui, move || time.get())));
+    ui.global::<Logic>().on_columns_changed({
+        let (ui, view) = (ui.as_weak(), Rc::clone(&view));
+        move |count| {
+            if let Some(ui) = ui.upgrade() {
+                let count = usize::try_from(count).unwrap_or(1);
+                view.borrow_mut().set_columns(&ui, count);
+            }
+        }
+    });
+    // Sous un nom à chacun : la tuile et la réponse d'un module se voient ensemble.
+    for (index, (source, widgets)) in cards.into_iter().enumerate() {
+        let source = format!("{source}{}", " ".repeat(index));
+        view.borrow_mut()
+            .apply(&ui, Event::Tile { source, widgets });
+    }
+    window.set_size(PhysicalSize::new(width, height));
+    ui.show()?;
+    let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
+    for _ in 0..4 {
+        clock.set(clock.get() + Duration::from_millis(500));
+        slint::platform::update_timers_and_animations();
+        view.borrow_mut().animate(&ui);
+        window.request_redraw();
+        window.draw_if_needed(|renderer| {
+            let width = usize::try_from(width).unwrap_or_default();
+            renderer.render(pixels.make_mut_slice(), width);
+        });
+    }
+    image::save_buffer(
+        path,
+        pixels.as_bytes(),
+        width,
+        height,
+        image::ColorType::Rgb8,
+    )?;
+    Ok(())
+}
+
+struct Offscreen(Rc<MinimalSoftwareWindow>, Rc<Cell<Duration>>);
+
+impl Platform for Offscreen {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(Rc::<MinimalSoftwareWindow>::clone(&self.0))
+    }
+
+    fn duration_since_start(&self) -> Duration {
+        self.1.get()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cree_un_module_dans_chaque_langage() {
+        let folder = tempfile::tempdir().unwrap();
+        for (language, files, _) in TEMPLATES {
+            let project = folder.path().join(language);
+            create(language, &project).unwrap();
+            assert!(files.iter().all(|(name, _)| project.join(name).is_file()));
+            let contract = std::fs::read_to_string(project.join("wit/module.wit")).unwrap();
+            assert_eq!(contract, CONTRACT);
+            // Ne remplace jamais un travail commencé.
+            create(language, &project).unwrap_err();
+        }
+        create("cobol", &folder.path().join("cobol")).unwrap_err();
+    }
 
     #[test]
     fn lit_la_ligne_de_commande() {

@@ -6,6 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use albertos::bench;
 use albertos::control::Control;
 use albertos::dates::day;
 use albertos::helper::Helper;
@@ -37,6 +38,10 @@ const QUEUE: usize = 8;
 const FRAME: Duration = Duration::from_millis(33);
 
 fn main() -> anyhow::Result<()> {
+    let mut arguments = std::env::args().skip(1);
+    if arguments.next().as_deref() == Some("module") {
+        return bench::main(arguments);
+    }
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_unset| EnvFilter::new("info"));
     let logs = Logs::default();
     tracing_subscriber::registry()

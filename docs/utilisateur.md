@@ -173,7 +173,7 @@ Demande-les en parlant ou en écrivant :
 | « Vérifie la maison toutes les heures et dis-moi s'il y a quelque chose à faire » | Travaille en silence. Une notification n'arrive que s'il y a quelque chose à signaler, et disparaît une fois le problème réglé |
 | « Ajoute cinq minutes », « annule le rappel du dentiste », « qu'est-ce qui est prévu ? » | Modifie ou liste |
 
-Les notifications s'ouvrent en touchant la pastille sous l'heure, ou en glissant le doigt depuis le haut de l'écran. Tu y trouves aussi ce qui est à venir. **En parler** ouvre une conversation sur ce qu'une vérification a trouvé.
+Les notifications s'ouvrent en touchant la pastille sous l'heure, en glissant le doigt depuis le haut de l'écran, ou en cliquant la petite barre blanche du haut. Tu y trouves aussi ce qui est à venir. **En parler** ouvre une conversation sur ce qu'une vérification a trouvé.
 
 - **Après un arrêt ou une coupure**, les minuteurs et les rappels reprennent. Ce qui est arrivé entre-temps est annoncé comme manqué.
 - **Une vérification utilise ton modèle à chaque fois.** Avec un service en ligne, elle est facturée : choisis l'intervalle en conséquence, 5 minutes au moins.
@@ -194,6 +194,8 @@ Un courriel peut contenir un piège destiné à l'assistant. L'analyse le traite
 ### Arranger la page de repos
 
 **Réglages > Widgets > Déplacer les widgets**, puis glisse chaque widget. L'œil barré le masque. **Terminé** garde la disposition.
+
+Dans **Réglages > Widgets**, l'interrupteur d'un module suit ses widgets : il s'éteint avec le dernier et se rallume avec le premier.
 
 ### Réglages de l'écran
 

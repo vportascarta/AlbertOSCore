@@ -105,7 +105,7 @@ impl Guest for Demo {
         .to_string()
     }
 
-    fn init(_config: String) -> Result<(), String> {
+    fn configure(_config: String) -> Result<(), String> {
         Ok(())
     }
 

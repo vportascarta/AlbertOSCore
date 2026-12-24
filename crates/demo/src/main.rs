@@ -5,13 +5,11 @@
 //! albertos-demo verifier       joue chaque widget, outil et réponse, et vérifie
 //! albertos-demo film FICHIER   filme une conversation avec la vraie interface
 //! albertos-demo images DOSSIER photographie chaque écran
-//! albertos-demo module FICHIER essaie un module, voir docs/modules.md
 //! albertos-demo serveur        garde l'administration ouverte, conversations jouées
 //! ```
 //!
 //! `scripts/demo.sh` prépare tout et lance ces commandes.
 
-mod bench;
 mod camera;
 mod check;
 mod film;
@@ -77,12 +75,6 @@ fn main() -> anyhow::Result<()> {
                 stage.control.serve_admin().await?;
                 Ok(())
             })
-        }
-        "module" => {
-            if let Some((cards, image, small)) = runtime.block_on(bench::run(arguments))? {
-                bench::draw(cards, &image, small)?;
-            }
-            Ok(())
         }
         "micro" => Ok(runtime.block_on(services::microphone(std::io::stdout()))?),
         other => bail!("commande inconnue : {other}"),

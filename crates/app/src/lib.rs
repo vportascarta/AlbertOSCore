@@ -2,6 +2,7 @@
 
 pub mod audio;
 pub mod avatar;
+pub mod bench;
 pub mod control;
 pub mod dates;
 pub mod helper;
