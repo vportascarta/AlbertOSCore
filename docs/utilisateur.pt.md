@@ -65,7 +65,7 @@ Para o Ollama, baixe um modelo que saiba chamar ferramentas (`ollama pull qwen3:
 
 ## Instalar
 
-Baixe a **imagem de instalação** na página do seu servidor de atualizações e descompacte-a: você obtém `albertos-x86_64.img`. Também é possível construí-la seguindo [Développer le core](core.md#construire-limage), em francês.
+Baixe a [imagem de instalação](./#version) e descompacte-a: você obtém `albertos-x86_64.img`.
 
 > **Esta operação apaga todo o disco do mini PC.** Confira duas vezes o nome do disco.
 
@@ -230,7 +230,7 @@ No aplicativo, recompile ou substitua o programa. Para o sistema completo:
 
 - **Pela rede:** um botão em **Configurações > Atualização**. **Instalar à noite** faz isso sozinho por volta das 3h30.
 - **Endereço das versões:** a imagem geralmente já o tem. Mude-o na administração, página **Dispositivo**; vazio, o dispositivo deixa de procurar.
-- **Por pendrive, sem Internet:** copie `albertos-x86_64-VERSION.raucb` para a raiz de um pendrive FAT32, exFAT ou ext4, sem renomeá-lo. Conecte-o: a atualização é oferecida em **Configurações > Atualização**.
+- **Por pendrive, sem Internet:** baixe a [atualização](./#version) e copie `albertos-x86_64-VERSION.raucb` para a raiz de um pendrive FAT32, exFAT ou ext4, sem renomeá-lo. Conecte-o: a atualização é oferecida em **Configurações > Atualização**.
 
 O dispositivo recusa uma versão não assinada pelo fabricante da sua imagem e qualquer versão mais antiga. Se a nova não iniciar bem, ele volta sozinho à anterior. Suas configurações são mantidas.
 

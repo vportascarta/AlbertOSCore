@@ -67,7 +67,7 @@
       <ellipse cx="77" cy="103" rx="20" ry="21.5" fill="#0a1017"/>
       <ellipse cx="127" cy="103" rx="20" ry="21.5" fill="#0a1017"/>
     </svg>
-    <a href="./">AlbertOS</a>
+    <a id="accueil" href="./">AlbertOS</a>
     <select id="langue" aria-label="Langue"></select>
   </header>
   <nav aria-label="Sommaire"></nav>
@@ -95,8 +95,8 @@
     return proteger(texte.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`))
       .replace(/\\([\\_*`|])/g, "$1")
       .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, nom, adresse) =>
-        // Les autres documents du projet ne sont pas en ligne : leur nom suffit.
-        /^(#|https?:)/.test(adresse) ? `<a href="${adresse}">${nom}</a>` : nom)
+        // « ./ » mène à l'accueil du site. Les autres documents du projet ne sont pas en ligne : leur nom suffit.
+        /^(#|https?:|\.\/)/.test(adresse) ? `<a href="${adresse.replace(/^\.\//, `./?lang=${langue}`)}">${nom}</a>` : nom)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${proteger(codes[i])}</code>`);
   }
@@ -152,6 +152,7 @@
     const pour = langue, t = TEXTES[pour];
     document.documentElement.lang = pour === "pt" ? "pt-BR" : pour;
     document.title = t.titre;
+    document.getElementById("accueil").href = `./?lang=${pour}`;
     choix.setAttribute("aria-label", t.langue);
     sommaire.setAttribute("aria-label", t.sommaire);
     document.getElementById("saut").textContent = t.saut;

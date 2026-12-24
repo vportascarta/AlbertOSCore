@@ -65,7 +65,7 @@ Pour Ollama, télécharge un modèle qui sait appeler des outils (`ollama pull q
 
 ## Installer
 
-Télécharge l'**Image d'installation** sur la page de ton serveur de mises à jour et décompresse-la : tu obtiens `albertos-x86_64.img`. Tu peux aussi la construire en suivant [Développer le core](core.md#construire-limage).
+Télécharge l'[image d'installation](./#version) et décompresse-la : tu obtiens `albertos-x86_64.img`.
 
 > **Cette opération efface tout le disque du mini PC.** Vérifie deux fois le nom du disque.
 
@@ -230,7 +230,7 @@ En application, reconstruis ou remplace le programme. Pour le système complet :
 
 - **Par le réseau :** un bouton dans **Réglages > Mise à jour**. **Installer la nuit** le fait tout seul vers 3 h 30.
 - **Adresse des versions :** l'image l'a en général déjà. Change-la dans la page d'administration, page **Appareil** ; vide, l'appareil ne cherche plus.
-- **Par clé USB, sans Internet :** copie `albertos-x86_64-VERSION.raucb` à la racine d'une clé FAT32, exFAT ou ext4, sans le renommer. Branche-la : la mise à jour est proposée dans **Réglages > Mise à jour**.
+- **Par clé USB, sans Internet :** télécharge la [mise à jour](./#version) et copie `albertos-x86_64-VERSION.raucb` à la racine d'une clé FAT32, exFAT ou ext4, sans le renommer. Branche-la : la mise à jour est proposée dans **Réglages > Mise à jour**.
 
 L'appareil refuse une version non signée par le fabricant de ton image, et toute version plus ancienne. Si la nouvelle ne démarre pas bien, il revient seul à la précédente. Tes réglages sont conservés.
 

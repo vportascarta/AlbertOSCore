@@ -65,7 +65,7 @@ For Ollama, download a model that can call tools (`ollama pull qwen3:8b`) and ma
 
 ## Install
 
-Download the **installation image** from your update server's page and unzip it: you get `albertos-x86_64.img`. You can also build it by following [Développer le core](core.md#construire-limage), in French.
+Download the [installation image](./#version) and unzip it: you get `albertos-x86_64.img`.
 
 > **This erases the mini PC's entire disk.** Check the disk name twice.
 
@@ -230,7 +230,7 @@ In the app, rebuild or replace the program. For the full system:
 
 - **Over the network:** a button in **Settings > Update**. **Install at night** does it by itself around 3:30 am.
 - **Version address:** the image usually has it already. Change it in the admin page, on the **Device** page; if empty, the device stops looking.
-- **By USB stick, without Internet:** copy `albertos-x86_64-VERSION.raucb` to the root of a FAT32, exFAT or ext4 stick, without renaming it. Plug it in: the update is offered in **Settings > Update**.
+- **By USB stick, without Internet:** download the [update](./#version) and copy `albertos-x86_64-VERSION.raucb` to the root of a FAT32, exFAT or ext4 stick, without renaming it. Plug it in: the update is offered in **Settings > Update**.
 
 The device refuses a version not signed by the maker of your image, and any older version. If the new one does not start properly, it goes back to the previous one by itself. Your settings are kept.
 
