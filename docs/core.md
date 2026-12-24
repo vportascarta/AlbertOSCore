@@ -283,7 +283,7 @@ Un appareil qui a manqué la version de passage ne peut pas installer les suivan
 
 ## Comment une mise à jour s'installe
 
-Le disque a deux emplacements, A et B, en lecture seule, et `/data`.
+Le disque a deux emplacements de 1 Go, A et B, en lecture seule, et `/data`, créé au premier démarrage sur tout le reste. Les tailles de A et B sont dans `br2-external/board/x86_64/genimage.cfg` ; une mise à jour ne les change pas, il faut réécrire l'image, ce qui efface `/data`.
 
 1. RAUC vérifie la signature, les révocations, la cible et la version, qui doit être au moins celle en marche.
 2. Il écrit l'emplacement inactif, puis GRUB l'essaie au redémarrage, trois fois au plus.

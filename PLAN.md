@@ -290,7 +290,7 @@ Un seul code produit deux images. Buildroot reste un sous-module non modifié ; 
 | Bundle OTA | `albertos-x86_64` | `albertos-rpi` |
 
 - **Base :** defconfigs Buildroot du PC EFI et du Raspberry Pi, glibc, systemd, libinput, Wi-Fi, NTP, SSH par clé.
-- **Disque :** rootfs squashfs en lecture seule, `/data` en ext4.
+- **Disque :** rootfs squashfs en lecture seule, deux emplacements A et B de 1 Go, puis `/data` en ext4 sur tout le reste. Un appareil installé avec les emplacements de 512 Mo d’avant les garde : pour passer à 1 Go, il faut réécrire l’image, ce qui efface `/data`.
 - **Service :** `Restart=always` et watchdog systemd.
 - **Itération :** compile en croisé et copie le binaire par SSH plutôt que de reflasher.
 - **QEMU :** `virtio-tablet-pci` pour cliquer ; il ne valide ni `tryboot` ni les pilotes du Pi.
@@ -475,7 +475,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 - **Pas de Python :** faster-whisper est une enveloppe Python autour de CTranslate2. On appelle le même moteur, sans ajouter Python, NumPy et leurs mises à jour à l'image.
 - **Interrupteurs :** un par usage, éteints par défaut. L'écran donne la taille à télécharger et déconseille l'option sous 4 cœurs, 8 Go ou sans AVX2 ; ces seuils sont à confirmer par la mesure. Un bouton « Essayer » donne le délai réel sur cette machine.
-- **Modèles sur `/data`, jamais dans l'image :** chaque emplacement A/B fait 512 Mo, dont 176 déjà pris, et une mise à jour ne peut pas l'agrandir. Le catalogue, dans l'image, donne l'adresse et l'empreinte SHA-256 ; un modèle altéré est refusé. Reprise après coupure, et suppression à l'écran.
+- **Modèles sur `/data`, jamais dans l'image :** chaque emplacement A/B fait 1 Go, dont 176 Mo déjà pris, et une mise à jour ne peut pas l'agrandir. Le catalogue, dans l'image, donne l'adresse et l'empreinte SHA-256 ; un modèle altéré est refusé. Reprise après coupure, et suppression à l'écran.
 - **Panne :** le programme est lancé par l'interface et choisi en premier par le noyau si la mémoire manque. `OOMPolicy=continue` évite que sa mort arrête l'interface. Repli possible vers un serveur Wyoming.
 - **Espace de travail séparé,** `engines/`, comme `modules/` : ces bibliothèques C++ sont longues à compiler et ne doivent pas ralentir le reste.
 
