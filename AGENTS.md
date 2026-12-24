@@ -29,6 +29,13 @@ Reporte le numéro dans les dépendances `crates/*` de `Cargo.toml` et dans
 `crates/demo/Cargo.toml`, puis lance `cargo check` pour `Cargo.lock`. Les modules et
 le contrat WIT ont leur propre version.
 
+Cargo garde les compilations de chaque ancienne version. Après une montée de
+version, efface celles de nos paquets ; les dépendances restent :
+
+```sh
+rm -rf target/debug/incremental target/debug/build/albertos* target/debug/build/wyoming
+```
+
 ## Skills
 
 Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).

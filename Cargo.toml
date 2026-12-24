@@ -66,6 +66,13 @@ wasmtime-wasi = { version = "52", default-features = false }
 [patch.crates-io]
 slint-kit-core = { path = "vendor/slint-kit-core" }
 
+# Les erreurs gardent leurs numéros de ligne ; le débogage complet prenait 100 Go.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # Listes recommandées par les Pragmatic Rust Guidelines (M-STATIC-VERIFICATION).
 [workspace.lints.rust]
 ambiguous_negative_literals = "warn"
