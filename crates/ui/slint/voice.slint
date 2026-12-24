@@ -110,6 +110,16 @@ export component VoicePanel inherits Rectangle {
                 font-size: 28px;
                 font-weight: 600;
             }
+            if State.resting: VerticalLayout {
+                alignment: center;
+                KitIcon {
+                    control-size: ControlSize.medium;
+                    glyph: LucideIcons.moon();
+                    ink: KitThemeContext.current.text-secondary;
+                    accessible-role: image;
+                    accessible-label: "Ne pas déranger";
+                }
+            }
             Text {
                 text: State.date;
                 color: KitThemeContext.current.text-secondary;

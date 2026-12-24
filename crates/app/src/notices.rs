@@ -6,12 +6,13 @@ use std::time::Duration;
 
 use albertos_admin::Backend;
 use albertos_core::clock;
-use albertos_core::config::{Channel, ChannelMode};
+use albertos_core::config::{Channel, ChannelMode, Rest, RestMode};
 use albertos_core::reminder::{Action, Kind, Reminder, State as Progress, wall};
 use albertos_core::voice::Command;
 use albertos_host::{State as Running, Topic};
 use albertos_ui::{
-    Channel as ChannelRow, Logic, MainWindow, Notice, NoticeAction, NoticeKind, Page, State,
+    Channel as ChannelRow, Logic, MainWindow, Notice, NoticeAction, NoticeKind, Page,
+    RestMode as Mode, State,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tokio::sync::mpsc;
@@ -44,6 +45,7 @@ pub struct Notices {
     /// Numéro montré en bannière, et depuis quand.
     banner: Option<(u64, Duration)>,
     ringing: bool,
+    rest: Rest,
 }
 
 impl std::fmt::Debug for Notices {
@@ -59,7 +61,14 @@ impl Notices {
     /// Relie les listes à `window`.
     #[must_use]
     pub fn new(window: &MainWindow) -> Self {
-        let notices = Self::default();
+        let notices = Self {
+            // Rien n'est retenu avant que les réglages ne soient connus.
+            rest: Rest {
+                mode: RestMode::Off,
+                ..Rest::default()
+            },
+            ..Self::default()
+        };
         let state = window.global::<State>();
         state.set_notices(ModelRc::from(Rc::clone(&notices.active)));
         state.set_upcoming(ModelRc::from(Rc::clone(&notices.upcoming)));
@@ -74,8 +83,26 @@ impl Notices {
 
     /// Montre `id` en bannière.
     pub fn ring(&mut self, window: &MainWindow, id: u64, now: Duration) {
-        self.banner = Some((id, now));
+        // Au repos, elle attend dans le volet.
+        let held = self
+            .items
+            .iter()
+            .any(|item| item.id == id && self.rest.holds(item.kind));
+        if !held {
+            self.banner = Some((id, now));
+        }
         self.tick(window, now);
+    }
+
+    /// Change ce que veut dire « ne pas déranger ».
+    pub fn set_rest(&mut self, rest: Rest) {
+        self.rest = rest;
+    }
+
+    /// Ce que veut dire « ne pas déranger ».
+    #[must_use]
+    pub fn rest(&self) -> &Rest {
+        &self.rest
     }
 
     /// Vrai pendant qu'une sonnerie doit se voir.
@@ -104,12 +131,13 @@ impl Notices {
             nearest.map_or_else(SharedString::default, |notice| notice.left.clone()),
         );
 
+        let timers = !self.rest.holds(Kind::Timer);
         // Un rappel ne sonne qu'un instant : son animation dure le temps d'être vue.
         self.ringing = active.iter().any(|notice| {
             let fresh = self.banner.is_some_and(|(id, since)| {
                 notice.id == id.to_string() && now.saturating_sub(since) < SHAKE
             });
-            notice.done && (fresh || notice.ringing && notice.kind == NoticeKind::Timer)
+            notice.done && (fresh || notice.ringing && notice.kind == NoticeKind::Timer && timers)
         });
         state.set_ringing(self.ringing);
         if let Some((id, since)) = self.banner {
@@ -278,22 +306,7 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
             });
         }
     });
-    logic.on_notify({
-        let (window, control) = (window.as_weak(), control.clone());
-        move |sound, speak, quiet| {
-            let result = control.change(|config| {
-                config.notify.sound = sound;
-                config.notify.speak = speak;
-                config.notify.quiet = quiet;
-            });
-            if let Err(error) = result {
-                control.report(&error);
-            }
-            if let Some(window) = window.upgrade() {
-                show(&window, &control);
-            }
-        }
-    });
+    connect_settings(window, control);
     logic.on_list_channels({
         let (window, control) = (window.as_weak(), control.clone());
         move || {
@@ -357,12 +370,63 @@ fn topics(control: &Control) -> Vec<(String, Topic, Channel)> {
     topics
 }
 
+fn connect_settings(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
+    logic.on_notify({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |sound, speak| {
+            let result = control.change(|config| {
+                config.notify.sound = sound;
+                config.notify.speak = speak;
+            });
+            if let Err(error) = result {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show(&window, &control);
+            }
+        }
+    });
+    logic.on_rest({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |mode, start, end, alarms, screen| {
+            let minute = |value: i32| u16::try_from(value).unwrap_or(0);
+            let rest = Rest {
+                mode: match mode {
+                    Mode::Off => RestMode::Off,
+                    Mode::Schedule => RestMode::Schedule,
+                    Mode::Always => RestMode::Always,
+                },
+                start: minute(start),
+                end: minute(end),
+                alarms,
+                screen,
+            };
+            if let Err(error) = control.change(|config| config.notify.rest = rest) {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show(&window, &control);
+            }
+        }
+    });
+}
+
 /// Montre les réglages des notifications.
 pub fn show(window: &MainWindow, control: &Control) {
     let (notify, state) = (control.config().notify, window.global::<State>());
     state.set_notify_sound(notify.sound);
     state.set_notify_speak(notify.speak);
-    state.set_notify_quiet(notify.quiet);
+    let rest = notify.rest;
+    state.set_rest_mode(match rest.mode {
+        RestMode::Off => Mode::Off,
+        RestMode::Schedule => Mode::Schedule,
+        RestMode::Always => Mode::Always,
+    });
+    state.set_rest_start(rest.start.into());
+    state.set_rest_end(rest.end.into());
+    state.set_rest_alarms(rest.alarms);
+    state.set_rest_screen(rest.screen);
     let names: BTreeMap<String, String> = control
         .modules()
         .status()

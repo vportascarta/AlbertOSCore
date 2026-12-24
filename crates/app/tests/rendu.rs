@@ -13,14 +13,15 @@ use albertos::past;
 use albertos::view::View;
 use albertos::zoom::Zoom;
 use albertos_admin::Backend;
-use albertos_core::config::Display;
+use albertos_core::config::{Display, Rest, RestMode};
 use albertos_core::conversation::Origin;
 use albertos_core::database::Search;
 use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
     Card, Channel, EntryKind, Fact, FactGroup, Grip, Keys, Logic, MainWindow, NoticeAction, Page,
-    Section, SoundStep, State, Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
+    RestMode as RestChoice, Section, SoundStep, State, Typing, UpdateInfo, UpdateStep, WelcomeStep,
+    WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -637,6 +638,106 @@ fn historique(bench: &Bench) {
     bench.apply(settings("ocean"));
 }
 
+/// Pendant « ne pas déranger », rien ne s'affiche et l'écran s'éteint ; un toucher le
+/// réveille sans atteindre ce qu'il y a dessous.
+fn repos(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    let view = &bench.view;
+    bench.ui.global::<Logic>().on_wake({
+        let (ui, view) = (bench.ui.as_weak(), Rc::clone(view));
+        move || view.borrow_mut().wake(&ui.unwrap())
+    });
+    let pressed = Rc::new(Cell::new(0));
+    bench.ui.global::<Logic>().on_action({
+        let pressed = Rc::clone(&pressed);
+        move |_source, _id| pressed.set(pressed.get() + 1)
+    });
+    let rest = |alarms| Rest {
+        mode: RestMode::Always,
+        alarms,
+        screen: true,
+        ..Rest::default()
+    };
+    let pass = |seconds| {
+        bench
+            .clock
+            .set(bench.clock.get() + Duration::from_secs(seconds));
+        view.borrow_mut().tick(&bench.ui);
+    };
+    let timer = Reminder {
+        id: 7,
+        kind: Kind::Timer,
+        title: "Pâtes".to_owned(),
+        body: String::new(),
+        task: 0,
+        source: String::new(),
+        key: String::new(),
+        quiet: false,
+        failed: false,
+        due: reminder::wall(),
+        length: 600_000,
+        repeat: Repeat::None,
+        state: Progress::Done,
+        late: false,
+        ringing: true,
+    };
+    let ring = |item: &Reminder| {
+        bench.apply(Event::Reminders(vec![item.clone()]));
+        bench.apply(Event::Rang(item.clone()));
+        view.borrow_mut().tick(&bench.ui);
+    };
+
+    bench.apply(Event::Reminders(vec![]));
+    view.borrow_mut().touch(&bench.ui);
+    view.borrow_mut().set_rest(rest(true));
+    pass(290);
+    assert!(state.get_resting() && !state.get_asleep());
+    pass(11);
+    assert!(state.get_asleep());
+    let dark = bench.draw("endormi", 1280, 720);
+    assert!(dark.iter().all(|channel| *channel == 0));
+    // Là où se trouve le bouton de la porte.
+    bench.tap(420.0, 398.0);
+    assert!(!state.get_asleep());
+    assert_eq!(pressed.get(), 0);
+    bench.draw("reveille", 1280, 720);
+    bench.tap(420.0, 398.0);
+    assert_eq!(pressed.get(), 1);
+    pass(290);
+    assert!(!state.get_asleep());
+    pass(12);
+    assert!(state.get_asleep());
+
+    // Une notification attend dans le volet, un minuteur choisi réveille.
+    let mut notice = timer.clone();
+    notice.kind = Kind::Module;
+    ring(&notice);
+    assert!(state.get_asleep() && !state.get_banner_shown());
+    assert_eq!(state.get_notice_count(), 1);
+    ring(&timer);
+    assert!(!state.get_asleep() && state.get_banner_shown());
+    // Sauf si la personne veut un silence complet.
+    bench.apply(Event::Reminders(vec![]));
+    view.borrow_mut().set_rest(rest(false));
+    pass(301);
+    ring(&timer);
+    assert!(state.get_asleep() && !state.get_banner_shown());
+    // Parler réveille aussi, et la fin de la période.
+    bench.apply(Event::Phase(Phase::Listening));
+    assert!(!state.get_asleep());
+    bench.apply(Event::Phase(Phase::Idle));
+    view.borrow_mut().leave_talk(&bench.ui);
+    pass(301);
+    assert!(state.get_asleep());
+    view.borrow_mut().set_rest(Rest {
+        mode: RestMode::Off,
+        ..Rest::default()
+    });
+    pass(1);
+    assert!(!state.get_asleep() && !state.get_resting());
+    bench.apply(Event::Reminders(vec![]));
+}
+
 /// Règle le volume du doigt, pendant que le module renvoie sa tuile.
 fn glisse_un_curseur(bench: &Bench, meanwhile: Event) {
     let sent = Rc::new(RefCell::new(Vec::new()));
@@ -697,6 +798,7 @@ fn reglables(bench: &Bench) {
     bench.draw("reglables", 1280, 720);
     bench.draw("reglables", 800, 480);
     glisse_un_curseur(bench, tile(80));
+    repos(bench);
     // Une colonne sur le petit écran, deux en 1080p, quatre en 4K.
     for (width, height, scale, columns) in [
         (1920, 1080, 1.5, 2),
@@ -806,6 +908,10 @@ fn parametres(bench: &Bench) {
         "Logiciel",
         &[("Version", "0.2.0"), ("Emplacement", "A")],
     )]));
+    state.set_rest_mode(RestChoice::Schedule);
+    state.set_rest_start(22 * 60 + 30);
+    state.set_rest_end(7 * 60);
+    state.set_rest_alarms(true);
     state.set_admin_address("http://192.168.1.42:8080".into());
     state.set_admin_code("K7QF2MXA".into());
     state.set_update(UpdateInfo {

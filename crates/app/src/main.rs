@@ -83,10 +83,16 @@ fn main() -> anyhow::Result<()> {
         let notifier = Notifier::from_env();
         let mut state = READY;
         let mut night = None;
+        let mut asleep = false;
         move || {
             if let Some(window) = window.upgrade() {
                 show_time(&window);
+                view.borrow_mut().set_rest(control.config().notify.rest);
                 view.borrow_mut().tick(&window);
+                let dark = window.global::<State>().get_asleep();
+                if mode == Mode::Os && std::mem::replace(&mut asleep, dark) != dark {
+                    light(!dark);
+                }
                 settings::refresh(&window, &control);
                 if mode == Mode::Os {
                     look_at_night(&mut night);
@@ -156,6 +162,7 @@ fn connect(
     };
     window.global::<Grip>().on_released(with(View::release));
     logic.on_touched(with(View::touch));
+    logic.on_wake(with(View::wake));
     logic.on_petted(with(View::pet));
     logic.on_leave_talk({
         let (stop, leave) = (send(Command::Stop), with(View::leave_talk));
@@ -194,7 +201,8 @@ fn connect(
             if let Event::Tile { source, widgets } = &event {
                 control.offered(source, widgets);
             }
-            if matches!(event, Event::Failure(_)) && control.config().notify.sound {
+            let notify = control.config().notify;
+            if matches!(event, Event::Failure(_)) && notify.sound && !notify.rest.is_active() {
                 let session = control.session().clone();
                 tokio::spawn(async move {
                     // Le message est à l'écran, avec ou sans haut-parleur.
@@ -208,6 +216,14 @@ fn connect(
     })
     .context("boucle d'événements indisponible")?;
     Ok(view)
+}
+
+/// Allume ou éteint le rétroéclairage, sur un écran qui en a un.
+fn light(on: bool) {
+    let power = if on { "on" } else { "off" };
+    if let Err(error) = Helper::default().ask("screen", &[("power", power)]) {
+        tracing::warn!(%error, "rétroéclairage inchangé");
+    }
 }
 
 /// Demande la recherche de la nuit, une fois par jour, à l'heure de la maison.

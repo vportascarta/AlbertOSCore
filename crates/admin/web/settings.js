@@ -436,6 +436,15 @@ export function display(root) {
   let offered = null;
   const draw = () => {
     const known = Object.entries(offered ?? {});
+    const { rest } = draft.notify;
+    // L'appareil compte en minutes depuis minuit.
+    const hour = (label, key) => h("wa-input", {
+      label, type: "time", value: `${String(Math.floor(rest[key] / 60)).padStart(2, "0")}:${String(rest[key] % 60).padStart(2, "0")}`,
+      onchange: (event) => {
+        const [hours, minutes] = event.target.value.split(":").map(Number);
+        if (Number.isInteger(hours * 60 + minutes)) set(["notify", "rest", key], hours * 60 + minutes);
+      },
+    });
     root.replaceChildren(heading("Écran", "Ces réglages se changent aussi sur l’appareil, dans Réglages."),
       group("Apparence", null, choice("Thème", draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
         toggle(["display", "reduce_motion"], "Réduire les animations", "Le visage change d’expression sans bouger.")),
@@ -444,8 +453,12 @@ export function display(root) {
         toggle(["display", "history"], "Garder l’historique sur l’appareil", "Sans photo ni son. Le désactiver efface les conversations gardées.")),
       group("Notifications", "Minuteurs, rappels et ce que trouvent les tâches programmées.",
         toggle(["notify", "sound"], "Sons", "Pour les notifications et les erreurs. Sans son, elles s’affichent quand même."),
-        toggle(["notify", "speak"], "Lire à voix haute", "Demande une synthèse vocale."),
-        toggle(["notify", "quiet"], "Silence la nuit", "De 22 h à 7 h, tâches et modules s’affichent sans bruit. Minuteurs et rappels sonnent toujours.")),
+        toggle(["notify", "speak"], "Lire à voix haute", "Demande une synthèse vocale.")),
+      group("Ne pas déranger", "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute.",
+        choice("Quand", rest.mode, [["off", "Jamais"], ["schedule", "Chaque jour, entre deux heures"], ["always", "Maintenant, jusqu’à ce que je l’arrête"]], (mode) => { set(["notify", "rest", "mode"], mode); draw(); }),
+        rest.mode === "schedule" && h("div", { class: "wa-cluster" }, hour("De", "start"), hour("À", "end")),
+        rest.mode !== "off" && toggle(["notify", "rest", "alarms"], "Laisser sonner minuteurs et rappels", "Tu en as choisi l’heure toi-même."),
+        rest.mode !== "off" && toggle(["notify", "rest", "screen"], "Éteindre l’écran", "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille.")),
       group("Widgets de la page de repos", "Un widget masqué reste disponible dans les conversations.",
         offered === null ? h("wa-spinner", {})
           : known.length ? known.map(([source, names]) => widgets(source, names, draw))

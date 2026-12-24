@@ -14,7 +14,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
 
-use crate::Error;
+use crate::reminder::Kind;
+use crate::{Error, clock};
 
 const FILE: &str = "config.toml";
 
@@ -285,9 +286,80 @@ pub struct Notify {
     pub sound: bool,
     /// La lit à voix haute, si une synthèse est réglée.
     pub speak: bool,
-    /// De 22 h à 7 h, les tâches programmées ne font pas de bruit. Minuteurs et rappels
-    /// sonnent toujours : la personne en a choisi l'heure.
-    pub quiet: bool,
+    /// Quand ne pas déranger.
+    pub rest: Rest,
+}
+
+/// Quand vaut « Ne pas déranger ».
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RestMode {
+    /// Jamais.
+    Off,
+    /// Chaque jour, entre deux heures.
+    #[default]
+    Schedule,
+    /// Dès maintenant, jusqu'à nouvel ordre.
+    Always,
+}
+
+/// Ne pas déranger : les notifications attendent dans le volet, sans bannière ni bruit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Rest {
+    /// Quand.
+    pub mode: RestMode,
+    /// Début, en minutes depuis minuit.
+    pub start: u16,
+    /// Fin, exclue ; avant le début, c'est celle du lendemain.
+    pub end: u16,
+    /// Laisse sonner minuteurs et rappels : la personne en a choisi l'heure.
+    pub alarms: bool,
+    /// Éteint l'écran quand personne ne le touche.
+    pub screen: bool,
+}
+
+impl Default for Rest {
+    fn default() -> Self {
+        Self {
+            mode: RestMode::default(),
+            start: 22 * 60,
+            end: 7 * 60,
+            alarms: true,
+            screen: false,
+        }
+    }
+}
+
+impl Rest {
+    /// Vrai si la période comprend cette minute de la journée.
+    #[must_use]
+    pub fn covers(&self, minute: u16) -> bool {
+        match self.mode {
+            RestMode::Off => false,
+            RestMode::Always => true,
+            // Deux heures égales ne font aucune période.
+            RestMode::Schedule if self.start <= self.end => {
+                (self.start..self.end).contains(&minute)
+            }
+            RestMode::Schedule => minute >= self.start || minute < self.end,
+        }
+    }
+
+    /// Vrai s'il ne faut pas déranger en ce moment, à l'heure de la maison.
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        let now = clock::now();
+        let minute = i32::from(now.hour()) * 60 + i32::from(now.minute());
+        self.covers(u16::try_from(minute).unwrap_or(0))
+    }
+
+    /// Vrai si une notification de cette sorte doit attendre en silence.
+    #[must_use]
+    pub fn holds(&self, kind: Kind) -> bool {
+        let chosen = matches!(kind, Kind::Timer | Kind::Reminder);
+        self.is_active() && !(chosen && self.alarms)
+    }
 }
 
 impl Default for Notify {
@@ -295,7 +367,7 @@ impl Default for Notify {
         Self {
             sound: true,
             speak: true,
-            quiet: true,
+            rest: Rest::default(),
         }
     }
 }
@@ -533,6 +605,43 @@ fn is_local_name(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ne_pas_deranger_suit_les_heures_choisies() {
+        let covered =
+            |rest: &Rest| -> Vec<u16> { (0..24).filter(|hour| rest.covers(hour * 60)).collect() };
+        let night = Rest::default();
+        assert_eq!(covered(&night), [0, 1, 2, 3, 4, 5, 6, 22, 23]);
+        assert!(!night.covers(21 * 60 + 59) && night.covers(6 * 60 + 59));
+        let nap = Rest {
+            start: 13 * 60,
+            end: 15 * 60,
+            ..night.clone()
+        };
+        assert_eq!(covered(&nap), [13, 14]);
+        let nothing = Rest {
+            start: 60,
+            end: 60,
+            ..night.clone()
+        };
+        assert_eq!(covered(&nothing), [] as [u16; 0]);
+        let always = Rest {
+            mode: RestMode::Always,
+            ..night.clone()
+        };
+        assert_eq!(covered(&always).len(), 24);
+        assert!(always.holds(Kind::Module) && !always.holds(Kind::Timer));
+        let silent = Rest {
+            alarms: false,
+            ..always
+        };
+        assert!(silent.holds(Kind::Timer));
+        let off = Rest {
+            mode: RestMode::Off,
+            ..night
+        };
+        assert_eq!(covered(&off), [] as [u16; 0]);
+    }
 
     #[test]
     fn aller_retour_prive() {

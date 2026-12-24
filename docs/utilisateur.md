@@ -180,7 +180,17 @@ Les notifications s'ouvrent en touchant la pastille sous l'heure, en glissant le
 - **Après un arrêt ou une coupure**, les minuteurs et les rappels reprennent. Ce qui est arrivé entre-temps est annoncé comme manqué.
 - **Une vérification utilise ton modèle à chaque fois.** Avec un service en ligne, elle est facturée : choisis l'intervalle en conséquence, 5 minutes au moins.
 - **Une vérification peut agir** avec les outils laissés libres, comme éteindre une lampe. Une serrure attendra toujours ton toucher : la notification le dit.
-- **La nuit**, de 22 h à 7 h, les vérifications n'émettent aucun son. Minuteurs et rappels sonnent toujours. Tout se change dans **Réglages > Notifications**.
+- **Pour ne pas être dérangé**, choisis tes heures : voir [Ne pas déranger](#ne-pas-déranger).
+
+### Ne pas déranger
+
+Pendant cette période, les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute. Une lune s'affiche près de l'heure. Tu peux toujours parler à Albert. Dans **Réglages > Notifications**, ou dans l'administration :
+
+- **Quand :** jamais, chaque jour entre deux heures (de 22 h à 7 h au départ), ou maintenant jusqu'à ce que tu l'arrêtes.
+- **Laisser sonner minuteurs et rappels :** activé au départ, puisque tu en as choisi l'heure.
+- **Éteindre l'écran :** il devient noir après 5 minutes sans toucher. Un toucher le réveille, sans actionner ce qu'il y a dessous ; ta voix ou un minuteur aussi. Il se rendort 5 minutes plus tard.
+
+Avec le système complet, le rétroéclairage d'un écran intégré se coupe aussi. Un moniteur HDMI reste allumé et n'affiche que du noir.
 
 ### Notifications des modules
 
@@ -205,7 +215,7 @@ Dans **Réglages > Widgets**, l'interrupteur d'un module suit ses widgets : il s
 | --- | --- |
 | Widgets | Afficher, masquer, déplacer |
 | Conversation | Réécoute et historique |
-| Notifications | Sons, lecture à voix haute, silence la nuit, choix pour chaque sorte de notification |
+| Notifications | Sons, lecture à voix haute, ne pas déranger et écran éteint, choix pour chaque sorte de notification |
 | Son | Micro et haut-parleur, avec essai |
 | Thèmes | Dix thèmes, cinq sombres et cinq clairs ; animations réduites |
 | Réseau (système complet) | Adresses et Wi-Fi |

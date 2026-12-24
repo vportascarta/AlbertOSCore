@@ -6,7 +6,6 @@ use std::time::Duration;
 use tokio::time::{sleep, timeout};
 
 use crate::Error;
-use crate::clock;
 use crate::config::Notify;
 use crate::conversation::Origin;
 use crate::reminder::{Job, Kind, Reminder, Reminders};
@@ -48,10 +47,8 @@ async fn ring(session: &Session, reminders: &Reminders, settings: &impl Fn() -> 
         let ringing = reminders.ringing();
         said.retain(|id| ringing.iter().any(|item| item.id == *id));
         let settings = settings();
-        // Ce que la personne a choisi sonne toujours ; ce qu'une tâche trouve la nuit
-        // attend le matin, à l'écran.
-        let asleep = settings.quiet && is_night(clock::now().hour());
-        let aloud = |item: &Reminder| !(asleep && matches!(item.kind, Kind::Notice | Kind::Module));
+        // « Ne pas déranger » : le reste attend dans le volet.
+        let aloud = |item: &Reminder| !settings.rest.holds(item.kind);
         let timer = ringing.iter().any(|item| item.kind == Kind::Timer);
         let known = ringing.iter().all(|item| said.contains(&item.id));
         if settings.sound && ringing.iter().any(aloud) {
@@ -85,7 +82,7 @@ async fn ring(session: &Session, reminders: &Reminders, settings: &impl Fn() -> 
             }
         }
         if timer && (known || !settings.sound) {
-            // Sans son, ou haut-parleur en panne : ne pas tourner à vide.
+            // Sans son, au repos, ou haut-parleur en panne : ne pas tourner à vide.
             sleep(BUSY).await;
         }
     }
@@ -104,11 +101,6 @@ fn note(result: Result<(), Error>) {
     if let Err(error) = result {
         tracing::warn!(%error, "notification sans son");
     }
-}
-
-/// Vrai de 22 h à 7 h.
-fn is_night(hour: i8) -> bool {
-    !(7..22).contains(&hour)
 }
 
 /// Mène les tâches une à une, quand personne ne parle à l'assistant.
@@ -151,16 +143,5 @@ async fn work(session: &Session, reminders: &Reminders) {
                 }
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn la_nuit_va_de_22_h_a_7_h() {
-        let night: Vec<i8> = (0..24).filter(|hour| is_night(*hour)).collect();
-        assert_eq!(night, [0, 1, 2, 3, 4, 5, 6, 22, 23]);
     }
 }

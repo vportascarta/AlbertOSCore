@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use albertos_core::config::Display;
+use albertos_core::config::{Display, Rest};
 use albertos_core::icon;
 use albertos_core::widget::{ChartKind, Group, Slider, Tint as CoreTint, Tone as CoreTone, Widget};
 use albertos_core::{Event, Phase as CorePhase};
@@ -30,6 +30,8 @@ use crate::{sound, theme};
 const MAX_IMAGE_SIDE: u32 = 4_096;
 /// Calme après lequel la conversation laisse place à la page de repos.
 const LEAVE_AFTER: Duration = Duration::from_mins(1);
+/// Calme avant d'éteindre l'écran, pendant « ne pas déranger ».
+const SLEEP_AFTER: Duration = Duration::from_mins(5);
 /// Éléments gardés dans le fil d'une conversation.
 const MAX_ENTRIES: usize = 60;
 /// Marque un module entièrement masqué.
@@ -118,7 +120,10 @@ impl View {
         };
         let state = window.global::<State>();
         match event {
-            Event::Phase(phase) => self.set_phase(window, phase),
+            Event::Phase(phase) => {
+                self.set_phase(window, phase);
+                self.doze(window);
+            }
             Event::Level(level) => self.avatar.set_level(level, (self.clock)()),
             Event::Request { text, trace } => {
                 self.open_talk(window);
@@ -384,6 +389,7 @@ impl View {
     pub fn tick(&mut self, window: &MainWindow) {
         self.notices.tick(window, (self.clock)());
         self.follow_ring();
+        self.doze(window);
         if !matches!(self.phase, CorePhase::Idle | CorePhase::Error) {
             return;
         }
@@ -404,8 +410,40 @@ impl View {
         state.set_shade(false);
     }
 
+    /// Change ce que veut dire « ne pas déranger ».
+    pub fn set_rest(&mut self, rest: Rest) {
+        self.notices.set_rest(rest);
+    }
+
+    /// Éteint l'écran pendant la période choisie, ou le rallume si elle se finit, si
+    /// quelqu'un parle ou si quelque chose sonne.
+    fn doze(&mut self, window: &MainWindow) {
+        let state = window.global::<State>();
+        let rest = self.notices.rest();
+        let resting = rest.is_active();
+        state.set_resting(resting);
+        let busy = !matches!(self.phase, CorePhase::Idle | CorePhase::Error)
+            || self.notices.is_ringing()
+            || state.get_page() == Page::Welcome;
+        if busy {
+            self.active = (self.clock)();
+        }
+        let calm = (self.clock)().saturating_sub(self.active);
+        state.set_asleep(resting && rest.screen && calm > SLEEP_AFTER);
+    }
+
+    /// Réveille l'écran, sans rien toucher d'autre.
+    pub fn wake(&mut self, window: &MainWindow) {
+        self.touch(window);
+        window.global::<State>().set_asleep(false);
+    }
+
     /// Dessine le visage ; à appeler trente fois par seconde.
     pub fn animate(&mut self, window: &MainWindow) {
+        // Écran éteint : ne rien dessiner laisse l'appareil se reposer aussi.
+        if window.global::<State>().get_asleep() {
+            return;
+        }
         let typing = window.global::<State>().get_typing();
         let still = self.display.reduce_motion;
         if let Some(eyes) = self.avatar.draw((self.clock)(), typing, still) {

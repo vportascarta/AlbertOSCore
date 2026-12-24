@@ -6,6 +6,7 @@
 #   check install restart nightly   mises à jour ; RAUC vérifie signature et version
 #   wifi-scan wifi-join             réseaux, par iwd
 #   clock ssh reset                 heure, accès de dépannage, retour à l'usine
+#   screen                          rétroéclairage, éteint pendant « ne pas déranger »
 #   usb PARTITION, usb-off          clé branchée ou retirée (appelé par udev)
 set -u
 umask 077
@@ -294,6 +295,13 @@ case $demande in
     wifi-scan) explorer ;;
     wifi-join) rejoindre ;;
     clock) regler_horloge ;;
+    screen)
+        # Un moniteur HDMI n'a pas de rétroéclairage à couper : il ne montre que du noir.
+        case $(un power) in on) valeur=0 ;; off) valeur=4 ;; *) exit 1 ;; esac
+        for ecran in /sys/class/backlight/*/bl_power; do
+            [ ! -w "$ecran" ] || echo "$valeur" > "$ecran"
+        done
+        ;;
     ssh) regler_ssh ;;
     reset)
         # albertos-data efface tout au prochain démarrage, avant que quoi que ce soit

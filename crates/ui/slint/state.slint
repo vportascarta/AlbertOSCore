@@ -6,6 +6,8 @@ export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 export enum Section { widgets, talk, notices, sound, themes, network, time, update, about }
 export enum WelcomeStep { code, wifi, sound, finish }
+export enum RestMode { off, schedule, always }
+
 export enum SoundStep { idle, playing, played, listening, replaying, heard, silent, failed }
 
 export enum WifiStep { unavailable, idle, scanning, connecting, failed }
@@ -125,7 +127,15 @@ export global State {
     in property <[Channel]> channels;
     in property <bool> notify-sound;
     in property <bool> notify-speak;
-    in property <bool> notify-quiet;
+    // Ne pas déranger : réglages, puis ce qui vaut en ce moment.
+    in property <RestMode> rest-mode;
+    in property <int> rest-start;
+    in property <int> rest-end;
+    in property <bool> rest-alarms;
+    in property <bool> rest-screen;
+    in property <bool> resting;
+    // Écran éteint ; le premier toucher ne fait que le réveiller.
+    in property <bool> asleep;
 
     // Cartes déjà réparties : une liste par colonne.
     in property <[[Card]]> columns;
@@ -185,7 +195,9 @@ export global Logic {
 
     callback notice(id: string, action: NoticeAction);
     callback clear-notices();
-    callback notify(sound: bool, speak: bool, quiet: bool);
+    callback notify(sound: bool, speak: bool);
+    callback rest(mode: RestMode, start: int, end: int, alarms: bool, screen: bool);
+    callback wake();
 
     callback choose-channel(module: string, channel: string, mode: int);
     callback set-channel-prompt(module: string, channel: string, prompt: string);

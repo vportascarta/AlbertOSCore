@@ -33,7 +33,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, suivi des conversations, journal des modules |
 | 9. Image Raspberry Pi | À faire, avec le matériel |
 | 10. A/B et RAUC | Fait sur x86\_64, essayé dans QEMU : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
-| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; à faire : publication par la CI, veille de l’écran |
+| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; à faire : publication par la CI, veille d’un moniteur HDMI |
 
 Le module calendrier de l’architecture n’est rattaché à aucune étape : il reste à écrire.
 
