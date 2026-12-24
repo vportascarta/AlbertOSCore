@@ -37,7 +37,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 **Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Maison et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
 
-Le module calendrier de l’architecture n’est rattaché à aucune étape : il reste à écrire.
+**Suite :** pages de widgets, profils, voix locale, musique et reconnaissance sont planifiés dans [Suite proposée](#suite-proposée--étapes-12-à-19), à approuver. Le module calendrier y trouve sa place, à l’étape 16.
 
 ### Essayer
 
@@ -340,6 +340,195 @@ flowchart TD
 9. **Image Raspberry Pi** sur le vrai matériel.
 10. **A/B et RAUC**, avec essais de coupure de courant et d’image brisée.
 11. **OTA automatique**, mot de réveil et VAD, veille.
+
+## Suite proposée : étapes 12 à 19
+
+24 décembre 2026 · **proposition, rien n'est commencé.** Les versions citées ont été vérifiées ce jour-là.
+
+| Étape | Donne | Dépend de |
+| --- | --- | --- |
+| 12. Contrat à interfaces versionnées | Un module compilé une fois continue de marcher | |
+| 13. Mélangeur et volumes | Volumes séparés, sons qui se superposent | |
+| 14. Pages de widgets | Plusieurs pages de repos | |
+| 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
+| 16. Modules par personne, contrat 1.0 figé | Accès, réglages et données de chacun | 12, 15 |
+| 17. Voix locale | openWakeWord, faster-whisper et Piper dans l'appareil | |
+| 18. Musique | Lecteur Sendspin | 13 |
+| 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
+
+L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou personne » en fait partie, et la changer après coup casserait tous les modules. L'étape 17, et la 18 après la 13, peuvent être avancées : elles ne touchent pas aux profils.
+
+### 12. Contrat à interfaces versionnées
+
+**Problème :** les fonctions du contrat 0.2 sont posées directement dans le `world`. Elles n'ont donc aucune version dans le fichier compilé, et Wasmtime ne peut pas rapprocher deux versions compatibles. Il ne le fait que pour des interfaces nommées, comme `albertos:module/http@1.2.0`.
+
+- **Forme :** une interface par capacité fournie (`log`, `http`, `websocket`, `notifications`, `context`) et une interface `guest` pour ce que le module écrit.
+- **Version :** `1.0.0-rc.1` pendant les étapes 12 à 16. Une préversion n'est compatible qu'avec elle-même, ce qui permet encore de tout changer.
+- **`context`** : `supports(nom)` dit si l'hôte connaît un widget ou une capacité, `current-user()` dit pour qui le module travaille (étape 16).
+
+| Changement | Permis dans 1.x ? |
+| --- | --- |
+| Nouvelle fonction fournie, nouvelle interface fournie | Oui, version mineure |
+| Nouveau champ facultatif dans un JSON (`describe`, widgets) | Oui ; l'hôte ignore un champ inconnu |
+| Nouvelle fonction à écrire par le module | Oui, dans une interface facultative à part, que l'hôte cherche sans l'exiger |
+| Champ ajouté à un `record`, signature ou sens modifiés | Non : version 2 |
+
+- **Version 2, un jour :** `wit/v1` et `wit/v2` côte à côte, un `bindgen!` chacun, et un trait interne `Guest` avec un adaptateur par version majeure. Une version majeure publiée n'est jamais retirée.
+- **Garde-fous dans les tests :** le contrat publié est copié dans `wit/publie/` et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée est gardé dans le dépôt et relancé à chaque test : c'est la vraie preuve.
+- **Contrat 0.2 :** abandonné, puisque rien n'est en production. Un ancien module est refusé avec une phrase claire ; Météo, Maison, `demo`, `essai` et les trois exemples sont recompilés.
+
+**Fini quand :** un module fait pour 1.0 tourne dans un hôte 1.1 d'essai, et un changement cassant fait échouer `cargo test`.
+
+### 13. Mélangeur et volumes
+
+**Problème :** chaque son lance son propre `aplay`. Sur l'appareil, un haut-parleur choisi (`plughw`) n'accepte qu'un programme à la fois : une notification pendant la musique échouerait.
+
+- **Nouveau `crates/audio`** : une seule sortie ouverte, avec trois voies (voix, notifications, musique), chacune avec son volume, et un volume général. `Speaker` devient une voie du mélangeur ; `arecord` reste pour le micro.
+- **`cpal` remplace `aplay`** : Sendspin doit savoir à quel instant un son sort, ce qu'un tube vers `aplay` ne dit pas. Il faudra les en-têtes d'ALSA pour compiler : la décision « rien d'ALSA pour compiler » tombe.
+- **Baisse automatique :** la musique descend quand Albert écoute ou parle, et remonte ensuite.
+- **Minuteurs :** jamais sous 20 %, même si les notifications sont coupées.
+- **Où régler :** curseurs dans Réglages > Son et dans le volet, avec un son d'essai ; l'accueil ; la page de configuration ; et la voix (« baisse la musique »), par un outil `set_volume` du core.
+
+**Fini quand :** une notification et une phrase se superposent à un son long, sur un vrai haut-parleur USB choisi à la main.
+
+### 14. Pages de widgets
+
+- **Écran :** on glisse d'une page à l'autre, avec des points en bas et une flèche de chaque côté à la souris ; huit pages au plus. Retour à la première après une minute de calme, comme aujourd'hui.
+- **Édition :** ajouter, nommer, choisir une icône, réordonner, supprimer. Tenir un widget au bord de l'écran l'emmène sur la page voisine.
+- **Configuration :** `display.pages` remplace `display.layout`. La disposition actuelle devient la page 1 ; un widget nouveau va sur la première page.
+- **Voix :** « montre la page énergie ».
+- **Attention :** le défilement vertical, le glisser-déposer et le changement de page se disputent le même doigt. À essayer d'abord, en 800×480.
+
+**Fini quand :** `rendu.rs` dessine deux pages aux trois tailles, et une ancienne configuration garde sa disposition.
+
+### 15. Profils et page de configuration
+
+**Trois niveaux de confiance.** L'écran est partagé, donc il ne suppose jamais qui est là.
+
+| Niveau | Comment | Donne |
+| --- | --- | --- |
+| Maison | Personne d'identifié | Pages et modules communs |
+| Reconnu | Voix ou visage (étape 19) | En plus : ses pages, ses modules, son historique |
+| Vérifié | NIP | En plus : ses jetons, ses réglages, l'administration, les actions sensibles |
+
+Une photo ou un enregistrement peut tromper la reconnaissance : elle n'ouvre donc jamais le troisième niveau. Chacun peut aussi exiger le NIP pour tout ce qui est à lui.
+
+- **Profil :** prénom, couleur, rôle (administrateur ou membre), NIP, thème, consignes pour l'assistant, pages personnelles. Douze au plus.
+- **NIP :** 4 chiffres au moins, 6 pour un administrateur, gardé sous forme Argon2id. Essais limités comme aujourd'hui. Un NIP court ne résiste pas à qui copie le disque : c'est le chiffrement de `/data` qui protège, donc la puce TPM.
+- **Premier compte :** administrateur. Le dernier administrateur ne peut être ni supprimé ni rétrogradé.
+- **NIP oublié :** un administrateur le remplace. Pour le seul administrateur, un code de secours est montré une fois à l'accueil ; sans lui, il reste le retour à l'usine. Le code affiché dans À propos disparaît.
+- **Session à l'écran :** l'avatar en haut du panneau de la voix montre qui est actif ; on le touche pour changer ou partir. Retour à Maison après deux minutes de calme, réglable. Changer de personne commence une nouvelle conversation, pour que rien ne passe de l'une à l'autre.
+
+**Données :** un dossier par personne, `/data/albertos/users/<id>/`, avec son profil et sa propre base SQLite (conversations, rappels, tâches, notifications).
+
+- Supprimer quelqu'un revient à effacer un dossier.
+- Après un retour à l'ancienne version (A/B), celle-ci ignore ce dossier : elle ne montre rien de personnel et n'abîme rien.
+- L'administrateur ne lit pas les conversations des autres. Le journal garde l'événement, sans les paroles.
+- Une notification personnelle affiche « Pour Léa » tant que Léa n'est pas là. Une tâche programmée s'exécute avec les droits de son propriétaire.
+
+**La page d'administration devient la page de configuration :** on y entre avec son prénom et son NIP. Les prénoms n'y sont pas proposés, pour ne rien dire à un inconnu du réseau.
+
+| Membre | Administrateur, en plus |
+| --- | --- |
+| Mon profil, mes pages, mes modules, mes conversations, mes rappels | Personnes et accès, installation des modules, assistant, voix, appareil, journal |
+
+Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière son contrôle de rôle. Un test appelle chaque route d'administration avec une session de membre et attend un refus.
+
+**Accueil :** Langue → Ton profil (prénom, NIP, code de secours) → Réseau → Son et volumes → Voix locale, si la machine suffit → Autres personnes, facultatif → Code QR. **Réglages > Personnes** permet ensuite d'ajouter, de modifier et de supprimer.
+
+**Appareil déjà réglé :** au premier démarrage, l'écran demande l'ancien code, puis un prénom et un NIP. Tout ce qui existe reste à la maison.
+
+**Fini quand :** l'accueil, la mise à jour d'un appareil existant et le retour à l'ancienne version sont essayés dans QEMU.
+
+### 16. Modules par personne, contrat 1.0 figé
+
+`describe` déclare une portée, obligatoire :
+
+```json
+{ "name": "Courriel", "scope": "user" }
+```
+
+| | `global` | `user` |
+| --- | --- | --- |
+| Exemple | Météo, Home Assistant | Courriel, agenda |
+| Exemplaires | Un pour la maison | Un par personne qui l'active : mémoire, connexions et jetons séparés |
+| Réglages | Par un administrateur | Par chacun ; un réglage marqué `"shared": true`, comme un identifiant d'application, par l'administrateur |
+| Widgets | Pages communes et personnelles | Pages personnelles seulement |
+
+- **Installation :** un administrateur approuve toujours le fichier et ses hôtes, puis choisit qui y a accès : tout le monde, même sans être identifié, ou certaines personnes. L'assistant ne voit que les outils permis à la personne qui parle.
+- **Qui demande :** `context.current-user()` rend un identifiant opaque, un prénom et le niveau de confiance, ou rien pour Maison. L'identifiant diffère d'un module à l'autre.
+- **Outils sensibles :** un mode `verify` s'ajoute à `free`, `ask` et `off` ; il exige le NIP. Il conviendrait à une serrure.
+- **Coût :** le code compilé est partagé, seule la mémoire de travail se multiplie. À mesurer avec un module Python, le plus lourd, et quatre personnes.
+- **Preuve :** le module calendrier, prévu mais jamais écrit, devient le premier module `user`.
+
+**Fini quand :** deux personnes ont chacune leur agenda sans voir celui de l'autre, y compris dans les outils, les notifications et le journal. Le contrat passe alors à `1.0.0`.
+
+### 17. Voix locale
+
+Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** sur une socket locale. Le core garde ses interfaces : « Dans cet appareil » n'est qu'un choix de plus à côté de l'adresse d'un serveur, et la même chose marche en mode application.
+
+| Usage | Moteur | Modèle |
+| --- | --- | --- |
+| Mot de réveil | openWakeWord, par `ort` | petit |
+| Transcription | CTranslate2, le moteur de faster-whisper, par `ct2rs` 0.12 | `base` 147 Mo, `small` 486 Mo, `medium` 1,5 Go |
+| Synthèse | Piper, par `sherpa-onnx` 2.0 ou `libpiper` 1.9 | une voix par langue |
+
+- **Pas de Python :** faster-whisper est une enveloppe Python autour de CTranslate2. On appelle le même moteur, sans ajouter Python, NumPy et leurs mises à jour à l'image.
+- **Interrupteurs :** un par usage, éteints par défaut. L'écran donne la taille à télécharger et déconseille l'option sous 4 cœurs, 8 Go ou sans AVX2 ; ces seuils sont à confirmer par la mesure. Un bouton « Essayer » donne le délai réel sur cette machine.
+- **Modèles sur `/data`, jamais dans l'image :** chaque emplacement A/B fait 512 Mo, dont 176 déjà pris, et une mise à jour ne peut pas l'agrandir. Le catalogue, dans l'image, donne l'adresse et l'empreinte SHA-256 ; un modèle altéré est refusé. Reprise après coupure, et suppression à l'écran.
+- **Panne :** le programme est lancé par l'interface et choisi en premier par le noyau si la mémoire manque. `OOMPolicy=continue` évite que sa mort arrête l'interface. Repli possible vers un serveur Wyoming.
+- **Espace de travail séparé,** `engines/`, comme `modules/` : ces bibliothèques C++ sont longues à compiler et ne doivent pas ralentir le reste.
+
+**À essayer avant tout le reste,** car trois points peuvent changer le choix : compiler ces bibliothèques hors ligne dans Buildroot (`sherpa-onnx` télécharge les siennes) ; faire cohabiter `ort` et `sherpa-onnx` avec un seul ONNX Runtime ; lire les voix Piper récentes, dont certaines exigent Piper 1.5.
+
+**Licences :** les modèles fournis par openWakeWord sont réservés à un usage non commercial, et chaque voix Piper a la sienne. L'image ne les contient pas ; la licence s'affiche avant le téléchargement. Pour un appareil vendu, il faudrait d'autres modèles, par exemple ceux de microWakeWord (Apache 2.0).
+
+**Fini quand :** Internet coupé et aucun serveur vocal, avec Ollama sur le réseau de la maison, on réveille Albert, on lui parle et il répond ; délais mesurés et notés ici.
+
+### 18. Musique
+
+- **Client Sendspin** dans un nouveau `crates/music`, avec les rôles lecteur, commande, titre et pochette. C'est une capacité du core : un module n'a pas accès au son.
+- **Connexion :** l'appareil cherche Music Assistant sur le réseau et l'appelle. Aucun port à ouvrir dans le pare-feu. Une adresse peut aussi être saisie.
+- **Écran :** une carte avec pochette, titre, avancement, lecture, pause, suivant, précédent et volume, à placer sur n'importe quelle page ; un rappel discret dans le panneau de la voix.
+- **Volume :** celui de Music Assistant et la voie musique du mélangeur sont le même.
+- **Voix :** pause, suivant et volume par un outil du core. Sendspin ne sait pas chercher un titre : « mets du jazz » demande un module `music-assistant`, global, à écrire ensuite.
+
+**État de Sendspin :** la spécification est en `1.0.0-rc2` et la bibliothèque Rust en 0.4.0. Cette version ne connaît pas encore le chiffrement de la 1.0 ; il est fusionné en amont et attend la 0.5.0. L'association sécurisée n'existe pas encore, il faudra donc approuver l'appareil dans Music Assistant. D'où sa place tardive : attendre la 0.5.0 et figer sa version.
+
+**Fini quand :** une heure de musique en groupe avec un autre lecteur, sans décalage audible, avec des notifications et des questions par-dessus.
+
+### 19. Reconnaissance
+
+**La voix d'abord,** puisque le micro est déjà là ; le visage ensuite, avec une caméra.
+
+| | Voix | Visage |
+| --- | --- | --- |
+| Moteur | Empreinte vocale par `sherpa-onnx` | YuNet pour trouver, SFace pour reconnaître, par `ort` |
+| Inscription | Quelques phrases lues à l'écran | Quelques angles, guidés à l'écran |
+| Moment | Sur chaque demande parlée | Quand l'écran se réveille ou au mot de réveil, quelques secondes |
+| Effet | Les droits de cette demande seulement | La session de l'écran |
+| Faiblesse | Phrases très courtes, voix proches, enfants | Contre-jour, photo présentée à la caméra |
+
+- **Dans le doute, Maison.** Albert ne devine pas : il traite la demande sans rien de personnel, ou propose de choisir son profil.
+- **Facultatif, par personne :** éteint par défaut, activé par la personne elle-même avec son NIP, effacé d'un toucher.
+- **Rien n'est enregistré :** seules des empreintes chiffrées restent sur l'appareil. Elles ne partent ni vers le LLM, ni vers un module, ni dans le journal. L'écran montre quand la caméra est ouverte.
+- **Image :** ajouter les caméras USB au noyau (`CONFIG_USB_VIDEO_CLASS`).
+- **Hors de la maison :** au Québec, une entreprise qui crée une banque biométrique doit la déclarer à la CAI et obtenir un consentement exprès. À vérifier avant toute installation au travail.
+
+**Fini quand :** les erreurs sont mesurées avec les vraies personnes de la maison et des invités, et le seuil est choisi d'après ces mesures.
+
+### Risques de la suite
+
+- **Trop de travail non essayé :** le micro, le haut-parleur et le mini PC n'ont encore jamais servi. Les étapes 13, 17, 18 et 19 n'ont de sens qu'avec ce matériel ; l'essayer avant la 13.
+- **Fuite entre personnes :** c'est le risque principal des étapes 15 et 16. Chaque liste (outils, widgets, notifications, historique, journal) a un test avec deux personnes.
+- **Écho :** la musique gêne le mot de réveil. La baisse automatique n'agit qu'après lui. Le mélangeur connaît le son joué, ce qui permettra d'ajouter une annulation d'écho si l'essai le demande.
+- **Place pour construire :** 25 Go libres sur ce poste ; une construction complète de l'image en demande 21, sans les nouveaux moteurs.
+
+### À décider pour la suite
+
+- [ ] Reconnaissance : suffit-elle pour le contenu personnel, ou faut-il toujours le NIP ?
+- [ ] Appareil pour la maison seulement, ou vendu un jour ? Cela change les modèles vocaux permis.
+- [ ] Mini PC, micro, haut-parleur et caméra : quels modèles ?
 
 ## Risques
 
