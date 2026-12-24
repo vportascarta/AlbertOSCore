@@ -5,18 +5,26 @@
 #   scripts/publier.sh x86_64 serveur/versions
 #   scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
 #
-# Le bundle part avant l'annonce : un appareil qui voit la version trouve le fichier.
+# Deux fichiers partent avant l'annonce : le bundle, que les appareils installent, et
+# l'image de disque en .zip, pour un appareil neuf. Qui voit la version les trouve.
 set -eu
 [ $# -eq 2 ] || { sed -n 's/^#   //p' "$0" >&2; exit 1; }
 racine=$(cd "$(dirname "$0")/.." && pwd)
 images=$racine/output/$1/images
 annonce=$images/albertos-$1.version
+image=$images/albertos-$1.img
 [ -f "$annonce" ] || { echo "Aucune version construite pour $1." >&2; exit 1; }
 version=$(cat "$annonce")
 bundle=$images/albertos-$1-$version.raucb
 "$racine/scripts/bundle.sh" verifier "$bundle" >/dev/null 2>&1 ||
     { echo "Signature refusée : $bundle" >&2; exit 1; }
+archive=$images/albertos-$1-$version.img.zip
+if [ ! -f "$archive" ] || [ "$image" -nt "$archive" ]; then
+    echo "Compression de l'image…"
+    rm -f "$images/albertos-$1"-*.img.zip
+    zip -q -j "$archive" "$image"
+fi
 # rsync écrit à côté puis renomme : un fichier à moitié copié n'est jamais servi.
-rsync --chmod=F644 --progress "$bundle" "$2/"
+rsync --chmod=F644 --progress "$bundle" "$archive" "$2/"
 rsync --chmod=F644 "$annonce" "$2/"
 echo "Version $version publiée."

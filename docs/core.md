@@ -230,7 +230,7 @@ Construis ensuite avec la même variable. Une image d'essai refuse tes vraies mi
    scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
    ```
 
-   Le script contrôle la signature, puis copie le `.raucb` avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
+   Le script contrôle la signature, compresse l'image de disque en `albertos-x86_64-VERSION.img.zip`, puis copie les deux avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
 
 Le dossier publié est l'**Adresse des versions** réglée dans l'administration. Un simple serveur de fichiers suffit ; la signature protège le contenu même sans HTTPS.
 
@@ -255,11 +255,11 @@ Un serveur de fichiers, en Docker Compose, dans `serveur/`. Il ne contient aucun
 3. Publie avec `scripts/publier.sh`, puis contrôle : `curl http://ADRESSE:8099/albertos-x86_64.version`.
 4. Dans l'administration, donne `http://ADRESSE:8099` comme **Adresse des versions**.
 
-La racine, `http://ADRESSE:8099/`, montre les versions publiées. Une nouvelle sorte d'appareil s'ajoute à la liste `appareils` de `serveur/index.html`.
+La racine, `http://ADRESSE:8099/`, montre les versions publiées, avec l'image d'installation et la mise à jour à télécharger. Une nouvelle sorte d'appareil s'ajoute à la liste `appareils` de `serveur/index.html`.
 
 **Sur Internet :** ce serveur parle HTTP seulement. Les mises à jour étant signées, cela suffit pour le contenu ; pour le HTTPS, mets devant lui un proxy qui a un certificat reconnu. Un certificat auto-signé serait refusé.
 
-Un appareil saute directement à la dernière version annoncée : les anciens `.raucb` peuvent être effacés, sauf pendant un [changement d'autorité](#changer-dautorité).
+Un appareil saute directement à la dernière version annoncée : les anciens `.raucb` et `.img.zip` peuvent être effacés, sauf pendant un [changement d'autorité](#changer-dautorité).
 
 ## Clé volée ou perdue
 

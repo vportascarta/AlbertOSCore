@@ -67,7 +67,7 @@ Pour Ollama, télécharge un modèle qui sait appeler des outils (`ollama pull q
 
 ## Installer
 
-Il te faut le fichier `albertos-x86_64.img`. Il n'est pas encore publié : il se construit en suivant [Développer le core](core.md#construire-limage).
+Il te faut le fichier `albertos-x86_64.img`. Télécharge `albertos-x86_64-VERSION.img.zip` depuis la page de ton serveur de mises à jour et décompresse-le, ou construis-le en suivant [Développer le core](core.md#construire-limage).
 
 > **Cette opération efface tout le disque du mini PC.** Vérifie deux fois le nom du disque.
 

@@ -28,11 +28,15 @@
   h1 { margin: 0 0 8px; font-size: 27px; line-height: 1.25; font-weight: 600; text-wrap: balance; }
   p { margin: 0; color: var(--discret); text-wrap: pretty; }
   ul { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--trait); }
-  li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--trait); }
+  li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid var(--trait); }
   .nom { flex: 1 1 10em; }
   .version { font-weight: 600; font-variant-numeric: tabular-nums; }
   .date { color: var(--discret); font-size: 15px; }
-  a { color: var(--lien); text-underline-offset: 3px; }
+  .fichiers { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .fichiers span { white-space: nowrap; }
+  .taille { color: var(--discret); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .aide { margin-top: 16px; font-size: 15px; }
+  a { display: inline-block; padding: 8px 0; color: var(--lien); text-underline-offset: 3px; }
   a:focus-visible { outline: 2px solid var(--lien); outline-offset: 3px; border-radius: 3px; }
   #etat { margin-top: 24px; }
   #etat:empty { display: none; }
@@ -54,6 +58,7 @@
     <h1>Mises à jour d’AlbertOS</h1>
     <p>Les appareils viennent chercher ici leurs nouvelles versions. Chacun vérifie la signature avant d’installer.</p>
     <ul id="versions" aria-label="Versions publiées" hidden></ul>
+    <p id="aide" class="aide" hidden>L’image installe un appareil neuf et efface tout son disque. La mise à jour s’installe seule ; tu peux aussi la copier sur une clé USB.</p>
     <p id="etat" role="status">Recherche des versions…</p>
     <noscript><p>Active JavaScript pour voir les versions publiées.</p></noscript>
   </div>
@@ -63,13 +68,24 @@
   const appareils = { x86_64: "PC (x86_64)", rpi: "Raspberry Pi", arm64: "ARM 64 bits" };
   const jour = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long" });
 
+  const taille = new Intl.NumberFormat("fr-CA", { style: "unit", unit: "megabyte", maximumFractionDigits: 0 });
+
+  // Un fichier absent, comme l'image d'une ancienne version, n'est pas proposé.
+  async function trouver(texte, adresse) {
+    const reponse = await fetch(adresse, { method: "HEAD", cache: "no-store" }).catch(() => null);
+    return reponse?.ok ? { texte, adresse, octets: Number(reponse.headers.get("Content-Length")) } : null;
+  }
   async function lire([cible, nom]) {
     const reponse = await fetch(`albertos-${cible}.version`, { cache: "no-store" });
     if (reponse.status === 404) return null;
     if (!reponse.ok) throw new Error(reponse.status);
     const version = (await reponse.text()).trim();
     if (!/^\d+\.\d+\.\d+$/.test(version)) return null;
-    return { cible, nom, version, date: new Date(reponse.headers.get("Last-Modified")) };
+    const fichiers = await Promise.all([
+      trouver("Image d’installation", `albertos-${cible}-${version}.img.zip`),
+      trouver("Mise à jour", `albertos-${cible}-${version}.raucb`),
+    ]);
+    return { nom, version, date: new Date(reponse.headers.get("Last-Modified")), fichiers: fichiers.filter(Boolean) };
   }
   function element(balise, classe, texte) {
     const e = document.createElement(balise);
@@ -81,17 +97,24 @@
   const liste = document.getElementById("versions"), etat = document.getElementById("etat");
   Promise.allSettled(Object.entries(appareils).map(lire)).then((resultats) => {
     const trouvees = resultats.map((r) => r.value).filter(Boolean);
-    for (const { cible, nom, version, date } of trouvees) {
+    for (const { nom, version, date, fichiers } of trouvees) {
       const ligne = element("li", "", "");
-      const lien = element("a", "", "Télécharger");
-      lien.href = `albertos-${cible}-${version}.raucb`;
-      lien.setAttribute("aria-label", `Télécharger la version ${version} pour ${nom}`);
       ligne.append(element("span", "nom", nom), element("span", "version", version));
       if (!Number.isNaN(date.getTime())) ligne.append(element("span", "date", jour.format(date)));
-      ligne.append(lien);
+      const liens = element("div", "fichiers", "");
+      for (const { texte, adresse, octets } of fichiers) {
+        const groupe = element("span", "", "");
+        const lien = element("a", "", texte);
+        lien.href = adresse;
+        lien.setAttribute("aria-label", `${texte}, ${nom}, version ${version}`);
+        groupe.append(lien);
+        if (octets) groupe.append(element("span", "taille", ` ${taille.format(octets / 1e6)}`));
+        liens.append(groupe);
+      }
+      ligne.append(liens);
       liste.append(ligne);
     }
-    liste.hidden = trouvees.length === 0;
+    liste.hidden = document.getElementById("aide").hidden = trouvees.length === 0;
     etat.textContent = trouvees.length ? ""
       : resultats.some((r) => r.status === "rejected") ? "Impossible de lire les versions. Recharge la page dans un instant."
       : "Aucune version publiée pour l’instant.";
