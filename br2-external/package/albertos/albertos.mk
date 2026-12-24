@@ -13,7 +13,8 @@ ALBERTOS_DEPENDENCIES = host-pkgconf host-rustc libinput libxkbcommon systemd xk
 # Seulement ce qui se compile : le dépôt contient aussi Buildroot et ses sorties.
 ALBERTOS_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = \
 	--include=/LICENSE --include=/Cargo.toml --include=/Cargo.lock --include=/crates --include=/crates/** \
-	--include=/wit --include=/wit/** --include=/vendor --include=/vendor/** --exclude=*
+	--include=/wit --include=/wit/** --include=/exemples --include=/exemples/** \
+	--include=/vendor --include=/vendor/** --exclude=*
 
 ALBERTOS_CARGO = \
 	cd $(@D) && $(TARGET_MAKE_ENV) $(TARGET_CONFIGURE_OPTS) $(PKG_CARGO_ENV) cargo

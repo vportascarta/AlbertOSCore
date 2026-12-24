@@ -140,7 +140,7 @@ La première construction prend plus d'une heure et télécharge 3 Go ; les suiv
 
 - **Changer une option de Buildroot :** `scripts/build.sh x86_64 menuconfig` pour explorer, puis reporte l'option dans `br2-external/configs/albertos_x86_64_defconfig`. La construction échoue si une option demandée est ignorée.
 - **Reconstruire un paquet dont l'option a changé :** `scripts/build.sh x86_64 NOM-dirclean`, puis une construction normale.
-- **Ne modifie pas `crates/`, `vendor/`, `wit/` ni `Cargo.*` avant la ligne `albertos local Building`** du journal : Buildroot est en train de les copier.
+- **Ne modifie pas `crates/`, `exemples/`, `vendor/`, `wit/` ni `Cargo.*` avant la ligne `albertos local Building`** du journal : Buildroot est en train de les copier.
 - **Repartir de zéro :** efface `output/x86_64`. Les téléchargements et le cache restent dans `output/dl` et `output/ccache`.
 
 ## Clés de signature
