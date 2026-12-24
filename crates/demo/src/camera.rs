@@ -1,17 +1,20 @@
 //! Vraie interface, dessinée en mémoire avec une horloge que l'on avance.
 
 use std::cell::{Cell, RefCell};
+use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
 use albertos::settings;
 use albertos::view::View;
 use albertos_core::Event;
+use albertos_core::widget::Widget;
 use albertos_ui::{Fact, FactGroup, Logic, MainWindow, Section, State, UpdateInfo, UpdateStep};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
-    ComponentHandle, LogicalPosition, ModelRc, PhysicalSize, PlatformError, Rgb8Pixel, VecModel,
+    ComponentHandle, LogicalPosition, ModelRc, PhysicalSize, PlatformError, Rgb8Pixel,
+    SharedPixelBuffer, VecModel,
 };
 use tokio::runtime::Runtime;
 
@@ -214,6 +217,58 @@ impl<'a> Camera<'a> {
         let command = albertos_core::voice::Command::Ask(text.to_owned());
         self.runtime.block_on(self.stage.play(command))
     }
+}
+
+/// Dessine des widgets sur la page de repos, sans aucun service.
+pub fn portrait(
+    cards: Vec<(String, Vec<Widget>)>,
+    (width, height): (u32, u32),
+    path: &Path,
+) -> anyhow::Result<()> {
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    let clock = Rc::new(Cell::new(Duration::from_secs(1)));
+    slint::platform::set_platform(Box::new(Offscreen(Rc::clone(&window), Rc::clone(&clock))))
+        .map_err(|error| anyhow::anyhow!("{error}"))?;
+    let ui = MainWindow::new()?;
+    albertos_ui::connect(&ui);
+    let time = Rc::clone(&clock);
+    let view = Rc::new(RefCell::new(View::with_clock(&ui, move || time.get())));
+    ui.global::<Logic>().on_columns_changed({
+        let (ui, view) = (ui.as_weak(), Rc::clone(&view));
+        move |count| {
+            if let Some(ui) = ui.upgrade() {
+                let count = usize::try_from(count).unwrap_or(1);
+                view.borrow_mut().set_columns(&ui, count);
+            }
+        }
+    });
+    // Sous un nom à chacun : la tuile et la réponse d'un module se voient ensemble.
+    for (index, (source, widgets)) in cards.into_iter().enumerate() {
+        let source = format!("{source}{}", " ".repeat(index));
+        view.borrow_mut()
+            .apply(&ui, Event::Tile { source, widgets });
+    }
+    window.set_size(PhysicalSize::new(width, height));
+    ui.show()?;
+    let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
+    for _ in 0..4 {
+        clock.set(clock.get() + Duration::from_millis(500));
+        slint::platform::update_timers_and_animations();
+        view.borrow_mut().animate(&ui);
+        window.request_redraw();
+        window.draw_if_needed(|renderer| {
+            let width = usize::try_from(width).unwrap_or_default();
+            renderer.render(pixels.make_mut_slice(), width);
+        });
+    }
+    image::save_buffer(
+        path,
+        pixels.as_bytes(),
+        width,
+        height,
+        image::ColorType::Rgb8,
+    )?;
+    Ok(())
 }
 
 /// Informations d'un appareil imaginaire.

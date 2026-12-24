@@ -5,11 +5,13 @@
 //! albertos-demo verifier       joue chaque widget, outil et réponse, et vérifie
 //! albertos-demo film FICHIER   filme une conversation avec la vraie interface
 //! albertos-demo images DOSSIER photographie chaque écran
+//! albertos-demo module FICHIER essaie un module, voir docs/modules.md
 //! albertos-demo serveur        garde l'administration ouverte, conversations jouées
 //! ```
 //!
 //! `scripts/demo.sh` prépare tout et lance ces commandes.
 
+mod bench;
 mod camera;
 mod check;
 mod film;
@@ -31,15 +33,14 @@ const ADMIN: &str = "127.0.0.1:8080";
 /// Libre : la vérification n'ouvre pas la page.
 const NO_ADMIN: &str = "127.0.0.1:0";
 
+fn target(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<PathBuf> {
+    let path = arguments.next().context("indique où écrire")?;
+    Ok(path.into())
+}
+
 fn main() -> anyhow::Result<()> {
     let mut arguments = std::env::args().skip(1);
     let command = arguments.next().unwrap_or_else(|| "essayer".to_owned());
-    let mut target = || {
-        arguments
-            .next()
-            .map(PathBuf::from)
-            .context("indique où écrire")
-    };
     let module = std::env::var_os("ALBERTOS_DEMO_MODULE").map_or_else(
         || PathBuf::from("modules/target/wasm32-wasip2/release/demo.wasm"),
         PathBuf::from,
@@ -63,8 +64,8 @@ fn main() -> anyhow::Result<()> {
             Ok(())
         }),
         "verifier" => runtime.block_on(check::run(&mut open(NO_ADMIN)?)),
-        "film" => film::shoot(&runtime, open(NO_ADMIN)?, &target()?),
-        "images" => photos::shoot(&runtime, open(NO_ADMIN)?, &target()?),
+        "film" => film::shoot(&runtime, open(NO_ADMIN)?, &target(arguments)?),
+        "images" => photos::shoot(&runtime, open(NO_ADMIN)?, &target(arguments)?),
         "serveur" => {
             let mut stage = open(ADMIN)?;
             runtime.block_on(async {
@@ -75,6 +76,12 @@ fn main() -> anyhow::Result<()> {
                 stage.control.serve_admin().await?;
                 Ok(())
             })
+        }
+        "module" => {
+            if let Some((cards, image, small)) = runtime.block_on(bench::run(arguments))? {
+                bench::draw(cards, &image, small)?;
+            }
+            Ok(())
         }
         "micro" => Ok(runtime.block_on(services::microphone(std::io::stdout()))?),
         other => bail!("commande inconnue : {other}"),
