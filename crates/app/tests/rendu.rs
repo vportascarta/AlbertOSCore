@@ -360,8 +360,9 @@ fn langues(bench: &Bench) {
     });
     state.set_page(Page::Welcome);
     state.set_welcome_step(WelcomeStep::Language);
+    bench.draw("langues", 1280, 720);
     let closed = bench.draw("langues", 800, 480);
-    bench.tap(500.0, 155.0);
+    bench.tap(500.0, 261.0);
     assert_ne!(bench.draw("langues-liste", 800, 480), closed);
     bench.tap(500.0, 204.0);
     assert_eq!(picked.get(), 0);
@@ -1171,7 +1172,7 @@ fn accueil(bench: &Bench) {
         let chosen = Rc::clone(&chosen);
         move |input, index| chosen.borrow_mut().push((input, index))
     });
-    bench.tap(500.0, 155.0);
+    bench.tap(500.0, 193.0);
     assert_ne!(bench.draw("accueil-son-liste", 800, 480), closed);
     bench.tap(500.0, 255.0);
     assert_eq!(*chosen.borrow(), [(false, 1)]);

@@ -23,13 +23,15 @@ component Note inherits Text {
 
 // La langue d'abord : tout ce qui suit se lit dans celle-là.
 component LanguageStep inherits VerticalLayout {
+    alignment: center;
     spacing: 12px;
     Title { text: @tr("Bonjour, je suis Albert."); }
     Note { text: @tr("Choisis ta langue. Tu pourras la changer dans Réglages."); }
     KitScrollArea {
         overlay-scrollbars: true;
-        vertical-stretch: 1;
-        VerticalLayout {
+        // La hauteur du contenu, pour centrer l'écran ; moins si la place manque, et il défile.
+        preferred-height: content.preferred-height;
+        content := VerticalLayout {
             alignment: start;
             padding-right: 12px;
             // Chaque langue est écrite dans la sienne : on la trouve sans lire le reste.
@@ -107,13 +109,13 @@ component WifiStepPage inherits VerticalLayout {
     // Sans Wi-Fi, seul un câble peut relier l'appareil.
     private property <bool> wired-only: State.wifi-step == WifiStep.unavailable;
     private property <bool> connected: State.connected;
+    alignment: center;
     spacing: 12px;
     // Câble branché ou Wi-Fi rejoint : la suite vient d'elle-même.
     changed connected => {
         if self.connected { State.welcome-step = WelcomeStep.sound; }
     }
     if root.wired-only: VerticalLayout {
-        vertical-stretch: 1;
         alignment: center;
         spacing: 12px;
         accessible-role: groupbox;
@@ -138,8 +140,9 @@ component WifiStepPage inherits VerticalLayout {
     if !root.wired-only: Note { text: @tr("Ou branche un câble Ethernet : la suite s’affichera toute seule."); }
     if !root.wired-only: KitScrollArea {
         overlay-scrollbars: true;
-        vertical-stretch: 1;
-        VerticalLayout {
+        // La hauteur du contenu, pour centrer l'écran ; moins si la place manque, et il défile.
+        preferred-height: content.preferred-height;
+        content := VerticalLayout {
             alignment: start;
             padding-right: 12px;
             WifiPicker { }
@@ -165,12 +168,14 @@ component WifiStepPage inherits VerticalLayout {
 }
 
 component SoundStepPage inherits VerticalLayout {
+    alignment: center;
     spacing: 12px;
     Title { text: @tr("Tu m’entends ?"); }
     KitScrollArea {
         overlay-scrollbars: true;
-        vertical-stretch: 1;
-        VerticalLayout {
+        // La hauteur du contenu, pour centrer l'écran ; moins si la place manque, et il défile.
+        preferred-height: content.preferred-height;
+        content := VerticalLayout {
             alignment: start;
             padding-right: 12px;
             spacing: 12px;
