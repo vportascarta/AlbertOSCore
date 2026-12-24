@@ -316,6 +316,7 @@ flowchart TD
 - **Clé USB :** un `albertos-x86_64-<version>.raucb` à la racine de la clé est proposé à l’écran. Même signature exigée, et rien ne s’installe sans un toucher.
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
 - **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.
+- **Serveur :** `serveur/`, un Caddy en Docker Compose, réseau local ou Internet ; `scripts/publier.sh` y envoie une version.
 - **Dossier publié :** `albertos-x86_64.version` contient la version, `albertos-x86_64-<version>.raucb` est à côté.
 
 ## Façon de travailler

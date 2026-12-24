@@ -2,3 +2,5 @@
 /modules/target
 /modules/dist
 /output
+/serveur/versions
+/serveur/.env

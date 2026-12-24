@@ -9,6 +9,7 @@ Construire, tester, signer et publier AlbertOS.
 - [Construire l'image](#construire-limage)
 - [Clés de signature](#clés-de-signature)
 - [Publier une version](#publier-une-version)
+- [Monter le serveur de mises à jour](#monter-le-serveur-de-mises-à-jour)
 - [Clé volée ou perdue](#clé-volée-ou-perdue)
 - [Changer d'autorité](#changer-dautorité)
 - [Comment une mise à jour s'installe](#comment-une-mise-à-jour-sinstalle)
@@ -52,6 +53,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `modules/` | Modules, espace de travail séparé |
 | `wit/` | Contrat entre le core et les modules |
 | `br2-external/` | Tout ce que l'image ajoute à Buildroot, qui n'est jamais modifié |
+| `serveur/` | Le serveur qui distribue les mises à jour, en Docker Compose |
 
 **Une demande :** `Session` (`core/voice.rs`) écoute et transcrit, `Assistant` (`core/assistant.rs`) dialogue avec le modèle et appelle les outils, puis `Event` décrit chaque étape. `View` (`app/view.rs`) traduit ces événements pour Slint. Le journal et les traces passent par `core/journal.rs` et `core/conversation.rs`.
 
@@ -222,7 +224,13 @@ Construis ensuite avec la même variable. Une image d'essai refuse tes vraies mi
 
 4. Essaie la mise à jour dans [QEMU](#essayer-dans-qemu), depuis la version précédente.
 5. Marque le commit : `git tag vVERSION`.
-6. Copie sur ton serveur web le `.raucb`, **puis** `albertos-x86_64.version`. Dans cet ordre : un appareil qui voit la version doit trouver le fichier.
+6. Envoie-la au [serveur](#monter-le-serveur-de-mises-à-jour) :
+
+   ```sh
+   scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
+   ```
+
+   Le script contrôle la signature, puis copie le `.raucb` avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
 
 Le dossier publié est l'**Adresse des versions** réglée dans l'administration. Un simple serveur de fichiers suffit ; la signature protège le contenu même sans HTTPS.
 
@@ -231,6 +239,33 @@ Le dossier publié est l'**Adresse des versions** réglée dans l'administration
 Une version ne se retire pas : un appareil refuse de reculer. Pour annuler un changement, publie l'ancien code avec un numéro plus grand.
 
 La publication automatique par une CI reste à faire. La clé de signature ne devrait alors être lisible que par l'étape qui signe.
+
+## Monter le serveur de mises à jour
+
+Un serveur de fichiers, en Docker Compose, dans `serveur/`. Il ne contient aucune clé et ne sert que les versions publiées.
+
+1. Copie-le sur la machine qui servira :
+
+   ```sh
+   ssh moi@serveur mkdir -p albertos-maj/versions
+   scp serveur/compose.yaml serveur/Caddyfile moi@serveur:albertos-maj/
+   ```
+
+2. **Réseau local :** rien à régler. **Internet :** fais pointer un nom de domaine vers la machine, ouvre les ports 80 et 443, et crée `albertos-maj/.env` :
+
+   ```sh
+   SITE=maj.exemple.ca
+   PORT_HTTP=80
+   PORT_HTTPS=443
+   ```
+
+   Caddy obtient et renouvelle alors le certificat seul. Derrière un proxy qui fait déjà le HTTPS, garde le réglage du réseau local et dirige-le vers le port 8099.
+
+3. Démarre-le, dans `albertos-maj` : `docker compose up -d`.
+4. Publie avec `scripts/publier.sh`, puis contrôle : `curl http://ADRESSE:8099/albertos-x86_64.version`.
+5. Dans l'administration, donne `http://ADRESSE:8099`, ou `https://maj.exemple.ca`, comme **Adresse des versions**. Un certificat auto-signé serait refusé.
+
+Un appareil saute directement à la dernière version annoncée : les anciens `.raucb` peuvent être effacés, sauf pendant un [changement d'autorité](#changer-dautorité).
 
 ## Clé volée ou perdue
 

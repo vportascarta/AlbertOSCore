@@ -1,0 +1,15 @@
+{$SITE} {
+	root * /srv
+	# Seulement les versions publiées : ni liste du dossier, ni copie en cours.
+	@publie path_regexp ^/albertos-[a-z0-9_]+(\.version|-[0-9]+\.[0-9]+\.[0-9]+\.raucb)$
+	handle @publie {
+		# Une vieille annonce gardée en cache cacherait la nouvelle version.
+		@annonce path *.version
+		header @annonce Cache-Control no-store
+		file_server
+	}
+	handle {
+		respond 404
+	}
+	log
+}
