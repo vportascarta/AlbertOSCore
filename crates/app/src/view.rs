@@ -108,10 +108,7 @@ impl View {
         let state = window.global::<State>();
         match event {
             Event::Phase(phase) => self.set_phase(window, phase),
-            Event::Level(level) => {
-                state.set_level(level);
-                self.avatar.set_level(level, (self.clock)());
-            }
+            Event::Level(level) => self.avatar.set_level(level, (self.clock)()),
             Event::Request(text) => {
                 self.open_talk(window);
                 self.hear(text);
@@ -208,9 +205,6 @@ impl View {
     fn set_phase(&mut self, window: &MainWindow, phase: CorePhase) {
         let state = window.global::<State>();
         state.set_phase(convert_phase(phase));
-        if phase != CorePhase::Listening && phase != CorePhase::Speaking {
-            state.set_level(0.0);
-        }
         self.phase = phase;
         self.avatar.set_phase(phase, (self.clock)());
         self.active = (self.clock)();

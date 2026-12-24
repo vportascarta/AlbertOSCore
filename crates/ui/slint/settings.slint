@@ -392,7 +392,7 @@ component AboutPage inherits VerticalLayout {
         title: "Réinitialisation";
         if !root.resetting: Note { text: "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."; }
         if root.resetting: Text {
-            text: "Tout effacer ? Réglages, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver.";
+            text: "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver.";
             color: KitThemeContext.current.text-primary;
             font-size: 17px;
             wrap: word-wrap;

@@ -1,4 +1,4 @@
-import { ButtonIntent, ControlSize, IconGlyph, KitIcon, KitLevelWaveform, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, IconGlyph, KitIcon, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Look, Phase } from "look.slint";
@@ -83,7 +83,6 @@ component Talk inherits ActionButton {
 }
 
 export component VoicePanel inherits Rectangle {
-    private property <bool> sounding: State.phase == Phase.listening || State.phase == Phase.speaking;
 
     background: KitThemeContext.current.surface;
     border-radius: 20px;
@@ -108,14 +107,6 @@ export component VoicePanel inherits Rectangle {
                 horizontal-stretch: 1;
                 wrap: word-wrap;
             }
-        }
-        // La place reste réservée : le visage ne saute pas quand le son arrive.
-        KitLevelWaveform {
-            level: State.level;
-            running: root.sounding;
-            ink: Look.phase(State.phase);
-            opacity: root.sounding ? 1 : 0;
-            animate opacity { duration: 200ms; easing: ease-out; }
         }
         Rectangle {
             vertical-stretch: 1;

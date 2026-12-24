@@ -13,6 +13,17 @@ echo "${ALBERTOS_IMAGE_VERSION:?}" > "$TARGET_DIR/etc/albertos-version"
 echo "${ALBERTOS_IMAGE_BUILD:?}" > "$TARGET_DIR/etc/albertos-build"
 mkdir -p "$TARGET_DIR/data" "$TARGET_DIR/efi"
 
+# Buildroot range les fuseaux derrière des liens vers posix/, que jiff ne suit pas : la
+# liste serait vide et aucun fuseau ne pourrait être choisi.
+fuseaux=$TARGET_DIR/usr/share/zoneinfo
+for lien in "$fuseaux"/*; do
+    [ -L "$lien" ] || continue
+    vrai=$(readlink -f "$lien")
+    rm "$lien"
+    mv "$vrai" "$lien"
+done
+[ -f "$fuseaux/America/Toronto" ] && [ ! -L "$fuseaux/America" ]
+
 # Clés SSH sur /data : elles survivent aux mises à jour.
 rm -rf "$TARGET_DIR/etc/dropbear" "$TARGET_DIR/root/.ssh"
 ln -s /data/ssh "$TARGET_DIR/etc/dropbear"
