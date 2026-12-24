@@ -54,23 +54,17 @@ impl Alsa {
     }
 }
 
-/// Périphériques d'un programme ALSA : identifiant et nom lisible.
+/// Périphériques du noyau : identifiant ALSA et nom lisible.
 ///
-/// Le choix par défaut vient en premier. La liste est vide si le programme manque.
+/// `aplay -L` ne donne pas les mêmes noms partout ; `/proc/asound`, si. Le choix par
+/// défaut vient en premier.
 #[must_use]
-pub fn devices(program: Direction) -> Vec<(String, String)> {
-    let program = match program {
-        Direction::Input => "arecord",
-        Direction::Output => "aplay",
-    };
-    let output = std::process::Command::new(program).arg("-L").output();
-    match output {
-        Ok(output) => parse(&String::from_utf8_lossy(&output.stdout)),
-        Err(error) => {
-            tracing::warn!(program, %error, "liste des périphériques indisponible");
-            Vec::new()
-        }
-    }
+pub fn devices(direction: Direction) -> Vec<(String, String)> {
+    let read = |path: &str| std::fs::read_to_string(path).unwrap_or_default();
+    parse(&read("/proc/asound/pcm"), direction, |card| {
+        let name = read(&format!("/proc/asound/card{card}/id"));
+        name.trim().to_owned()
+    })
 }
 
 /// Sens d'un périphérique.
@@ -82,22 +76,36 @@ pub enum Direction {
     Output,
 }
 
-/// Un nom commence une ligne ; sa description suit, en retrait.
-fn parse(list: &str) -> Vec<(String, String)> {
+/// Une ligne par périphérique : « 00-03: HDMI 0 : HDMI 0 : playback 1 ».
+fn parse(
+    list: &str,
+    direction: Direction,
+    card_name: impl Fn(u32) -> String,
+) -> Vec<(String, String)> {
+    let wanted = match direction {
+        Direction::Input => "capture",
+        Direction::Output => "playback",
+    };
     let mut devices = vec![(DEFAULT.to_owned(), "Choix du système".to_owned())];
-    let mut lines = list.lines().peekable();
-    while let Some(name) = lines.next() {
-        let about = lines.next_if(|line| line.starts_with(char::is_whitespace));
-        while lines
-            .next_if(|line| line.starts_with(char::is_whitespace))
-            .is_some()
-        {}
-        // « plughw » convertit le son au besoin ; les autres noms mènent aux mêmes cartes.
-        if name.starts_with("plughw:") {
-            let label = about.map_or(name, str::trim).to_owned();
-            devices.push((name.to_owned(), label));
+    devices.extend(list.lines().filter_map(|line| {
+        let (place, about) = line.split_once(':')?;
+        let (card, device) = place.split_once('-')?;
+        let (card, device): (u32, u32) = (card.parse().ok()?, device.trim().parse().ok()?);
+        let mut parts = about.split(" : ").map(str::trim);
+        let label = parts.next()?.to_owned();
+        if !parts.any(|part| part.starts_with(wanted)) {
+            return None;
         }
-    }
+        // Le nom de la carte ne change pas quand on en branche une autre ; son rang, si.
+        let name = card_name(card);
+        let label = if label.contains(&name) {
+            label
+        } else {
+            format!("{label} ({name})")
+        };
+        // « plughw » convertit le son au besoin.
+        Some((format!("plughw:CARD={name},DEV={device}"), label))
+    }));
     devices
 }
 
@@ -223,19 +231,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn liste_les_cartes_une_seule_fois() {
-        let list = "null\n    Discard all samples\ndefault\n    Default\n\
-            hw:CARD=PCH,DEV=0\n    HDA Intel PCH, ALC285 Analog\n    Direct\n\
-            plughw:CARD=PCH,DEV=0\n    HDA Intel PCH, ALC285 Analog\n    Hardware\n\
-            plughw:CARD=USB,DEV=0\nfront:CARD=PCH,DEV=0\n";
-        let devices = parse(list);
-        let names: Vec<&str> = devices.iter().map(|(name, _)| name.as_str()).collect();
+    fn liste_les_cartes_du_noyau() {
+        let list = "00-00: ALC285 Analog : ALC285 Analog : playback 1 : capture 1\n\
+            00-03: HDMI 0 : HDMI 0 : playback 1\n\
+            01-00: USB Audio : USB Audio : capture 1\nabîmé\n";
+        let name = |card| if card == 0 { "PCH" } else { "Table" }.to_owned();
+        let ids = |direction| -> Vec<String> {
+            let found = parse(list, direction, name);
+            found.into_iter().map(|(id, _)| id).collect()
+        };
         assert_eq!(
-            names,
-            ["default", "plughw:CARD=PCH,DEV=0", "plughw:CARD=USB,DEV=0"]
+            ids(Direction::Output),
+            ["default", "plughw:CARD=PCH,DEV=0", "plughw:CARD=PCH,DEV=3"]
         );
-        assert_eq!(devices[1].1, "HDA Intel PCH, ALC285 Analog");
-        assert_eq!(devices[2].1, "plughw:CARD=USB,DEV=0");
-        assert_eq!(parse("").len(), 1);
+        let inputs = parse(list, Direction::Input, name);
+        assert_eq!(inputs[2].0, "plughw:CARD=Table,DEV=0");
+        assert_eq!(inputs[2].1, "USB Audio (Table)");
+        assert_eq!(parse("", Direction::Input, name).len(), 1);
     }
 }

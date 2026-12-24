@@ -95,9 +95,9 @@ impl Guest for Demo {
             "description": "Maison imaginaire qui montre chaque widget et chaque réponse.",
             "refresh_seconds": 60,
             "channels": [
-                { "name": "agenda", "title": "Rendez-vous", "description": "Un peu avant chaque rendez-vous." },
                 { "name": "courriel", "title": "Courriels", "description": "À chaque nouveau message.",
                   "prompt": "Dis-moi en une phrase si je dois répondre ou agir. Ignore les publicités." },
+                { "name": "agenda", "title": "Rendez-vous", "description": "Un peu avant chaque rendez-vous." },
                 { "name": "entretien", "title": "Entretien", "description": "Piles et filtres à changer.", "mode": "silent" },
             ],
             "tools": tools,

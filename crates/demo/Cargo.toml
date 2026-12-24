@@ -16,6 +16,7 @@ albertos-ui = { workspace = true }
 anyhow = { workspace = true }
 axum = { workspace = true, features = ["http1", "json", "multipart", "tokio"] }
 futures-util = { workspace = true }
+jiff = { workspace = true }
 image = { workspace = true, features = ["png"] }
 serde_json = { workspace = true }
 slint = { workspace = true, features = ["std", "compat-1-2", "renderer-software"] }

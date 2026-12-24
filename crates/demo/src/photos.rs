@@ -3,10 +3,12 @@
 use std::path::Path;
 use std::time::Duration;
 
-use albertos_core::{Event, Phase};
+use albertos_core::reminder::{Action, Repeat};
+use albertos_core::{Event, Phase, clock};
 use albertos_face::{Face, Mood};
-use albertos_ui::{Logic, Page, Section, State, UpdateStep};
-use anyhow::ensure;
+use albertos_ui::{Logic, Page, Section, State, UpdateStep, WelcomeStep};
+use anyhow::{Context, ensure};
+use jiff::ToSpan;
 use slint::{ComponentHandle, Rgb8Pixel};
 use tokio::runtime::Runtime;
 
@@ -71,6 +73,8 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
     screen.set_page(Page::Settings);
     for (name, section) in [
         ("widgets", Section::Widgets),
+        ("notifications", Section::Notices),
+        ("son", Section::Sound),
         ("themes", Section::Themes),
         ("reseau", Section::Network),
         ("mise-a-jour", Section::Update),
@@ -98,6 +102,7 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
             .change(|config| theme.clone_into(&mut config.display.theme))?;
         album.take(&mut camera, &format!("theme-{theme}"))?;
     }
+    notices(&mut camera, &mut album)?;
     faces(&mut camera, &album)?;
 
     camera.resize(SMALL, SCALE);
@@ -109,6 +114,8 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
         }
     }
     album.take(&mut camera, "petit-conversation")?;
+    camera.view.borrow_mut().leave_talk(&ui);
+    welcome(&mut camera, &mut album)?;
 
     // Les blocs seuls, dans une colonne étroite : lisibles une fois imprimés.
     camera.resize(TALL, SCALE);
@@ -122,6 +129,72 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
         }
         album.crop(&mut camera, &format!("bloc-{name}"), THREAD)?;
     }
+    Ok(())
+}
+
+/// Minuteur, notifications et widgets que l'on déplace.
+fn notices(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
+    let ui = camera.ui.as_weak().unwrap();
+    let state = ui.global::<State>();
+    let control = camera.stage.control.clone();
+    let reminders = control.alarms().clone();
+    // La porte photographiée plus tôt attend encore une réponse.
+    control.modules().action("Maison", "cancel");
+    reminders.start_timer("Pâtes", Duration::from_secs(8 * 60 + 40))?;
+    let due = clock::now().checked_add(14.hours())?;
+    reminders.remind("Sortir les poubelles", &due, Repeat::Weekly)?;
+    let due = clock::now().checked_add(1.hours())?;
+    let request = "Portes, fenêtres et températures";
+    reminders.schedule("Vérifier la maison", request, &due, Repeat::Every(60))?;
+    for (id, count) in [("meeting", 4), ("mail", 5)] {
+        control.modules().action("Maison", id);
+        for _ in 0..100 {
+            if reminders.list().len() >= count {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+    camera.skip(Duration::from_millis(500));
+    let list = reminders.list();
+    camera.apply(Event::Reminders(list.clone()));
+    let mail = list.iter().find(|item| item.title.contains("Contrat"));
+    camera.apply(Event::Rang(mail.context("courriel absent")?.clone()));
+    album.take(camera, "notif-banniere")?;
+    state.set_shade(true);
+    album.take(camera, "notif-volet")?;
+    state.set_shade(false);
+    for item in list {
+        reminders.act(item.id, Action::Dismiss)?;
+    }
+    camera.skip(Duration::from_millis(500));
+
+    ui.global::<Logic>().invoke_edit_home(true);
+    album.take(camera, "edition")?;
+    ui.global::<Logic>().invoke_edit_home(false);
+    ui.global::<Logic>().invoke_open_history();
+    album.take(camera, "historique")?;
+    state.set_page(Page::Home);
+    Ok(())
+}
+
+/// Étapes du premier démarrage.
+fn welcome(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
+    let ui = camera.ui.as_weak().unwrap();
+    let state = ui.global::<State>();
+    state.set_page(Page::Welcome);
+    for (name, step) in [
+        ("code", WelcomeStep::Code),
+        ("son", WelcomeStep::Sound),
+        ("fin", WelcomeStep::Finish),
+    ] {
+        state.set_welcome_step(step);
+        if step == WelcomeStep::Finish {
+            albertos::welcome::show_pairing(&ui, "https://192.168.1.42:8080");
+        }
+        album.take(camera, &format!("accueil-{name}"))?;
+    }
+    state.set_page(Page::Home);
     Ok(())
 }
 

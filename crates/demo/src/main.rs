@@ -28,8 +28,9 @@ use anyhow::{Context, bail, ensure};
 use crate::services::Pace;
 use crate::stage::Stage;
 
-/// Adresse de l'administration pendant la démonstration.
-const ADMIN: &str = "127.0.0.1:8080";
+/// Adresse de l'administration pendant la démonstration, à côté de celle d'un AlbertOS
+/// déjà ouvert sur ce poste.
+const ADMIN: &str = "127.0.0.1:8480";
 /// Libre : la vérification n'ouvre pas la page.
 const NO_ADMIN: &str = "127.0.0.1:0";
 

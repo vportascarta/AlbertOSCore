@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
+use albertos_core::reminder::{self, Action, Kind, State as Progress};
 use albertos_core::{Event, Phase};
-use albertos_ui::{Logic, UpdateStep};
+use albertos_ui::{Logic, State, UpdateStep};
 use anyhow::{Context, ensure};
 use slint::{ComponentHandle, Rgb8Pixel};
 use tokio::runtime::Runtime;
@@ -32,19 +33,30 @@ const PACE: f32 = 3.0;
 
 // Boutons, en coordonnées de l'interface (1280 × 720).
 const TALK: (f32, f32) = (186.0, 602.0);
-const SETTINGS: (f32, f32) = (260.0, 662.0);
+const HISTORY: (f32, f32) = (186.0, 656.0);
+const SETTINGS: (f32, f32) = (291.0, 656.0);
 const CLOSE: (f32, f32) = (1_198.0, 42.0);
 const BACK_HOME: (f32, f32) = (75.0, 42.0);
-const FACE: (f32, f32) = (186.0, 320.0);
-const HIDE_ROOMS: (f32, f32) = (1_221.0, 534.0);
-const NAV_THEMES: (f32, f32) = (150.0, 312.0);
-const NAV_UPDATE: (f32, f32) = (150.0, 510.0);
+const FACE: (f32, f32) = (186.0, 330.0);
+const NAV_NOTICES: (f32, f32) = (150.0, 246.0);
+const NAV_SOUND: (f32, f32) = (150.0, 312.0);
+const NAV_THEMES: (f32, f32) = (150.0, 378.0);
+const NAV_UPDATE: (f32, f32) = (150.0, 576.0);
 const THEME_AMETHYST: (f32, f32) = (1_110.0, 128.0);
 const THEME_LIGHT: (f32, f32) = (1_110.0, 272.0);
 const THEME_OCEAN: (f32, f32) = (485.0, 128.0);
 /// « Déverrouiller », une fois la réponse affichée.
 const CONFIRM: (f32, f32) = (818.0, 540.0);
 const INSTALL: (f32, f32) = (420.0, 182.0);
+/// Premier bouton d'une bannière, avec et sans texte sous le titre.
+const BANNER_OK: (f32, f32) = (384.0, 132.0);
+const BANNER_STOP: (f32, f32) = (392.0, 112.0);
+const PILLS: (f32, f32) = (110.0, 96.0);
+const SHADE_CLOSE: (f32, f32) = (883.0, 42.0);
+const MOVE_WIDGETS: (f32, f32) = (452.0, 131.0);
+const MOVED: ((f32, f32), (f32, f32)) = ((520.0, 170.0), (1_040.0, 330.0));
+const MOVE_DONE: (f32, f32) = (1_198.0, 42.0);
+const FIRST_TALK: (f32, f32) = (700.0, 181.0);
 
 struct Film<'a> {
     camera: Camera<'a>,
@@ -62,6 +74,8 @@ struct Film<'a> {
     /// Voix en cours : ce qui fait bouger l'onde et le visage.
     voice: bool,
     captions: Vec<(f32, String, String)>,
+    /// Départ du minuteur, dans le temps du film.
+    started: Option<f32>,
 }
 
 /// Filme la démonstration dans `target`.
@@ -103,6 +117,7 @@ pub fn shoot(runtime: &Runtime, stage: Stage, target: &Path) -> anyhow::Result<(
         finger: None,
         voice: false,
         captions: Vec::new(),
+        started: None,
     };
     film.play()?;
     film.finish(&raw, target)
@@ -133,13 +148,6 @@ impl Film<'_> {
         self.wait(1.6)?;
         self.tap(TALK)?;
         self.caption(
-            "Tes modules répondent",
-            "Leurs widgets prennent place dans la conversation",
-        );
-        self.converse("Qu’est-ce que j’ai aujourd’hui ?")?;
-        self.wait(1.6)?;
-        self.tap(TALK)?;
-        self.caption(
             "Tableaux, graphiques, images…",
             "Les valeurs affichées viennent du module, pas du modèle",
         );
@@ -161,19 +169,9 @@ impl Film<'_> {
         );
         self.wait(2.6)?;
 
-        self.tap(SETTINGS)?;
-        self.caption("Des réglages simples", "À l’écran ou depuis un navigateur");
-        self.wait(1.4)?;
-        self.tap(HIDE_ROOMS)?;
-        self.wait(0.9)?;
-        self.tap(NAV_THEMES)?;
-        self.wait(0.8)?;
-        self.tap(THEME_AMETHYST)?;
-        self.wait(1.1)?;
-        self.tap(THEME_LIGHT)?;
-        self.wait(1.1)?;
-        self.tap(THEME_OCEAN)?;
-        self.wait(0.9)?;
+        self.remember()?;
+        self.arrange()?;
+
         self.tap(NAV_UPDATE)?;
         self.caption(
             "Des mises à jour prudentes",
@@ -213,6 +211,196 @@ impl Film<'_> {
         self.fade(0.0)?;
         self.caption("AlbertOS", "Libre et écrit en Rust");
         self.wait(3.2)
+    }
+
+    /// Minuteur, tâche programmée et notifications des modules.
+    fn remember(&mut self) -> anyhow::Result<()> {
+        self.tap(TALK)?;
+        self.caption(
+            "Il garde le temps pour toi",
+            "Minuteurs et rappels suivent un redémarrage",
+        );
+        self.converse("Mets dix minutes pour les pâtes.")?;
+        self.started = Some(self.time());
+        self.wait(1.4)?;
+        self.tap(TALK)?;
+        self.caption(
+            "Il veille en silence",
+            "Et ne te prévient que s’il y a quelque chose à faire",
+        );
+        self.converse("Vérifie la maison toutes les heures.")?;
+        self.wait(1.4)?;
+        self.tap(CLOSE)?;
+        self.wait(1.0)?;
+        self.run_task()?;
+        self.wait(4.0)?;
+        self.tap(BANNER_OK)?;
+        self.wait(0.8)?;
+
+        self.caption(
+            "Tes modules te préviennent",
+            "Un rendez-vous approche, un courriel arrive…",
+        );
+        self.notify("meeting")?;
+        self.wait(3.4)?;
+        self.tap(BANNER_OK)?;
+        self.wait(0.6)?;
+        self.caption(
+            "Et il trie à ta place",
+            "Ta consigne : dire s’il faut agir, ignorer les publicités",
+        );
+        self.notify("mail")?;
+        self.wait(4.2)?;
+
+        self.caption(
+            "Tout au même endroit",
+            "Ce qui court, ce qui attend, ce qui viendra",
+        );
+        self.tap(PILLS)?;
+        self.wait(3.4)?;
+        self.tap(SHADE_CLOSE)?;
+        self.wait(0.8)?;
+        self.caption(
+            "C’est prêt !",
+            "La sonnerie tourne jusqu’à ce que tu l’arrêtes",
+        );
+        self.finish_timer();
+        self.wait(2.8)?;
+        self.tap(BANNER_STOP)?;
+        self.started = None;
+        self.wait(1.2)
+    }
+
+    /// Widgets déplacés, historique et réglages.
+    fn arrange(&mut self) -> anyhow::Result<()> {
+        self.tap(HISTORY)?;
+        self.caption(
+            "Rien ne se perd, sauf si tu veux",
+            "Relis, cherche, efface une conversation ou toutes",
+        );
+        self.wait(1.8)?;
+        self.search("porte")?;
+        self.wait(1.4)?;
+        self.tap(FIRST_TALK)?;
+        self.wait(2.2)?;
+        self.tap(CLOSE)?;
+        self.wait(0.6)?;
+
+        self.tap(SETTINGS)?;
+        self.caption("À ta façon", "Glisse les widgets où tu veux");
+        self.wait(1.0)?;
+        self.tap(MOVE_WIDGETS)?;
+        self.wait(1.0)?;
+        self.drag(MOVED.0, MOVED.1)?;
+        self.wait(1.0)?;
+        self.tap(MOVE_DONE)?;
+        self.wait(1.4)?;
+
+        self.tap(SETTINGS)?;
+        self.caption("Des réglages simples", "À l’écran ou depuis un navigateur");
+        self.wait(0.6)?;
+        self.tap(NAV_NOTICES)?;
+        self.wait(2.8)?;
+        self.tap(NAV_SOUND)?;
+        self.wait(2.0)?;
+        self.tap(NAV_THEMES)?;
+        self.wait(0.8)?;
+        self.tap(THEME_AMETHYST)?;
+        self.wait(1.0)?;
+        self.tap(THEME_LIGHT)?;
+        self.wait(1.0)?;
+        self.tap(THEME_OCEAN)?;
+        self.wait(0.8)
+    }
+
+    /// Lance la tâche programmée, comme si son heure venait d'arriver.
+    fn run_task(&mut self) -> anyhow::Result<()> {
+        let reminders = self.camera.stage.control.alarms().clone();
+        let tasks = reminders.list();
+        let task = tasks.iter().find(|item| item.kind == Kind::Task);
+        let task = task.context("tâche non programmée")?;
+        reminders.act(task.id, Action::RunNow)?;
+        self.until_notices(reminders.list().len() + 1)
+    }
+
+    /// Fait envoyer une notification au module de démonstration.
+    fn notify(&mut self, id: &str) -> anyhow::Result<()> {
+        let count = self.camera.stage.control.alarms().list().len();
+        self.camera.stage.control.modules().action("Maison", id);
+        self.until_notices(count + 1)
+    }
+
+    /// Attend, dans le vrai temps, que l'appareil ait `count` notifications.
+    fn until_notices(&mut self, count: usize) -> anyhow::Result<()> {
+        let reminders = self.camera.stage.control.alarms().clone();
+        for _ in 0..100 {
+            if reminders.list().len() >= count {
+                return self.wait(0.1);
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        anyhow::bail!("la notification n'arrive pas")
+    }
+
+    /// Le film ne dure pas dix minutes : le minuteur arrive tout de suite.
+    fn finish_timer(&mut self) {
+        let mut items = self.camera.stage.control.alarms().list();
+        self.started = None;
+        if let Some(timer) = items.iter_mut().find(|item| item.kind == Kind::Timer) {
+            timer.state = Progress::Done;
+            timer.due = reminder::wall();
+            timer.ringing = true;
+            let rang = timer.clone();
+            self.camera.apply(Event::Reminders(items));
+            self.camera.apply(Event::Rang(rang));
+        }
+    }
+
+    /// Recale le compte à rebours sur le temps du film, plus lent ou plus rapide que le
+    /// vrai.
+    fn count_down(&mut self) {
+        let Some(start) = self.started else {
+            return;
+        };
+        let elapsed = Duration::from_secs_f32((self.time() - start).max(0.0));
+        let mut items = self.camera.stage.control.alarms().list();
+        for timer in items.iter_mut().filter(|item| item.kind == Kind::Timer) {
+            let left = Duration::from_millis(timer.length).saturating_sub(elapsed);
+            timer.due = reminder::wall() + u64::try_from(left.as_millis()).unwrap_or(0);
+        }
+        self.camera.apply(Event::Reminders(items));
+    }
+
+    /// Écrit une recherche, lettre après lettre.
+    fn search(&mut self, text: &str) -> anyhow::Result<()> {
+        for end in 1..=text.len() {
+            let state = self.camera.ui.global::<State>();
+            state.set_past_search(text[..end].into());
+            self.wait(0.12)?;
+        }
+        Ok(())
+    }
+
+    /// Glisse un doigt d'un point à l'autre.
+    fn drag(&mut self, from: (f32, f32), to: (f32, f32)) -> anyhow::Result<()> {
+        self.finger = Some((from, 0.8));
+        self.wait(0.3)?;
+        self.camera.finger(from, true);
+        for step in 0..=36_u8 {
+            let share = f32::from(step) / 36.0;
+            let share = share * share * (3.0 - 2.0 * share);
+            let place = (
+                from.0 + (to.0 - from.0) * share,
+                from.1 + (to.1 - from.1) * share,
+            );
+            self.camera.slide(place);
+            self.finger = Some((place, 1.0));
+            self.shot()?;
+        }
+        self.wait(0.4)?;
+        self.camera.finger(to, false);
+        self.finger = None;
+        Ok(())
     }
 
     /// Fait vivre une demande : écoute, réflexion, outils, réponse lue.
@@ -321,6 +509,9 @@ impl Film<'_> {
     fn shot(&mut self) -> anyhow::Result<()> {
         if self.voice {
             self.camera.apply(Event::Level(loudness(self.time())));
+        }
+        if self.frames.is_multiple_of(10) {
+            self.count_down();
         }
         let screen = self.camera.frame();
         self.picture.clone_from(&self.backdrop);

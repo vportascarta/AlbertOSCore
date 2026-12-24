@@ -28,16 +28,18 @@ faux_son() { PATH="$racine/crates/demo/son:$PATH"; export PATH; }
 case $commande in
     essayer) exec "$demo" ;;
     verifier) faux_son; RUST_LOG=${RUST_LOG:-error} exec "$demo" verifier ;;
-    film) comme_appareil; "$demo" film "$sortie/albertos.mp4" ;;
+    film) comme_appareil; faux_son; "$demo" film "$sortie/albertos.mp4" ;;
     plaquettes)
         comme_appareil
-        "$demo" images "$sortie/images"
         faux_son
+        "$demo" images "$sortie/images"
         RUST_LOG=error "$demo" serveur > "$sortie/serveur.log" &
         serveur=$!
         trap 'kill "$serveur" 2>/dev/null || true' EXIT
         for _ in $(seq 60); do ! grep -q code "$sortie/serveur.log" || break; sleep 1; done
         sleep 1
+        # Port pris ou service en panne : ne pas photographier une autre page.
+        kill -0 "$serveur" 2>/dev/null || { echo "l'administration de démonstration ne démarre pas" >&2; exit 1; }
         node scripts/demo-admin.mjs "$sortie/images"
         node scripts/demo-pdf.mjs "$sortie" "$polices"
         ;;

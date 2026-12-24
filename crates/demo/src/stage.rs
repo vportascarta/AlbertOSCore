@@ -128,6 +128,11 @@ impl Stage {
         self.until(last).await
     }
 
+    /// File des commandes, comme celle de l'application.
+    pub const fn commands(&self) -> &mpsc::Sender<Command> {
+        &self.commands
+    }
+
     /// Envoie une commande sans attendre.
     pub async fn send(&self, command: Command) -> anyhow::Result<()> {
         Ok(self.commands.send(command).await?)

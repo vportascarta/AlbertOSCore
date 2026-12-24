@@ -5,8 +5,8 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
-use albertos::settings;
 use albertos::view::View;
+use albertos::{notices, past, settings};
 use albertos_core::Event;
 use albertos_core::widget::Widget;
 use albertos_ui::{Fact, FactGroup, Logic, MainWindow, Section, State, UpdateInfo, UpdateStep};
@@ -14,7 +14,7 @@ use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferTyp
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
     ComponentHandle, LogicalPosition, ModelRc, PhysicalSize, PlatformError, Rgb8Pixel,
-    SharedPixelBuffer, VecModel,
+    SharedPixelBuffer, SharedString, VecModel,
 };
 use tokio::runtime::Runtime;
 
@@ -90,6 +90,16 @@ impl<'a> Camera<'a> {
     fn connect(&self) {
         let logic = self.ui.global::<Logic>();
         settings::connect(&self.ui, &self.stage.control);
+        past::connect(&self.ui, &self.stage.control, &self.view);
+        notices::connect(&self.ui, &self.stage.control, self.stage.commands());
+        logic.on_list_sound({
+            let ui = self.ui.as_weak();
+            move || {
+                if let Some(ui) = ui.upgrade() {
+                    pretend(&ui, Section::Sound);
+                }
+            }
+        });
         // L'appareil filmé est imaginaire : rien du poste ne doit paraître.
         logic.on_opened({
             let ui = self.ui.as_weak();
@@ -195,6 +205,13 @@ impl<'a> Camera<'a> {
         }
     }
 
+    /// Déplace le doigt posé.
+    pub fn slide(&self, (x, y): (f32, f32)) {
+        let position = LogicalPosition::new(x, y);
+        self.window
+            .dispatch_event(WindowEvent::PointerMoved { position });
+    }
+
     /// Pose ou lève un doigt, en coordonnées de l'interface.
     pub fn finger(&mut self, (x, y): (f32, f32), down: bool) {
         let position = LogicalPosition::new(x, y);
@@ -277,12 +294,18 @@ pub fn portrait(
 fn pretend(ui: &MainWindow, section: Section) {
     let state = ui.global::<State>();
     match section {
-        Section::Widgets
-        | Section::Talk
-        | Section::Notices
-        | Section::Sound
-        | Section::Themes
-        | Section::Time => {}
+        Section::Widgets | Section::Talk | Section::Themes | Section::Time => {}
+        Section::Notices => ui.global::<Logic>().invoke_list_channels(),
+        Section::Sound => {
+            let list = |texts: &[&str]| {
+                let texts = texts.iter().map(|text| SharedString::from(*text));
+                ModelRc::new(texts.collect::<VecModel<_>>())
+            };
+            state.set_sound_outputs(list(&["Choix du système", "Enceinte USB"]));
+            state.set_sound_output(1);
+            state.set_sound_inputs(list(&["Choix du système", "Micro de table USB"]));
+            state.set_sound_input(1);
+        }
         Section::Network => state.set_network(groups(&[
             (
                 "Wi-Fi (wlan0)",

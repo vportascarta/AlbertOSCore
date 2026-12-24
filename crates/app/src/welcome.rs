@@ -294,12 +294,18 @@ fn show_parts(window: &MainWindow, time: &ZonedDateTime) {
         .set_clock_parts(list(parts.into_iter().map(SharedString::from)));
 }
 
+/// Montre `address` en texte et en code QR.
+pub fn show_pairing(window: &MainWindow, address: &str) {
+    let state = window.global::<State>();
+    state.set_admin_qr(qr(address).unwrap_or_default());
+    state.set_admin_address(address.into());
+}
+
 /// Montre l'adresse de l'administration, en texte et en code QR.
 pub fn show_address(window: &MainWindow, control: &Control) {
     let state = window.global::<State>();
     let (address, code) = control.access();
-    state.set_admin_qr(qr(&address).unwrap_or_default());
-    state.set_admin_address(address.into());
+    show_pairing(window, &address);
     state.set_admin_code(code.into());
     state.set_admin_fingerprint(control.fingerprint().into());
 }

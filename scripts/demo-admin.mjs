@@ -6,7 +6,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const folder = process.argv[2];
-const base = process.env.ALBERTOS_DEMO_ADMIN ?? "https://127.0.0.1:8080";
+const base = process.env.ALBERTOS_DEMO_ADMIN ?? "https://127.0.0.1:8480";
 const profile = await mkdtemp(`${folder}/profil-`);
 const browser = spawn(process.env.CHROMIUM ?? "chromium",
   ["--headless=new", "--remote-debugging-port=9333", `--user-data-dir=${profile}`, "--no-first-run", "--ignore-certificate-errors", "about:blank"], { stdio: "ignore" });
@@ -32,7 +32,7 @@ try {
   // Le code est celui de la démonstration, affiché par `albertos-demo serveur`.
   await run(`fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: "DEMO2026" }) }).then((r) => r.status)`);
   const first = await run(`fetch("/api/conversations").then((r) => r.json()).then((list) => list.find((talk) => talk.request.includes("partir")).id)`);
-  for (const [name, hash] of [["conversations", `conversations/${first}`], ["journal", "journal"], ["modules", "modules"], ["assistant", "assistant"], ["ecran", "ecran"]]) {
+  for (const [name, hash] of [["conversations", `conversations/${first}`], ["journal", "journal"], ["rappels", "rappels"], ["modules", "modules"], ["assistant", "assistant"], ["ecran", "ecran"]]) {
     // Recharge la page à cette adresse : la session vient d'être ouverte.
     await run(`location.hash = "#/${hash}"; location.reload()`);
     await sleep(2500);
