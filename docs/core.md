@@ -1,0 +1,318 @@
+# Développer le core
+
+Construire, tester, signer et publier AlbertOS.
+
+- [Préparer sa machine](#préparer-sa-machine)
+- [Se repérer dans le code](#se-repérer-dans-le-code)
+- [Boucle de travail](#boucle-de-travail)
+- [Vérifier avant de commiter](#vérifier-avant-de-commiter)
+- [Construire l'image](#construire-limage)
+- [Clés de signature](#clés-de-signature)
+- [Publier une version](#publier-une-version)
+- [Clé volée ou perdue](#clé-volée-ou-perdue)
+- [Changer d'autorité](#changer-dautorité)
+- [Comment une mise à jour s'installe](#comment-une-mise-à-jour-sinstalle)
+- [Essayer dans QEMU](#essayer-dans-qemu)
+- [Dépanner un appareil](#dépanner-un-appareil)
+
+## Préparer sa machine
+
+Linux x86\_64 avec :
+
+| Pour | Il faut |
+| --- | --- |
+| Le programme | Rust stable récent (`rust-version` dans `Cargo.toml`), un compilateur C et CMake |
+| Les modules | `rustup target add wasm32-wasip2` |
+| Le son sur PC | `arecord` et `aplay` (paquet `alsa-utils`) |
+| L'image | Docker, 25 Go libres, `openssl` |
+| Les essais de l'image | `qemu-system-x86`, `ovmf`, accès à KVM |
+| Les tests avec la vraie bibliothèque vocale | Python et `pip install wyoming` dans un environnement virtuel |
+| Les plaquettes et la vidéo | Node, Chromium, `ffmpeg` |
+
+```sh
+git submodule update --init
+```
+
+Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md) (décisions).
+
+## Se repérer dans le code
+
+| Dossier | Rôle |
+| --- | --- |
+| `crates/core` | Assistant, voix, outils, configuration, journal, base SQLite. Ne connaît ni écran, ni fournisseur, ni domotique |
+| `crates/llm` | Adaptateurs Claude et compatible OpenAI |
+| `crates/wyoming` | Client des services vocaux locaux |
+| `crates/host` | Fait tourner les modules WebAssembly et applique leurs permissions |
+| `crates/admin` | Page d'administration : HTTPS, sessions, API, pages web sans étape de construction |
+| `crates/face` | Visage animé |
+| `crates/ui` | Composants Slint, à part car Slint génère du code `unsafe` |
+| `crates/app` | Le programme : relie tout, dessine l'état, parle au service système |
+| `crates/demo` | Démonstration, vérification de bout en bout, essai de modules |
+| `modules/` | Modules, espace de travail séparé |
+| `wit/` | Contrat entre le core et les modules |
+| `br2-external/` | Tout ce que l'image ajoute à Buildroot, qui n'est jamais modifié |
+
+**Une demande :** `Session` (`core/voice.rs`) écoute et transcrit, `Assistant` (`core/assistant.rs`) dialogue avec le modèle et appelle les outils, puis `Event` décrit chaque étape. `View` (`app/view.rs`) traduit ces événements pour Slint. Le journal et les traces passent par `core/journal.rs` et `core/conversation.rs`.
+
+**Droits :** le programme tourne sans privilège. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
+
+| Pour ajouter… | Touche à |
+| --- | --- |
+| Un réglage | `core/config.rs`, `admin/web/settings.js`, puis `app` et `ui/slint/settings.slint` s'il se change à l'écran |
+| Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis la liste `PROVIDERS` de `settings.js` |
+| Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `modules/demo`, `docs/modules.md` |
+| Une capacité pour les modules | `wit/module.wit` et `host/`. Le contrat ne change que par une nouvelle version |
+| Une action système | `albertos-system`, la liste des demandes de `post-build.sh`, `app` |
+
+## Boucle de travail
+
+```sh
+scripts/demo.sh
+```
+
+ouvre l'application sur une maison imaginaire, sans service externe. `--sans-son` évite le micro et le haut-parleur, `ALBERTOS_KEYBOARD=1` montre le clavier à l'écran. Avec ta propre configuration :
+
+```sh
+cargo run --release -p albertos
+```
+
+Les données sont dans `~/.local/share/albertos`, ou dans `ALBERTOS_DATA`. `RUST_LOG=debug` en dit plus.
+
+Pour voir les écrans sans fenêtre, à chaque taille :
+
+```sh
+mkdir -p /tmp/apercus && ALBERTOS_APERCUS=/tmp/apercus cargo test -p albertos --test rendu
+```
+
+## Vérifier avant de commiter
+
+```sh
+cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+```sh
+scripts/build-modules.sh && WYOMING_PYTHON=/chemin/venv/bin/python cargo test -- --ignored
+```
+
+```sh
+cd modules && cargo fmt --check && cargo test && cargo clippy --target wasm32-wasip2 -- -D warnings
+```
+
+Après un changement du core ou de l'interface, rejoue aussi les 17 demandes et 6 gestes de bout en bout :
+
+```sh
+scripts/demo.sh verifier
+```
+
+Mets à jour le guide concerné dans `docs/` et, s'il y a une décision, `PLAN.md`.
+
+## Construire l'image
+
+Crée d'abord les [clés](#clés-de-signature), une seule fois. Puis :
+
+```sh
+scripts/build.sh x86_64
+```
+
+La première construction prend plus d'une heure et télécharge 3 Go ; les suivantes, quelques minutes. Tout se passe dans Docker. Résultat dans `output/x86_64/images/` :
+
+| Fichier | Usage |
+| --- | --- |
+| `albertos-x86_64.img` | Disque complet, pour un appareil neuf |
+| `albertos-x86_64-VERSION.raucb` | Mise à jour signée |
+| `albertos-x86_64.version` | Numéro de version, à publier à côté |
+
+| Variable | Rôle |
+| --- | --- |
+| `ALBERTOS_VERSION` | Version, comme `1.4.2`. Sinon : `MAJEUR.MINEUR` de `Cargo.toml`, puis le nombre de commits |
+| `ALBERTOS_KEYS` | Dossier des clés. Sinon `~/.config/albertos/ota` |
+| `ALBERTOS_SSH_KEY` | Clé publique autorisée dès le départ. **Pour les essais seulement** : l'image s'ouvre alors en SSH |
+
+- **Changer une option de Buildroot :** `scripts/build.sh x86_64 menuconfig` pour explorer, puis reporte l'option dans `br2-external/configs/albertos_x86_64_defconfig`. La construction échoue si une option demandée est ignorée.
+- **Reconstruire un paquet dont l'option a changé :** `scripts/build.sh x86_64 NOM-dirclean`, puis une construction normale.
+- **Ne modifie pas `crates/`, `vendor/`, `wit/` ni `Cargo.*` avant la ligne `albertos local Building`** du journal : Buildroot est en train de les copier.
+- **Repartir de zéro :** efface `output/x86_64`. Les téléchargements et le cache restent dans `output/dl` et `output/ccache`.
+
+## Clés de signature
+
+RAUC n'installe que ce que tu as signé. Il y a deux clés :
+
+| Fichier | Rôle | Où le garder |
+| --- | --- | --- |
+| `ca.key.pem` | **Autorité.** Crée et révoque les clés de signature. Protégée par un mot de passe | Hors ligne : clé USB dans un tiroir, plus une copie |
+| `ota.key.pem` | **Signature.** Sert à chaque construction, sans mot de passe | Sur la machine qui construit, nulle part ailleurs |
+| `ca.cert.pem`, `crl.pem` | Autorité publique et liste des clés révoquées, inscrites dans chaque image | Avec la clé de signature |
+| `index.txt`, `serial`, `crlnumber`, `delivrees/` | Registre des clés délivrées. Sans lui, impossible de révoquer | Avec l'autorité |
+
+### Créer
+
+```sh
+scripts/gen-keys.sh
+```
+
+1. Choisis un mot de passe long et note-le dans ton gestionnaire de mots de passe.
+2. Sauvegarde tout le dossier `~/.config/albertos/ota` sur deux supports chiffrés.
+3. Retire ensuite `ca.key.pem` de la machine qui construit.
+
+Rien de tout cela ne va dans Git. Une image ne contient aucune clé privée.
+
+**Sans l'autorité ni la clé de signature, tu ne pourras plus mettre à jour les appareils déjà installés.** Il faudrait les réinstaller un par un.
+
+### Contrôler
+
+```sh
+scripts/gen-keys.sh verifier
+```
+
+montre la clé actuelle, son échéance (20 ans) et les clés révoquées.
+
+### Clés d'essai
+
+Pour un essai, n'utilise jamais tes vraies clés :
+
+```sh
+ALBERTOS_KEYS=/tmp/cles-essai scripts/gen-keys.sh
+```
+
+Construis ensuite avec la même variable. Une image d'essai refuse tes vraies mises à jour, et l'inverse.
+
+## Publier une version
+
+1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. La version par défaut compte les commits.
+2. Construis **sans** `ALBERTOS_SSH_KEY` :
+
+   ```sh
+   scripts/build.sh x86_64
+   ```
+
+3. Contrôle la signature avec les mêmes exigences qu'un appareil :
+
+   ```sh
+   scripts/bundle.sh verifier output/x86_64/images/albertos-x86_64-VERSION.raucb
+   ```
+
+4. Essaie la mise à jour dans [QEMU](#essayer-dans-qemu), depuis la version précédente.
+5. Marque le commit : `git tag vVERSION`.
+6. Copie sur ton serveur web le `.raucb`, **puis** `albertos-x86_64.version`. Dans cet ordre : un appareil qui voit la version doit trouver le fichier.
+
+Le dossier publié est l'**Adresse des versions** réglée dans l'administration. Un simple serveur de fichiers suffit ; la signature protège le contenu même sans HTTPS.
+
+**Par clé USB :** copie le `.raucb`, sans le renommer, à la racine d'une clé FAT32, exFAT ou ext4. La même signature est exigée.
+
+Une version ne se retire pas : un appareil refuse de reculer. Pour annuler un changement, publie l'ancien code avec un numéro plus grand.
+
+La publication automatique par une CI reste à faire. La clé de signature ne devrait alors être lisible que par l'étape qui signe.
+
+## Clé volée ou perdue
+
+**Clé de signature volée, ou machine de construction compromise :**
+
+1. Remets `ca.key.pem` et le registre dans le dossier des clés, sur une machine saine.
+2. Révoque la clé et crée la suivante :
+
+   ```sh
+   scripts/gen-keys.sh renouveler
+   ```
+
+3. Construis et publie **tout de suite** une version.
+4. Range de nouveau l'autorité et refais les sauvegardes.
+
+Un appareil apprend la révocation en installant cette version. D'ici là, il accepte encore ce que signe la clé volée : fais installer la mise à jour sans attendre, par USB au besoin.
+
+**Clé de signature perdue :** même procédure.
+
+**Autorité perdue, clé de signature intacte :** les mises à jour continuent, mais tu ne peux plus rien révoquer. [Change d'autorité](#changer-dautorité) sans attendre.
+
+**Autorité volée :** change aussi d'autorité, et réinstalle les appareils dont tu doutes. Le voleur peut créer des clés valables tant que l'ancienne autorité est acceptée.
+
+## Changer d'autorité
+
+Chaque image ne connaît qu'une autorité. Il faut donc une version de passage : elle contient la nouvelle, et elle est signée par l'ancienne.
+
+1. Crée la nouvelle autorité :
+
+   ```sh
+   ALBERTOS_KEYS=~/.config/albertos/ota-2 scripts/gen-keys.sh
+   ```
+
+2. Construis avec elle :
+
+   ```sh
+   ALBERTOS_KEYS=~/.config/albertos/ota-2 scripts/build.sh x86_64
+   ```
+
+3. Signe ce même fichier avec l'ancienne clé, celle que les appareils acceptent encore :
+
+   ```sh
+   ALBERTOS_KEYS=~/.config/albertos/ota-2 scripts/bundle.sh resigner output/x86_64/images/albertos-x86_64-VERSION.raucb ~/.config/albertos/ota passage.raucb
+   ```
+
+4. Publie `passage.raucb` sous le nom `albertos-x86_64-VERSION.raucb`.
+5. Construis toutes les versions suivantes avec la nouvelle autorité.
+
+Un appareil qui a manqué la version de passage ne peut pas installer les suivantes. Garde-la : elle s'installe par clé USB.
+
+## Comment une mise à jour s'installe
+
+Le disque a deux emplacements, A et B, en lecture seule, et `/data`.
+
+1. RAUC vérifie la signature, les révocations, la cible et la version, qui doit être au moins celle en marche.
+2. Il écrit l'emplacement inactif, puis GRUB l'essaie au redémarrage, trois fois au plus.
+3. Deux minutes après le démarrage, `albertos-health` s'assure que l'interface tient et confirme la version.
+4. Si l'interface plante, l'emplacement est écarté et l'appareil revient à l'ancien.
+
+| Où | Quoi |
+| --- | --- |
+| `br2-external/board/x86_64/overlay/etc/rauc/system.conf` | Emplacements et exigences de signature |
+| `br2-external/board/common/post-build.sh` | Autorité, révocations, version minimale, services |
+| `br2-external/board/common/post-image.sh` | Disque complet et bundle signé |
+| `br2-external/board/x86_64/grub.cfg` | Choix de l'emplacement et compte des essais |
+| `…/overlay/usr/bin/albertos-system` | Recherche, téléchargement, installation, clé USB, Wi-Fi, heure, SSH |
+| `…/overlay/usr/bin/albertos-data` | Création, chiffrement et remise à zéro de `/data` |
+
+**Sans Secure Boot :** la signature protège les mises à jour, pas le démarrage. Une personne qui a l'appareil en main peut lancer son propre système.
+
+## Essayer dans QEMU
+
+```sh
+ALBERTOS_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build.sh x86_64
+```
+
+```sh
+scripts/run-qemu.sh --neuf
+```
+
+- Administration : `https://localhost:8081`. SSH : `ssh -p 2222 root@localhost`.
+- Sans `--neuf`, le disque de la fois précédente est repris.
+- QEMU n'a pas de puce TPM par défaut : les données y sont en clair.
+- **Mise à jour par le réseau :** publie sur ta machine, puis donne `http://10.0.2.2:8099` comme adresse des versions :
+
+  ```sh
+  python3 -m http.server 8099 --bind 127.0.0.1 --directory output/x86_64/images
+  ```
+
+QEMU ne valide ni le tactile, ni le son, ni les pilotes d'un vrai appareil.
+
+### Remplacer le programme sans refaire l'image
+
+Sur un appareil ouvert en SSH, après une construction :
+
+```sh
+ssh -p 2222 root@localhost 'systemctl stop albertos; cat > /data/essai && chmod 755 /data/essai && mount --bind /data/essai /usr/bin/albertos && systemctl start albertos' < output/x86_64/build/albertos-local/target/x86_64-unknown-linux-gnu/release/albertos
+```
+
+Un redémarrage remet le programme de l'image. Efface ensuite `/data/essai`.
+
+## Dépanner un appareil
+
+| Pour voir… | Commande |
+| --- | --- |
+| Les messages du programme | `journalctl -b -u albertos`, ou la page **Journal** de l'administration |
+| Les services en échec | `systemctl --failed` |
+| Les emplacements A et B | `rauc status` |
+| La dernière demande système | `cat /run/albertos/update`, `cat /run/albertos/wifi` |
+| Les données chiffrées ou non | `cat /run/albertos-data` : `tpm` ou `clair` |
+
+- **La base** `/data/albertos/history.db` est en SQLite. Copie-la avec ses fichiers `-wal` et `-shm` pour l'ouvrir ailleurs. Elle contient les conversations : traite-la comme telle.
+- **Configuration illisible :** elle est renommée `config.invalide.toml` et l'appareil repart avec ses réglages de départ.
+- **Puce TPM vidée ou carte mère changée :** après trois démarrages sans pouvoir ouvrir `/data`, l'appareil l'efface et repart de l'accueil. Les données chiffrées sont perdues.

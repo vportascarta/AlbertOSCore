@@ -1,0 +1,194 @@
+# Guide d'utilisation
+
+AlbertOS est un écran tactile à qui l'on parle. Il répond avec un modèle de langage que tu choisis, et pilote la maison par des modules.
+
+**Ce qui a été essayé :** un PC sous Linux et l'image dans une machine virtuelle. Aucun essai n'a encore eu lieu sur un vrai mini PC, avec un vrai micro, de vrais services vocaux ou une vraie installation Home Assistant. L'image pour Raspberry Pi n'existe pas encore.
+
+- [Ce qu'il faut](#ce-quil-faut)
+- [Installer](#installer)
+- [Premier démarrage](#premier-démarrage)
+- [Régler l'assistant, la voix et les modules](#régler-lassistant-la-voix-et-les-modules)
+- [Au quotidien](#au-quotidien)
+- [Mettre à jour](#mettre-à-jour)
+- [Tes données](#tes-données)
+- [Dépannage](#dépannage)
+
+## Ce qu'il faut
+
+| Élément | Détail |
+| --- | --- |
+| Mini PC | x86\_64 d'une dizaine d'années au plus, démarrage UEFI, Secure Boot désactivé, 2 Go de mémoire, disque de 4 Go ou plus |
+| Écran | Tactile, au moins 800 × 480, en paysage |
+| Réseau | Câble Ethernet, ou Wi-Fi à puce Intel récente |
+| Son | Micro et haut-parleur USB ou intégrés, pour parler. Sans eux, on écrit |
+| Puce TPM 2 | Facultative. Présente, elle chiffre les données de l'appareil |
+| Un modèle de langage | [Ollama](https://ollama.com) sur un ordinateur de la maison, ou un service en ligne |
+| Services vocaux | Facultatifs : transcription, synthèse, mot de réveil |
+
+L'appareil ne calcule ni le modèle ni la voix : un autre ordinateur du réseau, ou un service en ligne, s'en charge.
+
+### Préparer les services de la maison
+
+Sur l'ordinateur qui fera les calculs, avec Docker. Ces services n'ont ni mot de passe ni chiffrement : garde-les sur ton réseau.
+
+```sh
+# Transcription : ta parole en texte
+docker run -d --restart unless-stopped -p 10300:10300 -v whisper:/data rhasspy/wyoming-whisper --model small-int8 --language fr
+```
+
+```sh
+# Synthèse : la voix d'Albert
+docker run -d --restart unless-stopped -p 10200:10200 -v piper:/data rhasspy/wyoming-piper --voice fr_FR-siwis-medium
+```
+
+```sh
+# Mot de réveil, facultatif : ouvrir le micro sans toucher l'écran
+docker run -d --restart unless-stopped -p 10400:10400 rhasspy/wyoming-openwakeword
+```
+
+Pour Ollama, télécharge un modèle qui sait appeler des outils (`ollama pull qwen3:8b`) et fais-le écouter sur le réseau avec la variable `OLLAMA_HOST=0.0.0.0`.
+
+## Installer
+
+Il te faut le fichier `albertos-x86_64.img`. Il n'est pas encore publié : il se construit en suivant [Développer le core](core.md#construire-limage).
+
+> **Cette opération efface tout le disque du mini PC.** Vérifie deux fois le nom du disque.
+
+1. Copie `albertos-x86_64.img` sur une clé USB.
+2. Démarre le mini PC sur une autre clé contenant un Linux d'essai, par exemple Ubuntu, sans l'installer.
+3. Dans les réglages du BIOS, désactive Secure Boot.
+4. Ouvre un terminal et repère le disque interne :
+
+   ```sh
+   lsblk -o NAME,SIZE,MODEL
+   ```
+
+5. Écris l'image, en remplaçant `DISQUE` par ce nom, par exemple `nvme0n1` ou `sda` :
+
+   ```sh
+   sudo dd if=albertos-x86_64.img of=/dev/DISQUE bs=4M status=progress conv=fsync
+   ```
+
+6. Éteins, retire les clés et rallume. L'accueil s'affiche.
+
+Au premier démarrage, AlbertOS crée l'espace des données sur le reste du disque et le chiffre si la machine a une puce TPM 2.
+
+### Essayer sur un PC, sans rien effacer
+
+Il faut Rust ([rustup.rs](https://rustup.rs)) et le code source.
+
+```sh
+rustup target add wasm32-wasip2
+```
+
+```sh
+scripts/demo.sh
+```
+
+C'est une maison imaginaire, avec un faux modèle et une fausse voix. Pour l'utiliser avec tes vrais services :
+
+```sh
+scripts/build-modules.sh ~/.local/share/albertos/modules
+```
+
+```sh
+cargo run --release -p albertos
+```
+
+## Premier démarrage
+
+1. **Code d'administration.** Choisis au moins 6 lettres ou chiffres. Il protège la page où tout se règle.
+2. **Réseau.** Avec un câble déjà branché, cette étape est sautée. Sinon, choisis ton Wi-Fi. S'il n'y a ni Wi-Fi ni câble, l'écran le dit et continue tout seul dès qu'un câble répond.
+3. **Code QR.** Scanne-le avec un téléphone du même réseau : il ouvre la page d'administration.
+
+Le navigateur avertit que la connexion n'est pas sûre : l'appareil a fabriqué son certificat lui-même. Choisis « Avancé », puis « Continuer ». Pour vérifier que tu parles bien à ton appareil, compare l'empreinte du certificat avec celle de **Réglages > À propos**.
+
+## Régler l'assistant, la voix et les modules
+
+Ouvre l'adresse affichée dans **Réglages > À propos**, ou `https://albertos.local:8080` si ton réseau connaît ce nom. Rien n'est appliqué avant **Enregistrer**.
+
+### Assistant
+
+| Fournisseur | À remplir |
+| --- | --- |
+| Ollama | Adresse `http://ordinateur:11434/v1` et nom du modèle |
+| Claude, OpenAI, OpenRouter, Gemini | Clé d'API et modèle. Tes demandes partent alors vers ce service, et l'écran l'indique |
+| Autre service compatible OpenAI | Adresse, modèle et clé |
+
+Un **modèle de repli** prend le relais si le premier est en panne. Les **consignes supplémentaires** décrivent ta maison ou le ton voulu.
+
+### Voix
+
+Donne l'adresse de chaque service : `ordinateur:10300` pour la transcription, `:10200` pour la synthèse, `:10400` pour le mot de réveil. Sans transcription, on écrit ; sans synthèse, les réponses restent à l'écran.
+
+### Modules
+
+Un module ajoute des capacités. **Météo** et **Home Assistant** sont livrés ; **Installer un module** accepte un fichier `.wasm`.
+
+1. Lis ce que le module demande : les adresses qu'il veut joindre et ses outils.
+2. **Autoriser ce module.** Il ne peut joindre que les adresses que tu permets.
+3. Remplis ses réglages, puis choisis pour chaque outil : **Libre**, **Demander à l'écran** ou **Désactivé**.
+
+Si le fichier d'un module change, il s'arrête et redemande ton accord.
+
+**Home Assistant :** dans ton profil Home Assistant, page Sécurité, crée un jeton d'accès de longue durée. Colle-le dans le module avec l'adresse, puis choisis les entités visibles et commandables, par exemple `light.*, climate.salon`. Les serrures, alarmes, garages et scènes demandent toujours un toucher à l'écran : l'assistant seul ne peut pas les actionner. Les scènes peuvent être libérées dans les réglages.
+
+N'installe que des modules dont tu connais l'auteur : un module autorisé lit ses réglages et peut les envoyer aux adresses que tu lui as permises.
+
+## Au quotidien
+
+- **Parler :** touche **Parler** ou dis le mot de réveil. Reprends la parole pour couper une réponse.
+- **Écrire :** la touche clavier ouvre un clavier à l'écran. Le texte apparaît au-dessus des touches et n'est envoyé qu'avec ✓.
+- **Suite de la conversation :** si Albert pose une question, il réécoute tout seul. Change cela dans **Réglages > Conversation** : toujours, ou jamais.
+- **Retour au repos :** une minute sans rien faire referme la conversation.
+- **Historique :** relis une conversation, cherche un mot ou une date (« 23 décembre »), efface-en une ou toutes.
+- **Boutons de confirmation :** une action sensible attend deux minutes au plus, puis s'annule.
+
+### Arranger la page de repos
+
+**Réglages > Widgets > Déplacer les widgets**, puis glisse chaque widget. L'œil barré le masque. **Terminé** garde la disposition.
+
+### Réglages de l'écran
+
+| Page | Pour |
+| --- | --- |
+| Widgets | Afficher, masquer, déplacer |
+| Conversation | Réécoute et historique |
+| Thèmes | Six thèmes, animations réduites |
+| Réseau | Adresses et Wi-Fi |
+| Date et heure | Fuseau, heure automatique ou à la main |
+| Mise à jour | Chercher, installer, installer la nuit |
+| À propos | Adresse et code d'administration, version, retour à l'usine |
+
+## Mettre à jour
+
+- **Par le réseau :** dans l'administration, page **Appareil**, donne l'adresse où sont publiées les versions. Ensuite, un bouton à l'écran suffit. **Installer la nuit** le fait tout seul vers 3 h 30.
+- **Par clé USB, sans Internet :** copie `albertos-x86_64-VERSION.raucb` à la racine d'une clé FAT32, exFAT ou ext4, sans le renommer. Branche-la : la mise à jour est proposée dans **Réglages > Mise à jour**.
+
+L'appareil refuse une version non signée par le fabricant de ton image, et toute version plus ancienne. Si la nouvelle ne démarre pas bien, il revient seul à la précédente. Tes réglages sont conservés.
+
+## Tes données
+
+- Tout reste sur l'appareil, sauf ce que tu envoies à un service en ligne que tu as choisi.
+- Le son du micro n'est jamais gardé.
+- L'historique garde le texte et les widgets, sans photo ni bouton. **Garder l'historique** désactivé efface les conversations et n'en garde plus.
+- Le journal garde les 20 000 derniers échanges des modules, pour dépanner. L'état de ta maison peut y paraître. **Effacer l'historique**, dans l'administration, le vide aussi.
+- Avec une puce TPM, le disque retiré ou copié est illisible. L'appareil entier, lui, démarre sans rien demander : quelqu'un qui l'emporte garde accès à ce qu'il affiche.
+
+**Donner ou vendre l'appareil :** **Réglages > À propos > Réinitialiser l'appareil** efface réglages, conversations, jetons, modules ajoutés, Wi-Fi et clés SSH. La version du système reste la même.
+
+## Dépannage
+
+| Problème | Que faire |
+| --- | --- |
+| Code d'administration oublié | Il s'affiche dans **Réglages > À propos** |
+| « Trop d'essais » à l'entrée | Attends le délai indiqué, de 30 secondes à 15 minutes |
+| La page d'administration ne s'ouvre pas | Même réseau ? Adresse commençant par `https://` ? Compare avec **À propos** |
+| Le bouton Parler est grisé | Aucune transcription n'est réglée dans **Voix** |
+| Albert n'entend rien | Dans **Voix > Micro et haut-parleur**, essaie un autre périphérique que `default` |
+| « Le service a refusé la demande » | Vérifie l'adresse, le nom du modèle et la clé dans **Assistant** |
+| Une réponse est lente ou fausse | Administration, **Conversations** : chaque étape y est, avec sa durée |
+| Un module est « En panne » | Son message est sur sa carte ; le détail est dans **Journal** |
+| Une mise à jour est refusée | Fichier d'une autre source, plus ancien, ou renommé |
+
+Pour aller plus loin, ouvre SSH dans **Appareil** avec ta clé publique, puis `ssh root@adresse`. SSH donne tous les droits : referme-le ensuite.

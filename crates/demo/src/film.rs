@@ -36,15 +36,15 @@ const SETTINGS: (f32, f32) = (260.0, 662.0);
 const CLOSE: (f32, f32) = (1_198.0, 42.0);
 const BACK_HOME: (f32, f32) = (75.0, 42.0);
 const FACE: (f32, f32) = (186.0, 320.0);
-const HIDE_ROOMS: (f32, f32) = (1_221.0, 480.0);
-const NAV_THEMES: (f32, f32) = (150.0, 180.0);
-const NAV_UPDATE: (f32, f32) = (150.0, 312.0);
+const HIDE_ROOMS: (f32, f32) = (1_221.0, 534.0);
+const NAV_THEMES: (f32, f32) = (150.0, 246.0);
+const NAV_UPDATE: (f32, f32) = (150.0, 444.0);
 const THEME_AMETHYST: (f32, f32) = (1_110.0, 128.0);
 const THEME_LIGHT: (f32, f32) = (1_110.0, 272.0);
 const THEME_OCEAN: (f32, f32) = (485.0, 128.0);
 /// « Déverrouiller », une fois la réponse affichée.
 const CONFIRM: (f32, f32) = (818.0, 540.0);
-const INSTALL: (f32, f32) = (505.0, 182.0);
+const INSTALL: (f32, f32) = (420.0, 182.0);
 
 struct Film<'a> {
     camera: Camera<'a>,

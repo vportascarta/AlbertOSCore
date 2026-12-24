@@ -29,10 +29,10 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 4. Modules WASM | Fait : contrat WIT, réseau limité, rechargement à chaud, module météo |
 | 5. Home Assistant | Module testé contre un faux serveur ; **reste l’essai sur ta maison** |
 | 6. Voix | Faite : bouton, fin de parole, interruption ; **pas encore essayée avec un vrai micro** |
-| 7. Image x86\_64 | Démarre dans QEMU en quelques secondes ; **reste le mini PC** |
+| 7. Image x86\_64 | Essayée dans QEMU : accueil au doigt avec et sans câble, `/data` chiffré et rouvert par la puce, disque illisible sans elle, retour à l’usine ; **reste le mini PC** |
 | 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, suivi des conversations, journal des modules |
 | 9. Image Raspberry Pi | À faire, avec le matériel |
-| 10. A/B et RAUC | Fait sur x86\_64, essayé dans QEMU : mise à jour, interface qui plante, noyau illisible, coupure pendant l’installation |
+| 10. A/B et RAUC | Fait sur x86\_64, essayé dans QEMU : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
 | 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; à faire : publication par la CI, veille de l’écran |
 
 Le module calendrier de l’architecture n’est rattaché à aucune étape : il reste à écrire.
@@ -58,6 +58,10 @@ scripts/run-qemu.sh --neuf
 - `scripts/demo.sh` ouvre l’application ; `--sans-son` évite le vrai micro et le vrai haut-parleur.
 - `scripts/demo.sh verifier` joue 17 demandes et 6 gestes de bout en bout : chaque widget, plusieurs outils, échecs, confirmation, voix. À relancer après un changement du core ou de l’interface.
 - `scripts/demo.sh film` et `scripts/demo.sh plaquettes` refont la vidéo et le PDF dans `output/demo`, avec la vraie interface. Les versions à montrer sont dans `docs/`.
+
+### Documentation
+
+`docs/` a un guide par lecteur : [utilisation](docs/utilisateur.md), [modules](docs/modules.md), écrit pour être donné à Claude, et [core](docs/core.md), avec la construction, les clés et la publication. `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets.
 
 ### Décisions prises en route
 
@@ -150,8 +154,8 @@ AlbertOS/
   modules/       home-assistant/  meteo/  demo/  calendrier/
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
-  docs/          plaquettes et vidéo
-  scripts/       demo.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
+  docs/          guides, plaquettes et vidéo
+  scripts/       demo.sh, nouveau-module.sh, essayer-module.sh, bundle.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
   vendor/        slint-kit-core aux versions assouplies
 ```
 
@@ -246,7 +250,7 @@ Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont 
 
 ### Visage
 
-Deux yeux animés sur un rond coloré montrent ce que fait le core ; le niveau du son s’affiche au-dessus.
+Deux yeux animés sur un rond coloré montrent ce que fait le core.
 
 | État | Expression | Couleur |
 | --- | --- | --- |

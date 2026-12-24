@@ -69,7 +69,7 @@ case ${1:-creer} in
         # shellcheck disable=SC2046
         openssl genrsa -aes256 $(passe -passout) -out "$dossier/ca.key.pem" 4096
         # shellcheck disable=SC2046
-        openssl req -x509 -new -key "$dossier/ca.key.pem" $(passe -passin) -sha256 -days "$jours" \
+        openssl req -utf8 -x509 -new -key "$dossier/ca.key.pem" $(passe -passin) -sha256 -days "$jours" \
             -subj "/CN=AlbertOS, autorité" -addext "keyUsage=critical,keyCertSign,cRLSign" \
             -addext "basicConstraints=critical,CA:TRUE" -out "$dossier/ca.cert.pem"
         delivrer

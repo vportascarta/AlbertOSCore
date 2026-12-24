@@ -5,6 +5,11 @@
 Le plan du projet est dans `PLAN.md` : lis-le avant de commencer, et mets-le à jour
 quand une décision ou l'état d'avancement change.
 
+## Documentation
+
+`docs/` a un guide pour chaque lecteur : `utilisateur.md`, `modules.md` et `core.md`.
+Mets à jour celui que ton changement concerne, dans le même commit.
+
 ## Git
 
 Commite souvent : un commit par changement cohérent qui compile et passe les tests,
@@ -13,7 +18,7 @@ avec un message qui dit ce qui change et pourquoi. N'attends pas la fin d'une é
 ## Skills
 
 Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).
-Lis `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
+Lis `module-albertos` avant de toucher à `modules/`, `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
 d'administration (`crates/admin/web`), et `better-motion` et
 `better-accessibility` avant d'ajouter une animation. Ceux de Jakub Krehel visent
 le web : reprends les principes, pas les recettes CSS.
