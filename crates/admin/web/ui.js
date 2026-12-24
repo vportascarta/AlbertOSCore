@@ -131,6 +131,8 @@ export function lazy(summary, build, props = {}) {
   box.addEventListener("wa-show", (event) => {
     if (event.target === box && box.children.length === 1) box.append(build());
   });
+  // Une section ouverte d'emblée n'annonce pas son ouverture.
+  if (props.open) box.append(build());
   return box;
 }
 

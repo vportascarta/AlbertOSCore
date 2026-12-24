@@ -34,7 +34,10 @@ function merge(now, before, after) {
   return result;
 }
 
-/** Relit la configuration en gardant les modifications en cours. */
+/**
+ * Relit la configuration en gardant les modifications en cours. À faire aussi quand un
+ * module change : l'appareil cache les réglages d'un module qu'il n'arrive pas à lire.
+ */
 async function refresh() {
   const now = complete(await api("GET", "/api/config"));
   draft = merge(now, saved, draft);
@@ -50,7 +53,7 @@ export async function apply() {
   // Laisse le temps aux modules de redémarrer avant de relire leur état.
   await new Promise((resolve) => setTimeout(resolve, 1200));
   installed = await api("GET", "/api/modules");
-  saved = complete(config);
+  saved = complete(await api("GET", "/api/config"));
   discard();
   return lost;
 }
@@ -323,9 +326,13 @@ function moduleCard({ id, state, error, manifest, digest }) {
   const at = ["modules", id];
   const { settings = [], tools = [], hosts: asked = [], channels = [] } = manifest ?? {};
   const body = stack();
+  const badge = h("wa-badge", { appearance: "filled" });
   live(body, (draw) => {
     const entry = get(at);
     const enabled = entry.enabled && entry.approved === digest;
+    const [variant, text] = enabled && state === "waiting" ? ["brand", "À enregistrer"] : STATES[state];
+    badge.variant = variant;
+    badge.textContent = text;
     const approve = () => { entry.enabled = true; set([...at, "approved"], digest); draw(); };
     if (!enabled) return [
       entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), "Le fichier de ce module a changé. La nouvelle version attend ton accord."),
@@ -347,12 +354,11 @@ function moduleCard({ id, state, error, manifest, digest }) {
         () => h("div", { class: "wa-stack" }, tools.map((item) => tool(id, item, settings, draw))), { open: tools.length < 4 }),
     ].flat();
   });
-  const [variant, text] = STATES[state];
   return h("wa-card", {}, h("div", { class: "wa-stack" },
     h("div", { class: "wa-stack wa-gap-2xs" },
       h("div", { class: "wa-split" },
         h("h2", { class: "wa-heading-m" }, manifest?.name ?? id),
-        h("wa-badge", { variant, appearance: "filled" }, text)),
+        badge),
       h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.version && `Version ${manifest.version}`].filter(Boolean).join(" · "))),
     error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
     body,
@@ -372,9 +378,7 @@ export function modules(root) {
         // L'appareil compile le module avant de le décrire.
         await new Promise((resolve) => setTimeout(resolve, 2500));
         installed = await api("GET", "/api/modules");
-        // Complète les deux copies : un nouveau module n'est pas une modification.
-        complete(saved);
-        complete(draft);
+        await refresh();
         draw();
         say("Module installé. Autorise-le pour le démarrer.");
       } catch (error) { say(error.message, true); } finally { button.loading = false; }
@@ -391,7 +395,7 @@ export function modules(root) {
   const timer = setInterval(async () => {
     if (document.hidden || dirty() || root.contains(document.activeElement)) return;
     const next = await api("GET", "/api/modules").catch(() => null);
-    if (next && JSON.stringify(next) !== JSON.stringify(installed)) { installed = next; complete(saved); complete(draft); draw(); }
+    if (next && JSON.stringify(next) !== JSON.stringify(installed)) { installed = next; await refresh(); draw(); }
   }, 3000);
   return () => clearInterval(timer);
 }
