@@ -13,6 +13,7 @@ services:
       - "${PORT:-8099}:8080"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./index.html:/page/index.html:ro
       - ./versions:/versions:ro
     read_only: true
     tmpfs:

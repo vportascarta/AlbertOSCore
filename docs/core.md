@@ -248,12 +248,14 @@ Un serveur de fichiers, en Docker Compose, dans `serveur/`. Il ne contient aucun
 
    ```sh
    ssh moi@serveur mkdir -p albertos-maj/versions
-   scp serveur/compose.yaml serveur/nginx.conf moi@serveur:albertos-maj/
+   scp serveur/compose.yaml serveur/nginx.conf serveur/index.html moi@serveur:albertos-maj/
    ```
 
 2. Démarre-le, dans `albertos-maj` : `docker compose up -d`. Il écoute sur le port 8099 ; `PORT=8080` dans un fichier `.env` le change.
 3. Publie avec `scripts/publier.sh`, puis contrôle : `curl http://ADRESSE:8099/albertos-x86_64.version`.
 4. Dans l'administration, donne `http://ADRESSE:8099` comme **Adresse des versions**.
+
+La racine, `http://ADRESSE:8099/`, montre les versions publiées. Une nouvelle sorte d'appareil s'ajoute à la liste `appareils` de `serveur/index.html`.
 
 **Sur Internet :** ce serveur parle HTTP seulement. Les mises à jour étant signées, cela suffit pour le contenu ; pour le HTTPS, mets devant lui un proxy qui a un certificat reconnu. Un certificat auto-signé serait refusé.
 
