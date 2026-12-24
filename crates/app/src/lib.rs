@@ -5,6 +5,7 @@ pub mod avatar;
 pub mod bench;
 pub mod control;
 pub mod dates;
+pub mod hardware;
 pub mod helper;
 pub mod history;
 pub mod layout;

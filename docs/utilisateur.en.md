@@ -252,6 +252,7 @@ The device refuses a version not signed by the maker of your image, and any olde
 | "Too many attempts" when signing in | Wait for the time shown, from 30 seconds to 15 minutes |
 | The admin page does not open | Is AlbertOS running? Same network? Address starting with `https://`? Compare with **About** |
 | The Talk button is greyed out | No transcription is set in **Voice** |
+| A microphone, screen or disk isn't recognised | In the admin page, open **Hardware**, then **Copy the report** to ask for help |
 | Albert hears nothing | In **Settings > Sound**, try the microphone, turn up the sensitivity, then another device from the list |
 | "The service rejected the request" | Check the address, the model's name and the key in **Assistant** |
 | An answer is slow or wrong | Admin page, **Conversations**: every step is there, with its duration |

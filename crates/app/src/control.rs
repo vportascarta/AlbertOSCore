@@ -6,7 +6,7 @@ use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use albertos_admin::device::{Device, Mode, Offer, Request, WidgetName};
+use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, WidgetName};
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
 use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret};
@@ -26,7 +26,7 @@ use tokio::sync::mpsc;
 use crate::audio::{Alsa, Direction, devices};
 use crate::helper::Helper;
 use crate::history::{History, Item};
-use crate::{layout, ssh, system, update};
+use crate::{hardware, layout, ssh, system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -495,6 +495,14 @@ impl Backend for Control {
             update: update::status(&Helper::default()),
             mode: system::mode(),
         }
+    }
+
+    fn hardware(&self) -> Hardware {
+        hardware::hardware()
+    }
+
+    fn load(&self) -> Load {
+        hardware::load()
     }
 
     fn request(&self, request: Request) -> Result<(), Error> {

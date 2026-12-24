@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use albertos_admin::device::{Device, Request};
+use albertos_admin::device::{Device, Hardware, Load, Request, Service};
 use albertos_admin::{Backend, Identity, new_code, serve};
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
@@ -42,6 +42,23 @@ impl Backend for Fake {
         Device {
             version: "1.0".to_owned(),
             ..Device::default()
+        }
+    }
+
+    fn hardware(&self) -> Hardware {
+        Hardware {
+            services: vec![Service {
+                name: "albertos".to_owned(),
+                ..Service::default()
+            }],
+            ..Hardware::default()
+        }
+    }
+
+    fn load(&self) -> Load {
+        Load {
+            cores: vec![(1, 2)],
+            ..Load::default()
         }
     }
 
@@ -136,6 +153,8 @@ async fn entree_lecture_et_enregistrement() {
             "/api/config",
             "/api/modules",
             "/api/device",
+            "/api/hardware",
+            "/api/hardware/load",
             "/api/reminders",
             "/api/journal",
             "/api/journal/search?text=a",

@@ -252,6 +252,7 @@ Il dispositivo rifiuta una versione non firmata dal produttore della tua immagin
 | «Troppi tentativi» all'accesso | Attendi il tempo indicato, da 30 secondi a 15 minuti |
 | La pagina di amministrazione non si apre | AlbertOS è avviato? Stessa rete? Indirizzo che inizia con `https://`? Confronta con **Informazioni** |
 | Il pulsante Parla è disattivato | Nessuna trascrizione è configurata in **Voce** |
+| Un microfono, uno schermo o un disco non viene riconosciuto | Nella pagina di amministrazione, apri **Hardware**, poi **Copia il rapporto** per chiedere aiuto |
 | Albert non sente nulla | In **Impostazioni > Audio**, prova il microfono, aumenta la sensibilità, poi un altro dispositivo dell'elenco |
 | «Il servizio ha rifiutato la richiesta» | Controlla l'indirizzo, il nome del modello e la chiave in **Assistente** |
 | Una risposta è lenta o sbagliata | Amministrazione, **Conversazioni**: ogni passaggio è lì, con la sua durata |

@@ -8,7 +8,8 @@ StartLimitIntervalSec=0
 [Service]
 Type=notify
 User=albertos
-SupplementaryGroups=audio input video
+# systemd-journal : lire les messages montrés par la page Matériel.
+SupplementaryGroups=audio input video systemd-journal
 Environment=ALBERTOS_DATA=/data/albertos SLINT_BACKEND=linuxkms-software HOME=/data/albertos
 ExecStart=/usr/bin/albertos
 Restart=always

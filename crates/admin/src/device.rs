@@ -115,3 +115,76 @@ pub struct Device {
     /// Façon dont AlbertOS tourne ; elle décide des réglages offerts.
     pub mode: Mode,
 }
+
+/// Matériel et système, pour la page de débogage.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Hardware {
+    /// Ordinateur, processeur, son, graphique, disques et réseau.
+    pub groups: Vec<Facts>,
+    /// Périphériques PCI et USB.
+    pub peripherals: Vec<Peripheral>,
+    /// Services de systemd, ceux en échec d'abord.
+    pub services: Vec<Service>,
+    /// Avertissements et erreurs depuis le démarrage, les plus récents d'abord.
+    pub messages: Vec<Message>,
+}
+
+/// Périphérique PCI ou USB.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Peripheral {
+    /// `PCI` ou `USB`.
+    pub bus: &'static str,
+    /// Adresse sur ce bus.
+    pub place: String,
+    /// Numéros du fabricant et du modèle, comme `8086:9a49`.
+    pub id: String,
+    /// Sorte de périphérique.
+    pub kind: String,
+    /// Fabricant et modèle.
+    pub name: String,
+    /// Pilote qui s'en occupe ; vide, aucun.
+    pub driver: String,
+}
+
+/// Service de systemd.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Service {
+    /// Nom, sans `.service`.
+    pub name: String,
+    /// Ce qu'il fait.
+    pub about: String,
+    /// État général, comme `active` ou `failed`.
+    pub active: String,
+    /// État précis, comme `running` ou `exited`.
+    pub detail: String,
+}
+
+/// Message du système.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Message {
+    /// Moment, en millisecondes depuis 1970.
+    pub time: u64,
+    /// Vrai pour une erreur, faux pour un avertissement.
+    pub failed: bool,
+    /// Programme qui l'a écrit.
+    pub source: String,
+    /// Texte.
+    pub text: String,
+}
+
+/// Charge du moment. La page calcule l'activité entre deux lectures.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Load {
+    /// Temps occupé et temps total : l'ensemble, puis chaque cœur.
+    pub cores: Vec<(u64, u64)>,
+    /// Fréquence de chaque cœur.
+    pub megahertz: Vec<u32>,
+    /// Mémoire totale, en kilooctets.
+    pub memory_total: u64,
+    /// Mémoire utilisée, en kilooctets.
+    pub memory_used: u64,
+    /// Mémoire qui garde des fichiers, rendue au besoin, en kilooctets.
+    pub memory_cached: u64,
+    /// Sondes et degrés Celsius.
+    pub temperatures: Vec<(String, i32)>,
+}

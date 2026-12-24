@@ -16,6 +16,12 @@ msgstr "Aceitar esta versão"
 msgid "Accès SSH"
 msgstr "Acesso SSH"
 
+msgid "Actif"
+msgstr "Ativo"
+
+msgid "Actualiser"
+msgstr "Atualizar"
+
 msgid "Administration"
 msgstr "Administração"
 
@@ -82,17 +88,29 @@ msgstr "Argumentos"
 msgid "Arrivé le {when}"
 msgstr "Chegou em {when}"
 
+msgid "Arrêté"
+msgstr "Parado"
+
 msgid "Assistant"
 msgstr "Assistente"
 
 msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 msgstr "Pelo menos 6 letras ou números, sem acentos. Maiúsculas não fazem diferença."
 
+msgid "Aucun"
+msgstr "Nenhum"
+
+msgid "Aucun message."
+msgstr "Nenhuma mensagem."
+
 msgid "Aucun module"
 msgstr "Nenhum módulo"
 
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
 msgstr "Nenhum módulo mostra widgets por enquanto. Autorize um em Módulos."
+
+msgid "Aucun service en échec."
+msgstr "Nenhum serviço com falha."
 
 msgid "Aucun échange"
 msgstr "Nenhuma troca"
@@ -105,6 +123,9 @@ msgstr "Nenhuma conversa"
 
 msgid "Aucune conversation ne correspond"
 msgstr "Nenhuma conversa corresponde"
+
+msgid "Aucune ligne ne correspond."
+msgstr "Nenhuma linha corresponde."
 
 msgid "Aucune parole entendue"
 msgstr "Nenhuma fala ouvida"
@@ -121,11 +142,17 @@ msgstr "Outro serviço compatível com OpenAI"
 msgid "Autres hôtes permis"
 msgstr "Outros hosts permitidos"
 
+msgid "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
+msgstr "Avisos e erros desde a inicialização, os mais recentes primeiro. Muitos são inofensivos."
+
 msgid "Bouton"
 msgstr "Botão"
 
 msgid "Braise"
 msgstr "Brasa"
+
+msgid "Bus"
+msgstr "Barramento"
 
 msgid "Cartes affichées à l’écran"
 msgstr "Cartões mostrados na tela"
@@ -165,6 +192,9 @@ msgstr "Todos os dias, entre dois horários"
 
 msgid "Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets."
 msgstr "Cada módulo é isolado: só vê as próprias configurações e os hosts que você permitir."
+
+msgid "Charge"
+msgstr "Carga"
 
 msgid "Chercher"
 msgstr "Buscar"
@@ -220,6 +250,12 @@ msgstr "Conversas e registro apagados."
 msgid "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même."
 msgstr "Conversas, notificações e erros. Sem som, tudo aparece na tela mesmo assim."
 
+msgid "Copier le rapport"
+msgstr "Copiar o relatório"
+
+msgid "Cœur {n}"
+msgstr "Núcleo {n}"
+
 msgid "C’est retiré."
 msgstr "Removido."
 
@@ -250,11 +286,17 @@ msgstr "Perguntar na tela"
 msgid "Dernier message reçu"
 msgstr "Última mensagem recebida"
 
+msgid "Dont {cached} Mo de fichiers gardés, rendus au besoin."
+msgstr "Incluindo {cached} MB de arquivos em cache, liberados quando necessário."
+
 msgid "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
 msgstr "Pasta onde as versões são publicadas. A assinatura de cada uma é verificada."
 
 msgid "Démarrage et panne"
 msgstr "Inicialização e falha"
+
+msgid "Démarre"
+msgstr "Iniciando"
 
 msgid "Désactivé"
 msgstr "Desativado"
@@ -288,6 +330,12 @@ msgstr "Em porcentagem, no mínimo 20 para que os timers sejam ouvidos."
 
 msgid "En pourcentage. 50 garde le son tel qu’il arrive."
 msgstr "Em porcentagem. 50 mantém o som como ele chega."
+
+msgid "En échec"
+msgstr "Com falha"
+
+msgid "En échec : {names}"
+msgstr "Com falha: {names}"
 
 msgid "Enregistre une adresse des versions pour pouvoir chercher."
 msgstr "Salve um endereço das versões para poder buscar."
@@ -400,8 +448,14 @@ msgstr "O módulo poderá acessar este endereço. Alterá-lo apaga o token salvo
 msgid "Le modèle qui comprend tes demandes et choisit les outils."
 msgstr "O modelo que entende os seus pedidos e escolhe as ferramentas."
 
+msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
+msgstr "O navegador recusou a cópia: o relatório foi baixado."
+
 msgid "Le visage change d’expression sans bouger."
 msgstr "O rosto muda de expressão sem se mexer."
+
+msgid "Lecture du matériel…"
+msgstr "Lendo o hardware…"
 
 msgid "Lecture en cours"
 msgstr "Lendo"
@@ -439,8 +493,14 @@ msgstr "Agora, até eu desativar"
 msgid "Manqué, prévu le {when}"
 msgstr "Perdido, previsto para {when}"
 
+msgid "Matériel"
+msgstr "Hardware"
+
 msgid "Message"
 msgstr "Mensagem"
+
+msgid "Messages du système"
+msgstr "Mensagens do sistema"
 
 msgid "Messages envoyés au modèle"
 msgstr "Mensagens enviadas ao modelo"
@@ -490,11 +550,17 @@ msgstr "Modelo principal"
 msgid "Modèle, tour {turn}"
 msgstr "Modelo, rodada {turn}"
 
+msgid "Moment"
+msgstr "Momento"
+
 msgid "Mot de réveil"
 msgstr "Palavra de ativação"
 
 msgid "Mots écoutés"
 msgstr "Palavras ouvidas"
+
+msgid "Mémoire"
+msgstr "Memória"
 
 msgid "Ne pas déranger"
 msgstr "Não perturbe"
@@ -510,6 +576,9 @@ msgstr "Notificação analisada"
 
 msgid "Notifications"
 msgstr "Notificações"
+
+msgid "Numéro"
+msgstr "Número"
 
 msgid "Océan"
 msgstr "Oceano"
@@ -538,8 +607,14 @@ msgstr "Fale com o dispositivo ou escreva um pedido: cada etapa aparecerá aqui.
 msgid "Permettre d’utiliser les outils"
 msgstr "Permitir usar as ferramentas"
 
+msgid "Pilote"
+msgstr "Driver"
+
 msgid "Plein jour"
 msgstr "Dia claro"
+
+msgid "Pour dépanner : cette page montre l’appareil sans rien changer."
+msgstr "Para resolver problemas: esta página mostra o dispositivo sem alterar nada."
 
 msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
 msgstr "Para consertar o dispositivo pela linha de comando, como root. Deixe fechado no resto do tempo."
@@ -550,8 +625,20 @@ msgstr "Para testá-los, abra Configurações > Som na tela."
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Assume se o modelo principal falhar."
 
+msgid "Processeur"
+msgstr "Processador"
+
 msgid "Prochaine fois le {when}"
 msgstr "Próxima vez em {when}"
+
+msgid "Programme"
+msgstr "Programa"
+
+msgid "Périphérique"
+msgstr "Dispositivo"
+
+msgid "Périphériques"
+msgstr "Dispositivos"
 
 msgid "Pétale"
 msgstr "Pétala"
@@ -570,6 +657,9 @@ msgstr "Lembretes"
 
 msgid "Rappels et tâches"
 msgstr "Lembretes e tarefas"
+
+msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
+msgstr "Relatório copiado. Leia-o antes de compartilhar: ele descreve o seu dispositivo."
 
 msgid "Recherche en cours…"
 msgstr "Buscando…"
@@ -637,6 +727,9 @@ msgstr "Resuma e diga se preciso agir. Ignore as propagandas."
 msgid "Réussie"
 msgstr "Concluída com sucesso"
 
+msgid "Rôle"
+msgstr "Função"
+
 msgid "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgstr "Sem fotos nem som. Desativar apaga as conversas guardadas."
 
@@ -649,8 +742,14 @@ msgstr "Sensibilidade do microfone"
 msgid "Service"
 msgstr "Serviço"
 
+msgid "Services"
+msgstr "Serviços"
+
 msgid "Si l’assistant pose une question"
 msgstr "Se o assistente fizer uma pergunta"
+
+msgid "Sonde {name}"
+msgstr "Sensor {name}"
 
 msgid "Sons"
 msgstr "Sons"
@@ -675,6 +774,9 @@ msgstr "Separados por vírgulas. Todo o resto é bloqueado."
 
 msgid "Séparés par des virgules. Vide, tous ceux du service."
 msgstr "Separadas por vírgulas. Vazio, todas as do serviço."
+
+msgid "S’arrête"
+msgstr "Parando"
 
 msgid "Terminée"
 msgstr "Terminada"
@@ -847,10 +949,25 @@ msgstr "{current} (ausente)"
 msgid "{date} à {time}"
 msgstr "{date} às {time}"
 
+msgid "{n} erreur sur {total} messages"
+msgid_plural "{n} erreurs sur {total} messages"
+msgstr[0] "{n} erro em {total} mensagens"
+msgstr[1] "{n} erros em {total} mensagens"
+
 msgid "{n} outil offert à l’assistant"
 msgid_plural "{n} outils offerts à l’assistant"
 msgstr[0] "{n} ferramenta oferecida ao assistente"
 msgstr[1] "{n} ferramentas oferecidas ao assistente"
+
+msgid "{n} périphérique PCI ou USB"
+msgid_plural "{n} périphériques PCI et USB"
+msgstr[0] "{n} dispositivo PCI ou USB"
+msgstr[1] "{n} dispositivos PCI e USB"
+
+msgid "{n} service"
+msgid_plural "{n} services"
+msgstr[0] "{n} serviço"
+msgstr[1] "{n} serviços"
 
 msgid "{n} sorte de notification"
 msgid_plural "{n} sortes de notifications"
@@ -866,6 +983,9 @@ msgid "{n} étape"
 msgid_plural "{n} étapes"
 msgstr[0] "{n} etapa"
 msgstr[1] "{n} etapas"
+
+msgid "{used} Mo sur {total} Mo"
+msgstr "{used} MB de {total} MB"
 
 msgid "À"
 msgstr "Às"
@@ -899,6 +1019,9 @@ msgstr "Escuta interrompida"
 
 msgid "Écran"
 msgstr "Tela"
+
+msgid "État"
+msgstr "Estado"
 
 msgid "Éteindre l’écran"
 msgstr "Desligar a tela"

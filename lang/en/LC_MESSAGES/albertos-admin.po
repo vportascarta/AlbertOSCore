@@ -16,6 +16,12 @@ msgstr "Accept this version"
 msgid "Accès SSH"
 msgstr "SSH access"
 
+msgid "Actif"
+msgstr "Active"
+
+msgid "Actualiser"
+msgstr "Refresh"
+
 msgid "Administration"
 msgstr "Administration"
 
@@ -82,17 +88,29 @@ msgstr "Arguments"
 msgid "Arrivé le {when}"
 msgstr "Arrived on {when}"
 
+msgid "Arrêté"
+msgstr "Stopped"
+
 msgid "Assistant"
 msgstr "Assistant"
 
 msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 msgstr "At least 6 letters or digits, without accents. Upper and lower case are the same."
 
+msgid "Aucun"
+msgstr "None"
+
+msgid "Aucun message."
+msgstr "No messages."
+
 msgid "Aucun module"
 msgstr "No modules"
 
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
 msgstr "No module shows a widget yet. Allow one under Modules."
+
+msgid "Aucun service en échec."
+msgstr "No failed services."
 
 msgid "Aucun échange"
 msgstr "No exchanges"
@@ -105,6 +123,9 @@ msgstr "No conversations"
 
 msgid "Aucune conversation ne correspond"
 msgstr "No matching conversations"
+
+msgid "Aucune ligne ne correspond."
+msgstr "No matching lines."
 
 msgid "Aucune parole entendue"
 msgstr "No speech heard"
@@ -121,11 +142,17 @@ msgstr "Other OpenAI-compatible service"
 msgid "Autres hôtes permis"
 msgstr "Other allowed hosts"
 
+msgid "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
+msgstr "Warnings and errors since startup, most recent first. Many are harmless."
+
 msgid "Bouton"
 msgstr "Button"
 
 msgid "Braise"
 msgstr "Ember"
+
+msgid "Bus"
+msgstr "Bus"
 
 msgid "Cartes affichées à l’écran"
 msgstr "Cards shown on the screen"
@@ -165,6 +192,9 @@ msgstr "Every day, between two times"
 
 msgid "Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets."
 msgstr "Each module is isolated: it only sees its own settings and the hosts you allow."
+
+msgid "Charge"
+msgstr "Load"
 
 msgid "Chercher"
 msgstr "Search"
@@ -220,6 +250,12 @@ msgstr "Conversations and log deleted."
 msgid "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même."
 msgstr "Conversations, notifications and errors. Without sound, everything still appears on screen."
 
+msgid "Copier le rapport"
+msgstr "Copy the report"
+
+msgid "Cœur {n}"
+msgstr "Core {n}"
+
 msgid "C’est retiré."
 msgstr "Removed."
 
@@ -250,11 +286,17 @@ msgstr "Ask on the screen"
 msgid "Dernier message reçu"
 msgstr "Last message received"
 
+msgid "Dont {cached} Mo de fichiers gardés, rendus au besoin."
+msgstr "Including {cached} MB of cached files, released when needed."
+
 msgid "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
 msgstr "Folder where versions are published. The signature of each version is checked."
 
 msgid "Démarrage et panne"
 msgstr "Startup and failure"
+
+msgid "Démarre"
+msgstr "Starting"
 
 msgid "Désactivé"
 msgstr "Off"
@@ -288,6 +330,12 @@ msgstr "As a percentage, at least 20 so that timers can be heard."
 
 msgid "En pourcentage. 50 garde le son tel qu’il arrive."
 msgstr "As a percentage. 50 keeps the sound as it comes in."
+
+msgid "En échec"
+msgstr "Failed"
+
+msgid "En échec : {names}"
+msgstr "Failed: {names}"
 
 msgid "Enregistre une adresse des versions pour pouvoir chercher."
 msgstr "Save a version address to be able to check."
@@ -400,8 +448,14 @@ msgstr "The module will be able to reach this address. Changing it deletes the s
 msgid "Le modèle qui comprend tes demandes et choisit les outils."
 msgstr "The model that understands your requests and chooses the tools."
 
+msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
+msgstr "The browser refused to copy, so the report was downloaded."
+
 msgid "Le visage change d’expression sans bouger."
 msgstr "The face changes expression without moving."
+
+msgid "Lecture du matériel…"
+msgstr "Reading the hardware…"
 
 msgid "Lecture en cours"
 msgstr "Reading"
@@ -439,8 +493,14 @@ msgstr "Now, until I turn it off"
 msgid "Manqué, prévu le {when}"
 msgstr "Missed, was due on {when}"
 
+msgid "Matériel"
+msgstr "Hardware"
+
 msgid "Message"
 msgstr "Message"
+
+msgid "Messages du système"
+msgstr "System messages"
 
 msgid "Messages envoyés au modèle"
 msgstr "Messages sent to the model"
@@ -490,11 +550,17 @@ msgstr "Main model"
 msgid "Modèle, tour {turn}"
 msgstr "Model, turn {turn}"
 
+msgid "Moment"
+msgstr "Time"
+
 msgid "Mot de réveil"
 msgstr "Wake word"
 
 msgid "Mots écoutés"
 msgstr "Words listened for"
+
+msgid "Mémoire"
+msgstr "Memory"
 
 msgid "Ne pas déranger"
 msgstr "Do not disturb"
@@ -510,6 +576,9 @@ msgstr "Analyzed notification"
 
 msgid "Notifications"
 msgstr "Notifications"
+
+msgid "Numéro"
+msgstr "ID"
 
 msgid "Océan"
 msgstr "Ocean"
@@ -538,8 +607,14 @@ msgstr "Talk to the device or write it a request: each step will appear here."
 msgid "Permettre d’utiliser les outils"
 msgstr "Allow it to use tools"
 
+msgid "Pilote"
+msgstr "Driver"
+
 msgid "Plein jour"
 msgstr "Daylight"
+
+msgid "Pour dépanner : cette page montre l’appareil sans rien changer."
+msgstr "For troubleshooting: this page shows the device without changing anything."
 
 msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
 msgstr "To troubleshoot the device from the command line, as root. Leave it closed the rest of the time."
@@ -550,8 +625,20 @@ msgstr "To test them, open Settings > Sound on the screen."
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Takes over if the main model is down."
 
+msgid "Processeur"
+msgstr "Processor"
+
 msgid "Prochaine fois le {when}"
 msgstr "Next time on {when}"
+
+msgid "Programme"
+msgstr "Program"
+
+msgid "Périphérique"
+msgstr "Device"
+
+msgid "Périphériques"
+msgstr "Devices"
 
 msgid "Pétale"
 msgstr "Petal"
@@ -570,6 +657,9 @@ msgstr "Reminders"
 
 msgid "Rappels et tâches"
 msgstr "Reminders and tasks"
+
+msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
+msgstr "Report copied. Read it before sharing: it describes your device."
 
 msgid "Recherche en cours…"
 msgstr "Checking…"
@@ -637,6 +727,9 @@ msgstr "Summarize, and tell me if I need to act. Ignore advertising."
 msgid "Réussie"
 msgstr "Succeeded"
 
+msgid "Rôle"
+msgstr "Role"
+
 msgid "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgstr "Without photos or sound. Turning this off deletes the conversations kept."
 
@@ -649,8 +742,14 @@ msgstr "Microphone sensitivity"
 msgid "Service"
 msgstr "Service"
 
+msgid "Services"
+msgstr "Services"
+
 msgid "Si l’assistant pose une question"
 msgstr "If the assistant asks a question"
+
+msgid "Sonde {name}"
+msgstr "Sensor {name}"
 
 msgid "Sons"
 msgstr "Sounds"
@@ -675,6 +774,9 @@ msgstr "Separated by commas. Everything else is blocked."
 
 msgid "Séparés par des virgules. Vide, tous ceux du service."
 msgstr "Separated by commas. Empty, all those of the service."
+
+msgid "S’arrête"
+msgstr "Stopping"
 
 msgid "Terminée"
 msgstr "Finished"
@@ -847,10 +949,25 @@ msgstr "{current} (missing)"
 msgid "{date} à {time}"
 msgstr "{date} at {time}"
 
+msgid "{n} erreur sur {total} messages"
+msgid_plural "{n} erreurs sur {total} messages"
+msgstr[0] "{n} error in {total} messages"
+msgstr[1] "{n} errors in {total} messages"
+
 msgid "{n} outil offert à l’assistant"
 msgid_plural "{n} outils offerts à l’assistant"
 msgstr[0] "{n} tool offered to the assistant"
 msgstr[1] "{n} tools offered to the assistant"
+
+msgid "{n} périphérique PCI ou USB"
+msgid_plural "{n} périphériques PCI et USB"
+msgstr[0] "{n} PCI or USB device"
+msgstr[1] "{n} PCI and USB devices"
+
+msgid "{n} service"
+msgid_plural "{n} services"
+msgstr[0] "{n} service"
+msgstr[1] "{n} services"
 
 msgid "{n} sorte de notification"
 msgid_plural "{n} sortes de notifications"
@@ -866,6 +983,9 @@ msgid "{n} étape"
 msgid_plural "{n} étapes"
 msgstr[0] "{n} step"
 msgstr[1] "{n} steps"
+
+msgid "{used} Mo sur {total} Mo"
+msgstr "{used} MB of {total} MB"
 
 msgid "À"
 msgstr "To"
@@ -899,6 +1019,9 @@ msgstr "Listening interrupted"
 
 msgid "Écran"
 msgstr "Screen"
+
+msgid "État"
+msgstr "State"
 
 msgid "Éteindre l’écran"
 msgstr "Turn off the screen"

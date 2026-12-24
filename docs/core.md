@@ -367,6 +367,7 @@ Un redémarrage remet le programme de l'image. Efface ensuite `/data/essai`.
 
 | Pour voir… | Commande |
 | --- | --- |
+| Le matériel, les services et les erreurs, sans SSH | La page **Matériel** de l'administration, et son rapport à copier |
 | Les messages du programme | `journalctl -b -u albertos`, ou la page **Journal** de l'administration |
 | Les services en échec | `systemctl --failed` |
 | Les emplacements A et B | `rauc status` |

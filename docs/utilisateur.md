@@ -252,6 +252,7 @@ L'appareil refuse une version non signée par le fabricant de ton image, et tout
 | « Trop d'essais » à l'entrée | Attends le délai indiqué, de 30 secondes à 15 minutes |
 | La page d'administration ne s'ouvre pas | AlbertOS est-il lancé ? Même réseau ? Adresse commençant par `https://` ? Compare avec **À propos** |
 | Le bouton Parler est grisé | Aucune transcription n'est réglée dans **Voix** |
+| Un micro, un écran ou un disque n'est pas reconnu | Dans la page d'administration, ouvre **Matériel**, puis **Copier le rapport** pour demander de l'aide |
 | Albert n'entend rien | Dans **Réglages > Son**, essaie le micro, monte la sensibilité, puis un autre périphérique de la liste |
 | « Le service a refusé la demande » | Vérifie l'adresse, le nom du modèle et la clé dans **Assistant** |
 | Une réponse est lente ou fausse | Administration, **Conversations** : chaque étape y est, avec sa durée |

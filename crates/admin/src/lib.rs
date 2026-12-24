@@ -15,7 +15,7 @@ use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder};
 use albertos_host::Status;
 
-use device::{Device, Request};
+use device::{Device, Hardware, Load, Request};
 
 #[doc(inline)]
 pub use secure::Identity;
@@ -42,6 +42,12 @@ pub trait Backend: Send + Sync {
 
     /// Situation de l'appareil : widgets proposés, réseau, système, mise à jour.
     fn device(&self) -> Device;
+
+    /// Matériel, services et messages du système ; lent, appelé hors du serveur.
+    fn hardware(&self) -> Hardware;
+
+    /// Charge du moment.
+    fn load(&self) -> Load;
 
     /// Demande une recherche, une installation ou un redémarrage.
     ///

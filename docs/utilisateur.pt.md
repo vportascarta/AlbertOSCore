@@ -252,6 +252,7 @@ O dispositivo recusa uma versão não assinada pelo fabricante da sua imagem e q
 | “Tentativas demais” ao entrar | Aguarde o tempo indicado, de 30 segundos a 15 minutos |
 | A página de administração não abre | O AlbertOS está em execução? Mesma rede? Endereço começando com `https://`? Compare com **Sobre** |
 | O botão Falar está esmaecido | Nenhuma transcrição está configurada em **Voz** |
+| Um microfone, uma tela ou um disco não é reconhecido | Na página de administração, abra **Hardware** e depois **Copiar o relatório** para pedir ajuda |
 | Albert não ouve nada | Em **Configurações > Som**, teste o microfone, aumente a sensibilidade e depois outro dispositivo da lista |
 | “O serviço recusou o pedido” | Verifique o endereço, o nome do modelo e a chave em **Assistente** |
 | Uma resposta é lenta ou errada | Administração, **Conversas**: cada etapa está lá, com sua duração |

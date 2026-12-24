@@ -44,7 +44,7 @@ const MAX_MODULE: usize = 64 * 1024 * 1024;
 const COOKIE: &str = "albertos";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 12] = [
+const FILES: [(&str, &str, &str); 13] = [
     ("/", "text/html", include_str!("../web/index.html")),
     ("/style.css", "text/css", include_str!("../web/style.css")),
     (
@@ -68,6 +68,11 @@ const FILES: [(&str, &str, &str); 12] = [
         "/reminders.js",
         "text/javascript",
         include_str!("../web/reminders.js"),
+    ),
+    (
+        "/hardware.js",
+        "text/javascript",
+        include_str!("../web/hardware.js"),
     ),
     (
         "/journal.js",
@@ -174,6 +179,8 @@ pub async fn serve(
         .route("/api/config", get(read).put(write))
         .route("/api/device", get(read_device))
         .route("/api/device/{request}", post(ask))
+        .route("/api/hardware", get(hardware))
+        .route("/api/hardware/load", get(load))
         .route("/api/modules", get(modules))
         .route(
             "/api/modules/{id}",
@@ -362,6 +369,18 @@ async fn ask(State(admin): Shared, Path(request): Path<device::Request>) -> Resp
         Ok(()) => Json(json!({})).into_response(),
         Err(error) => refused(&error),
     }
+}
+
+/// Interroge des programmes du système : sur un autre fil, pour ne pas figer la page.
+async fn hardware(State(admin): Shared) -> Response {
+    match tokio::task::spawn_blocking(move || admin.backend.hardware()).await {
+        Ok(found) => Json(found).into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+async fn load(State(admin): Shared) -> Response {
+    Json(admin.backend.load()).into_response()
 }
 
 async fn modules(State(admin): Shared) -> Response {

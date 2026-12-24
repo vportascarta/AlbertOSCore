@@ -1,4 +1,11 @@
 {
+  "0.5.0": {
+    "fr": ["La page d’administration a une page Matériel : processeur, mémoire, son, graphique, disques, services et messages du système, avec un rapport à copier pour se faire aider.", "Le module Maison ne montre plus les entités masquées dans Home Assistant, et arrondit chaque capteur comme lui."],
+    "en": ["The admin page has a new Hardware page: processor, memory, sound, graphics, disks, services and system messages, with a report you can copy to get help.", "The Home module no longer shows entities hidden in Home Assistant, and rounds each sensor the way it does."],
+    "es": ["La página de administración tiene una página Hardware: procesador, memoria, sonido, gráficos, discos, servicios y mensajes del sistema, con un informe que se puede copiar para pedir ayuda.", "El módulo Casa ya no muestra las entidades ocultas en Home Assistant y redondea cada sensor igual que él."],
+    "it": ["La pagina di amministrazione ha una nuova pagina Hardware: processore, memoria, audio, grafica, dischi, servizi e messaggi di sistema, con un rapporto da copiare per farsi aiutare.", "Il modulo Casa non mostra più le entità nascoste in Home Assistant e arrotonda ogni sensore allo stesso modo."],
+    "pt": ["A página de administração tem uma nova página Hardware: processador, memória, som, gráficos, discos, serviços e mensagens do sistema, com um relatório para copiar e pedir ajuda.", "O módulo Casa não mostra mais as entidades ocultas no Home Assistant e arredonda cada sensor da mesma forma."]
+  },
   "0.4.0": {
     "fr": ["Le volume et la sensibilité du micro se règlent au premier démarrage, dans Réglages > Son et dans la page d’administration.", "Les micros intégrés de nombreux PC Intel récents fonctionnent."],
     "en": ["You can set the volume and the microphone sensitivity at first start, in Settings > Sound and in the admin page.", "The built-in microphones of many recent Intel PCs now work."],

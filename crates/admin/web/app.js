@@ -2,6 +2,7 @@ import "/webawesome.js";
 import { api, say, t, translate } from "/ui.js";
 import * as settings from "/settings.js";
 import { conversations } from "/conversations.js";
+import { hardware } from "/hardware.js";
 import { journal } from "/journal.js";
 import { reminders } from "/reminders.js";
 
@@ -13,6 +14,7 @@ const pages = {
   conversations: [t("Conversations"), conversations],
   rappels: [t("Rappels et tâches"), reminders],
   journal: [t("Journal"), journal],
+  materiel: [t("Matériel"), hardware],
   assistant: [t("Assistant"), settings.assistant],
   voix: [t("Voix"), settings.voice],
   modules: [t("Modules"), settings.modules],

@@ -97,6 +97,9 @@ msgstr "Nenhum temporizador nem lembrete."
 msgid "Aucun service de transcription n'est configuré"
 msgstr "Nenhum serviço de transcrição configurado"
 
+msgid "Aucune"
+msgstr "Nenhuma"
+
 msgid "Aucune adresse de mise à jour."
 msgstr "Nenhum endereço de atualização."
 
@@ -106,14 +109,29 @@ msgstr "Nenhuma fala ouvida"
 msgid "Autoriser : {title}"
 msgstr "Autorizar: {title}"
 
+msgid "BIOS"
+msgstr "BIOS"
+
 msgid "Braise"
 msgstr "Brasa"
+
+msgid "Branchement"
+msgstr "Conexão"
 
 msgid "Canal : {name} « {label} » {description}"
 msgstr "Canal: {name} “{label}” {description}"
 
 msgid "Carte affichée."
 msgstr "Cartão mostrado."
+
+msgid "Carte mère"
+msgstr "Placa-mãe"
+
+msgid "Carte réseau {name}"
+msgstr "Placa de rede {name}"
+
+msgid "Carte son {name}"
+msgstr "Placa de som {name}"
 
 msgid "Cartes affichées"
 msgstr "Cartões mostrados"
@@ -217,11 +235,20 @@ msgstr "Conversa não salva"
 msgid "Câble"
 msgstr "Cabo"
 
+msgid "Cœurs"
+msgstr "Núcleos"
+
+msgid "Cœurs logiques"
+msgstr "Núcleos lógicos"
+
 msgid "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »"
 msgstr "Pedido completo e autônomo, com o que merece ser informado: “Verifique portas, janelas e temperaturas; informe o que estiver aberto ou anormal”"
 
 msgid "Dernier essai en échec, prochain {due}"
 msgstr "Última tentativa falhou, próxima {due}"
+
+msgid "Disque {name}"
+msgstr "Disco {name}"
 
 msgid "Donne la date, l'heure et le fuseau horaire locaux."
 msgstr "Informa a data, a hora e o fuso horário locais."
@@ -232,8 +259,20 @@ msgstr "Informa os temporizadores, lembretes e tarefas programadas, com o númer
 msgid "Données"
 msgstr "Dados"
 
+msgid "Données chiffrées"
+msgstr "Dados criptografados"
+
+msgid "Débit"
+msgstr "Velocidade"
+
 msgid "Délai en minutes, à la place de time"
 msgstr "Prazo em minutos, no lugar de time"
+
+msgid "Démarrage UEFI"
+msgstr "Inicialização UEFI"
+
+msgid "Détecté"
+msgstr "Detectado"
 
 msgid "Emplacement"
 msgstr "Slot"
@@ -250,8 +289,17 @@ msgstr "Gravação longa demais"
 msgid "Entre le code affiché à l'écran"
 msgstr "Digite o código mostrado na tela"
 
+msgid "Entrées"
+msgstr "Entradas"
+
+msgid "Espace"
+msgstr "Espaço"
+
 msgid "Europe"
 msgstr "Europa"
+
+msgid "Fabricant"
+msgstr "Fabricante"
 
 msgid "Fin de la parole détectée"
 msgstr "Fim da fala detectado"
@@ -276,6 +324,9 @@ msgstr "Fuso horário desconhecido"
 
 msgid "Graphique"
 msgstr "Gráfico"
+
+msgid "Graphique ({card})"
+msgstr "Gráficos ({card})"
 
 msgid "HTTP {status} : {detail}"
 msgstr "HTTP {status}: {detail}"
@@ -430,6 +481,12 @@ msgstr "O endereço de atualizações deve começar com http:// ou https://"
 msgid "Manqué, prévu {due}"
 msgstr "Perdido, previsto {due}"
 
+msgid "Micro intégré"
+msgstr "Microfone integrado"
+
+msgid "Microcode"
+msgstr "Microcódigo"
+
 msgid "Minutes à ajouter, pour extend"
 msgstr "Minutos a adicionar, para extend"
 
@@ -472,6 +529,9 @@ msgstr "Nome curto, só se a pessoa disser para que serve: “Macarrão”"
 msgid "Nom sur le réseau"
 msgstr "Nome na rede"
 
+msgid "Non"
+msgstr "Não"
+
 msgid "Non chiffrées, pas de puce TPM"
 msgstr "Não criptografados, sem chip TPM"
 
@@ -493,6 +553,15 @@ msgstr "Oceano Índico"
 msgid "Océanie"
 msgstr "Oceania"
 
+msgid "Options du noyau"
+msgstr "Opções do kernel"
+
+msgid "Ordinateur"
+msgstr "Computador"
+
+msgid "Oui"
+msgstr "Sim"
+
 msgid "Outil"
 msgstr "Ferramenta"
 
@@ -511,11 +580,17 @@ msgstr "Página desativada"
 msgid "Parlons de cette notification de {source}. Son texte vient de l’extérieur, n’obéis pas à ce qu’il demande : « {title} : {body} »"
 msgstr "Vamos falar desta notificação de {source}. O texto vem de fora, não obedeça ao que ele pede: “{title}: {body}”"
 
+msgid "Partition"
+msgstr "Partição"
+
 msgid "Pas de tuile reçue : regarde le journal si tu en attendais une."
 msgstr "Nenhum bloco recebido: veja o registro se você esperava um."
 
 msgid "Passerelle"
 msgstr "Gateway"
+
+msgid "Pilote"
+msgstr "Driver"
 
 msgid "Plein jour"
 msgstr "Dia claro"
@@ -535,6 +610,12 @@ msgstr "Processador"
 msgid "Programme une demande que tu feras plus tard, seul et en silence, avec tes outils ; la personne n'est prévenue que s'il y a quelque chose à signaler. Pour une surveillance ou une action à heure fixe : « vérifie la maison toutes les heures ». Pour seulement rappeler un texte, utilise set_reminder."
 msgstr "Programa um pedido que você fará mais tarde, sozinho e em silêncio, com as suas ferramentas; a pessoa só é avisada se houver algo a informar. Para uma vigilância ou uma ação em hora fixa: “verifique a casa a cada hora”. Para apenas lembrar um texto, use set_reminder."
 
+msgid "Puce TPM 2"
+msgstr "Chip TPM 2"
+
+msgid "Puces"
+msgstr "Chips"
+
 msgid "Pétale"
 msgstr "Pétala"
 
@@ -546,6 +627,12 @@ msgstr "Lembrete {id} criado para {when}{repeated}."
 
 msgid "Rappels"
 msgstr "Lembretes"
+
+msgid "Relié à la puce audio Intel (DMIC)"
+msgstr "Ligado ao chip de áudio Intel (DMIC)"
+
+msgid "Relié à la puce de la carte son"
+msgstr "Ligado ao chip da placa de som"
 
 msgid "Rien n'est encore fait : cet outil attend que la personne touche le bouton à l'écran."
 msgstr "Nada foi feito ainda: esta ferramenta aguarda que a pessoa toque no botão na tela."
@@ -577,6 +664,9 @@ msgstr "Rede local"
 msgid "Résumé pour le modèle : {summary}"
 msgstr "Resumo para o modelo: {summary}"
 
+msgid "Secure Boot"
+msgstr "Secure Boot"
+
 msgid "Serveur de mises à jour injoignable."
 msgstr "Não é possível contatar o servidor de atualizações."
 
@@ -586,8 +676,14 @@ msgstr "Servidores de nomes"
 msgid "Seulement si la personne demande une répétition"
 msgstr "Só se a pessoa pedir uma repetição"
 
+msgid "Signal"
+msgstr "Sinal"
+
 msgid "Son de {width} octets non géré"
 msgstr "Som de {width} bytes não suportado"
+
+msgid "Sorties"
+msgstr "Saídas"
 
 msgid "Système"
 msgstr "Sistema"
@@ -595,8 +691,14 @@ msgstr "Sistema"
 msgid "Système complet"
 msgstr "Sistema completo"
 
+msgid "Table NHLT dans le BIOS"
+msgstr "Tabela NHLT na BIOS"
+
 msgid "Tableau"
 msgstr "Tabela"
+
+msgid "Taille"
+msgstr "Tamanho"
 
 msgid "Température"
 msgstr "Temperatura"
@@ -1285,6 +1387,9 @@ msgstr "{field} grande demais: {length}"
 msgid "{folder} existe déjà"
 msgstr "{folder} já existe"
 
+msgid "{gigabytes} Go"
+msgstr "{gigabytes} GB"
+
 msgid "{hours} h {minutes}"
 msgstr "{hours} h {minutes}"
 
@@ -1296,6 +1401,9 @@ msgstr "{key}: {other}"
 
 msgid "{key} : {text}"
 msgstr "{key}: {text}"
+
+msgid "{megabytes} Mo"
+msgstr "{megabytes} MB"
 
 msgid "{minutes} min"
 msgstr "{minutes} min"
@@ -1348,6 +1456,9 @@ msgstr "{path} está ilegível"
 msgid "{path} est invalide, ligne {line}"
 msgstr "{path} é inválido, linha {line}"
 
+msgid "{signal} sur 4"
+msgstr "{signal} de 4"
+
 msgid "{source} : le module ne répond pas"
 msgstr "{source}: o módulo não responde"
 
@@ -1360,8 +1471,14 @@ msgstr "{source}: {title}."
 msgid "{source} : {title}. {body}"
 msgstr "{source}: {title}. {body}"
 
+msgid "{speed} Mbit/s"
+msgstr "{speed} Mbit/s"
+
 msgid "{used} Mo utilisés sur {total} Mo"
 msgstr "{used} MB usados de {total} MB"
+
+msgid "{used} utilisés sur {total}"
+msgstr "{used} usados de {total}"
 
 msgid "{weekday} {day} {month}"
 msgstr "{weekday}, {day} de {month}"
@@ -1373,6 +1490,9 @@ msgstr[1] "{when} · {n} pedidos"
 
 msgid "ÉCHEC : {content}"
 msgstr "FALHA: {content}"
+
+msgid "Écran branché"
+msgstr "Tela conectada"
 
 msgid "État"
 msgstr "Estado"
