@@ -1,4 +1,11 @@
 {
+  "0.4.0": {
+    "fr": ["Le volume et la sensibilité du micro se règlent au premier démarrage, dans Réglages > Son et dans la page d’administration.", "Les micros intégrés de nombreux PC Intel récents fonctionnent."],
+    "en": ["You can set the volume and the microphone sensitivity at first start, in Settings > Sound and in the admin page.", "The built-in microphones of many recent Intel PCs now work."],
+    "es": ["El volumen y la sensibilidad del micrófono se ajustan en el primer arranque, en Ajustes > Sonido y en la página de administración.", "Funcionan los micrófonos integrados de muchos PC Intel recientes."],
+    "it": ["Il volume e la sensibilità del microfono si regolano al primo avvio, in Impostazioni > Audio e nella pagina di amministrazione.", "Funzionano i microfoni integrati di molti PC Intel recenti."],
+    "pt": ["O volume e a sensibilidade do microfone são ajustados na primeira inicialização, em Configurações > Som e na página de administração.", "Os microfones integrados de muitos PCs Intel recentes funcionam."]
+  },
   "0.3.1": {
     "fr": ["Le Wi-Fi se connecte aussi quand le nom du réseau n’a que des lettres, des chiffres ou des espaces.", "L’écran reste fluide avec le clavier ou les notifications ouverts."],
     "en": ["Wi-Fi now also connects when the network name has only letters, digits or spaces.", "The screen stays smooth with the keyboard or notifications open."],

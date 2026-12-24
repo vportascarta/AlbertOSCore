@@ -283,6 +283,12 @@ msgstr "Averiado"
 msgid "En pause"
 msgstr "En pausa"
 
+msgid "En pourcentage, 20 au moins pour que les minuteurs s’entendent."
+msgstr "En porcentaje, 20 como mínimo para que se oigan los temporizadores."
+
+msgid "En pourcentage. 50 garde le son tel qu’il arrive."
+msgstr "En porcentaje. 50 deja el sonido tal como llega."
+
 msgid "Enregistre une adresse des versions pour pouvoir chercher."
 msgstr "Guarda una dirección de versiones para poder buscar."
 
@@ -637,6 +643,9 @@ msgstr "Sin fotos ni sonido. Desactivarlo borra las conversaciones guardadas."
 msgid "Se déconnecter"
 msgstr "Cerrar sesión"
 
+msgid "Sensibilité du micro"
+msgstr "Sensibilidad del micrófono"
+
 msgid "Service"
 msgstr "Servicio"
 
@@ -777,6 +786,9 @@ msgstr "Ver sus intercambios"
 
 msgid "Voix"
 msgstr "Voz"
+
+msgid "Volume"
+msgstr "Volumen"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Volumen del micrófono, {level} % como máximo."

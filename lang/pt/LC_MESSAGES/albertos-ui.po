@@ -262,8 +262,8 @@ msgstr "Instalar à noite"
 msgid "Jamais"
 msgstr "Nunca"
 
-msgid "Je n’ai rien entendu. Parle plus près, ou choisis un autre micro."
-msgstr "Não ouvi nada. Fale mais perto ou escolha outro microfone."
+msgid "Je n’ai rien entendu. Monte la sensibilité, ou choisis un autre micro."
+msgstr "Não ouvi nada. Aumente a sensibilidade ou escolha outro microfone."
 
 msgid "Je réfléchis"
 msgstr "Estou pensando"
@@ -469,6 +469,9 @@ msgstr "Escaneie este código com um telefone da mesma rede e escolha o modelo d
 msgid "Se connecter"
 msgstr "Conectar"
 
+msgid "Sensibilité du micro"
+msgstr "Sensibilidade do microfone"
+
 msgid "Service en ligne utilisé"
 msgstr "Serviço on-line em uso"
 
@@ -561,6 +564,9 @@ msgstr "Ver as notificações"
 
 msgid "Voix non configurée"
 msgstr "Voz não configurada"
+
+msgid "Volume"
+msgstr "Volume"
 
 msgid "Widgets"
 msgstr "Widgets"

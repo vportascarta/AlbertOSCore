@@ -283,6 +283,12 @@ msgstr "Down"
 msgid "En pause"
 msgstr "Paused"
 
+msgid "En pourcentage, 20 au moins pour que les minuteurs s’entendent."
+msgstr "As a percentage, at least 20 so that timers can be heard."
+
+msgid "En pourcentage. 50 garde le son tel qu’il arrive."
+msgstr "As a percentage. 50 keeps the sound as it comes in."
+
 msgid "Enregistre une adresse des versions pour pouvoir chercher."
 msgstr "Save a version address to be able to check."
 
@@ -637,6 +643,9 @@ msgstr "Without photos or sound. Turning this off deletes the conversations kept
 msgid "Se déconnecter"
 msgstr "Sign out"
 
+msgid "Sensibilité du micro"
+msgstr "Microphone sensitivity"
+
 msgid "Service"
 msgstr "Service"
 
@@ -777,6 +786,9 @@ msgstr "See its exchanges"
 
 msgid "Voix"
 msgstr "Voice"
+
+msgid "Volume"
+msgstr "Volume"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Microphone volume, {level}% at its loudest."

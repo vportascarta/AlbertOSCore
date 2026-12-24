@@ -283,6 +283,12 @@ msgstr "En panne"
 msgid "En pause"
 msgstr "En pause"
 
+msgid "En pourcentage, 20 au moins pour que les minuteurs s’entendent."
+msgstr "En pourcentage, 20 au moins pour que les minuteurs s’entendent."
+
+msgid "En pourcentage. 50 garde le son tel qu’il arrive."
+msgstr "En pourcentage. 50 garde le son tel qu’il arrive."
+
 msgid "Enregistre une adresse des versions pour pouvoir chercher."
 msgstr "Enregistre une adresse des versions pour pouvoir chercher."
 
@@ -637,6 +643,9 @@ msgstr "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgid "Se déconnecter"
 msgstr "Se déconnecter"
 
+msgid "Sensibilité du micro"
+msgstr "Sensibilité du micro"
+
 msgid "Service"
 msgstr "Service"
 
@@ -777,6 +786,9 @@ msgstr "Voir ses échanges"
 
 msgid "Voix"
 msgstr "Voix"
+
+msgid "Volume"
+msgstr "Volume"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Volume du micro, {level} % au plus fort."

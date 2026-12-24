@@ -1,5 +1,6 @@
 import { ButtonIntent, ControlSize, KitButton, KitProgress, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
+import { TintSlider } from "controls.slint";
 import { Dropdown } from "dropdown.slint";
 import { Logic, SoundStep, State } from "state.slint";
 
@@ -14,11 +15,24 @@ export component SoundPicker inherits VerticalLayout {
         current: State.sound-output;
         chosen(index) => { Logic.choose-sound(false, index); }
     }
+    // Pas de silence complet : un minuteur doit toujours s'entendre.
+    TintSlider {
+        item: { label: @tr("Volume"), value: State.sound-output-volume, minimum: 20, maximum: 100, step: 5, unit: "%" };
+        chosen(value) => {
+            Logic.choose-volume(false, value);
+            // Le son d'essai dit tout de suite si c'est le bon volume.
+            if !root.busy { Logic.test-speaker(); }
+        }
+    }
     Dropdown {
         label: @tr("Micro");
         options: State.sound-inputs;
         current: State.sound-input;
         chosen(index) => { Logic.choose-sound(true, index); }
+    }
+    TintSlider {
+        item: { label: @tr("Sensibilité du micro"), value: State.sound-input-volume, minimum: 0, maximum: 100, step: 5, unit: "%" };
+        chosen(value) => { Logic.choose-volume(true, value); }
     }
     HorizontalLayout {
         alignment: start;
@@ -47,7 +61,7 @@ export component SoundPicker inherits VerticalLayout {
             : State.sound-step == SoundStep.listening ? @tr("Parle pendant quatre secondes, la barre doit bouger.")
             : State.sound-step == SoundStep.replaying ? @tr("Voici ce que j’ai entendu.")
             : State.sound-step == SoundStep.heard ? @tr("Tu t’es entendu ? Tout est prêt.")
-            : State.sound-step == SoundStep.silent ? @tr("Je n’ai rien entendu. Parle plus près, ou choisis un autre micro.")
+            : State.sound-step == SoundStep.silent ? @tr("Je n’ai rien entendu. Monte la sensibilité, ou choisis un autre micro.")
             : @tr("{}. Choisis un autre périphérique.", State.sound-message);
         color: State.sound-step == SoundStep.silent || State.sound-step == SoundStep.failed ? KitThemeContext.current.danger : KitThemeContext.current.text-secondary;
         font-size: 15px;

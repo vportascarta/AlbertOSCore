@@ -91,6 +91,7 @@ function set(path, value) {
   notify(dirty());
 }
 
+const PERCENT = { read: (value) => String(value ?? ""), write: (text) => Math.round(Math.min(100, Math.max(0, Number(text) || 0))) };
 const LIST = { read: (value) => (value ?? []).join(", "), write: (text) => text.split(",").map((item) => item.trim()).filter(Boolean) };
 const TEXT = { read: (value) => value ?? "", write: (text) => text };
 
@@ -249,7 +250,10 @@ export function voice(root) {
     return choice(label, current, options, (value) => set(["audio", part], value));
   };
   api("GET", "/api/device").then(({ inputs, outputs }) => devices.replaceChildren(
-    offer("output", t("Haut-parleur"), outputs), offer("input", t("Micro"), inputs),
+    offer("output", t("Haut-parleur"), outputs),
+    field(["audio", "output_volume"], t("Volume"), { type: "number", min: 20, max: 100, step: 5, hint: t("En pourcentage, 20 au moins pour que les minuteurs s’entendent.") }, PERCENT),
+    offer("input", t("Micro"), inputs),
+    field(["audio", "input_volume"], t("Sensibilité du micro"), { type: "number", min: 0, max: 100, step: 5, hint: t("En pourcentage. 50 garde le son tel qu’il arrive.") }, PERCENT),
     h("p", { class: "about" }, t("Pour les essayer, ouvre Réglages > Son sur l’écran.")))).catch((error) => say(error.message, true));
   root.append(
     heading(t("Voix"), t("Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne.")),

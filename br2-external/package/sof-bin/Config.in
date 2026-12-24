@@ -1,0 +1,8 @@
+config BR2_PACKAGE_SOF_BIN
+	bool "sof-bin"
+	depends on BR2_x86_64
+	help
+	  Microgiciel Sound Open Firmware des puces audio Intel. Sans lui, les
+	  micros intégrés des PC Intel depuis 2019 environ restent muets.
+
+	  https://github.com/thesofproject/sof-bin

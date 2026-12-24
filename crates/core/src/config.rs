@@ -135,6 +135,15 @@ pub struct Audio {
     pub input: String,
     /// Périphérique ALSA du haut-parleur.
     pub output: String,
+    /// Sensibilité du micro, de 0 à 100 ; 50 garde le son tel qu'il arrive.
+    pub input_volume: u8,
+    /// Volume du haut-parleur, de [`Audio::QUIETEST`] à 100.
+    pub output_volume: u8,
+}
+
+impl Audio {
+    /// Volume le plus bas : un minuteur doit toujours s'entendre.
+    pub const QUIETEST: u8 = 20;
 }
 
 impl Default for Audio {
@@ -142,6 +151,8 @@ impl Default for Audio {
         Self {
             input: "default".to_owned(),
             output: "default".to_owned(),
+            input_volume: 50,
+            output_volume: 80,
         }
     }
 }

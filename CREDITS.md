@@ -57,6 +57,7 @@ cargo tree --workspace --prefix none --format "{p} {l}" | sort -u
 | [Buildroot](https://buildroot.org) | Construit l'image | GPL-2.0 ou ultérieure |
 | [Linux](https://kernel.org) | Noyau | GPL-2.0 |
 | [systemd](https://systemd.io) | Services, réseau, heure | LGPL-2.1 ou ultérieure |
+| [Sound Open Firmware](https://github.com/thesofproject/sof-bin) | Microgiciels des puces audio Intel | BSD-3-Clause, avec une licence de brevet Intel |
 | [RAUC](https://rauc.io) | Mises à jour signées | LGPL-2.1 |
 | [nginx](https://nginx.org) | Serveur des mises à jour, hors de l’image | BSD-2-Clause |
 | [GNU GRUB](https://www.gnu.org/software/grub/) | Démarrage | GPL-3.0 ou ultérieure |

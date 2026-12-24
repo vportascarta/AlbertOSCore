@@ -1177,6 +1177,7 @@ fn accueil(bench: &Bench) {
     bench.tap(500.0, 255.0);
     assert_eq!(*chosen.borrow(), [(false, 1)]);
     bench.draw("accueil-son", 800, 480);
+    regle_le_volume(bench);
     state.set_sound_step(SoundStep::Listening);
     state.set_sound_level(0.6);
     bench.draw("accueil-son-essai", 800, 480);
@@ -1187,6 +1188,25 @@ fn accueil(bench: &Bench) {
     bench.draw("accueil-fin", 800, 480);
 }
 
+/// Un toucher sur le curseur choisit le volume et le fait entendre.
+fn regle_le_volume(bench: &Bench) {
+    let set = Rc::new(RefCell::new(Vec::new()));
+    bench.ui.global::<Logic>().on_choose_volume({
+        let set = Rc::clone(&set);
+        move |input, value| set.borrow_mut().push((input, value))
+    });
+    let tried = Rc::new(Cell::new(0));
+    bench.ui.global::<Logic>().on_test_speaker({
+        let tried = Rc::clone(&tried);
+        move || tried.set(tried.get() + 1)
+    });
+    bench.tap(VOLUME.0, VOLUME.1);
+    assert_eq!(*set.borrow(), [(false, 60)]);
+    assert_eq!(tried.get(), 1, "le nouveau volume s'entend aussitôt");
+}
+
+/// Milieu du curseur du volume, à l'accueil en 800 × 480.
+const VOLUME: (f32, f32) = (520.0, 260.0);
 /// Hauteur du champ du code, à 800 × 480.
 const FIELD: f32 = 258.0;
 

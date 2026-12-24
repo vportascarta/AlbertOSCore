@@ -1,1 +1,2 @@
 source "$BR2_EXTERNAL_ALBERTOS_PATH/package/albertos/Config.in"
+source "$BR2_EXTERNAL_ALBERTOS_PATH/package/sof-bin/Config.in"

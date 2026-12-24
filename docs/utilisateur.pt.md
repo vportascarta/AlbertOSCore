@@ -115,7 +115,7 @@ cargo run --release -p albertos
 1. **Idioma.** Escolha o seu na lista: o restante aparece imediatamente nesse idioma.
 2. **Código de administração.** Escolha um com pelo menos 6 letras ou números. Ele protege a página onde tudo é configurado.
 3. **Rede.** Com um cabo já conectado, esta etapa é pulada. Caso contrário, escolha seu Wi-Fi. Se não houver Wi-Fi nem cabo, a tela avisa e continua sozinha assim que um cabo responder.
-4. **Som.** Escolha o alto-falante e o microfone nas listas e teste-os: um som é tocado, e o que você diz ao microfone é reproduzido. Tudo pode ser mudado depois em **Configurações > Som**.
+4. **Som.** Escolha o alto-falante e o microfone nas listas e teste-os: um som é tocado, e o que você diz ao microfone é reproduzido. Ajuste o volume e a sensibilidade do microfone com os controles deslizantes. Tudo pode ser mudado depois em **Configurações > Som**.
 5. **Código QR.** Leia-o com um telefone da mesma rede: ele abre a página de administração.
 
 O navegador avisa que a conexão não é segura: o dispositivo criou seu próprio certificado. Escolha “Avançado” e depois “Continuar”. Para verificar que você está mesmo falando com o seu dispositivo, compare a impressão digital do certificado com a de **Configurações > Sobre**.
@@ -216,7 +216,7 @@ Em **Configurações > Widgets**, o interruptor de um módulo acompanha seus wid
 | Widgets | Mostrar, ocultar, mover |
 | Conversa | Nova escuta e histórico |
 | Notificações | Sons, leitura em voz alta, não perturbe e tela desligada, escolha para cada tipo de notificação |
-| Som | Microfone e alto-falante, com teste |
+| Som | Microfone e alto-falante, volume e sensibilidade, com teste |
 | Temas | Dez temas, cinco escuros e cinco claros; animações reduzidas |
 | Idioma | Francês, inglês, espanhol, italiano ou português, para a tela, a voz, as respostas e o registro. Também nas boas-vindas, e na página de administração, em Tela |
 | Rede (sistema completo) | Endereços e Wi-Fi |
@@ -252,7 +252,7 @@ O dispositivo recusa uma versão não assinada pelo fabricante da sua imagem e q
 | “Tentativas demais” ao entrar | Aguarde o tempo indicado, de 30 segundos a 15 minutos |
 | A página de administração não abre | O AlbertOS está em execução? Mesma rede? Endereço começando com `https://`? Compare com **Sobre** |
 | O botão Falar está esmaecido | Nenhuma transcrição está configurada em **Voz** |
-| Albert não ouve nada | Em **Configurações > Som**, teste o microfone e depois outro dispositivo da lista |
+| Albert não ouve nada | Em **Configurações > Som**, teste o microfone, aumente a sensibilidade e depois outro dispositivo da lista |
 | “O serviço recusou o pedido” | Verifique o endereço, o nome do modelo e a chave em **Assistente** |
 | Uma resposta é lenta ou errada | Administração, **Conversas**: cada etapa está lá, com sua duração |
 | Um módulo está “Com falha” | A mensagem está no cartão dele; os detalhes estão em **Registro** |

@@ -123,6 +123,8 @@ export global State {
     in property <SoundStep> sound-step;
     in property <float> sound-level;
     in property <string> sound-message;
+    in property <int> sound-input-volume: 50;
+    in property <int> sound-output-volume: 80;
 
     in property <[Channel]> channels;
     in property <bool> notify-sound;
@@ -210,6 +212,7 @@ export global Logic {
 
     callback list-sound();
     callback choose-sound(input: bool, index: int);
+    callback choose-volume(input: bool, value: int);
     callback test-speaker();
     callback test-microphone();
 

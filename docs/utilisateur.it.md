@@ -115,7 +115,7 @@ cargo run --release -p albertos
 1. **Lingua.** Scegli la tua nell'elenco: il seguito appare subito in quella lingua.
 2. **Codice di amministrazione.** Scegline uno di almeno 6 lettere o cifre. Protegge la pagina in cui si configura tutto.
 3. **Rete.** Con un cavo già collegato, questo passaggio viene saltato. Altrimenti, scegli il tuo Wi-Fi. Se non ci sono né Wi-Fi né cavo, lo schermo lo dice e prosegue da solo appena un cavo risponde.
-4. **Audio.** Scegli l'altoparlante e il microfono nei rispettivi elenchi, poi provali: viene riprodotto un suono, e ciò che dici al microfono viene riascoltato. Tutto si cambia poi in **Impostazioni > Audio**.
+4. **Audio.** Scegli l'altoparlante e il microfono nei rispettivi elenchi, poi provali: viene riprodotto un suono, e ciò che dici al microfono viene riascoltato. Regola il volume e la sensibilità del microfono con i cursori. Tutto si cambia poi in **Impostazioni > Audio**.
 5. **Codice QR.** Scansionalo con un telefono della stessa rete: apre la pagina di amministrazione.
 
 Il browser avverte che la connessione non è sicura: il dispositivo ha creato da sé il proprio certificato. Scegli «Avanzate», poi «Continua». Per verificare che stai davvero parlando con il tuo dispositivo, confronta l'impronta del certificato con quella di **Impostazioni > Informazioni**.
@@ -216,7 +216,7 @@ In **Impostazioni > Widget**, l'interruttore di un modulo segue i suoi widget: s
 | Widget | Mostrare, nascondere, spostare |
 | Conversazione | Nuovo ascolto e cronologia |
 | Notifiche | Suoni, lettura ad alta voce, non disturbare e schermo spento, scelta per ogni tipo di notifica |
-| Audio | Microfono e altoparlante, con prova |
+| Audio | Microfono e altoparlante, volume e sensibilità, con prova |
 | Temi | Dieci temi, cinque scuri e cinque chiari; animazioni ridotte |
 | Lingua | Francese, inglese, spagnolo, italiano o portoghese, per lo schermo, la voce, le risposte e il registro. Anche nella schermata di benvenuto, e nella pagina di amministrazione, sotto Schermo |
 | Rete (sistema completo) | Indirizzi e Wi-Fi |
@@ -252,7 +252,7 @@ Il dispositivo rifiuta una versione non firmata dal produttore della tua immagin
 | «Troppi tentativi» all'accesso | Attendi il tempo indicato, da 30 secondi a 15 minuti |
 | La pagina di amministrazione non si apre | AlbertOS è avviato? Stessa rete? Indirizzo che inizia con `https://`? Confronta con **Informazioni** |
 | Il pulsante Parla è disattivato | Nessuna trascrizione è configurata in **Voce** |
-| Albert non sente nulla | In **Impostazioni > Audio**, prova il microfono, poi un altro dispositivo dell'elenco |
+| Albert non sente nulla | In **Impostazioni > Audio**, prova il microfono, aumenta la sensibilità, poi un altro dispositivo dell'elenco |
 | «Il servizio ha rifiutato la richiesta» | Controlla l'indirizzo, il nome del modello e la chiave in **Assistente** |
 | Una risposta è lenta o sbagliata | Amministrazione, **Conversazioni**: ogni passaggio è lì, con la sua durata |
 | Un modulo è «Guasto» | Il suo messaggio è sulla sua scheda; i dettagli sono in **Registro** |

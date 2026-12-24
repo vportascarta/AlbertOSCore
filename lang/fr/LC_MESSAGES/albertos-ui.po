@@ -262,8 +262,8 @@ msgstr "Installer la nuit"
 msgid "Jamais"
 msgstr "Jamais"
 
-msgid "Je n’ai rien entendu. Parle plus près, ou choisis un autre micro."
-msgstr "Je n’ai rien entendu. Parle plus près, ou choisis un autre micro."
+msgid "Je n’ai rien entendu. Monte la sensibilité, ou choisis un autre micro."
+msgstr "Je n’ai rien entendu. Monte la sensibilité, ou choisis un autre micro."
 
 msgid "Je réfléchis"
 msgstr "Je réfléchis"
@@ -469,6 +469,9 @@ msgstr "Scanne ce code avec un téléphone du même réseau, puis choisis le mod
 msgid "Se connecter"
 msgstr "Se connecter"
 
+msgid "Sensibilité du micro"
+msgstr "Sensibilité du micro"
+
 msgid "Service en ligne utilisé"
 msgstr "Service en ligne utilisé"
 
@@ -561,6 +564,9 @@ msgstr "Voir les notifications"
 
 msgid "Voix non configurée"
 msgstr "Voix non configurée"
+
+msgid "Volume"
+msgstr "Volume"
 
 msgid "Widgets"
 msgstr "Widgets"

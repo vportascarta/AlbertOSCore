@@ -115,7 +115,7 @@ cargo run --release -p albertos
 1. **Langue.** Choisis la tienne dans la liste : la suite s'affiche aussitôt dans cette langue.
 2. **Code d'administration.** Choisis-en un d'au moins 6 lettres ou chiffres. Il protège la page où tout se règle.
 3. **Réseau.** Avec un câble déjà branché, cette étape est sautée. Sinon, choisis ton Wi-Fi. S'il n'y a ni Wi-Fi ni câble, l'écran le dit et continue tout seul dès qu'un câble répond.
-4. **Son.** Choisis le haut-parleur et le micro dans leur liste, puis essaie-les : un son est joué, et ce que tu dis au micro est rejoué. Tout se change ensuite dans **Réglages > Son**.
+4. **Son.** Choisis le haut-parleur et le micro dans leur liste, puis essaie-les : un son est joué, et ce que tu dis au micro est rejoué. Règle le volume et la sensibilité du micro avec les curseurs. Tout se change ensuite dans **Réglages > Son**.
 5. **Code QR.** Scanne-le avec un téléphone du même réseau : il ouvre la page d'administration.
 
 Le navigateur avertit que la connexion n'est pas sûre : l'appareil a fabriqué son certificat lui-même. Choisis « Avancé », puis « Continuer ». Pour vérifier que tu parles bien à ton appareil, compare l'empreinte du certificat avec celle de **Réglages > À propos**.
@@ -216,7 +216,7 @@ Dans **Réglages > Widgets**, l'interrupteur d'un module suit ses widgets : il s
 | Widgets | Afficher, masquer, déplacer |
 | Conversation | Réécoute et historique |
 | Notifications | Sons, lecture à voix haute, ne pas déranger et écran éteint, choix pour chaque sorte de notification |
-| Son | Micro et haut-parleur, avec essai |
+| Son | Micro et haut-parleur, volume et sensibilité, avec essai |
 | Thèmes | Dix thèmes, cinq sombres et cinq clairs ; animations réduites |
 | Langue | Français, anglais, espagnol, italien ou portugais, pour l'écran, la voix, les réponses et le journal. Aussi à l'accueil, et dans la page d'administration, sous Écran |
 | Réseau (système complet) | Adresses et Wi-Fi |
@@ -252,7 +252,7 @@ L'appareil refuse une version non signée par le fabricant de ton image, et tout
 | « Trop d'essais » à l'entrée | Attends le délai indiqué, de 30 secondes à 15 minutes |
 | La page d'administration ne s'ouvre pas | AlbertOS est-il lancé ? Même réseau ? Adresse commençant par `https://` ? Compare avec **À propos** |
 | Le bouton Parler est grisé | Aucune transcription n'est réglée dans **Voix** |
-| Albert n'entend rien | Dans **Réglages > Son**, essaie le micro, puis un autre périphérique de la liste |
+| Albert n'entend rien | Dans **Réglages > Son**, essaie le micro, monte la sensibilité, puis un autre périphérique de la liste |
 | « Le service a refusé la demande » | Vérifie l'adresse, le nom du modèle et la clé dans **Assistant** |
 | Une réponse est lente ou fausse | Administration, **Conversations** : chaque étape y est, avec sa durée |
 | Un module est « En panne » | Son message est sur sa carte ; le détail est dans **Journal** |

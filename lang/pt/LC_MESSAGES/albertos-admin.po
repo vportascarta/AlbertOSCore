@@ -283,6 +283,12 @@ msgstr "Com falha"
 msgid "En pause"
 msgstr "Em pausa"
 
+msgid "En pourcentage, 20 au moins pour que les minuteurs s’entendent."
+msgstr "Em porcentagem, no mínimo 20 para que os timers sejam ouvidos."
+
+msgid "En pourcentage. 50 garde le son tel qu’il arrive."
+msgstr "Em porcentagem. 50 mantém o som como ele chega."
+
 msgid "Enregistre une adresse des versions pour pouvoir chercher."
 msgstr "Salve um endereço das versões para poder buscar."
 
@@ -637,6 +643,9 @@ msgstr "Sem fotos nem som. Desativar apaga as conversas guardadas."
 msgid "Se déconnecter"
 msgstr "Sair"
 
+msgid "Sensibilité du micro"
+msgstr "Sensibilidade do microfone"
+
 msgid "Service"
 msgstr "Serviço"
 
@@ -777,6 +786,9 @@ msgstr "Ver as trocas dele"
 
 msgid "Voix"
 msgstr "Voz"
+
+msgid "Volume"
+msgstr "Volume"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Volume do microfone, {level}% no pico."

@@ -115,7 +115,7 @@ cargo run --release -p albertos
 1. **Language.** Choose yours from the list: everything after that appears in it right away.
 2. **Admin code.** Choose one with at least 6 letters or digits. It protects the page where everything is set up.
 3. **Network.** If a cable is already plugged in, this step is skipped. Otherwise, choose your Wi-Fi. If there is neither Wi-Fi nor a cable, the screen says so and carries on by itself as soon as a cable responds.
-4. **Sound.** Choose the speaker and microphone from their lists, then try them: a sound is played, and what you say into the microphone is played back. You can change all of this later in **Settings > Sound**.
+4. **Sound.** Choose the speaker and microphone from their lists, then try them: a sound is played, and what you say into the microphone is played back. Set the volume and the microphone sensitivity with the sliders. You can change all of this later in **Settings > Sound**.
 5. **QR code.** Scan it with a phone on the same network: it opens the admin page.
 
 The browser warns that the connection is not secure: the device made its own certificate. Choose "Advanced", then "Continue". To check that you really are talking to your device, compare the certificate's fingerprint with the one in **Settings > About**.
@@ -216,7 +216,7 @@ In **Settings > Widgets**, a module's switch follows its widgets: it turns off w
 | Widgets | Show, hide, move |
 | Conversation | Listening again and history |
 | Notifications | Sounds, reading aloud, do not disturb and screen off, choice for each kind of notification |
-| Sound | Microphone and speaker, with a test |
+| Sound | Microphone and speaker, volume and sensitivity, with a test |
 | Themes | Ten themes, five dark and five light; reduced motion |
 | Language | French, English, Spanish, Italian or Portuguese, for the screen, the voice, the answers and the log. Also on the welcome screen, and in the admin page under Screen |
 | Network (full system) | Addresses and Wi-Fi |
@@ -252,7 +252,7 @@ The device refuses a version not signed by the maker of your image, and any olde
 | "Too many attempts" when signing in | Wait for the time shown, from 30 seconds to 15 minutes |
 | The admin page does not open | Is AlbertOS running? Same network? Address starting with `https://`? Compare with **About** |
 | The Talk button is greyed out | No transcription is set in **Voice** |
-| Albert hears nothing | In **Settings > Sound**, try the microphone, then another device from the list |
+| Albert hears nothing | In **Settings > Sound**, try the microphone, turn up the sensitivity, then another device from the list |
 | "The service rejected the request" | Check the address, the model's name and the key in **Assistant** |
 | An answer is slow or wrong | Admin page, **Conversations**: every step is there, with its duration |
 | A module is "Down" | Its message is on its card; the details are in **Log** |

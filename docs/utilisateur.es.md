@@ -115,7 +115,7 @@ cargo run --release -p albertos
 1. **Idioma.** Elige el tuyo en la lista: lo que sigue aparece enseguida en ese idioma.
 2. **Código de administración.** Elige uno de al menos 6 letras o cifras. Protege la página donde se configura todo.
 3. **Red.** Con un cable ya conectado, este paso se omite. Si no, elige tu Wi-Fi. Si no hay ni Wi-Fi ni cable, la pantalla lo indica y continúa sola en cuanto un cable responde.
-4. **Sonido.** Elige el altavoz y el micrófono en sus listas y pruébalos: se reproduce un sonido, y lo que dices al micrófono se vuelve a oír. Todo se cambia después en **Ajustes > Sonido**.
+4. **Sonido.** Elige el altavoz y el micrófono en sus listas y pruébalos: se reproduce un sonido, y lo que dices al micrófono se vuelve a oír. Ajusta el volumen y la sensibilidad del micrófono con los controles deslizantes. Todo se cambia después en **Ajustes > Sonido**.
 5. **Código QR.** Escanéalo con un teléfono de la misma red: abre la página de administración.
 
 El navegador avisa de que la conexión no es segura: el dispositivo ha creado su propio certificado. Elige «Avanzado» y luego «Continuar». Para comprobar que hablas de verdad con tu dispositivo, compara la huella del certificado con la de **Ajustes > Acerca de**.
@@ -216,7 +216,7 @@ En **Ajustes > Widgets**, el interruptor de un módulo sigue a sus widgets: se a
 | Widgets | Mostrar, ocultar, mover |
 | Conversación | Volver a escuchar e historial |
 | Notificaciones | Sonidos, lectura en voz alta, no molestar y pantalla apagada, elección para cada tipo de notificación |
-| Sonido | Micrófono y altavoz, con prueba |
+| Sonido | Micrófono y altavoz, volumen y sensibilidad, con prueba |
 | Temas | Diez temas, cinco oscuros y cinco claros; animaciones reducidas |
 | Idioma | Francés, inglés, español, italiano o portugués, para la pantalla, la voz, las respuestas y el registro. También en la bienvenida, y en la página de administración, en Pantalla |
 | Red (sistema completo) | Direcciones y Wi-Fi |
@@ -252,7 +252,7 @@ El dispositivo rechaza una versión no firmada por el fabricante de tu imagen y 
 | «Demasiados intentos» al entrar | Espera el tiempo indicado, de 30 segundos a 15 minutos |
 | La página de administración no se abre | ¿Está AlbertOS en marcha? ¿La misma red? ¿La dirección empieza por `https://`? Compárala con **Acerca de** |
 | El botón Hablar está atenuado | No hay ninguna transcripción configurada en **Voz** |
-| Albert no oye nada | En **Ajustes > Sonido**, prueba el micrófono y luego otro dispositivo de la lista |
+| Albert no oye nada | En **Ajustes > Sonido**, prueba el micrófono, sube la sensibilidad y luego otro dispositivo de la lista |
 | «El servicio ha rechazado la petición» | Comprueba la dirección, el nombre del modelo y la clave en **Asistente** |
 | Una respuesta es lenta o incorrecta | Administración, **Conversaciones**: ahí está cada paso, con su duración |
 | Un módulo está «Averiado» | Su mensaje está en su tarjeta; el detalle, en **Registro** |

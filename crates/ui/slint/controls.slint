@@ -20,7 +20,7 @@ export global Grip {
 }
 
 // Nom et valeur au-dessus d'une barre ; toute la hauteur se saisit du doigt.
-component TintSlider inherits Rectangle {
+export component TintSlider inherits Rectangle {
     in property <SliderItem> item;
     callback chosen(float);
     private property <color> tint: Look.tint(root.item.tint);

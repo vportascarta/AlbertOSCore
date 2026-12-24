@@ -9,7 +9,7 @@ use albertos_ui::{Logic, MainWindow, SoundStep, State};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tokio::sync::mpsc;
 
-use crate::audio::{Direction, devices};
+use crate::audio::{Direction, devices, renamed};
 use crate::control::Control;
 
 /// Relie la page du son à `control` ; l'essai du micro passe par `commands`, qui le lui
@@ -49,6 +49,24 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
             state.set_sound_step(SoundStep::Idle);
             if let Err(error) = control.choose_audio(audio) {
                 control.report(&error);
+            }
+        }
+    });
+    logic.on_choose_volume({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |input, value| {
+            let mut audio = control.config().audio;
+            let value = u8::try_from(value.clamp(0, 100)).unwrap_or(100);
+            if input {
+                audio.input_volume = value;
+            } else {
+                audio.output_volume = value;
+            }
+            if let Err(error) = control.choose_audio(audio) {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show_volumes(&window, &control);
             }
         }
     });
@@ -110,8 +128,18 @@ fn step(window: &slint::Weak<MainWindow>, step: SoundStep, message: &str) {
     }));
 }
 
+fn show_volumes(window: &MainWindow, control: &Control) {
+    let audio = control.config().audio;
+    let state = window.global::<State>();
+    state.set_sound_input_volume(audio.input_volume.into());
+    state.set_sound_output_volume(audio.output_volume.into());
+}
+
 /// Relit les périphériques sur un autre fil : interroger ALSA prend du temps.
 fn list(window: &slint::Weak<MainWindow>, control: &Control) {
+    if let Some(window) = window.upgrade() {
+        show_volumes(&window, control);
+    }
     let (window, audio) = (window.clone(), control.config().audio);
     std::thread::spawn(move || {
         let inputs = offered(devices(Direction::Input), &audio.input);
@@ -133,6 +161,7 @@ fn list(window: &slint::Weak<MainWindow>, control: &Control) {
 
 /// Identifiants, noms et rang du choix actuel, qui reste proposé même débranché.
 fn offered(mut devices: Vec<(String, String)>, current: &str) -> (Vec<String>, Vec<String>, i32) {
+    let current = &renamed(current, &devices);
     let current = if current.is_empty() {
         "default"
     } else {
