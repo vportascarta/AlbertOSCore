@@ -150,6 +150,10 @@ const PALETTES: [Palette; 10] = [
     },
 ];
 
+/// Bouton vert des thèmes clairs, et son texte.
+const GREEN: u32 = 0x15_803d;
+const WHITE: u32 = 0xff_ffff;
+
 fn color(value: u32) -> Color {
     let [_, red, green, blue] = value.to_be_bytes();
     Color::from_rgb_u8(red, green, blue)
@@ -228,6 +232,13 @@ pub fn apply(window: &MainWindow, id: &str, reduce_motion: bool) {
     theme.disabled_fill = line.mix(&surface, 0.5);
     theme.disabled_text = muted.mix(&surface, 0.75);
     theme.focus.color = text;
+    if !palette.dark {
+        // Le vert du kit est trop clair pour un texte blanc.
+        theme.success = color(GREEN);
+        theme.on_success = color(WHITE);
+        theme.success_hover = color(GREEN).mix(&text, 0.88);
+        theme.success_pressed = color(GREEN).mix(&text, 0.76);
+    }
     // Icône et libellé côte à côte : un libellé court tient dans un bouton étroit.
     theme.button_content = ButtonContentLayout::Grouped;
     theme.reduced_motion = reduce_motion;
@@ -312,6 +323,11 @@ mod tests {
                 assert!(ratio >= 4.5, "{} : {name} à {ratio:.2}", palette.id);
             }
         }
+    }
+
+    #[test]
+    fn le_bouton_vert_reste_lisible_en_blanc() {
+        assert!(contrast(WHITE, GREEN) >= 4.5);
     }
 
     #[test]
