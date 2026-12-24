@@ -234,8 +234,12 @@ rejoindre() {
     montrer_wifi connecting
     reseau=
     if [ -n "$phrase" ]; then
-        # iwd lit le mot de passe dans un fichier au nom du réseau, en hexadécimal.
-        reseau=/data/iwd/=$(printf '%s' "$nom" | od -An -v -tx1 | tr -d ' \n').psk
+        # iwd lit le mot de passe dans un fichier au nom du réseau : tel quel s'il est
+        # simple, en hexadécimal après « = » sinon. Il ignore l'autre forme.
+        case $nom in
+            *[!A-Za-z0-9_\ -]*) reseau=/data/iwd/=$(printf '%s' "$nom" | od -An -v -tx1 | tr -d ' \n').psk ;;
+            *) reseau="/data/iwd/$nom.psk" ;;
+        esac
         printf '[Security]\nPassphrase=%s\n' "$phrase" > "$reseau"
         sleep 1
     fi
