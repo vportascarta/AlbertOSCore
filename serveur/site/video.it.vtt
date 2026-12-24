@@ -1,73 +1,73 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:03.400
+00:00:00.000 --> 00:00:03.266
 AlbertOS
 L’assistente vocale di casa, senza cloud obbligatorio
 
-00:00:03.400 --> 00:00:07.900
+00:00:03.266 --> 00:00:07.933
 Uno schermo a parete
 I widget che scegli, e un volto che ti aspetta
 
-00:00:07.900 --> 00:00:22.400
+00:00:07.933 --> 00:00:22.366
 Tu parli, lui ascolta
 Con i tuoi servizi, tutto resta sulla tua rete
 
-00:00:22.400 --> 00:00:33.900
+00:00:22.366 --> 00:00:33.933
 Tabelle, grafici, immagini…
 I valori mostrati vengono dal modulo, non dal modello
 
-00:00:33.900 --> 00:00:46.800
+00:00:33.933 --> 00:00:46.799
 Niente di delicato senza il tuo consenso
 Solo il tuo dito può confermare, non il modello
 
-00:00:46.800 --> 00:00:50.100
+00:00:46.799 --> 00:00:50.066
 Torna la calma
 La porta è sbloccata, e la scheda lo mostra
 
-00:00:50.100 --> 00:01:00.100
+00:00:50.066 --> 00:01:00.133
 Tiene il tempo per te
 Timer e promemoria sopravvivono a un riavvio
 
-00:01:00.100 --> 00:01:21.000
+00:01:00.133 --> 00:01:21.000
 Veglia in silenzio
 E ti avvisa solo se c’è qualcosa da fare
 
-00:01:21.000 --> 00:01:25.800
+00:01:21.000 --> 00:01:25.766
 I tuoi moduli ti avvisano
 Un appuntamento si avvicina, arriva un’e-mail…
 
-00:01:25.800 --> 00:01:30.100
+00:01:25.766 --> 00:01:30.066
 E smista al posto tuo
 La tua istruzione: dire se bisogna agire, ignorare la pubblicità
 
-00:01:30.100 --> 00:01:35.600
+00:01:30.066 --> 00:01:35.633
 Tutto nello stesso posto
 Ciò che è in corso, ciò che attende, ciò che verrà
 
-00:01:35.600 --> 00:01:41.000
+00:01:35.633 --> 00:01:40.966
 È pronto!
 Suona finché non lo fermi
 
-00:01:41.000 --> 00:01:49.600
+00:01:40.966 --> 00:01:49.633
 Nulla si perde, a meno che tu lo voglia
 Rileggi, cerca, elimina una conversazione o tutte
 
-00:01:49.600 --> 00:01:58.000
+00:01:49.633 --> 00:01:58.000
 A modo tuo
 Trascina i widget dove vuoi
 
-00:01:58.000 --> 00:02:11.700
+00:01:58.000 --> 00:02:11.733
 Impostazioni semplici
 Sullo schermo o da un browser
 
-00:02:11.700 --> 00:02:19.400
+00:02:11.733 --> 00:02:19.466
 Aggiornamenti prudenti
 Firmati, installati a parte, e annullati se non reggono
 
-00:02:19.400 --> 00:02:28.000
+00:02:19.466 --> 00:02:28.100
 E ha carattere
 Quarantuno espressioni. Toccalo e vedrai.
 
-00:02:28.000 --> 00:02:31.300
+00:02:28.100 --> 00:02:31.300
 AlbertOS
 Libero e scritto in Rust
