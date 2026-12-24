@@ -11,7 +11,7 @@ use albertos::control::Control;
 use albertos::history::Item;
 use albertos::past;
 use albertos::view::View;
-use albertos::zoom::Zoom;
+use albertos::zoom;
 use albertos_admin::Backend;
 use albertos_core::config::{Display, Rest, RestMode};
 use albertos_core::conversation::Origin;
@@ -90,10 +90,7 @@ impl Bench {
             let clock = Rc::clone(&clock);
             move || clock.get()
         })));
-        ui.global::<Logic>().on_resized({
-            let (ui, zoom) = (ui.as_weak(), Zoom::default());
-            move || zoom.fit(ui.unwrap().window())
-        });
+        zoom::connect(&ui);
         ui.global::<Logic>().on_columns_changed({
             let (ui, view) = (ui.as_weak(), Rc::clone(&view));
             move |count| {
@@ -282,6 +279,7 @@ fn parcours_complet() {
     deplacement(&bench);
     historique(&bench);
     calme(&bench);
+    plein_ecran(&bench);
     reglables(&bench);
     parametres(&bench);
     accueil(&bench);
@@ -780,6 +778,25 @@ fn glisse_un_curseur(bench: &Bench, meanwhile: Event) {
     assert!(!bench.ui.global::<Grip>().get_held());
     assert_eq!(titles(bench), shown);
     bench.draw("reglables-glisse", 1280, 720);
+}
+
+/// En plein écran, la taille précède la fenêtre et ne change jamais.
+fn plein_ecran(bench: &Bench) {
+    bench.draw("plein-ecran", 1920, 1080);
+    // Une autre interface sur le même écran, déjà à sa taille.
+    bench
+        .window
+        .dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
+    bench.window.dispatch_event(WindowEvent::Resized {
+        size: slint::LogicalSize::new(1920.0, 1080.0),
+    });
+    zoom::connect(&bench.ui);
+    bench
+        .clock
+        .set(bench.clock.get() + Duration::from_millis(20));
+    slint::platform::update_timers_and_animations();
+    let scale = bench.ui.window().scale_factor();
+    assert!((scale - 1.5).abs() < 0.01, "{scale}");
 }
 
 /// Boutons à icône et curseurs d'une tuile.

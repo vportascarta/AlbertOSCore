@@ -13,8 +13,7 @@ use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
-use albertos::zoom::Zoom;
-use albertos::{notices, past, settings, sound, system};
+use albertos::{notices, past, settings, sound, system, zoom};
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
 use albertos_core::config::data_folder;
@@ -182,14 +181,7 @@ fn connect(
             leave();
         }
     });
-    logic.on_resized({
-        let (window, zoom) = (window.as_weak(), Zoom::default());
-        move || {
-            if let Some(window) = window.upgrade() {
-                zoom.fit(window.window());
-            }
-        }
-    });
+    zoom::connect(window);
     logic.on_columns_changed({
         let (window, view) = (window.as_weak(), Rc::clone(&view));
         move |count| {

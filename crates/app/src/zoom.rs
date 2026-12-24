@@ -4,9 +4,12 @@
 //! elle grandit moins vite et la place gagnée sert à des colonnes de plus.
 
 use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
 
-use slint::Window;
+use albertos_ui::{Logic, MainWindow};
 use slint::platform::WindowEvent;
+use slint::{ComponentHandle, Timer, Window};
 
 /// Agrandissement pour une fenêtre de cette taille, en pixels logiques du système.
 #[must_use]
@@ -20,6 +23,23 @@ pub fn zoom(width: f32, height: f32) -> f32 {
         // 1,5 du 1080p au 1440p, puis jusqu'à 2 en 4K.
         1.5 + (ratio.min(3.0) - 2.0).max(0.0) * 0.5
     }
+}
+
+/// Ajuste l'échelle de `window` au démarrage, puis à chaque changement de taille.
+pub fn connect(window: &MainWindow) {
+    let (weak, zoom) = (window.as_weak(), Zoom::default());
+    let fit = Rc::new(move || {
+        if let Some(window) = weak.upgrade() {
+            zoom.fit(window.window());
+        }
+    });
+    window.global::<Logic>().on_resized({
+        let fit = Rc::clone(&fit);
+        move || fit()
+    });
+    // En plein écran, la taille est là dès le départ et ne change jamais : le premier
+    // ajustement attend seulement que la boucle d'affichage tourne.
+    Timer::single_shot(Duration::ZERO, move || fit());
 }
 
 /// Suit la taille de la fenêtre et l'échelle choisie par le système.
