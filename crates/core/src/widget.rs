@@ -1,7 +1,8 @@
 //! Blocs affichables produits par les outils et les modules.
 //!
 //! La forme JSON est le contrat des modules : un tableau d'objets dont le champ
-//! `type` vaut `kpi`, `chart`, `table`, `timeline`, `text`, `actions` ou `image`.
+//! `type` vaut `kpi`, `chart`, `table`, `timeline`, `text`, `actions`,
+//! `controls` ou `image`.
 //!
 //! ```
 //! use albertos_core::widget::{self, Widget};
@@ -13,12 +14,14 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::Error;
+use crate::{Error, icon};
 
 /// Nombre maximal de blocs par réponse : au-delà, l'écran devient illisible.
 const MAX_WIDGETS: usize = 24;
 /// Lignes, points ou étapes par bloc : borne le travail de l'interface.
 const MAX_ITEMS: usize = 200;
+/// Boutons à icône par bloc : ils doivent rester assez larges pour un doigt.
+const MAX_BUTTONS: usize = 8;
 
 /// Importance d'une valeur ou d'un bouton.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +71,179 @@ pub struct Action {
     /// Importance de l'action.
     #[serde(default)]
     pub tone: Tone,
+}
+
+/// Couleur d'un état : une par sens, la même partout. L'icône et le texte le disent aussi.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Tint {
+    /// En fonction, sans autre sens.
+    #[default]
+    Accent,
+    /// Lumière.
+    Light,
+    /// Chaleur.
+    Heat,
+    /// Froid, eau.
+    Cool,
+    /// En ordre, en sécurité.
+    Good,
+    /// À surveiller.
+    Warning,
+    /// Problème, ou porte déverrouillée.
+    Danger,
+}
+
+/// Bouton réduit à son icône.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Button {
+    /// Identifiant rendu au module par `on-action`.
+    pub id: String,
+    /// Nom d'une [icône](crate::icon).
+    pub icon: String,
+    /// Ce que fait le bouton, pour qui ne voit pas l'icône.
+    pub label: String,
+    /// Vrai s'il est en fonction : il prend alors sa couleur.
+    #[serde(default)]
+    pub on: bool,
+    /// Cette couleur.
+    #[serde(default)]
+    pub tint: Tint,
+}
+
+/// Valeur que l'on règle en glissant.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Slider {
+    /// Identifiant ; `on-action` reçoit `id=valeur` quand le doigt se lève.
+    pub id: String,
+    /// Ce qui se règle.
+    pub label: String,
+    /// Valeur actuelle.
+    pub value: f64,
+    /// Plus petite valeur.
+    #[serde(default)]
+    pub min: f64,
+    /// Plus grande valeur.
+    #[serde(default = "hundred")]
+    pub max: f64,
+    /// Écart entre deux valeurs.
+    #[serde(default = "one")]
+    pub step: f64,
+    /// Unité.
+    #[serde(default)]
+    pub unit: String,
+    /// Nom d'une [icône](crate::icon), à gauche ; vide, il n'y en a pas.
+    #[serde(default)]
+    pub icon: String,
+    /// Identifiant de ce bouton, rendu par `on-action` ; vide, l'icône ne fait rien.
+    #[serde(default)]
+    pub toggle: String,
+    /// Vrai si l'appareil est en fonction.
+    #[serde(default)]
+    pub on: bool,
+    /// Couleur de la barre.
+    #[serde(default)]
+    pub tint: Tint,
+}
+
+/// Appareil d'une carte de commandes. Sans bouton ni curseur, son état seulement.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Group {
+    /// Nom, facultatif si les curseurs disent déjà tout.
+    #[serde(default)]
+    pub title: String,
+    /// État ou précision, comme le morceau en cours.
+    #[serde(default)]
+    pub detail: String,
+    /// [Icône](crate::icon) qui montre l'état.
+    #[serde(default)]
+    pub icon: String,
+    /// Vrai si l'appareil est actif : l'icône prend sa couleur.
+    #[serde(default)]
+    pub on: bool,
+    /// Cette couleur.
+    #[serde(default)]
+    pub tint: Tint,
+    /// Mesure, en grand et déjà mise en forme.
+    #[serde(default)]
+    pub value: String,
+    /// Son unité.
+    #[serde(default)]
+    pub unit: String,
+    /// Niveau de 0 à 100, montré par une barre : batterie, humidité, volet.
+    #[serde(default)]
+    pub level: Option<f64>,
+    /// Boutons, de gauche à droite sur une seule ligne.
+    #[serde(default)]
+    pub buttons: Vec<Button>,
+    /// Curseurs, l'un sous l'autre.
+    #[serde(default)]
+    pub sliders: Vec<Slider>,
+}
+
+impl Group {
+    fn check(&self) -> Result<(), Error> {
+        if !self.sliders.iter().all(Slider::is_coherent) {
+            return Err(Error::tool(
+                "curseur incohérent : valeur hors de min et max, ou pas invalide",
+            ));
+        }
+        if self
+            .level
+            .is_some_and(|level| !(0.0..=100.0).contains(&level))
+        {
+            return Err(Error::tool("niveau hors de 0 à 100"));
+        }
+        if self.buttons.len() > MAX_BUTTONS {
+            return Err(Error::tool(format!(
+                "trop de boutons sur une ligne : {}, maximum {MAX_BUTTONS}",
+                self.buttons.len()
+            )));
+        }
+        let buttons = self.buttons.iter().map(|button| &button.icon);
+        // Seul un bouton a besoin d'une icône.
+        let sliders = self.sliders.iter().map(|slider| &slider.icon);
+        let others = sliders.chain([&self.icon]).filter(|name| !name.is_empty());
+        let mut icons = buttons.chain(others);
+        match icons.find(|name| icon::find(name).is_none()) {
+            Some(name) => Err(Error::tool(format!("icône inconnue : « {name} »"))),
+            None => Ok(()),
+        }
+    }
+}
+
+fn hundred() -> f64 {
+    100.0
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+impl Slider {
+    fn is_coherent(&self) -> bool {
+        // Une valeur qui n'est pas un nombre échoue à chaque comparaison.
+        (self.min..=self.max).contains(&self.value)
+            && self.max - self.min > 0.0
+            && (self.max - self.min).is_finite()
+            && self.step > 0.0
+            && self.step <= self.max - self.min
+    }
+
+    /// Valeur permise la plus proche de `value`.
+    #[must_use]
+    pub fn snap(&self, value: f64) -> f64 {
+        let steps = ((value - self.min) / self.step).round();
+        // 0,1 + 0,2 ne doit pas donner 0,30000000000000004.
+        let value = ((self.min + steps * self.step) * 1000.0).round() / 1000.0;
+        value.clamp(self.min, self.max)
+    }
+
+    /// Message rendu au module pour `value`.
+    #[must_use]
+    pub fn action(&self, value: f64) -> String {
+        format!("{}={}", self.id, self.snap(value))
+    }
 }
 
 /// Bloc affichable.
@@ -137,6 +313,14 @@ pub enum Widget {
         /// Boutons proposés.
         actions: Vec<Action>,
     },
+    /// Des appareils que l'on commande : boutons à icône et curseurs.
+    Controls {
+        /// Titre facultatif, comme le nom d'une pièce.
+        #[serde(default)]
+        title: String,
+        /// Appareils, l'un sous l'autre.
+        groups: Vec<Group>,
+    },
     /// Une image PNG ou JPEG.
     Image {
         /// Titre facultatif.
@@ -161,6 +345,7 @@ impl Widget {
             Self::Timeline { title, .. } => (title, "Chronologie"),
             Self::Text { title, .. } => (title, "Texte"),
             Self::Actions { title, .. } => (title, "Commandes"),
+            Self::Controls { title, .. } => (title, "Réglages"),
             Self::Image { title, .. } => (title, "Image"),
         };
         if title.is_empty() { kind } else { title }
@@ -178,6 +363,11 @@ impl Widget {
             ),
             Self::Timeline { items, .. } => (items.len(), true),
             Self::Actions { actions, .. } => (actions.len(), true),
+            Self::Controls { groups, .. } => {
+                groups.iter().try_for_each(Group::check)?;
+                let lines = groups.iter().map(|group| group.sliders.len().max(1));
+                (lines.sum(), true)
+            }
             Self::Kpi { .. } | Self::Text { .. } | Self::Image { .. } => (1, true),
         };
         if !coherent {
@@ -227,9 +417,26 @@ mod tests {
             r#"[{"type":"inconnu"}]"#,
             r#"[{"type":"chart","title":"t","labels":["a"],"values":[1,2]}]"#,
             r#"[{"type":"table","title":"t","columns":["a","b"],"rows":[["1"]]}]"#,
+            r#"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":101}]}]}]"#,
+            r#"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":0,"step":0}]}]}]"#,
+            r#"[{"type":"controls","groups":[{"buttons":[{"id":"a","label":"a","icon":"licorne"}]}]}]"#,
         ] {
             assert!(parse(json).unwrap_err().is_tool(), "{json}");
         }
+    }
+
+    #[test]
+    fn un_curseur_rend_une_valeur_permise() {
+        let json = r#"[{"type":"controls","groups":[{"sliders":[
+            {"id":"t","label":"Salon","value":20.5,"min":5,"max":30,"step":0.1}]}]}]"#;
+        let widgets = parse(json).unwrap();
+        let [Widget::Controls { groups, .. }] = widgets.as_slice() else {
+            panic!("un seul bloc");
+        };
+        let sliders = &groups[0].sliders;
+        assert_eq!(sliders[0].action(20.299_999), "t=20.3");
+        assert_eq!(sliders[0].action(-4.0), "t=5");
+        assert_eq!(sliders[0].action(99.0), "t=30");
     }
 
     #[test]

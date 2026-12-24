@@ -8,11 +8,13 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use albertos_core::config::Display;
-use albertos_core::widget::{ChartKind, Tone as CoreTone, Widget};
+use albertos_core::icon;
+use albertos_core::widget::{ChartKind, Group, Slider, Tint as CoreTint, Tone as CoreTone, Widget};
 use albertos_core::{Event, Phase as CorePhase};
 use albertos_ui::{
-    Card, CardAction, CardKind, Entry, EntryKind, MainWindow, Page, Phase, State, Step, Tone,
-    Typing, WidgetChoice, WidgetGroup,
+    Card, CardAction, CardKind, ControlGroup, Entry, EntryKind, Grip, IconAction, IconGlyph,
+    MainWindow, Page, Phase, SliderItem, State, Step, Tint, Tone, Typing, WidgetChoice,
+    WidgetGroup,
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -48,6 +50,8 @@ pub struct View {
     avatar: Avatar,
     /// Conversation affichée, telle qu'elle sera gardée.
     thread: Vec<Item>,
+    /// Vrai si une tuile a changé pendant qu'un curseur était tenu.
+    stale: bool,
     history: Option<History>,
     notices: Notices,
     /// Widgets affichés, à leur place.
@@ -91,6 +95,7 @@ impl View {
             // Deux appareils n'ont pas à cligner des yeux ensemble.
             avatar: Avatar::new(std::process::id()),
             thread: Vec::new(),
+            stale: false,
             history: None,
             notices: Notices::new(window),
             shown: Vec::new(),
@@ -165,23 +170,7 @@ impl View {
                     self.await_reply();
                 }
             }
-            Event::Tile { source, widgets } => {
-                let before = self.tiles.get(&source);
-                let same = before == Some(&widgets);
-                if asks(&widgets) && !before.is_some_and(|before| asks(before)) {
-                    self.avatar.ask((self.clock)());
-                }
-                if widgets.is_empty() {
-                    self.tiles.remove(&source);
-                } else {
-                    self.tiles.insert(source, widgets);
-                }
-                // Une tuile identique ne redessine rien, et redessiner pendant qu'on
-                // déplace un widget l'arracherait au doigt.
-                if !same && !state.get_editing() {
-                    self.refresh(window);
-                }
-            }
+            Event::Tile { source, widgets } => self.place(window, source, widgets),
             Event::Failure(message) => {
                 self.avatar.fail((self.clock)());
                 self.open_talk(window);
@@ -502,7 +491,60 @@ impl View {
         }
     }
 
+    /// Remplace la tuile d'un module ; une liste vide la retire.
+    fn place(&mut self, window: &MainWindow, source: String, widgets: Vec<Widget>) {
+        let before = self.tiles.get(&source);
+        let same = before == Some(&widgets);
+        if asks(&widgets) && !before.is_some_and(|before| asks(before)) {
+            self.avatar.ask((self.clock)());
+        }
+        if widgets.is_empty() {
+            self.tiles.remove(&source);
+        } else {
+            self.tiles.insert(source, widgets);
+        }
+        // Une tuile identique ne redessine rien, et redessiner pendant qu'on déplace un
+        // widget l'arracherait au doigt.
+        if same || window.global::<State>().get_editing() {
+            return;
+        }
+        // Un curseur tenu, pareil : la tuile attend que le doigt se lève.
+        if window.global::<Grip>().get_held() {
+            self.stale = true;
+        } else {
+            self.refresh(window);
+        }
+    }
+
+    /// Un curseur vient d'être réglé ; rend le message destiné au module.
+    ///
+    /// La tuile garde la nouvelle valeur en attendant celle du module, sinon le curseur
+    /// reviendrait un instant en arrière.
+    pub fn slide(&mut self, source: &str, id: &str, value: f32) -> String {
+        let value = f64::from(value);
+        let tile = self.tiles.get_mut(source).into_iter().flatten();
+        let groups = tile.flat_map(|widget| match widget {
+            Widget::Controls { groups, .. } => groups.iter_mut(),
+            _ => [].iter_mut(),
+        });
+        let mut sliders = groups.flat_map(|group| group.sliders.iter_mut());
+        if let Some(slider) = sliders.find(|slider| slider.id == id) {
+            slider.value = slider.snap(value);
+            return slider.action(value);
+        }
+        // Dans une conversation, la carte n'est pas une tuile.
+        format!("{id}={}", (value * 1000.0).round() / 1000.0)
+    }
+
+    /// Le doigt quitte un curseur : dessine ce qui est arrivé pendant ce temps.
+    pub fn release(&mut self, window: &MainWindow) {
+        if std::mem::take(&mut self.stale) {
+            self.refresh(window);
+        }
+    }
+
     fn refresh(&mut self, window: &MainWindow) {
+        self.stale = false;
         let widgets: Vec<(&String, &Widget)> = self
             .tiles
             .iter()
@@ -645,6 +687,84 @@ fn cards(source: &str, widgets: Vec<Widget>) -> Vec<Card> {
         .collect()
 }
 
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "l'écran n'a pas besoin de plus de précision"
+)]
+fn narrow(value: f64) -> f32 {
+    value as f32
+}
+
+fn slider(slider: Slider) -> SliderItem {
+    SliderItem {
+        id: slider.id.into(),
+        label: slider.label.into(),
+        value: narrow(slider.value),
+        minimum: narrow(slider.min),
+        maximum: narrow(slider.max),
+        step: narrow(slider.step),
+        unit: slider.unit.into(),
+        has_icon: !slider.icon.is_empty(),
+        glyph: glyph(&slider.icon),
+        toggle: slider.toggle.into(),
+        on: slider.on,
+        tint: convert_tint(slider.tint),
+    }
+}
+
+fn convert_tint(tint: CoreTint) -> Tint {
+    match tint {
+        CoreTint::Accent => Tint::Accent,
+        CoreTint::Light => Tint::Light,
+        CoreTint::Heat => Tint::Heat,
+        CoreTint::Cool => Tint::Cool,
+        CoreTint::Good => Tint::Good,
+        CoreTint::Warning => Tint::Warning,
+        CoreTint::Danger => Tint::Danger,
+    }
+}
+
+/// Dessin d'une icône ; son nom a été vérifié en lisant le widget.
+fn glyph(name: &str) -> IconGlyph {
+    let icon = icon::find(name);
+    IconGlyph {
+        stroke: icon.map_or("", |icon| icon.stroke).into(),
+        fill: icon.map_or("", |icon| icon.fill).into(),
+        viewbox: 24.0,
+    }
+}
+
+/// Commence par une majuscule : un module décrit souvent un état en minuscules.
+fn capitalize(text: &str) -> String {
+    let mut letters = text.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
+fn device(group: Group) -> ControlGroup {
+    ControlGroup {
+        title: group.title.into(),
+        detail: capitalize(&group.detail).into(),
+        has_icon: !group.icon.is_empty(),
+        glyph: glyph(&group.icon),
+        on: group.on,
+        tint: convert_tint(group.tint),
+        value: group.value.into(),
+        unit: group.unit.into(),
+        has_level: group.level.is_some(),
+        level: narrow(group.level.unwrap_or(0.0)),
+        buttons: model(group.buttons.into_iter().map(|button| IconAction {
+            id: button.id.into(),
+            label: button.label.into(),
+            glyph: glyph(&button.icon),
+            on: button.on,
+            tint: convert_tint(button.tint),
+        })),
+        sliders: model(group.sliders.into_iter().map(slider)),
+    }
+}
+
 fn card(widget: Widget) -> Card {
     match widget {
         Widget::Kpi {
@@ -704,6 +824,12 @@ fn card(widget: Widget) -> Card {
                 label: action.label.into(),
                 tone: convert_tone(action.tone),
             })),
+            ..Card::default()
+        },
+        Widget::Controls { title, groups } => Card {
+            kind: CardKind::Controls,
+            title: title.into(),
+            groups: model(groups.into_iter().map(device)),
             ..Card::default()
         },
         Widget::Image { title, alt, data } => match decode(&data) {

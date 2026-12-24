@@ -2,6 +2,9 @@ import { KitThemeContext } from "@kit";
 
 export enum Phase { idle, listening, thinking, speaking, error }
 
+// Sens d'une couleur d'état ; voir `Tint` dans albertos-core.
+export enum Tint { accent, light, heat, cool, good, warning, danger }
+
 // Ce que les thèmes de slint-kit ne prévoient pas : une couleur par activité.
 // Rust les remplit avec le thème choisi.
 export global Look {
@@ -9,6 +12,14 @@ export global Look {
     in property <color> thinking: #ae92ff;
     in property <color> speaking: #ffb060;
     in property <color> error: #ff7b7b;
+    in property <color> light: #ffc857;
+    in property <color> heat: #ff8f66;
+    in property <color> cool: #6cc4ff;
+    in property <color> good: #4ade80;
+    in property <color> warning: #fbbf24;
+    in property <color> danger: #f87171;
+    // Texte et icônes posés sur ces couleurs.
+    in property <color> on-tint: #020617;
     in property <bool> reduce-motion;
     // Écran trop étroit pour des boutons avec texte ; suivi par la fenêtre.
     in-out property <bool> compact;
@@ -16,6 +27,20 @@ export global Look {
     // Cible tactile minimale et marge des écrans.
     out property <length> touch: 48px;
     out property <length> margin: 16px;
+
+    public pure function tint(tint: Tint) -> color {
+        tint == Tint.light ? root.light
+        : tint == Tint.heat ? root.heat
+        : tint == Tint.cool ? root.cool
+        : tint == Tint.good ? root.good
+        : tint == Tint.warning ? root.warning
+        : tint == Tint.danger ? root.danger
+        : KitThemeContext.current.accent
+    }
+
+    public pure function ink(tint: Tint) -> color {
+        tint == Tint.accent ? KitThemeContext.current.on-accent : root.on-tint
+    }
 
     public pure function phase(phase: Phase) -> color {
         phase == Phase.listening ? root.listening

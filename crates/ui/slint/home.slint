@@ -44,6 +44,7 @@ component Slot inherits Rectangle {
             animated: false;
             opacity: root.dragged ? 0.35 : 1;
             action(source, id) => { Logic.action(source, id); }
+            slide(source, id, value) => { Logic.slide(source, id, value); }
         }
     }
     if State.editing: Rectangle {

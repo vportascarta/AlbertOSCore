@@ -1,10 +1,11 @@
 import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitThemeContext, KitThemes, Tone } from "@kit";
 import { BarChart, LineChart } from "@slintplot";
 import { Look } from "look.slint";
+import { ControlsBody, ControlGroup } from "controls.slint";
 
 export { Tone }
 
-export enum CardKind { kpi, line, bar, table, timeline, text, actions, image }
+export enum CardKind { kpi, line, bar, table, timeline, text, actions, controls, image }
 
 export struct Step { time: string, label: string, detail: string }
 export struct CardAction { id: string, label: string, tone: Tone }
@@ -26,6 +27,7 @@ export struct Card {
     rows: [[string]],
     steps: [Step],
     actions: [CardAction],
+    groups: [ControlGroup],
     picture: image,
 }
 
@@ -114,6 +116,7 @@ export component CardView inherits Rectangle {
     // Sur la page de repos, une tuile rafraîchie ne doit pas rejouer son arrivée.
     in property <bool> animated: true;
     callback action(source: string, id: string);
+    callback slide(source: string, id: string, value: float);
 
     background: KitThemeContext.current.surface;
     border-radius: KitThemeContext.current.shape.radius-container;
@@ -173,6 +176,11 @@ export component CardView inherits Rectangle {
             image-fit: contain;
             accessible-role: image;
             accessible-label: root.card.detail;
+        }
+        if root.card.kind == CardKind.controls: ControlsBody {
+            groups: root.card.groups;
+            pressed(id) => { root.action(root.card.source, id); }
+            slid(id, value) => { root.slide(root.card.source, id, value); }
         }
         if root.card.kind == CardKind.actions: VerticalLayout {
             spacing: 8px;

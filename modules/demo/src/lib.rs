@@ -22,7 +22,7 @@ const PORCH: &[u8] = include_bytes!("porte.jpg");
 const SLOW: Duration = Duration::from_secs(2);
 
 /// Nom, titre affiché, description donnée au modèle.
-const TOOLS: [(&str, &str, &str); 11] = [
+const TOOLS: [(&str, &str, &str); 12] = [
     (
         "meteo",
         "Météo",
@@ -50,6 +50,11 @@ const TOOLS: [(&str, &str, &str); 11] = [
         "Allume le salon et montre les commandes des lampes.",
     ),
     (
+        "ambiance",
+        "Ambiance",
+        "Musique et intensité des lampes, avec leurs commandes.",
+    ),
+    (
         "porte",
         "Porte d’entrée",
         "Déverrouille la porte d'entrée, après confirmation à l'écran.",
@@ -74,6 +79,11 @@ const TOOLS: [(&str, &str, &str); 11] = [
 
 thread_local! {
     static LAMP: Cell<bool> = const { Cell::new(false) };
+    /// Intensité des lampes du salon et de la cuisine, en pour cent.
+    static LIGHT: Cell<[u32; 2]> = const { Cell::new([60, 0]) };
+    static VOLUME: Cell<u32> = const { Cell::new(35) };
+    static PLAYING: Cell<bool> = const { Cell::new(true) };
+    static MUTED: Cell<bool> = const { Cell::new(false) };
     static LOCKED: Cell<bool> = const { Cell::new(true) };
     /// Vrai tant qu'une confirmation attend.
     static ASKING: Cell<bool> = const { Cell::new(false) };
@@ -135,6 +145,10 @@ impl Guest for Demo {
                 LAMP.set(true);
                 ("Le salon est allumé.", vec![lamps()])
             }
+            "ambiance" => (
+                "La musique joue à 35 %, le salon est à 60 % et la cuisine est éteinte.",
+                vec![living(), kitchen()],
+            ),
             "porte" => {
                 ASKING.set(true);
                 (
@@ -143,7 +157,7 @@ impl Guest for Demo {
                 )
             }
             "tout" => (
-                "Sept sortes de widgets sont affichées.",
+                "Huit sortes de widgets sont affichées.",
                 vec![
                     weather(),
                     usage(),
@@ -155,6 +169,8 @@ impl Guest for Demo {
                     day(),
                     note(),
                     lamps(),
+                    living(),
+                    kitchen(),
                     porch(),
                 ],
             ),
@@ -188,7 +204,18 @@ impl Guest for Demo {
     }
 
     fn on_action(id: String) -> Result<(), String> {
+        // Un curseur envoie « id=valeur ».
+        if let Some((id, value)) = id.split_once('=') {
+            let value: u32 = value.parse().map_err(|_| "valeur illisible")?;
+            return set(id, value);
+        }
         match id.as_str() {
+            "salon" => LIGHT.set([if LIGHT.get()[0] > 0 { 0 } else { 60 }, LIGHT.get()[1]]),
+            "cuisine" => LIGHT.set([LIGHT.get()[0], if LIGHT.get()[1] > 0 { 0 } else { 60 }]),
+            "play" => PLAYING.set(!PLAYING.get()),
+            "stop" => PLAYING.set(false),
+            "mute" => MUTED.set(!MUTED.get()),
+            "previous" | "next" => PLAYING.set(true),
             "lamp" => LAMP.set(!LAMP.get()),
             "confirm" | "cancel" if ASKING.replace(false) => LOCKED.set(id == "cancel"),
             "confirm" | "cancel" => return Err("cette confirmation a expiré".to_owned()),
@@ -315,6 +342,48 @@ fn lamps() -> Value {
         { "id": "vacuum", "label": "Lancer l’aspirateur" }] })
 }
 
+fn set(id: &str, value: u32) -> Result<(), String> {
+    match id {
+        "volume" => VOLUME.set(value),
+        "salon-level" => LIGHT.set([value, LIGHT.get()[1]]),
+        "cuisine-level" => LIGHT.set([LIGHT.get()[0], value]),
+        _ => return Err(format!("curseur inconnu : {id}")),
+    }
+    Ok(())
+}
+
+fn living() -> Value {
+    let (icon, label) = if PLAYING.get() {
+        ("pause", "Mettre en pause")
+    } else {
+        ("play", "Lire")
+    };
+    json!({ "type": "controls", "title": "Salon", "groups": [
+        { "sliders": [dimmer("salon", "Plafonnier", LIGHT.get()[0])] },
+        { "title": "Musique", "detail": "Gymnopédie nº 1, Erik Satie",
+          "icon": "speaker", "on": PLAYING.get(),
+          "buttons": [
+              { "id": "previous", "icon": "skip-back", "label": "Précédent" },
+              { "id": "play", "icon": icon, "label": label, "on": PLAYING.get() },
+              { "id": "stop", "icon": "square", "label": "Arrêter" },
+              { "id": "next", "icon": "skip-forward", "label": "Suivant" },
+              { "id": "mute", "icon": "volume-x", "label": "Couper le son", "on": MUTED.get() }],
+          "sliders": [
+              { "id": "volume", "label": "Volume", "value": VOLUME.get(), "unit": "%", "icon": "volume-2" }] }] })
+}
+
+fn kitchen() -> Value {
+    json!({ "type": "controls", "title": "Cuisine", "groups": [
+        { "sliders": [dimmer("cuisine", "Îlot", LIGHT.get()[1])] },
+        { "title": "Température", "icon": "thermometer", "value": "22", "unit": "°C" }] })
+}
+
+fn dimmer(id: &str, label: &str, value: u32) -> Value {
+    json!({ "id": format!("{id}-level"), "label": label, "value": value, "step": 5, "unit": "%",
+            "icon": if value > 0 { "lightbulb" } else { "lightbulb-off" },
+            "toggle": id, "on": value > 0, "tint": "light" })
+}
+
 fn confirmation() -> Value {
     json!({ "type": "actions", "title": "Déverrouiller la porte d’entrée ?", "actions": [
         { "id": "confirm", "label": "Déverrouiller", "tone": "danger" },
@@ -332,6 +401,17 @@ mod tests {
             assert_eq!(reply.is_err(), name == "panne", "{name}");
         }
         Demo::call("inconnu".to_owned(), String::new()).unwrap_err();
+    }
+
+    #[test]
+    fn boutons_et_curseurs_changent_la_carte() {
+        Demo::on_action("salon-level=25".to_owned()).unwrap();
+        assert_eq!(living()["groups"][0]["sliders"][0]["value"], 25);
+        Demo::on_action("salon".to_owned()).unwrap();
+        assert_eq!(living()["groups"][0]["sliders"][0]["on"], false);
+        Demo::on_action("play".to_owned()).unwrap();
+        assert_eq!(living()["groups"][1]["buttons"][1]["icon"], "play");
+        Demo::on_action("plafond=3".to_owned()).unwrap_err();
     }
 
     #[test]

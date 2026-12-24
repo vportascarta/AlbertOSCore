@@ -12,7 +12,7 @@
 slint::include_modules!();
 
 /// Importance d'une valeur ou d'un bouton, partagée avec slint-kit.
-pub use slint_kit::ui::{ButtonContentLayout, Tone};
+pub use slint_kit::ui::{ButtonContentLayout, IconGlyph, Tone};
 
 /// Relie les composants de slint-kit et de SlintPlot à leur code Rust.
 ///

@@ -7,7 +7,9 @@ use std::time::Duration;
 use albertos::view::View;
 use albertos::{notices, past, settings};
 use albertos_core::Event;
-use albertos_ui::{Fact, FactGroup, Logic, MainWindow, Section, State, UpdateInfo, UpdateStep};
+use albertos_ui::{
+    Fact, FactGroup, Grip, Logic, MainWindow, Section, State, UpdateInfo, UpdateStep,
+};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
@@ -126,6 +128,16 @@ impl<'a> Camera<'a> {
                 modules.action(&source, &id);
             }
         });
+        logic.on_slide({
+            let (view, modules) = (Rc::clone(&self.view), self.stage.control.modules().clone());
+            move |source, id, value| {
+                let action = view.borrow_mut().slide(&source, &id, value);
+                modules.action(&source, &action);
+            }
+        });
+        self.ui
+            .global::<Grip>()
+            .on_released(self.with(View::release));
         for section in [Section::Network, Section::Update, Section::About] {
             pretend(&self.ui, section);
         }

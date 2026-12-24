@@ -57,7 +57,7 @@ pub const BACKGROUND: [Case; 3] = [
 ];
 
 /// Demandes de la démonstration, dans l'ordre de la vérification.
-pub const CASES: [Case; 20] = [
+pub const CASES: [Case; 21] = [
     Case {
         about: "valeur et courbe",
         ask: "Quel temps fait-il ce matin ?",
@@ -99,6 +99,13 @@ pub const CASES: [Case; 20] = [
         tools: &[("demo__lumieres", DEMO)],
         reply: "C’est allumé.",
         expect: Expect::Widgets(&["actions"]),
+    },
+    Case {
+        about: "icônes et curseurs",
+        ask: "Mets de l’ambiance.",
+        tools: &[("demo__ambiance", DEMO)],
+        reply: "La musique joue, et le salon est tamisé.",
+        expect: Expect::Widgets(&["controls", "controls"]),
     },
     Case {
         about: "confirmation",
@@ -153,10 +160,10 @@ pub const CASES: [Case; 20] = [
         about: "tous les widgets",
         ask: "Montre-moi tout ce que tu sais afficher.",
         tools: &[("demo__tout", DEMO)],
-        reply: "Voilà : valeurs, graphiques, tableau, chronologie, texte, boutons et image.",
+        reply: "Voilà : valeurs, graphiques, tableau, chronologie, texte, boutons, réglages et image.",
         expect: Expect::Widgets(&[
             "kpi", "kpi", "kpi", "kpi", "chart", "chart", "table", "timeline", "text", "actions",
-            "image",
+            "controls", "controls", "image",
         ]),
     },
     Case {
@@ -243,6 +250,7 @@ pub const fn kind(widget: &Widget) -> &'static str {
         Widget::Timeline { .. } => "timeline",
         Widget::Text { .. } => "text",
         Widget::Actions { .. } => "actions",
+        Widget::Controls { .. } => "controls",
         Widget::Image { .. } => "image",
     }
 }

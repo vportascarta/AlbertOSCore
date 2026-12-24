@@ -20,6 +20,7 @@ pub mod conversation;
 pub mod database;
 mod error;
 mod event;
+pub mod icon;
 pub mod journal;
 pub mod provider;
 pub mod reminder;

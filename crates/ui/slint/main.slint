@@ -1,8 +1,9 @@
 import { InterFont } from "@kit-fonts/inter.slint";
 import { KitThemeContext } from "@kit";
 import { ChartEngine, ChartTheme } from "@slintplot";
-import { Look, Phase } from "look.slint";
+import { Look, Phase, Tint } from "look.slint";
 import { Card, CardAction, CardKind, Step, Tone } from "cards.slint";
+import { ControlGroup, Grip, IconAction, SliderItem } from "controls.slint";
 import { HomePage } from "home.slint";
 import { SettingsPage } from "settings.slint";
 import { Channel, Entry, EntryKind, Fact, FactGroup, FollowUp, Logic, Notice, NoticeAction, NoticeKind, Page, PastTalk, Section, SoundStep, State, ThemeChoice, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
@@ -14,14 +15,15 @@ import { WelcomePage } from "welcome.slint";
 import { HistoryPage } from "history.slint";
 import { Banner, Shade } from "notices.slint";
 
-export { Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, Entry, EntryKind, Fact, FactGroup, FollowUp, Logic, Look, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, Section, SoundStep, State, Step, ThemeChoice, Tone, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
+export { Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, ControlGroup, Entry, EntryKind, Fact, FactGroup, FollowUp, Grip, IconAction, Logic, Look, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, Section, SliderItem, SoundStep, State, Step, ThemeChoice, Tint, Tone, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
 
 export component MainWindow inherits Window {
     private property <bool> compact: root.width < 1000px;
-    private property <length> side: root.compact ? 264px : root.width < 1600px ? 340px : 420px;
+    private property <length> side: root.compact ? 264px : root.width < 1600px ? 340px : 380px;
     private property <length> content: root.width - root.side - 3 * Look.margin;
-    // Une carte reste lisible à partir de 240 px.
-    private property <int> card-columns: max(1, min(4, floor((root.content + Look.margin) / (root.compact ? 250px : 330px))));
+    // Une carte a la place d'un nom et de sa valeur : une colonne en 800 × 480, deux en
+    // 720p et 1080p, trois en 1440p, quatre en 4K, avec le zoom de `app/zoom.rs`.
+    private property <int> card-columns: max(1, min(4, floor((root.content + Look.margin) / 370px)));
 
     title: "AlbertOS";
     default-font-family: InterFont.family;
@@ -32,6 +34,8 @@ export component MainWindow inherits Window {
     min-height: 480px;
 
     init => { Look.compact = root.compact; Logic.columns-changed(root.card-columns); }
+    changed width => { Logic.resized(); }
+    changed height => { Logic.resized(); }
     changed compact => { Look.compact = root.compact; }
     changed card-columns => { Logic.columns-changed(root.card-columns); }
 

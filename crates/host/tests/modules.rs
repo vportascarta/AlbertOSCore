@@ -332,6 +332,24 @@ async fn live(stream: TcpStream, states: Value, mut pushed: mpsc::Receiver<Value
     let _get_states = socket.next().await.unwrap().unwrap();
     let result = json!({ "id": 1, "type": "result", "success": true, "result": states });
     socket.send(result.to_string().into()).await.unwrap();
+    // Les pièces, demandées parmi des abonnements qui n'attendent pas de réponse.
+    let mut left = 3;
+    while left > 0 {
+        let message = socket.next().await.unwrap().unwrap();
+        let message: Value = serde_json::from_str(message.to_text().unwrap()).unwrap();
+        let list = match message["type"].as_str().unwrap() {
+            "config/area_registry/list" => json!([{ "area_id": "s", "name": "Salon" }]),
+            "config/device_registry/list" => json!([{ "id": "d", "area_id": "s" }]),
+            "config/entity_registry/list" => {
+                json!([{ "entity_id": "light.salon", "area_id": null, "device_id": "d" }])
+            }
+            _ => continue,
+        };
+        left -= 1;
+        let answer =
+            json!({ "id": message["id"], "type": "result", "success": true, "result": list });
+        socket.send(answer.to_string().into()).await.unwrap();
+    }
     while let Some(state) = pushed.recv().await {
         let event = json!({ "id": 2, "type": "event", "event": { "data": {
             "entity_id": state["entity_id"], "new_state": state } } });
@@ -468,7 +486,11 @@ async fn maison() {
     let wait = async {
         while let Some(event) = bench.events.recv().await {
             if let Event::Tile { widgets, .. } = event
-                && format!("{widgets:?}").contains("Lampe salon : allumé")
+                && let [Widget::Controls { title, groups }, Widget::Controls { .. }] =
+                    widgets.as_slice()
+                && title == "Salon"
+                && groups[0].detail == "allumé"
+                && groups[0].buttons[0].on
             {
                 return;
             }

@@ -167,7 +167,7 @@ fn lighten(item: Item) -> Option<Item> {
     let widgets: Vec<Widget> = widgets
         .into_iter()
         .filter_map(|widget| match widget {
-            Widget::Actions { .. } => None,
+            Widget::Actions { .. } | Widget::Controls { .. } => None,
             Widget::Image { title, alt, .. } => Some(Widget::Text { title, body: alt }),
             other => Some(other),
         })

@@ -175,7 +175,11 @@ export global Logic {
     // Un doigt sur le visage.
     callback petted();
     callback action(source: string, id: string);
+    // Un curseur a été réglé sur `value`.
+    callback slide(source: string, id: string, value: float);
     callback columns-changed(count: int);
+    // La fenêtre a changé de taille.
+    callback resized();
     callback edit-home(on: bool);
     callback move-widget(from-column: int, from-row: int, to-column: int, to-row: int);
 

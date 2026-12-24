@@ -35,7 +35,7 @@ AlbertOS s'utilise de deux façons et reconnaît seul laquelle :
 | Élément | Détail |
 | --- | --- |
 | Mini PC | x86\_64 d'une dizaine d'années au plus, démarrage UEFI, Secure Boot désactivé, 2 Go de mémoire, disque de 4 Go ou plus |
-| Écran | Tactile, au moins 800 × 480, en paysage |
+| Écran | Tactile, au moins 800 × 480, en paysage. L'affichage grandit avec l'écran, et les cartes passent d'une colonne à quatre en 4K |
 | Réseau | Câble Ethernet, ou Wi-Fi à puce Intel récente |
 | Son | Micro et haut-parleur USB ou intégrés, pour parler. Sans eux, on écrit |
 | Puce TPM 2 | Facultative. Présente, elle chiffre les données de l'appareil |
@@ -149,7 +149,9 @@ Un module ajoute des capacités. **Météo** et **Home Assistant** sont livrés 
 
 Si le fichier d'un module change, il s'arrête et redemande ton accord.
 
-**Home Assistant :** dans ton profil Home Assistant, page Sécurité, crée un jeton d'accès de longue durée. Colle-le dans le module avec l'adresse, puis choisis les entités visibles et commandables, par exemple `light.*, climate.salon`. **Entités affichées en permanence** choisit celles de la page de repos ; vide, elle montre les 12 premières. Les serrures, alarmes, garages et scènes demandent toujours un toucher à l'écran : l'assistant seul ne peut pas les actionner. Les scènes peuvent être libérées dans les réglages.
+**Home Assistant :** dans ton profil Home Assistant, page Sécurité, crée un jeton d'accès de longue durée. Colle-le dans le module avec l'adresse, puis choisis les entités visibles et commandables, par exemple `light.*, climate.salon`. **Entités affichées en permanence** choisit celles de la page de repos ; vide, elle montre les 40 premières, une carte par pièce de Home Assistant. Les serrures, alarmes, garages et scènes demandent toujours un toucher à l'écran : l'assistant seul ne peut pas les actionner. Les scènes peuvent être libérées dans les réglages.
+
+Pour régler un appareil depuis sa carte, ajoute-le aux **entités commandables**, sous l'outil **Commander un appareil** : `light.*, fan.*, climate.*, media_player.*, cover.*`. Une lampe à intensité variable, un ventilateur à plusieurs vitesses, un thermostat ou un lecteur ont alors leur curseur et leurs boutons.
 
 N'installe que des modules dont tu connais l'auteur : un module autorisé lit ses réglages et peut les envoyer aux adresses que tu lui as permises.
 
@@ -225,7 +227,7 @@ L'appareil refuse une version non signée par le fabricant de ton image, et tout
 - Tout reste sur l'appareil, sauf ce que tu envoies à un service en ligne que tu as choisi.
 - Le son du micro n'est jamais gardé.
 - L'historique garde le texte et les widgets, sans photo ni bouton. **Garder l'historique** désactivé efface les conversations et n'en garde plus.
-- Le journal garde les 20 000 derniers échanges des modules, pour dépanner. L'état de ta maison peut y paraître. **Effacer l'historique**, dans l'administration, le vide aussi.
+- Le journal garde les 20 000 derniers échanges des modules, pour dépanner. L'état de ta maison peut y paraître. **Effacer conversations et journal**, dans l'administration, vide les deux, après confirmation. Une suppression faite à l'écran n'y touche pas.
 - Avec une puce TPM, le disque retiré ou copié est illisible. L'appareil entier, lui, démarre sans rien demander : quelqu'un qui l'emporte garde accès à ce qu'il affiche.
 
 **Donner ou vendre l'appareil :** **Réglages > À propos > Réinitialiser l'appareil** efface réglages, conversations, jetons, modules ajoutés, Wi-Fi et clés SSH. La version du système reste la même.

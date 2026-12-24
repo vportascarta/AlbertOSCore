@@ -22,3 +22,4 @@ pub mod view;
 pub mod welcome;
 pub mod wifi;
 pub mod zones;
+pub mod zoom;

@@ -64,7 +64,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | --- | --- |
 | Un réglage | `core/config.rs`, `admin/web/settings.js`, puis `app` et `ui/slint/settings.slint` s'il se change à l'écran |
 | Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis la liste `PROVIDERS` de `settings.js` |
-| Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `modules/demo`, `docs/modules.md` |
+| Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `modules/demo`, `docs/modules.md`. Icônes : `scripts/icones.py` |
 | Une capacité pour les modules | `wit/module.wit` et `host/`. Le contrat ne change que par une nouvelle version |
 | Une action système | `albertos-system`, la liste des demandes de `post-build.sh`, `app` |
 

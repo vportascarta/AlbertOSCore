@@ -150,6 +150,13 @@ const PALETTES: [Palette; 10] = [
     },
 ];
 
+/// Couleurs des états : lumière, chaleur, froid, en ordre, à surveiller, problème.
+const TINTS_DARK: [u32; 6] = [
+    0xff_c857, 0xff_8f66, 0x6c_c4ff, 0x4a_de80, 0xf0_a83c, 0xf8_7171,
+];
+const TINTS_LIGHT: [u32; 6] = [0x9a_5b00, 0xc2_410c, 0x03_69a1, GREEN, 0x92_4c0e, 0xb9_1c1c];
+const INK: u32 = 0x02_0617;
+
 /// Bouton vert des thèmes clairs, et son texte.
 const GREEN: u32 = 0x15_803d;
 const WHITE: u32 = 0xff_ffff;
@@ -179,6 +186,18 @@ pub fn offer(window: &MainWindow) {
     window
         .global::<State>()
         .set_themes(ModelRc::new(choices.collect::<VecModel<_>>()));
+}
+
+fn show_states(look: &Look<'_>, dark: bool) {
+    let tints = if dark { TINTS_DARK } else { TINTS_LIGHT };
+    let [light, heat, cool, good, warning, danger] = tints.map(color);
+    look.set_light(light);
+    look.set_heat(heat);
+    look.set_cool(cool);
+    look.set_good(good);
+    look.set_warning(warning);
+    look.set_danger(danger);
+    look.set_on_tint(color(if dark { INK } else { WHITE }));
 }
 
 /// Applique le thème `id` ; un nom inconnu donne le premier.
@@ -271,6 +290,7 @@ pub fn apply(window: &MainWindow, id: &str, reduce_motion: bool) {
     look.set_thinking(color(phases[1]));
     look.set_speaking(color(phases[2]));
     look.set_error(color(phases[3]));
+    show_states(&look, palette.dark);
     look.set_reduce_motion(reduce_motion);
 
     let charts = window.global::<ChartTheme>();
@@ -321,6 +341,32 @@ mod tests {
             ] {
                 let ratio = contrast(front, back);
                 assert!(ratio >= 4.5, "{} : {name} à {ratio:.2}", palette.id);
+            }
+        }
+    }
+
+    #[test]
+    fn chaque_etat_se_voit() {
+        let mix = |front: u32, back: u32| {
+            let channel = |shift: u32| {
+                let part = |value: u32| (value >> shift) & 0xff;
+                ((part(front) * 20 + part(back) * 80) / 100) << shift
+            };
+            channel(16) | channel(8) | channel(0)
+        };
+        for palette in PALETTES {
+            let (tints, ink) = if palette.dark {
+                (TINTS_DARK, INK)
+            } else {
+                (TINTS_LIGHT, WHITE)
+            };
+            for tint in tints {
+                let name = format!("{} : {tint:06x}", palette.id);
+                assert!(contrast(ink, tint) >= 4.5, "texte, {name}");
+                // Barre d'un curseur, et icône sur sa propre teinte pâle.
+                assert!(contrast(tint, palette.surface) >= 3.0, "barre, {name}");
+                let halo = mix(tint, palette.surface);
+                assert!(contrast(tint, halo) >= 3.0, "icône, {name}");
             }
         }
     }

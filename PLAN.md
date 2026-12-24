@@ -251,7 +251,9 @@ Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont 
 - **Conversation :** le micro se rouvre si l’assistant pose une question (réglable : toujours ou jamais). Une minute sans rien faire ramène à la page de repos. L’historique se relit, se cherche et s’efface, une conversation ou toutes ; il ne garde ni photo ni bouton.
 - **Paramètres :** Widgets, Conversation, Notifications, Son, Thèmes, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
 - **Tactile :** cibles d’au moins 48 px logiques.
-- **Essais :** 800×480, 1280×720 et 1920×1080.
+- **Essais :** 800×480, 1280×720 et 1920×1080, et une page en 1440p et 4K.
+- **Colonnes de cartes :** une en 800×480, deux en 720p et 1080p, trois en 1440p, quatre en 4K. L’interface grandit avec l’écran (`app/zoom.rs`) : 1,5 fois en 1080p et 1440p, 2 fois en 4K.
+- **Couleurs d’état :** une par sens (lumière, chaleur, froid, en ordre, à surveiller, problème), la même partout ; l’icône et le texte disent la même chose.
 
 ### Visage
 

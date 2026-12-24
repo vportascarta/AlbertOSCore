@@ -13,6 +13,7 @@ use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
+use albertos::zoom::Zoom;
 use albertos::{notices, past, settings, sound, system};
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
@@ -20,7 +21,7 @@ use albertos_core::config::data_folder;
 use albertos_core::sound::Sound;
 use albertos_core::voice::Command;
 use albertos_core::{Event, clock};
-use albertos_ui::{Logic, MainWindow, State};
+use albertos_ui::{Grip, Logic, MainWindow, State};
 use anyhow::Context;
 use mimalloc::MiMalloc;
 use slint::ComponentHandle;
@@ -137,6 +138,13 @@ fn connect(
             modules.action(&source, &id);
         }
     });
+    logic.on_slide({
+        let (modules, view) = (control.modules().clone(), Rc::clone(&view));
+        move |source, id, value| {
+            let action = view.borrow_mut().slide(&source, &id, value);
+            modules.action(&source, &action);
+        }
+    });
     // Donne la vue et la fenêtre à un rappel, tant que la fenêtre existe.
     let with = |work: fn(&mut View, &MainWindow)| {
         let (window, view) = (window.as_weak(), Rc::clone(&view));
@@ -146,6 +154,7 @@ fn connect(
             }
         }
     };
+    window.global::<Grip>().on_released(with(View::release));
     logic.on_touched(with(View::touch));
     logic.on_petted(with(View::pet));
     logic.on_leave_talk({
@@ -153,6 +162,14 @@ fn connect(
         move || {
             stop();
             leave();
+        }
+    });
+    logic.on_resized({
+        let (window, zoom) = (window.as_weak(), Zoom::default());
+        move || {
+            if let Some(window) = window.upgrade() {
+                zoom.fit(window.window());
+            }
         }
     });
     logic.on_columns_changed({

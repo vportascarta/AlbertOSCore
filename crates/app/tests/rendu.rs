@@ -11,6 +11,7 @@ use albertos::control::Control;
 use albertos::history::Item;
 use albertos::past;
 use albertos::view::View;
+use albertos::zoom::Zoom;
 use albertos_admin::Backend;
 use albertos_core::config::Display;
 use albertos_core::conversation::Origin;
@@ -18,7 +19,7 @@ use albertos_core::database::Search;
 use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
-    Card, Channel, EntryKind, Fact, FactGroup, Keys, Logic, MainWindow, NoticeAction, Page,
+    Card, Channel, EntryKind, Fact, FactGroup, Grip, Keys, Logic, MainWindow, NoticeAction, Page,
     Section, SoundStep, State, Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
@@ -48,6 +49,26 @@ const TILES: &str = r#"[
   {"type":"chart","title":"Consommation","unit":"kWh","kind":"bar","labels":["L","M","M","J","V","S","D"],"values":[12,14,9,11,16,21,18]}
 ]"#;
 
+const CONTROLS: &str = r#"[
+  {"type":"controls","title":"Salon","groups":[
+    {"title":"Température","icon":"thermometer","value":"21,5","unit":"°C"},
+    {"sliders":[{"id":"salon","label":"Plafonnier","value":60,"unit":"%","icon":"lightbulb","toggle":"t","on":true,"tint":"light"}]},
+    {"title":"Musique","detail":"Gymnopédie nº 1, Erik Satie","icon":"speaker","on":true,
+     "buttons":[{"id":"back","icon":"skip-back","label":"Précédent"},{"id":"play","icon":"pause","label":"Mettre en pause","on":true},
+       {"id":"stop","icon":"square","label":"Arrêter"},{"id":"next","icon":"skip-forward","label":"Suivant"},{"id":"mute","icon":"volume-x","label":"Couper le son"}],
+     "sliders":[{"id":"volume","label":"Volume","value":35,"unit":"%","icon":"volume-2"}]},
+    {"title":"Porte","detail":"déverrouillée","buttons":[{"id":"lock","icon":"lock-open","label":"Verrouiller","on":true,"tint":"danger"}]}]},
+  {"type":"controls","title":"Chambre des enfants","groups":[
+    {"title":"Chauffage","detail":"chauffage","icon":"flame","on":true,"tint":"heat","value":"20,5","unit":"°",
+     "buttons":[{"id":"off","icon":"power","label":"Éteindre"},{"id":"heat","icon":"flame","label":"Chauffage","on":true,"tint":"heat"},{"id":"cool","icon":"snowflake","label":"Climatisation","tint":"cool"}],
+     "sliders":[{"id":"temp","label":"Consigne","value":21.5,"min":7,"max":30,"step":0.5,"unit":"°","icon":"thermometer","tint":"heat"}]},
+    {"sliders":[{"id":"night","label":"Veilleuse au-dessus du lit","value":0,"unit":"%","icon":"lightbulb-off","toggle":"u","tint":"light"},
+      {"id":"fan","label":"Ventilateur","value":2,"max":3,"unit":"/ 3","icon":"fan","toggle":"v","on":true}]},
+    {"title":"Humidité","icon":"droplets","on":true,"tint":"cool","value":"41","unit":"%","level":41},
+    {"title":"Fenêtre","detail":"ouverte","icon":"door-open","on":true,"tint":"warning"},
+    {"title":"Serrure","detail":"verrouillée","buttons":[{"id":"l2","icon":"lock","label":"Déverrouiller","on":true,"tint":"good"}]}]}
+]"#;
+
 struct Bench {
     window: Rc<MinimalSoftwareWindow>,
     clock: Rc<Cell<Duration>>,
@@ -68,6 +89,10 @@ impl Bench {
             let clock = Rc::clone(&clock);
             move || clock.get()
         })));
+        ui.global::<Logic>().on_resized({
+            let (ui, zoom) = (ui.as_weak(), Zoom::default());
+            move || zoom.fit(ui.unwrap().window())
+        });
         ui.global::<Logic>().on_columns_changed({
             let (ui, view) = (ui.as_weak(), Rc::clone(&view));
             move |count| {
@@ -256,6 +281,7 @@ fn parcours_complet() {
     deplacement(&bench);
     historique(&bench);
     calme(&bench);
+    reglables(&bench);
     parametres(&bench);
     accueil(&bench);
 }
@@ -472,16 +498,16 @@ fn deplacement(bench: &Bench) {
             moves.borrow_mut().push((from, to));
         }
     });
-    bench.draw("repos", 800, 480);
+    bench.draw("repos", 1280, 720);
     let before = titles(bench);
     assert_eq!(before.len(), 2);
     bench.view.borrow_mut().edit(&bench.ui, true);
-    bench.draw("edition", 1280, 720);
     bench.draw("edition", 800, 480);
+    bench.draw("edition", 1280, 720);
 
     let at = |x, y| slint::LogicalPosition::new(x, y);
     let button = PointerEventButton::Left;
-    let (start, end) = (at(400.0, 150.0), at(650.0, 100.0));
+    let (start, end) = (at(500.0, 150.0), at(1000.0, 100.0));
     bench
         .window
         .dispatch_event(WindowEvent::PointerMoved { position: start });
@@ -500,7 +526,7 @@ fn deplacement(bench: &Bench) {
             .dispatch_event(WindowEvent::PointerMoved { position });
         slint::platform::update_timers_and_animations();
     }
-    bench.draw("edition-glisse", 800, 480);
+    bench.draw("edition-glisse", 1280, 720);
     let position = end;
     bench
         .window
@@ -609,6 +635,80 @@ fn historique(bench: &Bench) {
     logic.invoke_open_history();
     assert_eq!(state.get_past_talks().row_count(), 0);
     bench.apply(settings("ocean"));
+}
+
+/// Règle le volume du doigt, pendant que le module renvoie sa tuile.
+fn glisse_un_curseur(bench: &Bench, meanwhile: Event) {
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    bench.ui.global::<Logic>().on_slide({
+        let (sent, view) = (Rc::clone(&sent), Rc::clone(&bench.view));
+        move |source, id, value| {
+            let action = view.borrow_mut().slide(&source, &id, value);
+            sent.borrow_mut().push(action);
+        }
+    });
+    bench.ui.global::<Grip>().on_released({
+        let (ui, view) = (bench.ui.as_weak(), Rc::clone(&bench.view));
+        move || view.borrow_mut().release(&ui.unwrap())
+    });
+    bench.draw("reglables", 1280, 720);
+    let at = |x| slint::LogicalPosition::new(x, 344.0);
+    let button = PointerEventButton::Left;
+    let touch = |event| bench.window.dispatch_event(event);
+    touch(WindowEvent::PointerMoved {
+        position: at(500.0),
+    });
+    touch(WindowEvent::PointerPressed {
+        position: at(500.0),
+        button,
+    });
+    assert!(bench.ui.global::<Grip>().get_held());
+    let shown = titles(bench);
+    // Redessiner maintenant arracherait le curseur au doigt.
+    bench.apply(meanwhile);
+    touch(WindowEvent::PointerMoved {
+        position: at(623.0),
+    });
+    assert!(sent.borrow().is_empty());
+    touch(WindowEvent::PointerReleased {
+        position: at(623.0),
+        button,
+    });
+    touch(WindowEvent::PointerExited);
+    assert_eq!(*sent.borrow(), ["volume=50"]);
+    assert!(!bench.ui.global::<Grip>().get_held());
+    assert_eq!(titles(bench), shown);
+    bench.draw("reglables-glisse", 1280, 720);
+}
+
+/// Boutons à icône et curseurs d'une tuile.
+fn reglables(bench: &Bench) {
+    let tile = |volume: u32| {
+        let json = CONTROLS.replace("\"value\":35", &format!("\"value\":{volume}"));
+        Event::Tile {
+            source: "Maison".to_owned(),
+            widgets: widget::parse(&json).unwrap(),
+        }
+    };
+    bench.apply(tile(35));
+    bench.apply(settings("clair"));
+    bench.draw("reglables-clair", 1280, 720);
+    bench.apply(settings("ocean"));
+    bench.draw("reglables", 1280, 720);
+    bench.draw("reglables", 800, 480);
+    glisse_un_curseur(bench, tile(80));
+    // Une colonne sur le petit écran, deux en 1080p, quatre en 4K.
+    for (width, height, scale, columns) in [
+        (1920, 1080, 1.5, 2),
+        (2560, 1440, 1.5, 3),
+        (3840, 2160, 2.0, 4),
+        (800, 480, 1.0, 1),
+    ] {
+        bench.draw("reglables", width, height);
+        let found = bench.ui.window().scale_factor();
+        assert!((found - scale).abs() < 0.01, "{width} : {found}");
+        assert_eq!(titles(bench).len(), columns, "{width}");
+    }
 }
 
 /// Une minute sans rien faire ramène à la page de repos, même clavier ouvert.

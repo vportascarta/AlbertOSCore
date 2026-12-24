@@ -1,0 +1,341 @@
+import { ControlSize, IconGlyph, KitIcon, KitThemeContext } from "@kit";
+import { Look, Tint } from "look.slint";
+
+export struct IconAction { id: string, label: string, glyph: IconGlyph, on: bool, tint: Tint }
+export struct SliderItem {
+    id: string, label: string, value: float, minimum: float, maximum: float, step: float, unit: string,
+    has-icon: bool, glyph: IconGlyph, toggle: string, on: bool, tint: Tint,
+}
+
+export struct ControlGroup {
+    title: string, detail: string, has-icon: bool, glyph: IconGlyph, on: bool, tint: Tint,
+    value: string, unit: string, has-level: bool, level: float,
+    buttons: [IconAction], sliders: [SliderItem],
+}
+
+// Un doigt règle quelque chose : redessiner les tuiles lui arracherait le curseur.
+export global Grip {
+    in-out property <bool> held;
+    callback released();
+}
+
+// Nom et valeur au-dessus d'une barre ; toute la hauteur se saisit du doigt.
+component TintSlider inherits Rectangle {
+    in property <SliderItem> item;
+    callback chosen(float);
+    private property <color> tint: Look.tint(root.item.tint);
+    private property <float> value: root.item.value;
+    private property <float> before;
+    private property <float> span: root.item.maximum - root.item.minimum;
+    private property <float> part: clamp((root.value - root.item.minimum) / root.span, 0, 1);
+    // Une décimale au plus, avec la virgule française.
+    private property <float> tenths: round(abs(root.value) * 10);
+    private property <string> number: (root.value < 0 ? "−" : "") + floor(root.tenths / 10)
+        + (mod(root.tenths, 10) == 0 ? "" : "," + mod(root.tenths, 10));
+    private property <string> reading: root.item.unit == "" ? root.number : root.item.unit == "°" ? root.number + "°" : root.number + " " + root.item.unit;
+
+    function snap(value: float) -> float {
+        return clamp(root.item.minimum + round((value - root.item.minimum) / root.item.step) * root.item.step, root.item.minimum, root.item.maximum);
+    }
+    function follow() {
+        root.value = root.snap(root.item.minimum + clamp((touch.mouse-x - knob.width / 2) / (root.width - knob.width), 0, 1) * root.span);
+    }
+    function nudge(steps: float) {
+        root.value = root.snap(root.value + steps * root.item.step);
+        root.chosen(root.value);
+    }
+
+    height: 56px;
+    horizontal-stretch: 1;
+    accessible-role: slider;
+    accessible-label: root.item.label;
+    accessible-value: root.value;
+    accessible-value-minimum: root.item.minimum;
+    accessible-value-maximum: root.item.maximum;
+    accessible-value-step: root.item.step;
+    accessible-action-increment => { root.nudge(1); }
+    accessible-action-decrement => { root.nudge(-1); }
+    accessible-action-set-value(value) => { root.value = root.snap(value.to-float()); root.chosen(root.value); }
+
+    HorizontalLayout {
+        y: 0px;
+        height: 26px;
+        spacing: 8px;
+        Text {
+            text: root.item.label;
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+        }
+        Text {
+            text: root.reading;
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    track := Rectangle {
+        y: 34px;
+        height: 14px;
+        border-radius: 7px;
+        background: KitThemeContext.current.border-subtle;
+        Rectangle {
+            x: 0px;
+            width: knob.x + knob.width / 2;
+            border-radius: 7px;
+            background: root.tint;
+            visible: root.part > 0;
+        }
+    }
+    knob := Rectangle {
+        x: (parent.width - self.width) * root.part;
+        y: track.y + track.height / 2 - self.height / 2;
+        width: 26px;
+        height: 26px;
+        border-radius: 13px;
+        background: KitThemeContext.current.surface;
+        border-width: touch.pressed ? 8px : 5px;
+        border-color: root.part > 0 ? root.tint : KitThemeContext.current.text-secondary;
+        animate border-width { duration: Look.reduce-motion ? 0ms : 120ms; easing: ease-out; }
+    }
+    if keys.has-focus: Rectangle {
+        x: -4px;
+        width: parent.width + 8px;
+        border-radius: 8px;
+        border-width: 2px;
+        border-color: KitThemeContext.current.focus.color;
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.RightArrow || event.text == Key.UpArrow { root.nudge(1); return accept; }
+            if event.text == Key.LeftArrow || event.text == Key.DownArrow { root.nudge(-1); return accept; }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: ew-resize;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                root.before = root.value;
+                Grip.held = true;
+                root.follow();
+            } else if event.kind == PointerEventKind.up && Grip.held {
+                Grip.held = false;
+                root.chosen(root.value);
+                Grip.released();
+            } else if event.kind == PointerEventKind.cancel && Grip.held {
+                // La page défile : le doigt ne réglait rien.
+                root.value = root.before;
+                Grip.held = false;
+                Grip.released();
+            }
+        }
+        moved => { if Grip.held { root.follow(); } }
+    }
+}
+
+component Name inherits Text {
+    color: KitThemeContext.current.text-primary;
+    font-size: 17px;
+    min-width: 0px;
+    overflow: elide;
+}
+
+component Detail inherits Text {
+    color: KitThemeContext.current.text-secondary;
+    font-size: 15px;
+    min-width: 0px;
+    overflow: elide;
+}
+
+// Bouton à icône : la couleur de son sens quand il est en fonction, un creux sinon.
+component IconToggle inherits Rectangle {
+    in property <IconGlyph> glyph;
+    in property <string> label;
+    in property <bool> on;
+    in property <Tint> tint;
+    // Dans un groupe, le cadre et le fond sont ceux du groupe.
+    in property <bool> grouped;
+    callback activated();
+    height: root.grouped ? 48px : 52px;
+    min-width: 0px;
+    border-radius: KitThemeContext.current.shape.radius-control - (root.grouped ? 3px : 0px);
+    background: root.on ? Look.tint(root.tint) : root.grouped ? transparent : KitThemeContext.current.control-fill;
+    border-width: root.on || root.grouped ? 0px : 1px;
+    border-color: KitThemeContext.current.control-border;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.activated(); }
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: KitThemeContext.current.text-primary.with-alpha(0.16);
+        visible: touch.pressed || (touch.has-hover && !root.on);
+    }
+    KitIcon {
+        control-size: ControlSize.comfortable;
+        glyph: root.glyph;
+        ink: root.on ? Look.ink(root.tint) : KitThemeContext.current.text-primary;
+    }
+    if keys.has-focus: Rectangle {
+        border-radius: root.border-radius;
+        border-width: 2px;
+        border-color: KitThemeContext.current.focus.color;
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
+            return reject;
+        }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.activated(); } }
+}
+
+// Icône d'état, ronde pour ne pas se confondre avec un bouton.
+component StateIcon inherits Rectangle {
+    in property <IconGlyph> glyph;
+    in property <bool> on;
+    in property <Tint> tint;
+    width: 52px;
+    height: 44px;
+    Rectangle {
+        width: 44px;
+        border-radius: 22px;
+        background: root.on ? Look.tint(root.tint).mix(KitThemeContext.current.surface, 0.2) : KitThemeContext.current.surface-inset;
+        KitIcon {
+            control-size: ControlSize.comfortable;
+            glyph: root.glyph;
+            ink: root.on ? Look.tint(root.tint) : KitThemeContext.current.text-secondary;
+        }
+    }
+}
+
+component Measure inherits HorizontalLayout {
+    in property <string> value;
+    in property <string> unit;
+    spacing: 3px;
+    Text {
+        text: root.value;
+        color: KitThemeContext.current.text-primary;
+        font-size: 26px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    if root.unit != "": Text {
+        text: root.unit;
+        color: KitThemeContext.current.text-secondary;
+        font-size: 17px;
+        vertical-alignment: center;
+    }
+}
+
+// Un appareil. Un seul bouton prend la place de l'icône ; plusieurs font une ligne.
+component Device inherits VerticalLayout {
+    in property <ControlGroup> group;
+    callback pressed(string);
+    callback slid(string, float);
+    private property <bool> named: root.group.title != "" || root.group.detail != "" || root.group.value != "";
+    private property <bool> single: root.group.buttons.length == 1 && root.named;
+    spacing: 8px;
+    if root.named: HorizontalLayout {
+        spacing: 12px;
+        if root.single: VerticalLayout {
+            alignment: center;
+            IconToggle {
+                width: 52px;
+                glyph: root.group.buttons[0].glyph;
+                on: root.group.buttons[0].on;
+                tint: root.group.buttons[0].tint;
+                label: root.group.buttons[0].label;
+                activated => { root.pressed(root.group.buttons[0].id); }
+            }
+        }
+        if !root.single && root.group.has-icon: VerticalLayout {
+            alignment: center;
+            StateIcon { glyph: root.group.glyph; on: root.group.on; tint: root.group.tint; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 2px;
+            if root.group.title != "": Name { text: root.group.title; }
+            if root.group.detail != "": Detail { text: root.group.detail; }
+            if root.group.has-level: VerticalLayout {
+                padding-top: 4px;
+                Rectangle {
+                    height: 6px;
+                    border-radius: 3px;
+                    background: KitThemeContext.current.border-subtle;
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width * clamp(root.group.level / 100, 0, 1);
+                        border-radius: 3px;
+                        background: Look.tint(root.group.tint);
+                    }
+                }
+            }
+        }
+        if root.group.value != "": Measure { value: root.group.value; unit: root.group.unit; }
+    }
+    if root.group.buttons.length > 0 && !root.single: Rectangle {
+        border-radius: KitThemeContext.current.shape.radius-control;
+        background: KitThemeContext.current.control-fill;
+        border-width: 1px;
+        border-color: KitThemeContext.current.control-border;
+        accessible-role: groupbox;
+        accessible-label: root.group.title;
+        // Un seul bloc, sur une ligne : les boutons se partagent la largeur.
+        HorizontalLayout {
+            padding: 3px;
+            spacing: 2px;
+            for item in root.group.buttons: IconToggle {
+                preferred-width: 0px;
+                horizontal-stretch: 1;
+                grouped: true;
+                on: item.on;
+                tint: item.tint;
+                glyph: item.glyph;
+                label: item.label;
+                activated => { root.pressed(item.id); }
+            }
+        }
+    }
+    for item in root.group.sliders: HorizontalLayout {
+        spacing: 12px;
+        if item.has-icon && item.toggle != "": VerticalLayout {
+            alignment: center;
+            IconToggle {
+                width: 52px;
+                on: item.on;
+                tint: item.tint;
+                glyph: item.glyph;
+                label: item.on ? "Éteindre \{item.label}" : "Allumer \{item.label}";
+                activated => { root.pressed(item.toggle); }
+            }
+        }
+        // Même largeur qu'un bouton : les curseurs restent alignés.
+        if item.has-icon && item.toggle == "": VerticalLayout {
+            alignment: center;
+            StateIcon { glyph: item.glyph; }
+        }
+        TintSlider { item: item; chosen(value) => { root.slid(item.id, value); } }
+    }
+}
+
+export component ControlsBody inherits VerticalLayout {
+    in property <[ControlGroup]> groups;
+    callback pressed(string);
+    callback slid(string, float);
+    spacing: 14px;
+    for group in root.groups: Device {
+        group: group;
+        pressed(id) => { root.pressed(id); }
+        slid(id, value) => { root.slid(id, value); }
+    }
+}

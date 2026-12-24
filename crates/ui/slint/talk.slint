@@ -63,6 +63,7 @@ export component EntryView inherits VerticalLayout {
             card: card;
             show-source: false;
             action(source, id) => { Logic.action(source, id); }
+            slide(source, id, value) => { Logic.slide(source, id, value); }
         }
     }
 }

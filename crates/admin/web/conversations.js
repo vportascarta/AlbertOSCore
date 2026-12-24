@@ -140,8 +140,9 @@ export function conversations(root, argument) {
   root.append(
     heading("Conversations", "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé. Pour ne rien garder après un redémarrage, désactive l’historique dans les réglages.",
       h("wa-button", { appearance: "outlined", size: "s", onclick: async () => {
+        if (!confirm("Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière.")) return;
         try { await api("DELETE", "/api/journal"); seen = shown = ""; location.hash = "#/conversations"; await refresh(); say("Conversations et journal effacés."); } catch (error) { say(error.message, true); }
-      } }, start("trash"), "Effacer l’historique")),
+      } }, start("trash"), "Effacer conversations et journal")),
     h("div", { class: `talk-layout${wanted ? " chosen" : ""}` }, h("nav", { "aria-label": "Conversations", class: "wa-stack" }, h("div", { class: "filters" }, text, day), list, older), view));
 
   let seen = "", shown = "", turn = 0;

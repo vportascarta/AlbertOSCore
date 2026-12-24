@@ -2,6 +2,7 @@
 
 use albertos_core::reminder::{Action, Kind};
 use albertos_core::voice::Command;
+use albertos_core::widget::Widget;
 use albertos_core::{Event, MicrophoneTest, Phase};
 use anyhow::{Context, bail, ensure};
 
@@ -28,6 +29,7 @@ pub async fn run(stage: &mut Stage) -> anyhow::Result<()> {
     }
     report("voix", "Bouton Parler, faux micro", voice(stage).await);
     report("bouton simple", "Salon : allumer", button(stage).await);
+    report("curseur", "Volume à 70 %", slider(stage).await);
     report(
         "accord",
         "Déverrouiller, puis confirmer",
@@ -61,7 +63,7 @@ pub async fn run(stage: &mut Stage) -> anyhow::Result<()> {
     report("essai du micro", "Écoute puis rejoue", sound(stage).await);
     ensure!(failures == 0, "{failures} vérification(s) en échec");
     println!(
-        "Tout est bon : {} demandes, 6 gestes, 1 tâche.",
+        "Tout est bon : {} demandes, 7 gestes, 1 tâche.",
         CASES.len()
     );
     Ok(())
@@ -156,6 +158,24 @@ async fn voice(stage: &mut Stage) -> anyhow::Result<String> {
 
 async fn button(stage: &mut Stage) -> anyhow::Result<String> {
     button_named(stage, "lamp").await
+}
+
+/// Lève le doigt d'un curseur, puis retrouve la valeur dans la carte.
+async fn slider(stage: &mut Stage) -> anyhow::Result<String> {
+    stage
+        .press("volume=70", |event| *event == Event::Acted)
+        .await?;
+    let events = stage
+        .play(Command::Ask("Mets de l’ambiance.".to_owned()))
+        .await?;
+    let kept = events.iter().any(|event| {
+        matches!(event, Event::Widgets { widgets, .. } if widgets.iter().any(|widget| {
+            matches!(widget, Widget::Controls { groups, .. }
+                if groups.iter().flat_map(|group| &group.sliders).any(|slider| slider.id == "volume" && slider.value.to_bits() == 70_f64.to_bits()))
+        }))
+    });
+    ensure!(kept, "le volume n'a pas changé");
+    Ok("valeur gardée".to_owned())
 }
 
 async fn button_named(stage: &mut Stage, id: &str) -> anyhow::Result<String> {
