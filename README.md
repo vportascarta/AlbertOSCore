@@ -1,0 +1,63 @@
+# AlbertOS
+
+Un assistant vocal pour la maison, sur un écran tactile, avec les services que tu choisis. Écrit en Rust.
+
+![Page de repos : le visage d'Albert, l'heure et les widgets de la maison](docs/images/repos.png)
+
+Tu parles ou tu écris ; Albert répond, affiche ce qu'il a trouvé et agit sur la maison. Le modèle de langage et la voix tournent sur ton réseau, ou chez un fournisseur en ligne si tu le préfères.
+
+## Ce qu'il sait faire
+
+- **Converser**, à la voix ou au clavier, avec Ollama, Claude, OpenAI, OpenRouter, Gemini ou un service compatible. Il réécoute de lui-même quand il pose une question.
+- **Montrer** ses réponses : valeurs, courbes, tableaux, chronologies, images et boutons.
+- **Piloter la maison** par Home Assistant. Serrures, alarmes et garages attendent toujours un toucher à l'écran.
+- **Se souvenir pour toi** : minuteurs, rappels, et vérifications régulières faites en silence, qui ne te préviennent que s'il y a quelque chose à faire.
+- **S'étendre** par des modules WebAssembly isolés, qui ne joignent que les adresses que tu approuves.
+- **Se régler** à l'écran ou depuis un navigateur, avec un historique que l'on peut chercher et effacer.
+
+![Une conversation avec ses widgets](docs/images/conversation.png)
+
+## Deux façons de l'utiliser
+
+| | Application | Système complet |
+| --- | --- | --- |
+| Pour | Ton ordinateur sous Linux, dans une fenêtre | Un appareil au mur, qui ne fait que cela |
+| Contient | Le programme | Linux minimal en lecture seule, données chiffrées si la machine a une puce TPM, mises à jour signées qui reviennent en arrière si elles échouent |
+
+Le programme reconnaît seul dans quel mode il tourne.
+
+## Essayer
+
+Sans rien configurer, sur une maison imaginaire. Il faut [Rust](https://rustup.rs), un compilateur C et CMake :
+
+```sh
+rustup target add wasm32-wasip2
+```
+
+```sh
+scripts/demo.sh
+```
+
+Pour la suite, avec tes propres services ou sur un vrai appareil, suis le [guide d'utilisation](docs/utilisateur.md).
+
+## Documentation
+
+| Guide | Pour |
+| --- | --- |
+| [Utilisation](docs/utilisateur.md) | Installer, régler, utiliser, dépanner |
+| [Créer un module](docs/modules.md) | Ajouter une capacité, soi-même ou avec Claude |
+| [Développer le core](docs/core.md) | Construire l'image, signer et publier une version |
+| [Plan](PLAN.md) | Décisions et avancement |
+| [Plaquettes](docs/plaquettes.pdf) et [vidéo](docs/albertos.mp4) | Le présenter |
+
+## État du projet
+
+Essayé sur un PC et dans une machine virtuelle, avec des services simulés. **Pas encore essayé** sur un vrai mini PC, ni avec un vrai micro, de vrais services vocaux ou une vraie installation Home Assistant. L'image pour Raspberry Pi reste à faire.
+
+## Contribuer
+
+Lis [AGENTS.md](AGENTS.md), valable pour les personnes comme pour les agents, puis [Développer le core](docs/core.md).
+
+## Licence
+
+[GPLv3 seulement](LICENSE). Les projets dont AlbertOS dépend sont dans [CREDITS.md](CREDITS.md).

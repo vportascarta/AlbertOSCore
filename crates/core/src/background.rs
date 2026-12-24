@@ -17,6 +17,8 @@ use crate::voice::Session;
 const CHECK: Duration = Duration::from_millis(50);
 /// Attente avant de revoir si l'assistant est libre.
 const BUSY: Duration = Duration::from_millis(300);
+/// Attente après un son qui n'a pas pu être joué.
+const RETRY: Duration = Duration::from_secs(5);
 /// Une tâche plus longue est abandonnée.
 const MAX_TASK: Duration = Duration::from_mins(5);
 /// Fait sonner ce qui arrive et mène les tâches programmées, sans fin.
@@ -62,7 +64,13 @@ async fn ring(session: &Session, reminders: &Reminders, settings: &impl Fn() -> 
                 }
             };
             tokio::select! {
-                result = sound => note(result),
+                result = sound => {
+                    if result.is_err() {
+                        note(result);
+                        // Sans haut-parleur, insister ne ferait que remplir le journal.
+                        sleep(RETRY).await;
+                    }
+                }
                 // Arrêté, il se tait aussitôt ; rejoint par un autre, il l'annonce.
                 () = changed(reminders, &ringing) => continue,
             }

@@ -161,6 +161,24 @@ N'installe que des modules dont tu connais l'auteur : un module autorisé lit se
 - **Historique :** relis une conversation, cherche un mot ou une date (« 23 décembre »), efface-en une ou toutes.
 - **Boutons de confirmation :** une action sensible attend deux minutes au plus, puis s'annule.
 
+### Minuteurs, rappels et vérifications
+
+Demande-les en parlant ou en écrivant :
+
+| Tu dis | Albert |
+| --- | --- |
+| « Mets dix minutes pour les pâtes » | Affiche un compte à rebours sous l'heure, puis sonne en boucle jusqu'à ce que tu l'arrêtes, une minute au plus |
+| « Rappelle-moi de sortir les poubelles tous les mardis à 20 h » | Affiche et lit le rappel à l'heure dite. **Dans 10 min** le repousse |
+| « Vérifie la maison toutes les heures et dis-moi s'il y a quelque chose à faire » | Travaille en silence. Une notification n'arrive que s'il y a quelque chose à signaler, et disparaît une fois le problème réglé |
+| « Ajoute cinq minutes », « annule le rappel du dentiste », « qu'est-ce qui est prévu ? » | Modifie ou liste |
+
+Les notifications s'ouvrent en touchant la pastille sous l'heure, ou en glissant le doigt depuis le haut de l'écran. Tu y trouves aussi ce qui est à venir. **En parler** ouvre une conversation sur ce qu'une vérification a trouvé.
+
+- **Après un arrêt ou une coupure**, les minuteurs et les rappels reprennent. Ce qui est arrivé entre-temps est annoncé comme manqué.
+- **Une vérification utilise ton modèle à chaque fois.** Avec un service en ligne, elle est facturée : choisis l'intervalle en conséquence, 5 minutes au moins.
+- **Une vérification peut agir** avec les outils laissés libres, comme éteindre une lampe. Une serrure attendra toujours ton toucher : la notification le dit.
+- **La nuit**, de 22 h à 7 h, les vérifications n'émettent aucun son. Minuteurs et rappels sonnent toujours. Tout se change dans **Réglages > Notifications**.
+
 ### Arranger la page de repos
 
 **Réglages > Widgets > Déplacer les widgets**, puis glisse chaque widget. L'œil barré le masque. **Terminé** garde la disposition.
@@ -171,6 +189,7 @@ N'installe que des modules dont tu connais l'auteur : un module autorisé lit se
 | --- | --- |
 | Widgets | Afficher, masquer, déplacer |
 | Conversation | Réécoute et historique |
+| Notifications | Sons, lecture à voix haute, silence la nuit |
 | Thèmes | Six thèmes, animations réduites |
 | Réseau (système complet) | Adresses et Wi-Fi |
 | Date et heure | Fuseau ; en système complet, heure automatique ou à la main |
@@ -208,6 +227,7 @@ L'appareil refuse une version non signée par le fabricant de ton image, et tout
 | « Le service a refusé la demande » | Vérifie l'adresse, le nom du modèle et la clé dans **Assistant** |
 | Une réponse est lente ou fausse | Administration, **Conversations** : chaque étape y est, avec sa durée |
 | Un module est « En panne » | Son message est sur sa carte ; le détail est dans **Journal** |
+| Une vérification programmée ne dit rien | C'est normal s'il n'y a rien à signaler. Administration, **Rappels et tâches** > **Lancer maintenant**, puis lis le résultat dans **Conversations** |
 | Une mise à jour est refusée | Fichier d'une autre source, plus ancien, ou renommé |
 
 Pour aller plus loin, ouvre SSH dans **Appareil** avec ta clé publique, puis `ssh root@adresse`. SSH donne tous les droits : referme-le ensuite.

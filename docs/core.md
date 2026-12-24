@@ -54,6 +54,8 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 
 **Une demande :** `Session` (`core/voice.rs`) écoute et transcrit, `Assistant` (`core/assistant.rs`) dialogue avec le modèle et appelle les outils, puis `Event` décrit chaque étape. `View` (`app/view.rs`) traduit ces événements pour Slint. Le journal et les traces passent par `core/journal.rs` et `core/conversation.rs`.
 
+**Sans demande :** `core/reminder.rs` garde minuteurs, rappels, tâches et notifications dans SQLite et surveille les échéances. `core/background.rs` les fait sonner et mène les tâches avec `Assistant::check`, muet à l'écran et sans mémoire de la conversation. Un outil peut s'exclure de ces tâches avec `ToolProvider::in_background`. Les sons sont dans `crates/core/sounds`, en WAV non compressé.
+
 **Droits :** le programme tourne sans privilège. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
 
 **Deux modes :** `system::mode()` rend `Mode::Os` si `/etc/albertos-version` existe, donc dans l'image, et `Mode::App` sinon. L'écran le lit dans `State.os`, la page web dans `mode` de `/api/device`. Tout ce qui règle le système (réseau, horloge, SSH, mises à jour, retour à l'usine) n'est offert qu'en `Os`. `ALBERTOS_MODE=os` ou `app` force le mode pour un essai ; en `os` sur un PC, les demandes au système échouent, faute du service qui les traite.
@@ -100,7 +102,7 @@ scripts/build-modules.sh && WYOMING_PYTHON=/chemin/venv/bin/python cargo test --
 cd modules && cargo fmt --check && cargo test && cargo clippy --target wasm32-wasip2 -- -D warnings
 ```
 
-Après un changement du core ou de l'interface, rejoue aussi les 17 demandes et 6 gestes de bout en bout :
+Après un changement du core ou de l'interface, rejoue aussi les 20 demandes, 6 gestes et la tâche en arrière-plan de bout en bout :
 
 ```sh
 scripts/demo.sh verifier

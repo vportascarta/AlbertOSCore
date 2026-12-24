@@ -63,11 +63,17 @@ export component MainWindow inherits Window {
         }
     }
     // Un doigt qui descend du bord ouvre le volet ; cette bande est dans la marge.
-    if State.page != Page.welcome: SwipeGestureHandler {
+    // Une zone tactile suit le doigt dès le contact ; SwipeGestureHandler attend un
+    // délai, et le doigt a déjà quitté la bande.
+    if State.page != Page.welcome: TouchArea {
         y: 0px;
         height: Look.margin;
-        handle-swipe-down: true;
-        swiped => { State.shade = true; Logic.touched(); }
+        moved => {
+            if self.pressed && self.mouse-y - self.pressed-y > 32px && !State.shade {
+                State.shade = true;
+                Logic.touched();
+            }
+        }
     }
     Shade { }
     EntryPanel { }

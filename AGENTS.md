@@ -8,7 +8,8 @@ quand une décision ou l'état d'avancement change.
 ## Documentation
 
 `docs/` a un guide pour chaque lecteur : `utilisateur.md`, `modules.md` et `core.md`.
-Mets à jour celui que ton changement concerne, dans le même commit.
+Mets à jour celui que ton changement concerne, dans le même commit. Une nouvelle
+bibliothèque ou ressource s'ajoute à `CREDITS.md`, avec sa licence.
 
 ## Git
 

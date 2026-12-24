@@ -125,6 +125,30 @@ impl Bench {
         }
     }
 
+    /// Glisse un doigt du bord du haut vers le bas.
+    fn swipe_down(&self, x: f32) {
+        let button = PointerEventButton::Left;
+        let at = |y| slint::LogicalPosition::new(x, y);
+        self.window
+            .dispatch_event(WindowEvent::PointerMoved { position: at(4.0) });
+        self.window.dispatch_event(WindowEvent::PointerPressed {
+            position: at(4.0),
+            button,
+        });
+        for step in 1..=12_u8 {
+            let position = at(4.0 + 15.0 * f32::from(step));
+            self.window
+                .dispatch_event(WindowEvent::PointerMoved { position });
+            self.clock.set(self.clock.get() + Duration::from_millis(16));
+            slint::platform::update_timers_and_animations();
+        }
+        self.window.dispatch_event(WindowEvent::PointerReleased {
+            position: at(184.0),
+            button,
+        });
+        self.window.dispatch_event(WindowEvent::PointerExited);
+    }
+
     fn kinds(&self) -> Vec<EntryKind> {
         let entries = self.ui.global::<State>().get_entries();
         entries.iter().map(|entry| entry.kind).collect()
@@ -356,6 +380,12 @@ fn notifications(bench: &Bench) {
 
 fn banniere(bench: &Bench, mut all: Vec<Reminder>) {
     let state = bench.ui.global::<State>();
+    // Glisser depuis le haut ouvre aussi le volet.
+    bench.swipe_down(400.0);
+    assert!(state.get_shade());
+    state.set_shade(false);
+    bench.draw("notif-pastilles", 800, 480);
+
     // Un minuteur sonne : la bannière reste tant qu'on ne l'arrête pas.
     all[0].state = Progress::Done;
     all[0].ringing = true;
