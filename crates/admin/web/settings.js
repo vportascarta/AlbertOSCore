@@ -327,6 +327,15 @@ function moduleCard({ id, state, error, manifest, digest }) {
   const { settings = [], tools = [], hosts: asked = [], channels = [] } = manifest ?? {};
   const body = stack();
   const badge = h("wa-badge", { appearance: "filled" });
+  // Repliées au départ ; un choix redessine la carte, sans refermer ce qui est ouvert.
+  const opened = new Set();
+  const section = (key, summary, build) => {
+    const box = lazy(summary, build, { open: opened.has(key) });
+    // Les listes de choix à l'intérieur envoient les mêmes événements.
+    box.addEventListener("wa-show", (event) => event.target === box && opened.add(key));
+    box.addEventListener("wa-hide", (event) => event.target === box && opened.delete(key));
+    return box;
+  };
   live(body, (draw) => {
     const entry = get(at);
     const enabled = entry.enabled && entry.approved === digest;
@@ -348,10 +357,10 @@ function moduleCard({ id, state, error, manifest, digest }) {
       h("wa-switch", { checked: true, hint: "Il peut joindre les adresses permises et offrir ses outils à l’assistant.", onchange: () => { set([...at, "enabled"], false); draw(); } }, "Autoriser ce module"),
       settings.filter((item) => !tools.some(({ name }) => name === item.tool)).map((item) => setting(id, item, settings, draw)),
       hosts(id, asked),
-      channels.length > 0 && lazy(plural(channels.length, "sorte de notification", "sortes de notifications"),
-        () => h("div", { class: "wa-stack" }, channels.map((item) => channel(id, item, draw))), { open: true }),
-      tools.length > 0 && lazy(plural(tools.length, "outil offert à l’assistant", "outils offerts à l’assistant"),
-        () => h("div", { class: "wa-stack" }, tools.map((item) => tool(id, item, settings, draw))), { open: tools.length < 4 }),
+      channels.length > 0 && section("channels", plural(channels.length, "sorte de notification", "sortes de notifications"),
+        () => h("div", { class: "wa-stack" }, channels.map((item) => channel(id, item, draw)))),
+      tools.length > 0 && section("tools", plural(tools.length, "outil offert à l’assistant", "outils offerts à l’assistant"),
+        () => h("div", { class: "wa-stack" }, tools.map((item) => tool(id, item, settings, draw)))),
     ].flat();
   });
   return h("wa-card", {}, h("div", { class: "wa-stack" },
