@@ -95,6 +95,12 @@ $("#logout").addEventListener("click", async () => {
   await api("POST", "/api/logout").catch(() => {});
   showLogin();
 });
+// AlbertOS est revenu, peut-être dans une autre version : tout recharger, sauf si des
+// changements n'ont pas encore été enregistrés.
+addEventListener("albertos-back", () => {
+  if (settings.dirty()) say("AlbertOS répond de nouveau.");
+  else location.reload();
+});
 addEventListener("albertos-login", showLogin);
 addEventListener("hashchange", route);
 

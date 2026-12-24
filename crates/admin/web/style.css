@@ -36,6 +36,12 @@ wa-tab-panel { --padding: var(--wa-space-l) 0 0; }
 
 /* Barre d'enregistrement : elle n'existe que s'il y a quelque chose à enregistrer. */
 .save { position: fixed; z-index: 2; inset-inline: 0; bottom: var(--wa-space-m); width: min(40rem, calc(100% - 2 * var(--wa-space-m))); margin-inline: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--wa-space-s); padding: var(--wa-space-s) var(--wa-space-s) var(--wa-space-s) var(--wa-space-l); border: var(--wa-border-width-s) solid var(--wa-color-surface-border); border-radius: var(--wa-border-radius-l); background: var(--wa-color-surface-raised); box-shadow: var(--wa-shadow-l); }
+/* Le bouton reste à droite, même quand le message prend deux lignes. */
+.glyph { display: inline-flex; }
+.glyph svg { width: 1em; height: 1em; fill: currentColor; }
+.toast-line { display: flex; align-items: flex-start; gap: var(--wa-space-s); }
+.toast-line > span { flex: 1; min-width: 0; padding-block: var(--wa-space-2xs); overflow-wrap: anywhere; }
+.toast-line > wa-button { flex-shrink: 0; }
 .toast { position: fixed; z-index: 3; top: var(--wa-space-m); inset-inline: 0; width: min(32rem, calc(100% - 2 * var(--wa-space-m))); margin-inline: auto; }
 
 /* Réglages */

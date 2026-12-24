@@ -48,7 +48,8 @@ export async function api(method, path, body) {
       body: raw ? body : body && JSON.stringify(body),
     });
   } catch {
-    throw new Error("L’appareil ne répond pas. Vérifie qu’il est allumé et sur le même réseau.");
+    waitForReturn();
+    throw Object.assign(new Error(LOST), { status: 0 });
   }
   const reply = await response.json().catch(() => ({}));
   if (response.status === 401) dispatchEvent(new Event("albertos-login"));
@@ -56,14 +57,49 @@ export async function api(method, path, body) {
   return reply;
 }
 
+// Dessins gardés dans la page : un message d'arrêt s'affiche quand plus rien ne se charge.
+const kept = {};
+fetch("/icons.svg").then((reply) => reply.text()).then((text) => {
+  const sheet = new DOMParser().parseFromString(text, "image/svg+xml");
+  for (const name of ["xmark", "circle-exclamation", "circle-check"]) kept[name] = sheet.getElementById(name);
+}).catch(() => {});
+
+/** Icône qui ne demande rien au réseau ; à défaut, l'icône ordinaire. */
+function keptIcon(name, props = {}) {
+  const symbol = kept[name];
+  if (!symbol) return icon(name, props);
+  const { label, ...rest } = props;
+  const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  drawing.setAttribute("viewBox", symbol.getAttribute("viewBox"));
+  drawing.setAttribute("aria-hidden", "true");
+  drawing.append(...[...symbol.childNodes].map((node) => document.importNode(node, true)));
+  return h("span", { class: "glyph", ...rest, ...(label ? { role: "img", "aria-label": label } : {}) }, drawing);
+}
+
+const LOST = "AlbertOS ne répond pas : il est arrêté, ou hors du réseau. La page se reconnectera toute seule.";
+let waiting = false;
+/** Guette le retour d'AlbertOS après un arrêt, puis prévient la page. */
+async function waitForReturn() {
+  if (waiting) return;
+  waiting = true;
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    if (document.hidden) continue;
+    if (await fetch("/", { cache: "no-store" }).then((reply) => reply.ok, () => false)) break;
+  }
+  waiting = false;
+  $status.replaceChildren();
+  dispatchEvent(new Event("albertos-back"));
+}
+
 let hideTimer;
 /** Annonce un résultat. Une erreur reste affichée jusqu'à ce qu'on la ferme. */
 export function say(message, bad = false) {
   clearTimeout(hideTimer);
-  const close = h("wa-button", { size: "s", appearance: "plain", onclick: () => $status.replaceChildren() }, icon("xmark", { label: "Fermer le message" }));
+  const close = h("wa-button", { size: "s", appearance: "plain", onclick: () => $status.replaceChildren() }, keptIcon("xmark", { label: "Fermer le message" }));
   $status.replaceChildren(h("wa-callout", { variant: bad ? "danger" : "success", appearance: "filled-outlined" },
-    icon(bad ? "circle-exclamation" : "circle-check", { slot: "icon" }),
-    h("div", { class: "wa-split wa-gap-s" }, h("span", {}, message), close)));
+    keptIcon(bad ? "circle-exclamation" : "circle-check", { slot: "icon" }),
+    h("div", { class: "toast-line" }, h("span", {}, message), close)));
   if (!bad) hideTimer = setTimeout(() => $status.replaceChildren(), 6000);
 }
 const $status = document.querySelector("#status");
