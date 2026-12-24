@@ -6,6 +6,7 @@ use std::time::Duration;
 use albertos_core::{Event, Phase};
 use albertos_face::{Face, Mood};
 use albertos_ui::{Logic, Page, Section, State, UpdateStep};
+use anyhow::ensure;
 use slint::{ComponentHandle, Rgb8Pixel};
 use tokio::runtime::Runtime;
 
@@ -19,9 +20,10 @@ const SMALL: (u32, u32) = (1_600, 960);
 /// Petit écran allongé, où une réponse entière tient sans défiler.
 const TALL: (u32, u32) = (1_600, 1_900);
 const SCALE: f32 = 2.0;
-/// Colonne de la conversation sur l'écran allongé, et tête sur l'écran courant.
+/// Colonne de la conversation sur l'écran allongé.
 const THREAD: (usize, usize, usize, usize) = (590, 206, 980, 1_690);
-const HEAD: (usize, usize, usize, usize) = (56, 336, 632, 632);
+/// Milieu du panneau de la voix sur l'écran courant, où se trouve la tête.
+const AXIS: usize = 372;
 
 /// Photographie tout dans `folder`.
 pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<()> {
@@ -123,9 +125,35 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
     Ok(())
 }
 
+/// Carré qui entoure la tête, halo compris, mesuré sur l'image : la disposition de
+/// l'écran peut changer.
+fn head(pixels: &[Rgb8Pixel], width: usize) -> anyhow::Result<(usize, usize, usize, usize)> {
+    let column: Vec<Rgb8Pixel> = pixels.chunks(width).map(|line| line[AXIS]).collect();
+    // Le fond du panneau sépare l'heure, la tête, l'état et les boutons.
+    let mut top = 0;
+    let mut runs = Vec::new();
+    for part in column.chunk_by(|first, second| {
+        let panel = column[column.len() / 8];
+        (*first == panel) == (*second == panel)
+    }) {
+        if part[0] != column[column.len() / 8] {
+            runs.push((part.len(), top));
+        }
+        top += part.len();
+    }
+    let (side, top) = runs.into_iter().max().unwrap_or_default();
+    ensure!(
+        (300..700).contains(&side) && side / 2 <= AXIS,
+        "tête introuvable dans l'image : {side} pixels"
+    );
+    Ok((AXIS - side / 2, top, side, side))
+}
+
 /// Un visage par moment de la vie de l'assistant.
 fn faces(camera: &mut Camera, album: &Album) -> anyhow::Result<()> {
     let ui = camera.ui.as_weak().unwrap();
+    let (width, _) = camera.size();
+    let place = head(camera.frame(), width)?;
     for (mood, phase, millis) in [
         (Mood::Idle, Phase::Idle, 700),
         (Mood::Listening, Phase::Listening, 900),
@@ -156,7 +184,7 @@ fn faces(camera: &mut Camera, album: &Album) -> anyhow::Result<()> {
             screen.set_eye_right(eyes.right.as_str().into());
         });
         let name = format!("visage-{mood:?}").to_lowercase();
-        album.save(&name, pixels, HEAD)?;
+        album.save(&name, pixels, place)?;
         let view = std::rc::Rc::clone(&camera.view);
         view.borrow_mut().leave_talk(&ui);
     }
