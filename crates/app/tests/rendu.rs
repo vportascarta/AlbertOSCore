@@ -872,6 +872,13 @@ fn son_et_canaux(state: &State<'_>) {
     ]));
 }
 
+fn calme_la_nuit(state: &State<'_>) {
+    state.set_rest_mode(RestChoice::Schedule);
+    state.set_rest_start(22 * 60 + 30);
+    state.set_rest_end(7 * 60);
+    state.set_rest_alarms(true);
+}
+
 fn parametres(bench: &Bench) {
     let state = bench.ui.global::<State>();
     let facts = |title: &str, facts: &[(&str, &str)]| FactGroup {
@@ -908,10 +915,7 @@ fn parametres(bench: &Bench) {
         "Logiciel",
         &[("Version", "0.2.0"), ("Emplacement", "A")],
     )]));
-    state.set_rest_mode(RestChoice::Schedule);
-    state.set_rest_start(22 * 60 + 30);
-    state.set_rest_end(7 * 60);
-    state.set_rest_alarms(true);
+    calme_la_nuit(&state);
     state.set_admin_address("http://192.168.1.42:8080".into());
     state.set_admin_code("K7QF2MXA".into());
     state.set_update(UpdateInfo {

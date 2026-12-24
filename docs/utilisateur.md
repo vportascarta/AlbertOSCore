@@ -161,6 +161,7 @@ N'installe que des modules dont tu connais l'auteur : un module autorisé lit se
 - **Écrire :** la touche clavier ouvre un clavier à l'écran. Le texte apparaît au-dessus des touches et n'est envoyé qu'avec ✓.
 - **Suite de la conversation :** si Albert pose une question, il réécoute tout seul. Change cela dans **Réglages > Conversation** : toujours, ou jamais.
 - **Retour au repos :** une minute sans rien faire referme la conversation.
+- **Sons :** deux notes qui montent disent que c'est à toi de parler, un battement discret qu'Albert réfléchit, trois notes vives qu'une action est faite, deux notes qui descendent que tu as annulé. **Réglages > Notifications > Sons** les coupe tous.
 - **Historique :** relis une conversation, cherche un mot ou une date (« 23 décembre »), efface-en une ou toutes. Elles disparaissent aussi de l'administration, et Albert les oublie.
 - **Boutons de confirmation :** une action sensible attend deux minutes au plus, puis s'annule.
 
@@ -170,7 +171,7 @@ Demande-les en parlant ou en écrivant :
 
 | Tu dis | Albert |
 | --- | --- |
-| « Mets dix minutes pour les pâtes » | Affiche un compte à rebours sous l'heure, puis sonne en boucle jusqu'à ce que tu l'arrêtes, une minute au plus |
+| « Mets dix minutes pour les pâtes » | Affiche un compte à rebours sous l'heure, puis sonne, avec deux secondes de pause entre chaque sonnerie, jusqu'à ce que tu l'arrêtes, une minute au plus |
 | « Rappelle-moi de sortir les poubelles tous les mardis à 20 h » | Affiche et lit le rappel à l'heure dite. **Dans 10 min** le repousse |
 | « Vérifie la maison toutes les heures et dis-moi s'il y a quelque chose à faire » | Travaille en silence. Une notification n'arrive que s'il y a quelque chose à signaler, et disparaît une fois le problème réglé |
 | « Ajoute cinq minutes », « annule le rappel du dentiste », « qu'est-ce qui est prévu ? » | Modifie ou liste |

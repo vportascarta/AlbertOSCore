@@ -2,9 +2,9 @@
 //!
 //! Slint garde le fil principal ; tokio fait tourner le reste à côté.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use albertos::bench;
 use albertos::control::Control;
@@ -20,6 +20,7 @@ use albertos_admin::device::Mode;
 use albertos_core::config::data_folder;
 use albertos_core::sound::Sound;
 use albertos_core::voice::Command;
+use albertos_core::widget::CANCEL;
 use albertos_core::{Event, clock};
 use albertos_ui::{Grip, Logic, MainWindow, State};
 use anyhow::Context;
@@ -37,6 +38,8 @@ static GLOBAL: MiMalloc = MiMalloc;
 const QUEUE: usize = 8;
 /// Trente images par seconde : fluide pour un visage, et tenable par un Pi.
 const FRAME: Duration = Duration::from_millis(33);
+/// Temps qu'un module met au plus à confirmer une annulation.
+const ANSWER: Duration = Duration::from_secs(3);
 
 fn main() -> anyhow::Result<()> {
     let mut arguments = std::env::args().skip(1);
@@ -137,10 +140,18 @@ fn connect(
         let commands = commands.clone();
         move |text| drop(commands.try_send(Command::Ask(text.into())))
     });
+    // Dernière annulation, tant que le module ne l'a pas confirmée.
+    let refused = Rc::new(Cell::new(None::<Instant>));
     logic.on_action({
         let (modules, view) = (control.modules().clone(), Rc::clone(&view));
+        let (control, cancelled) = (control.clone(), Rc::clone(&refused));
         move |source, id| {
             view.borrow_mut().press(&id);
+            if id.starts_with(CANCEL) {
+                // Tout de suite : le module peut n'avoir rien à répondre.
+                cancelled.set(Some(Instant::now()));
+                chime(&control, Sound::Cancel);
+            }
             modules.action(&source, &id);
         }
     });
@@ -201,21 +212,32 @@ fn connect(
             if let Event::Tile { source, widgets } = &event {
                 control.offered(source, widgets);
             }
-            let notify = control.config().notify;
-            if matches!(event, Event::Failure(_)) && notify.sound && !notify.rest.is_active() {
-                let session = control.session().clone();
-                tokio::spawn(async move {
-                    // Le message est à l'écran, avec ou sans haut-parleur.
-                    if let Err(error) = session.play(Sound::Error).await {
-                        tracing::debug!(%error, "erreur sans son");
-                    }
-                });
+            match event {
+                Event::Failure(_) => chime(&control, Sound::Error),
+                // Le module confirme une annulation : elle a déjà son propre son.
+                Event::Acted if refused.take().is_some_and(|at| at.elapsed() < ANSWER) => {}
+                Event::Acted if !control.session().is_busy() => {
+                    chime(&control, Sound::Success);
+                }
+                _ => {}
             }
             shown.borrow_mut().apply(&window, event);
         }
     })
     .context("boucle d'événements indisponible")?;
     Ok(view)
+}
+
+/// Joue un son bref, si la personne en veut. L'écran dit la même chose.
+fn chime(control: &Control, sound: Sound) {
+    if control.config().notify.sound {
+        let session = control.session().clone();
+        tokio::spawn(async move {
+            if let Err(error) = session.play(sound).await {
+                tracing::debug!(%error, ?sound, "geste sans son");
+            }
+        });
+    }
 }
 
 /// Allume ou éteint le rétroéclairage, sur un écran qui en a un.

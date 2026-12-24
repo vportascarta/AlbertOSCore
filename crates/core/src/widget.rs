@@ -20,6 +20,8 @@ use crate::{Error, icon};
 const MAX_WIDGETS: usize = 24;
 /// Lignes, points ou étapes par bloc : borne le travail de l'interface.
 const MAX_ITEMS: usize = 200;
+/// Début de l'identifiant d'un bouton qui annule.
+pub const CANCEL: &str = "cancel";
 /// Boutons à icône par bloc : ils doivent rester assez larges pour un doigt.
 const MAX_BUTTONS: usize = 8;
 
@@ -349,6 +351,13 @@ impl Widget {
             Self::Image { title, .. } => (title, "Image"),
         };
         if title.is_empty() { kind } else { title }
+    }
+
+    /// Vrai s'il demande une confirmation : on peut l'annuler.
+    #[must_use]
+    pub fn asks(&self) -> bool {
+        matches!(self, Self::Actions { actions, .. }
+            if actions.iter().any(|action| action.id.starts_with(CANCEL)))
     }
 
     fn check(&self) -> Result<(), Error> {

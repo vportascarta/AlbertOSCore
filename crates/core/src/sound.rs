@@ -5,12 +5,20 @@ use wyoming::AudioFormat;
 /// Son à jouer selon ce qui arrive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sound {
-    /// Un minuteur est terminé ; se répète jusqu'à ce qu'on l'arrête.
+    /// Un minuteur est terminé ; revient jusqu'à ce qu'on l'arrête.
     Alarm,
     /// Un rappel arrive, ou une tâche a quelque chose à signaler.
     Notification,
     /// Une demande ou un bouton a échoué.
     Error,
+    /// À la personne de parler : une écoute commence, ou recommence.
+    Listen,
+    /// L'assistant réfléchit ; revient tant que la réponse n'est pas là.
+    Thinking,
+    /// Une action est faite.
+    Success,
+    /// La personne arrête une conversation, ou annule une action.
+    Cancel,
 }
 
 impl Sound {
@@ -19,6 +27,10 @@ impl Sound {
             Self::Alarm => include_bytes!("../sounds/alarm.wav"),
             Self::Notification => include_bytes!("../sounds/notification.wav"),
             Self::Error => include_bytes!("../sounds/error.wav"),
+            Self::Listen => include_bytes!("../sounds/listen.wav"),
+            Self::Thinking => include_bytes!("../sounds/thinking.wav"),
+            Self::Success => include_bytes!("../sounds/success.wav"),
+            Self::Cancel => include_bytes!("../sounds/cancel.wav"),
         }
     }
 
@@ -66,11 +78,21 @@ mod tests {
 
     #[test]
     fn chaque_son_se_lit() {
-        for sound in [Sound::Alarm, Sound::Notification, Sound::Error] {
+        for sound in [
+            Sound::Alarm,
+            Sound::Notification,
+            Sound::Error,
+            Sound::Listen,
+            Sound::Thinking,
+            Sound::Success,
+            Sound::Cancel,
+        ] {
             let (format, samples) = sound.samples().unwrap();
             assert_eq!((format.rate, format.width, format.channels), (44_100, 2, 1));
-            let seconds = samples.len() / (44_100 * 2);
-            assert!((1..5).contains(&seconds), "{sound:?} : {seconds} s");
+            let tenths = samples.len() / (4_410 * 2);
+            assert!((3..50).contains(&tenths), "{sound:?} : {tenths} dixièmes");
+            // Une écoute n'attend pas la fin d'un long carillon.
+            assert!(sound != Sound::Listen || tenths < 5);
         }
     }
 

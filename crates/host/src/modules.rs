@@ -685,6 +685,7 @@ impl ToolProvider for Modules {
                     name: format!("{id}{SEPARATOR}{}", tool.name),
                     description: format!("{} : {}", handle.name, tool.description),
                     parameters: tool.parameters.clone(),
+                    acts: tool.acts,
                 })
             })
             .collect()

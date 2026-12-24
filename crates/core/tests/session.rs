@@ -212,6 +212,7 @@ fn session_with(
         tts: Some(Arc::new(Speech)),
         wake: None,
         follow_up,
+        sounds: false,
     };
     let session = Session::new(assistant, voice, Mic, output.clone(), events, &journal);
     let (commands, queue) = mpsc::channel(4);
@@ -503,9 +504,10 @@ async fn un_minuteur_sonne_en_boucle_jusqu_a_ce_qu_on_l_arrete() {
     std::thread::sleep(Duration::from_millis(20));
     sleep(Duration::from_secs(31)).await;
     let (opened, played) = *speaker.0.lock().unwrap();
-    // Une fois pour l'annonce, puis une seule ouverture pour toute la boucle.
-    assert_eq!(opened, 2);
-    assert!((12..=15).contains(&played), "{played}");
+    // L'annonce, puis une sonnerie de 2,2 secondes toutes les 4,2 : deux de pause.
+    // La dernière peut être en train de sonner.
+    assert!((7..=8).contains(&opened), "{opened}");
+    assert!(opened - played <= 1, "{played}");
     reminders.act(timer.id, Action::Dismiss).unwrap();
     sleep(Duration::from_millis(100)).await;
     let stopped = *speaker.0.lock().unwrap();
@@ -561,4 +563,113 @@ async fn une_notification_piegee_reste_une_donnee() {
         seen[3].last(),
         Some(Message::Tool { failed: false, .. })
     ));
+}
+
+/// Haut-parleur qui note la durée de chaque son, en dixièmes de seconde.
+#[derive(Clone, Default)]
+struct Heard(Arc<Mutex<Vec<usize>>>);
+
+#[async_trait]
+impl Speaker for Heard {
+    async fn play(&self, mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>) -> Result<(), Error> {
+        let mut index = None;
+        while let Some((format, chunk)) = audio.recv().await {
+            let frames = chunk.len() / usize::from(format.width * format.channels);
+            let tenths = frames * 10 / usize::try_from(format.rate).unwrap();
+            let index = *index.get_or_insert_with(|| {
+                let mut heard = self.0.lock().unwrap();
+                heard.push(0);
+                heard.len() - 1
+            });
+            self.0.lock().unwrap()[index] += tenths;
+            sleep(Duration::from_millis(u64::try_from(tenths).unwrap() * 100)).await;
+        }
+        Ok(())
+    }
+}
+
+/// Micro au rythme d'un vrai : une seconde de voix, puis le silence.
+struct Paced;
+
+impl Microphone for Paced {
+    fn open(&self) -> Result<mpsc::Receiver<Vec<u8>>, Error> {
+        let (sender, audio) = mpsc::channel(4);
+        tokio::spawn(async move {
+            for step in 0.. {
+                sleep(Duration::from_millis(50)).await;
+                let loud = if step < 26 { [0, 32] } else { [0, 0] };
+                if sender.send(loud.repeat(800)).await.is_err() {
+                    return;
+                }
+            }
+        });
+        Ok(audio)
+    }
+}
+
+/// Modèle qui prend son temps.
+struct Thoughtful(Script);
+
+#[async_trait]
+impl LanguageModel for Thoughtful {
+    async fn complete(
+        &self,
+        messages: &[Message],
+        tools: &[ToolSpec],
+        on_text: &mut OnText<'_>,
+    ) -> Result<Completion, Error> {
+        sleep(Duration::from_secs(3)).await;
+        self.0.complete(messages, tools, on_text).await
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn chaque_moment_a_son_signal() {
+    /// Durées de `scripts/sons.py`, en dixièmes, puis celle d'une phrase lue.
+    const LISTEN: usize = 3;
+    const THINKING: usize = 9;
+    const SUCCESS: usize = 5;
+    const CANCEL: usize = 4;
+    let (events, mut received) = mpsc::unbounded_channel();
+    let journal = Journal::default();
+    let folder = tempfile::tempdir().unwrap();
+    let database = Database::open(&folder.path().join("history.db")).unwrap();
+    let reminders = Reminders::open(database, events.clone()).unwrap();
+    let model = Thoughtful(Script::new([
+        call("set_timer", json!({ "minutes": 5 })),
+        say("C'est parti. Autre chose ?"),
+        say("Bien."),
+    ]));
+    let assistant = Assistant::new(model, vec![Arc::new(reminders)], events.clone(), &journal);
+    let speaker = Heard::default();
+    let voice = Voice {
+        stt: Some(Arc::new(Speech)),
+        tts: Some(Arc::new(Speech)),
+        wake: None,
+        follow_up: FollowUp::Question,
+        sounds: true,
+    };
+    let session = Session::new(assistant, voice, Paced, speaker.clone(), events, &journal);
+    let (commands, queue) = mpsc::channel(4);
+    tokio::spawn(session.run(queue));
+    commands.send(Command::Talk).await.unwrap();
+    until(&mut received, Phase::Speaking).await;
+    let first = speaker.0.lock().unwrap().clone();
+    assert_eq!(first[0], LISTEN);
+    assert_eq!(first[1], THINKING);
+    assert_eq!(first.iter().filter(|sound| **sound == SUCCESS).count(), 1);
+
+    // C'est de nouveau à la personne : le même signal revient, puis elle abandonne.
+    until(&mut received, Phase::Listening).await;
+    sleep(Duration::from_millis(400)).await;
+    assert_eq!(speaker.0.lock().unwrap().last(), Some(&LISTEN));
+    commands.send(Command::Stop).await.unwrap();
+    until(&mut received, Phase::Idle).await;
+    sleep(Duration::from_secs(1)).await;
+    assert_eq!(speaker.0.lock().unwrap().last(), Some(&CANCEL));
+    // Fermer ce qui est déjà fini ne fait aucun bruit.
+    let count = speaker.0.lock().unwrap().len();
+    commands.send(Command::Stop).await.unwrap();
+    sleep(Duration::from_secs(1)).await;
+    assert_eq!(speaker.0.lock().unwrap().len(), count);
 }

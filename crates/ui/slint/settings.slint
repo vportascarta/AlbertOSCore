@@ -354,7 +354,7 @@ component NoticesPage inherits VerticalLayout {
         SettingSwitch {
             checked: State.notify-sound;
             label: "Sons";
-            description: "Pour les notifications et les erreurs. Sans son, elles s’affichent quand même.";
+            description: "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même.";
             activated => { Logic.notify(!State.notify-sound, State.notify-speak); }
         }
         SettingSwitch {

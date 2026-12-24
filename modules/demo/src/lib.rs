@@ -96,6 +96,7 @@ impl Guest for Demo {
         let tools = TOOLS.map(|(name, title, description)| {
             json!({
                 "name": name, "title": title, "description": description,
+                "acts": matches!(name, "lumieres" | "porte"),
                 "parameters": { "type": "object", "properties": {} },
             })
         });

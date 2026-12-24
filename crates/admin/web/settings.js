@@ -452,7 +452,7 @@ export function display(root) {
         choice("Après une réponse, écouter de nouveau", draft.follow_up, [["question", "Si l’assistant pose une question"], ["always", "Toujours, jusqu’à un silence"], ["off", "Jamais"]], (mode) => set(["follow_up"], mode)),
         toggle(["display", "history"], "Garder l’historique sur l’appareil", "Sans photo ni son. Le désactiver efface les conversations gardées.")),
       group("Notifications", "Minuteurs, rappels et ce que trouvent les tâches programmées.",
-        toggle(["notify", "sound"], "Sons", "Pour les notifications et les erreurs. Sans son, elles s’affichent quand même."),
+        toggle(["notify", "sound"], "Sons", "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même."),
         toggle(["notify", "speak"], "Lire à voix haute", "Demande une synthèse vocale.")),
       group("Ne pas déranger", "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute.",
         choice("Quand", rest.mode, [["off", "Jamais"], ["schedule", "Chaque jour, entre deux heures"], ["always", "Maintenant, jusqu’à ce que je l’arrête"]], (mode) => { set(["notify", "rest", "mode"], mode); draw(); }),

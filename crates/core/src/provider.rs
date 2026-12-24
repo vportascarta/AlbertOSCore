@@ -82,6 +82,9 @@ pub struct ToolSpec {
     pub description: String,
     /// Schéma JSON des arguments.
     pub parameters: Value,
+    /// Vrai s'il fait quelque chose, au lieu de seulement renseigner : une réussite
+    /// s'entend alors.
+    pub acts: bool,
 }
 
 /// Réponse complète du modèle.

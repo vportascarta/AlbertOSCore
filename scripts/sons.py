@@ -72,3 +72,23 @@ write(folder / "notification.wav", 1.6, [
 write(folder / "error.wav", 1.1, [
     (0.00, "D#4", 0.5, 0.9, 0.5, 0.5), (0.17, "C4", 0.5, 0.95, 0.45, 0.55), (0.36, "G#3", 0.74, 1.0, 0.35, 0.6),
 ], 0.65)
+
+# « À toi » : deux notes brèves qui montent, finies avant que le micro n'écoute.
+write(folder / "listen.wav", 0.32, [
+    (0.00, "A5", 0.22, 0.8, 0.5, 0.1), (0.09, "E6", 0.23, 0.9, 0.5, 0.0),
+], 0.5)
+
+# Réflexion : un battement feutré, assez bas pour s'oublier.
+write(folder / "thinking.wav", 0.9, [
+    (0.00, "D5", 0.5, 0.8, 0.1, 0.3), (0.22, "F#5", 0.6, 0.6, 0.1, 0.2),
+], 0.16)
+
+# Action réussie : un petit élan vers le haut, net.
+write(folder / "success.wav", 0.55, [
+    (0.00, "E5", 0.3, 0.8, 0.6, 0.2), (0.08, "B5", 0.35, 0.9, 0.6, 0.1), (0.16, "E6", 0.38, 0.7, 0.5, 0.0),
+], 0.5)
+
+# Annulation : l'inverse de « à toi », plus sourd.
+write(folder / "cancel.wav", 0.42, [
+    (0.00, "A5", 0.25, 0.8, 0.3, 0.2), (0.11, "D5", 0.3, 0.9, 0.2, 0.3),
+], 0.45)

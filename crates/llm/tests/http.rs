@@ -61,6 +61,7 @@ fn tool() -> ToolSpec {
         name: "meteo".to_owned(),
         description: "Météo".to_owned(),
         parameters: json!({ "type": "object", "properties": { "ville": { "type": "string" } } }),
+        acts: false,
     }
 }
 

@@ -2,7 +2,7 @@ use std::fmt;
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 use crate::config::Channel;
 use crate::conversation::{StepKind, Trace, describe_messages, describe_tools};
@@ -10,6 +10,7 @@ use crate::journal::{Journal, Kind, Recorder};
 use crate::provider::{Completion, LanguageModel, Message, ToolCall, ToolSpec};
 use crate::reminder::Post;
 use crate::tool::ToolProvider;
+use crate::widget::Widget;
 use crate::{Error, Event};
 
 /// Allers-retours avec les outils pour une demande : arrête un modèle qui tourne en rond.
@@ -82,6 +83,7 @@ fn listen_spec() -> ToolSpec {
                       pas de question."
             .to_owned(),
         parameters: serde_json::json!({ "type": "object", "properties": {} }),
+        acts: false,
     }
 }
 
@@ -103,6 +105,8 @@ struct Inner {
     history: Mutex<History>,
     events: mpsc::UnboundedSender<Event>,
     recorder: Recorder,
+    /// Actions réussies dans la conversation, pour les faire entendre.
+    acted: watch::Sender<u64>,
 }
 
 /// Agent qui répond aux demandes avec un LLM et des outils.
@@ -143,10 +147,16 @@ impl Assistant {
                 history: Mutex::default(),
                 events,
                 recorder: journal.recorder("assistant", []),
+                acted: watch::Sender::new(0),
             }),
             quiet: false,
             tools: true,
         }
+    }
+
+    /// Change à chaque action réussie, à partir de maintenant.
+    pub(crate) fn acted(&self) -> watch::Receiver<u64> {
+        self.inner.acted.subscribe()
     }
 
     /// Change le modèle, son repli et les consignes, dès la prochaine demande.
@@ -501,8 +511,15 @@ impl Assistant {
             Some((provider, _)) => provider.call(&call.name, &call.arguments).await,
             None => Err(Error::tool(format!("outil inconnu : {}", call.name))),
         };
+        let acts = tools
+            .iter()
+            .any(|(_, spec)| spec.name == call.name && spec.acts);
         let (content, failed) = match result {
             Ok(output) => {
+                // Une action qui attend un accord n'est pas encore faite.
+                if acts && !self.quiet && !output.widgets.iter().any(Widget::asks) {
+                    self.inner.acted.send_modify(|count| *count += 1);
+                }
                 if !output.widgets.is_empty() {
                     step.detail("Cartes affichées", output.widgets.len().to_string());
                     if let Ok(widgets) = serde_json::to_value(&output.widgets) {

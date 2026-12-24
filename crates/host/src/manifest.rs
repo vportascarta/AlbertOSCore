@@ -103,6 +103,9 @@ pub(crate) struct Tool {
     /// Mode proposé par le module.
     #[serde(default)]
     pub(crate) mode: ToolMode,
+    /// Vrai s'il agit au lieu de renseigner.
+    #[serde(default)]
+    pub(crate) acts: bool,
     pub(crate) parameters: Value,
 }
 

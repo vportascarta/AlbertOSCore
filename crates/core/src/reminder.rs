@@ -1009,6 +1009,7 @@ impl ToolProvider for Reminders {
             name: name.to_owned(),
             description: description.to_owned(),
             parameters,
+            acts: name != LIST,
         };
         vec![
             spec(

@@ -70,6 +70,7 @@ pub fn voice(config: &Config) -> Result<Voice, Error> {
         tts,
         wake,
         follow_up: config.follow_up,
+        sounds: config.notify.sound,
     })
 }
 

@@ -23,6 +23,14 @@ use crate::sentence::Sentences;
 use crate::sound::Sound;
 use crate::{Assistant, Error, Event, MicrophoneTest, Phase};
 
+/// Pause entre deux sonneries d'un minuteur.
+const PAUSE: Duration = Duration::from_secs(2);
+/// Réflexion trop courte pour qu'un son serve à quelque chose.
+const THINK_DELAY: Duration = Duration::from_millis(700);
+/// Pause entre deux sons de réflexion.
+const THINK_PAUSE: Duration = Duration::from_millis(1_600);
+/// Au-delà, le haut-parleur est en panne : l'écoute commence sans signal.
+const CUE: Duration = Duration::from_millis(1_200);
 /// Silence qui termine une phrase : plus court, il coupe les hésitations.
 const END_SILENCE: Duration = Duration::from_millis(1_200);
 /// Attente d'un premier mot avant d'abandonner.
@@ -87,6 +95,8 @@ pub struct Voice {
     pub wake: Option<Arc<dyn WakeWord>>,
     /// Quand rouvrir le micro après une réponse.
     pub follow_up: FollowUp,
+    /// Accompagne la conversation de sons brefs.
+    pub sounds: bool,
 }
 
 impl fmt::Debug for Voice {
@@ -96,6 +106,7 @@ impl fmt::Debug for Voice {
             .field("tts", &self.tts.is_some())
             .field("wake", &self.wake.is_some())
             .field("follow_up", &self.follow_up)
+            .field("sounds", &self.sounds)
             .finish()
     }
 }
@@ -189,27 +200,67 @@ impl Session {
     ///
     /// Échoue si le haut-parleur est absent ou occupé.
     pub async fn play(&self, sound: Sound) -> Result<(), Error> {
-        self.sound(sound, false).await
+        tokio::select! {
+            result = self.sound(sound) => result,
+            () = self.inner.started.notified() => Ok(()),
+        }
     }
 
-    /// Joue `sound` en boucle, sans blanc entre deux tours, jusqu'à être abandonné ou
+    /// Rejoue `sound` après une pause, encore et encore, jusqu'à être abandonné ou
     /// jusqu'au début d'un échange.
     pub(crate) async fn repeat(&self, sound: Sound) -> Result<(), Error> {
-        self.sound(sound, true).await
+        let again = async {
+            loop {
+                sleep(PAUSE).await;
+                self.sound(sound).await?;
+            }
+        };
+        tokio::select! {
+            result = again => result,
+            () = self.inner.started.notified() => Ok(()),
+        }
     }
 
-    async fn sound(&self, sound: Sound, forever: bool) -> Result<(), Error> {
+    async fn sound(&self, sound: Sound) -> Result<(), Error> {
         let Some((format, samples)) = sound.samples() else {
             return Ok(());
         };
         let (sender, audio) = mpsc::channel(1);
         let feed = async move {
-            // Un seul programme joue tous les tours : le son ne s'interrompt pas.
-            while sender.send((format, samples.clone())).await.is_ok() && forever {}
+            // Le haut-parleur a pu refuser : son erreur le dira.
+            drop(sender.send((format, samples)).await);
         };
-        tokio::select! {
-            (result, ()) = async { tokio::join!(self.inner.speaker.play(audio), feed) } => result,
-            () = self.inner.started.notified() => Ok(()),
+        let (result, ()) = tokio::join!(self.inner.speaker.play(audio), feed);
+        result
+    }
+
+    /// Accompagne la conversation d'un son, si la personne en veut. Un haut-parleur en
+    /// panne ne la retient pas.
+    async fn cue(&self, sound: Sound) {
+        if self.voice().sounds
+            && let Err(error) = self.sound(sound).await
+        {
+            tracing::debug!(%error, ?sound, "conversation sans son");
+        }
+    }
+
+    /// Fait patienter pendant la réflexion, et dit chaque action réussie, jusqu'à `end`.
+    async fn hum(&self, end: oneshot::Receiver<()>) {
+        let mut acted = self.inner.assistant.acted();
+        let mut end = pin!(end);
+        let mut wait = THINK_DELAY;
+        loop {
+            let think = async {
+                sleep(wait).await;
+                self.cue(Sound::Thinking).await;
+            };
+            tokio::select! {
+                biased;
+                // Joué en entier, même si la réponse arrive : c'est une nouvelle.
+                Ok(()) = acted.changed() => self.cue(Sound::Success).await,
+                _ended = &mut end => return,
+                () = think => wait = THINK_PAUSE,
+            }
         }
     }
 
@@ -272,6 +323,8 @@ impl Session {
     /// Traite les commandes jusqu'à la fermeture du canal.
     pub async fn run(self, mut commands: mpsc::Receiver<Command>) {
         let mut next = None;
+        // Vrai si la commande reçue a coupé un échange.
+        let mut cut = false;
         loop {
             let (command, origin) = match next.take() {
                 Some((command, Some(origin))) => (command, origin),
@@ -282,8 +335,19 @@ impl Session {
                     None => return,
                 },
             };
+            let was_cut = std::mem::take(&mut cut);
             if command == Command::Stop {
                 self.emit(Event::Phase(Phase::Idle));
+                if was_cut {
+                    // À part : la prochaine demande n'attend pas la fin du son.
+                    let session = self.clone();
+                    tokio::spawn(async move {
+                        tokio::select! {
+                            () = session.cue(Sound::Cancel) => {}
+                            () = session.inner.started.notified() => {}
+                        }
+                    });
+                }
                 continue;
             }
             if command == Command::TestMicrophone {
@@ -325,7 +389,10 @@ impl Session {
                                 let _ = end.send(());
                             }
                         }
-                        Some(command) => break Some((command, None)),
+                        Some(command) => {
+                            cut = true;
+                            break Some((command, None));
+                        }
                         None => return,
                     }
                 }
@@ -415,12 +482,15 @@ impl Session {
         }
         self.emit(Event::Phase(Phase::Thinking));
         let Some(tts) = voice.tts else {
-            return self
-                .inner
-                .assistant
-                .ask(request, trace, None)
-                .await
-                .map(|_answer| false);
+            let (end, ended) = oneshot::channel();
+            let answer = async {
+                let answer = self.inner.assistant.ask(request, trace, None).await;
+                // Échoue si l'attente est déjà finie : même effet.
+                let _ = end.send(());
+                answer
+            };
+            let (answer, ()) = tokio::join!(answer, self.hum(ended));
+            return answer.map(|_answer| false);
         };
         // La voix lit chaque phrase dès qu'elle est complète, pendant que le modèle
         // écrit la suite.
@@ -460,6 +530,17 @@ impl Session {
         };
         listening.store(true, Ordering::Relaxed);
         self.emit(Event::Phase(Phase::Listening));
+        // Le micro tourne déjà, mais ce qu'il entend du signal est jeté.
+        let mut cue = pin!(tokio::time::timeout(CUE, self.cue(Sound::Listen)));
+        loop {
+            tokio::select! {
+                biased;
+                _played = &mut cue => break,
+                chunk = microphone.recv() => if chunk.is_none() {
+                    break;
+                },
+            }
+        }
         let (audio, received) = mpsc::channel(QUEUE);
         let capture = async move {
             let mut detector = Detector::default();
@@ -524,6 +605,12 @@ impl Session {
         let step = OnceLock::new();
         let (synthesized, received) = mpsc::channel::<(AudioFormat, Vec<u8>)>(QUEUE);
         let (paced, audio) = mpsc::channel(QUEUE);
+        // Un seul son à la fois : la voix attend que l'attente se taise.
+        let (begin, ready) = oneshot::channel();
+        let playback = async {
+            self.hum(ready).await;
+            self.inner.speaker.play(audio).await
+        };
         let synthesis = async {
             let mut sentences = Sentences::default();
             let mut read = String::new();
@@ -553,8 +640,8 @@ impl Session {
         };
         let (synthesis, (), playback) = tokio::join!(
             synthesis,
-            self.pace(received, paced, &step, trace),
-            self.inner.speaker.play(audio)
+            self.pace(received, paced, begin, &step, trace),
+            playback
         );
         let result = synthesis.and(playback);
         if let Some(step) = step.into_inner() {
@@ -568,12 +655,18 @@ impl Session {
         &self,
         mut received: mpsc::Receiver<(AudioFormat, Vec<u8>)>,
         paced: mpsc::Sender<(AudioFormat, Vec<u8>)>,
+        begin: oneshot::Sender<()>,
         step: &OnceLock<StepTrace>,
         trace: &Trace,
     ) {
         let mut due: Option<Instant> = None;
+        // Abandonné, même sans un mot de réponse, il finit aussi l'attente.
+        let mut begin = Some(begin);
         while let Some((format, chunk)) = received.recv().await {
             trace.hear(format, &chunk);
+            if let Some(begin) = begin.take() {
+                let _ = begin.send(());
+            }
             // Des blocs de 50 ms : l'animation suit la voix, pas les paquets du réseau.
             for part in chunk.chunks(bytes_per(format, Duration::from_millis(50))) {
                 let now = Instant::now();

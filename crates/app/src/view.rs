@@ -9,7 +9,9 @@ use std::time::{Duration, Instant};
 
 use albertos_core::config::{Display, Rest};
 use albertos_core::icon;
-use albertos_core::widget::{ChartKind, Group, Slider, Tint as CoreTint, Tone as CoreTone, Widget};
+use albertos_core::widget::{
+    CANCEL, ChartKind, Group, Slider, Tint as CoreTint, Tone as CoreTone, Widget,
+};
 use albertos_core::{Event, Phase as CorePhase};
 use albertos_ui::{
     Card, CardAction, CardKind, ControlGroup, Entry, EntryKind, Grip, IconAction, IconGlyph,
@@ -36,8 +38,6 @@ const SLEEP_AFTER: Duration = Duration::from_mins(5);
 const MAX_ENTRIES: usize = 60;
 /// Marque un module entièrement masqué.
 const WHOLE: &str = "*";
-/// Début du nom d'un bouton qui annule, voir `wit/module.wit`.
-const CANCEL: &str = "cancel";
 
 /// Temps écoulé depuis une origine quelconque.
 type Clock = Box<dyn Fn() -> Duration>;
@@ -156,7 +156,7 @@ impl View {
             Event::ToolEnded { failed } => self.avatar.tool_ended(failed, (self.clock)()),
             Event::Acted => self.avatar.approve((self.clock)()),
             Event::Widgets { source, widgets } => {
-                if asks(&widgets) {
+                if widgets.iter().any(Widget::asks) {
                     self.avatar.ask((self.clock)());
                 }
                 self.open_talk(window);
@@ -533,7 +533,9 @@ impl View {
     fn place(&mut self, window: &MainWindow, source: String, widgets: Vec<Widget>) {
         let before = self.tiles.get(&source);
         let same = before == Some(&widgets);
-        if asks(&widgets) && !before.is_some_and(|before| asks(before)) {
+        if widgets.iter().any(Widget::asks)
+            && !before.is_some_and(|before| before.iter().any(Widget::asks))
+        {
             self.avatar.ask((self.clock)());
         }
         if widgets.is_empty() {
@@ -663,14 +665,6 @@ fn is_hidden(hidden: &BTreeMap<String, Vec<String>>, source: &str, name: &str) -
     hidden
         .get(source)
         .is_some_and(|names| names.iter().any(|hidden| hidden == WHOLE || hidden == name))
-}
-
-/// Vrai si un widget demande une confirmation : on peut l'annuler.
-fn asks(widgets: &[Widget]) -> bool {
-    widgets.iter().any(|widget| {
-        matches!(widget, Widget::Actions { actions, .. }
-            if actions.iter().any(|action| action.id.starts_with(CANCEL)))
-    })
 }
 
 fn show_eyes(window: &MainWindow, left: &str, right: &str) {

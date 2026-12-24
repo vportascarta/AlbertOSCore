@@ -57,6 +57,7 @@ impl ToolProvider for Builtin {
                 name: NOW.to_owned(),
                 description: "Donne la date, l'heure et le fuseau horaire locaux.".to_owned(),
                 parameters: json!({ "type": "object", "properties": {} }),
+                acts: false,
             },
             ToolSpec {
                 name: SHOW.to_owned(),
@@ -76,6 +77,7 @@ impl ToolProvider for Builtin {
                     },
                     "required": ["title"]
                 }),
+                acts: false,
             },
         ]
     }
