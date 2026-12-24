@@ -11,6 +11,7 @@ use albertos::control::Control;
 use albertos::history::Item;
 use albertos::past;
 use albertos::view::View;
+use albertos::welcome;
 use albertos::zoom;
 use albertos_admin::Backend;
 use albertos_core::config::{Display, Rest, RestMode};
@@ -284,11 +285,11 @@ fn parcours_complet() {
     reglables(&bench);
     parametres(&bench);
     accueil(&bench);
-    anglais(&bench);
+    langues(&bench);
 }
 
 /// La langue choisie change tout l'écran sans le relancer, et le français revient.
-fn anglais(bench: &Bench) {
+fn langues(bench: &Bench) {
     let folder = tempfile::tempdir().unwrap();
     let (events, mut received) = tokio::sync::mpsc::unbounded_channel();
     let runtime = tokio::runtime::Runtime::new().unwrap();
@@ -299,7 +300,7 @@ fn anglais(bench: &Bench) {
         while let Ok(event) = received.try_recv() {
             bench.apply(event);
         }
-        bench.ui.global::<State>().set_language(code.into());
+        welcome::mark_language(&bench.ui, code);
     };
     let state = bench.ui.global::<State>();
     let draw = |language: &str| -> Vec<Vec<u8>> {
@@ -323,6 +324,7 @@ fn anglais(bench: &Bench) {
         }
         state.set_page(Page::Welcome);
         for step in [
+            WelcomeStep::Language,
             WelcomeStep::Code,
             WelcomeStep::Wifi,
             WelcomeStep::Sound,
@@ -336,14 +338,34 @@ fn anglais(bench: &Bench) {
     };
     choose("fr");
     let french = draw("fr");
-    choose("en");
-    assert_eq!(state.get_themes().row_data(0).unwrap().name, "Ocean");
-    let english = draw("en");
-    for (page, (french, english)) in french.iter().zip(&english).enumerate() {
-        assert_ne!(french, english, "la page {page} n'est pas traduite");
+    for (code, ocean) in [
+        ("en", "Ocean"),
+        ("es", "Océano"),
+        ("it", "Oceano"),
+        ("pt", "Oceano"),
+    ] {
+        choose(code);
+        assert_eq!(state.get_themes().row_data(0).unwrap().name, ocean);
+        for (page, (french, other)) in french.iter().zip(&draw(code)).enumerate() {
+            assert_ne!(french, other, "la page {page} n'est pas traduite en {code}");
+        }
     }
     choose("fr");
     assert_eq!(state.get_themes().row_data(0).unwrap().name, "Océan");
+    // La liste s'ouvre dans la page, et un toucher rend le rang de la langue.
+    let picked = Rc::new(Cell::new(-1));
+    bench.ui.global::<Logic>().on_choose_language({
+        let picked = Rc::clone(&picked);
+        move |index| picked.set(index)
+    });
+    state.set_page(Page::Welcome);
+    state.set_welcome_step(WelcomeStep::Language);
+    let closed = bench.draw("langues", 800, 480);
+    bench.tap(500.0, 155.0);
+    assert_ne!(bench.draw("langues-liste", 800, 480), closed);
+    bench.tap(500.0, 204.0);
+    assert_eq!(picked.get(), 0);
+    state.set_page(Page::Home);
 }
 
 /// Programme lancé sur un ordinateur : rien de ce que règle déjà son système.
@@ -1165,7 +1187,7 @@ fn accueil(bench: &Bench) {
 }
 
 /// Hauteur du champ du code, à 800 × 480.
-const FIELD: f32 = 310.0;
+const FIELD: f32 = 258.0;
 
 /// Centre d'une touche, à 800 × 480.
 fn place(key: char) -> (f32, f32) {

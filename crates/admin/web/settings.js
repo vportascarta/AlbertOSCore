@@ -1,5 +1,6 @@
 // Pages de réglages. Elles modifient un brouillon ; rien ne change sur l'appareil
 // avant « Enregistrer ».
+import { languages } from "/lang.js";
 import { api, every, h, heading, icon, lazy, say, start, t, tn } from "/ui.js";
 
 let saved = null, draft = null, installed = [];
@@ -452,7 +453,7 @@ export function display(root) {
     });
     root.replaceChildren(heading(t("Écran"), t("Ces réglages se changent aussi sur l’appareil, dans Réglages.")),
       group(t("Langue"), t("Celle de l’écran, de la voix, des réponses, des modules et de cette page."),
-        choice(t("Langue de l’appareil"), draft.language, [["fr", "Français"], ["en", "English"], ["es", t("Español (écran en français)")], ...(["fr", "en", "es"].includes(draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
+        choice(t("Langue de l’appareil"), draft.language, [...languages, ...(languages.some(([code]) => code === draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
       group(t("Apparence"), null, choice(t("Thème"), draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
         toggle(["display", "reduce_motion"], t("Réduire les animations"), t("Le visage change d’expression sans bouger."))),
       group(t("Conversation"), null,

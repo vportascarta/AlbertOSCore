@@ -1,7 +1,8 @@
 //! Traductions des textes d'AlbertOS.
 //!
-//! Le français est la langue du code et sert de clé : [`tr!`] y cherche la traduction
-//! dans la langue de l'appareil, et garde le français s'il n'y en a pas.
+//! Le français est la langue du code et sert de clé : [`tr!`] y cherche le texte dans la
+//! langue de l'appareil, et garde celui du code s'il n'y en a pas. Chaque dossier de
+//! `lang/` est une langue, français compris.
 //!
 //! ```
 //! use albertos_i18n::{tr, trn};
@@ -11,28 +12,55 @@
 //! assert_eq!(trn!(1_u64, "{n} minute", "{n} minutes"), "1 minute");
 //! ```
 //!
-//! Les catalogues sont dans `lang/`. Le test `catalogue` échoue s'il en manque un texte ;
+//! Le test `catalogue` échoue s'il en manque un texte ;
 //! `ALBERTOS_TRADUCTIONS=1 cargo test -p albertos-i18n` les y ajoute, à traduire.
 
-use std::borrow::Cow;
-use std::fmt::{Display, Write as _};
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::fmt::{self, Display, Write as _};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 include!(concat!(env!("OUT_DIR"), "/catalogue.rs"));
 
-/// Langue d'affichage.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Language {
-    /// Français, langue des textes du code.
-    #[default]
-    French,
-    /// Anglais.
-    English,
+/// Une langue : un dossier de `lang/`.
+#[derive(Debug)]
+struct Catalog {
+    code: &'static str,
+    name: &'static str,
+    locale: &'static str,
+    /// Signe entre l'unité et les décimales.
+    decimal: &'static str,
+    zero_is_single: bool,
+    /// Traductions, triées par texte du code.
+    texts: &'static [(&'static str, &'static str)],
+    plurals: &'static [(&'static str, [&'static str; 2])],
+    page: &'static str,
+}
+
+/// Langue d'affichage : une de celles de `lang/`.
+///
+/// Celle par défaut est le français, langue des textes du code.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Language {
+    /// Rang dans [`CATALOGS`], toujours valable.
+    place: usize,
+}
+
+impl fmt::Debug for Language {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Language").field(&self.code()).finish()
+    }
+}
+
+impl Default for Language {
+    fn default() -> Self {
+        Self { place: SOURCE }
+    }
 }
 
 impl Language {
-    /// Toutes les langues, dans l'ordre où on les propose.
-    pub const ALL: [Self; 2] = [Self::French, Self::English];
+    /// Toutes les langues, par ordre de code.
+    pub fn all() -> impl Iterator<Item = Self> {
+        (0..CATALOGS.len()).map(|place| Self { place })
+    }
 
     /// Langue d'un code comme `en`, `en-CA` ou `en_US.UTF-8`.
     ///
@@ -40,51 +68,47 @@ impl Language {
     #[must_use]
     pub fn from_code(code: &str) -> Self {
         let base = code.split(['-', '_', '.']).next().unwrap_or_default();
-        if base.eq_ignore_ascii_case("en") {
-            Self::English
-        } else {
-            Self::French
-        }
+        Self::all()
+            .find(|language| base.eq_ignore_ascii_case(language.code()))
+            .unwrap_or_default()
     }
 
-    /// Code à deux lettres.
+    fn catalog(self) -> &'static Catalog {
+        &CATALOGS[self.place]
+    }
+
+    /// Code, comme `fr` : le nom du dossier.
     #[must_use]
-    pub const fn code(self) -> &'static str {
-        match self {
-            Self::French => "fr",
-            Self::English => "en",
-        }
+    pub fn code(self) -> &'static str {
+        self.catalog().code
     }
 
     /// Nom de la langue, dans cette langue.
     #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::French => "Français",
-            Self::English => "English",
-        }
+    pub fn name(self) -> &'static str {
+        self.catalog().name
+    }
+
+    /// Code complet, comme `fr-CA`, pour écrire dates et nombres dans un navigateur.
+    #[must_use]
+    pub fn locale(self) -> &'static str {
+        self.catalog().locale
+    }
+
+    /// Textes de la page d'administration, en JSON : une traduction, ou ses deux formes,
+    /// pour chaque texte du code.
+    #[must_use]
+    pub fn page(self) -> &'static str {
+        self.catalog().page
     }
 
     /// Traduit `text`, ou le rend tel quel s'il n'est pas au catalogue.
     #[must_use]
     pub fn translate(self, text: &str) -> &str {
-        let table = match self {
-            Self::French => return text,
-            Self::English => EN,
-        };
-        table
+        let texts = self.catalog().texts;
+        texts
             .binary_search_by_key(&text, |(source, _)| source)
-            .map_or(text, |place| table[place].1)
-    }
-
-    /// Textes de la page d'administration, en JSON : une traduction, ou ses deux formes,
-    /// pour chaque texte français. Vide en français.
-    #[must_use]
-    pub const fn page(self) -> &'static str {
-        match self {
-            Self::French => "{}",
-            Self::English => EN_PAGE,
-        }
+            .map_or(text, |place| texts[place].1)
     }
 
     /// Traduit un texte dont la forme dépend de `count`.
@@ -95,50 +119,45 @@ impl Language {
         one: &'static str,
         other: &'static str,
     ) -> &'static str {
-        // Zéro est singulier en français, pluriel en anglais.
-        let ([one, other], single) = match self {
-            Self::French => ([one, other], count < 2),
-            Self::English => {
-                let place = EN_PLURALS.binary_search_by_key(&one, |(source, _)| source);
-                match place {
-                    Ok(place) => (EN_PLURALS[place].1, count == 1),
-                    Err(_absent) => ([one, other], count < 2),
-                }
-            }
+        let find = |language: Self| {
+            let plurals = language.catalog().plurals;
+            let place = plurals.binary_search_by_key(&one, |(source, _)| source);
+            place.ok().map(|place| plurals[place].1)
         };
-        if single { one } else { other }
+        // Un texte absent s'affiche en français, avec ses règles.
+        let (language, [one, other]) = match find(self) {
+            Some(forms) => (self, forms),
+            None => (Self::default(), [one, other]),
+        };
+        if count == 1 || count == 0 && language.catalog().zero_is_single {
+            one
+        } else {
+            other
+        }
     }
 }
 
 /// Langue de l'appareil : une seule pour tout le programme, quel que soit le fil. Un
 /// texte manqué pendant un changement s'affiche dans l'ancienne, sans autre effet.
-static CURRENT: AtomicU8 = AtomicU8::new(0);
+static CURRENT: AtomicUsize = AtomicUsize::new(SOURCE);
 
 /// Langue d'affichage en vigueur.
 #[must_use]
 pub fn language() -> Language {
-    match CURRENT.load(Ordering::Relaxed) {
-        1 => Language::English,
-        _ => Language::French,
+    Language {
+        place: CURRENT.load(Ordering::Relaxed),
     }
 }
 
 /// Change la langue d'affichage de tout le programme.
 pub fn set_language(language: Language) {
-    let value = match language {
-        Language::French => 0,
-        Language::English => 1,
-    };
-    CURRENT.store(value, Ordering::Relaxed);
+    CURRENT.store(language.place, Ordering::Relaxed);
 }
 
-/// Écrit un nombre déjà mis en forme avec la virgule ou le point de la langue.
+/// Écrit un nombre déjà mis en forme avec le signe décimal de la langue.
 #[must_use]
-pub fn decimal(number: &str) -> Cow<'_, str> {
-    match language() {
-        Language::French => Cow::Owned(number.replace('.', ",")),
-        Language::English => Cow::Borrowed(number),
-    }
+pub fn decimal(number: &str) -> String {
+    number.replace('.', language().catalog().decimal)
 }
 
 /// Traduit un texte connu seulement à l'exécution, comme celui d'un service du système.
@@ -237,13 +256,21 @@ mod tests {
 
     #[test]
     fn choisit_la_langue_et_le_nombre() {
-        assert_eq!(Language::from_code("en_US.UTF-8"), Language::English);
-        assert_eq!(Language::from_code("es"), Language::French);
-        let forms = |language: Language, count| {
-            language.translate_plural(count, "inconnu {n}", "inconnus {n}")
+        let code = |text: &str| Language::from_code(text).code();
+        assert_eq!(code("en_US.UTF-8"), "en");
+        assert_eq!(code("pt-BR"), "pt");
+        assert_eq!(code("xx"), "fr");
+        assert_eq!(Language::default().name(), "Français");
+        let hours = |code: &str, count| {
+            Language::from_code(code).translate_plural(count, "{n} heure", "{n} heures")
         };
-        assert_eq!(forms(Language::French, 0), "inconnu {n}");
-        assert_eq!(forms(Language::English, 2), "inconnus {n}");
-        assert_eq!(Language::English.translate("absent"), "absent");
+        assert_eq!(hours("fr", 0), "{n} heure");
+        assert_eq!(hours("en", 0), "{n} hours");
+        assert_eq!(hours("en", 1), "{n} hour");
+        // Un texte absent suit la règle du français, dans toutes les langues.
+        let absent =
+            |count| Language::from_code("en").translate_plural(count, "inconnu", "inconnus");
+        assert_eq!((absent(0), absent(2)), ("inconnu", "inconnus"));
+        assert_eq!(Language::from_code("en").translate("absent"), "absent");
     }
 }

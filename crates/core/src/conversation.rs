@@ -487,7 +487,7 @@ impl StepTrace {
     /// Ajoute, sous `name`, le temps écoulé depuis le début de l'étape.
     pub fn elapsed(&self, name: &str) {
         let seconds = self.start.elapsed().as_secs_f32();
-        self.detail(name, decimal(&format!("{seconds:.2} s")).into_owned());
+        self.detail(name, decimal(&format!("{seconds:.2} s")));
     }
 
     /// Ajoute un volume de micro, entre 0 et 1.

@@ -1,6 +1,6 @@
 // Outils communs aux pages. Tout texte passe par le DOM, jamais par du HTML : le
 // contenu vient aussi de modules et de serveurs tiers.
-import { language, texts } from "/lang.js";
+import { language, locale, texts } from "/lang.js";
 
 /** Crée un élément. Une propriété connue de l'élément est affectée, sinon c'est un attribut. */
 export function h(tag, props = {}, ...children) {
@@ -21,7 +21,6 @@ export const icon = (name, props = {}) => h("wa-icon", { name, ...props });
 /** Icône posée au début d'un bouton. */
 export const start = (name) => icon(name, { slot: "start" });
 
-const LOCALE = { fr: "fr-CA", en: "en-CA" }[language];
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
 /** Texte dans la langue de l'appareil, avec ses {valeurs}. Le français sert de clé. */
 export const t = (text, values = {}) => fill(texts[text] ?? text, values);
@@ -31,9 +30,9 @@ export function tn(count, one, other, values = {}) {
   const forms = texts[one] ?? [one, other];
   return fill(forms[plurals.select(count) === "one" ? 0 : 1], { n: number(count), ...values });
 }
-export const number = (value) => value.toLocaleString(LOCALE);
+export const number = (value) => value.toLocaleString(locale);
 
-const seconds = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const seconds = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Durée lisible à partir de millisecondes. */
 export const duration = (ms) => (ms < 1000 ? `${ms} ms` : `${seconds.format(ms / 1000)} s`);
 
@@ -43,7 +42,7 @@ export function clock(ms) {
   const time = new Date(ms);
   return `${two(time.getHours())}:${two(time.getMinutes())}:${two(time.getSeconds())}`;
 }
-const day = new Intl.DateTimeFormat(LOCALE, { dateStyle: "long" });
+const day = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
 export const date = (ms) => day.format(ms);
 
 /** Met la page de base, écrite en français, dans la langue de l'appareil. */

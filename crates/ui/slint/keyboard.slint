@@ -1,6 +1,7 @@
 import { IconGlyph, KitIcon, ControlSize, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
+import { State } from "state.slint";
 
 // Les touches repartent vers la fenêtre comme celles d'un vrai clavier : Rust les
 // remet à Slint, qui les donne au champ actif.
@@ -85,7 +86,20 @@ export component Keyboard inherits Rectangle {
         ["@", "#", "$", "%", "&", "*", "-", "_", "+", "="],
         ["(", ")", "/", "\\", ":", ";", "!", "?", "\""],
     ];
-    private property <[[string]]> accents: [
+    // Les lettres de la langue d'abord ; les autres langues gardent celles du français.
+    private property <[[string]]> accents: State.language == "es" ? [
+        ["á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡", "ç"],
+        ["à", "è", "ê", "ã", "õ", "ª", "º", "«", "»", "°"],
+        ["[", "]", "{", "}", "<", ">", "|", "~", "€"],
+    ] : State.language == "it" ? [
+        ["à", "è", "é", "ì", "ò", "ù", "ó", "á", "í", "ú"],
+        ["ç", "ñ", "ü", "ö", "ª", "º", "’", "«", "»", "°"],
+        ["[", "]", "{", "}", "<", ">", "|", "~", "€"],
+    ] : State.language == "pt" ? [
+        ["á", "â", "ã", "à", "é", "ê", "í", "ó", "ô", "õ"],
+        ["ú", "ü", "ç", "ñ", "ª", "º", "è", "«", "»", "°"],
+        ["[", "]", "{", "}", "<", ">", "|", "~", "€"],
+    ] : [
         ["é", "è", "ê", "ë", "à", "â", "ç", "ù", "û", "ü"],
         ["î", "ï", "ô", "ö", "œ", "æ", "ñ", "«", "»", "°"],
         ["[", "]", "{", "}", "<", ">", "|", "~", "€"],

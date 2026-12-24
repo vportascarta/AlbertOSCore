@@ -46,6 +46,9 @@ msgstr "After a reply, listen again"
 msgid "Arrêter"
 msgstr "Stop"
 
+msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
+msgstr "At least 6 letters or digits. It protects the administration page, where everything else is set up."
+
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."
 msgstr "No module shows a widget yet. Allow a module on the administration page."
 
@@ -106,14 +109,17 @@ msgstr "Numbers and symbols"
 msgid "Choisir un Wi-Fi"
 msgstr "Choose a Wi-Fi network"
 
-msgid "Choisis d’abord un code d’au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
-msgstr "First, choose a code of at least 6 letters or digits. It protects the administration page, where everything else is set up."
-
 msgid "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."
 msgstr "Choose the speaker and the microphone, then test them. Without them, you can still write to me."
 
+msgid "Choisis ta langue. Tu pourras la changer dans Réglages."
+msgstr "Choose your language. You can change it later in Settings."
+
 msgid "Choisis ton réseau"
 msgstr "Choose your network"
+
+msgid "Choisis un code d’administration"
+msgstr "Choose an administration code"
 
 msgid "Code QR vers {}"
 msgstr "QR code to {}"

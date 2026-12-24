@@ -71,7 +71,10 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 
 ## Traduire
 
-Le français est la langue du code et la clé des traductions ; celles-ci sont dans `lang/en/LC_MESSAGES/` : `albertos-ui.po` pour l'écran, `albertos-admin.po` pour la page d'administration, `albertos.po` pour le reste, journaux et descriptions d'outils compris.
+Le français est la langue du code et la clé des traductions. Chaque dossier de `lang/` est une langue, français compris : `lang/es/LC_MESSAGES/` contient `albertos-ui.po` pour l'écran, `albertos-admin.po` pour la page d'administration, `meteo.po` et `home-assistant.po` pour ces modules, et `albertos.po` pour le reste, journaux et descriptions d'outils compris. Corriger un texte français se fait dans `lang/fr`, sans toucher au code.
+
+**Ajouter une langue :** crée `lang/<code>/LC_MESSAGES/` avec ces cinq fichiers, réduits à l'en-tête d'une autre langue adapté, puis lance la commande ci-dessous et remplis les `msgstr`. Aucune liste n'est à modifier : l'écran, la page et les modules proposent les dossiers trouvés à la compilation. L'en-tête de `albertos.po` décrit la langue : `X-Name` (son nom), `X-Locale` (dates et nombres dans le navigateur), `X-Decimal` et `Plural-Forms`, où seuls `(n != 1)` et `(n > 1)` sont pris en charge. Les lettres accentuées du clavier à l'écran se règlent dans `keyboard.slint`.
+
 
 - **Écran :** `@tr("Éteindre {}", nom)` dans les `.slint`.
 - **Rust :** `tr!("module refusé : {reason}", reason)`, `trn!(n, "{n} heure", "{n} heures")` pour un pluriel, et `mark!("Océan")` dans une constante, traduite plus tard par `translate`. Pour `tracing`, écris `tracing::warn!(%error, "{}", tr!("image illisible"))`.

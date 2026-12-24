@@ -8,6 +8,8 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use albertos_i18n::Language;
+
 /// Pluriel de chaque texte du code, absent s'il n'a qu'une forme.
 type Texts = BTreeMap<String, Option<String>>;
 
@@ -142,6 +144,23 @@ fn page() -> Texts {
     found
 }
 
+/// Textes d'un module livré, donnés à `tr` ou, dans sa description, à `all`.
+fn module(name: &str) -> Texts {
+    let mut paths = Vec::new();
+    files(
+        &root().join("modules").join(name).join("src"),
+        "rs",
+        &mut paths,
+    );
+    let mut found = Texts::new();
+    for path in paths {
+        let code = fs::read_to_string(path).unwrap();
+        calls(&code, "tr(", false, ',', &mut found);
+        calls(&code, "all(", false, ',', &mut found);
+    }
+    found
+}
+
 /// Noms ou rangs entre accolades.
 fn values(text: &str) -> BTreeSet<&str> {
     let parts = text.split('{').skip(1);
@@ -154,7 +173,13 @@ fn quote(text: &str) -> String {
 }
 
 fn check(texts: &Texts, domain: &str) {
-    let path = root().join(format!("lang/en/LC_MESSAGES/{domain}.po"));
+    for language in Language::all() {
+        compare(texts, domain, language.code());
+    }
+}
+
+fn compare(texts: &Texts, domain: &str, language: &str) {
+    let path = root().join(format!("lang/{language}/LC_MESSAGES/{domain}.po"));
     let catalog = rspolib::pofile(path.to_str().unwrap()).unwrap();
     let known: BTreeMap<&str, Vec<&str>> = catalog
         .entries
@@ -168,15 +193,19 @@ fn check(texts: &Texts, domain: &str) {
         })
         .collect();
     if std::env::var_os("ALBERTOS_TRADUCTIONS").is_some() {
-        let mut file = String::from(
-            "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\
-             \"Content-Type: text/plain; charset=UTF-8\\n\"\n\
-             \"Plural-Forms: nplurals=2; plural=(n != 1);\\n\"\n",
-        );
+        // L'en-tête décrit la langue : le garder tel quel.
+        let before = fs::read_to_string(&path).unwrap();
+        let header = before.split("\n\n").next().unwrap().trim_end();
+        let mut file = format!("{header}\n");
+        // Le français d'un texte nouveau est celui du code.
+        let source = language == "fr";
         for (one, other) in texts {
             let translated = |rank: usize| {
                 let text = known.get(one.as_str()).and_then(|texts| texts.get(rank));
-                quote(text.copied().unwrap_or_default())
+                let text = text.copied().filter(|text| !text.is_empty());
+                let own = if rank == 0 { Some(one) } else { other.as_ref() };
+                let own = own.filter(|_| source).map_or("", String::as_str);
+                quote(text.unwrap_or(own))
             };
             write!(file, "\nmsgid {}\n", quote(one)).unwrap();
             if let Some(other) = other {
@@ -206,7 +235,11 @@ fn check(texts: &Texts, domain: &str) {
     }
     let old = known.keys().filter(|text| !texts.contains_key(**text));
     wrong.extend(old.map(|text| format!("inutile : {text}")));
-    assert!(wrong.is_empty(), "{domain}.po :\n{}", wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{language}/{domain}.po :\n{}",
+        wrong.join("\n")
+    );
 }
 
 #[test]
@@ -217,6 +250,13 @@ fn les_textes_rust_sont_traduits() {
 #[test]
 fn les_textes_de_la_page_sont_traduits() {
     check(&page(), "albertos-admin");
+}
+
+#[test]
+fn les_textes_des_modules_sont_traduits() {
+    for name in ["home-assistant", "meteo"] {
+        check(&module(name), name);
+    }
 }
 
 #[test]

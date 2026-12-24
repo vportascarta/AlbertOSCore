@@ -187,6 +187,7 @@ fn welcome(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
     let state = ui.global::<State>();
     state.set_page(Page::Welcome);
     for (name, step) in [
+        ("langue", WelcomeStep::Language),
         ("code", WelcomeStep::Code),
         ("son", WelcomeStep::Sound),
         ("fin", WelcomeStep::Finish),

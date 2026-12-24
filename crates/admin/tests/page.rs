@@ -186,7 +186,10 @@ async fn entree_lecture_et_enregistrement() {
     assert!(english.starts_with("export const language = \"en\";"));
     assert!(english.contains("\"Enregistrer\":\"Save\""), "{english}");
     backend.0.lock().unwrap().language = "fr".to_owned();
-    assert!(texts().await.contains("texts = {}"));
+    let french = texts().await;
+    assert!(french.contains("\"Enregistrer\":\"Enregistrer\""));
+    // Le choix offert vient des dossiers de `lang/`.
+    assert!(french.contains("[\"en\",\"English\"]"));
     assert_eq!(backend.config().llm.api_key.reveal(), "cle-1234");
     let recorder = backend.journal().recorder("maison", []);
     recorder.record(Kind::Tool, "un", "", false, None);

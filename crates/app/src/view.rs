@@ -674,12 +674,8 @@ impl View {
 
 /// Écrit dans la langue de l'appareil les textes qui ne changent pas d'eux-mêmes.
 fn label(window: &MainWindow) {
-    // Sans ce choix, Slint suivrait la langue du système. Le français est la langue du
-    // code, que Slint désigne par un nom vide.
-    let code = match i18n::language() {
-        Language::French => "",
-        Language::English => Language::English.code(),
-    };
+    // Sans ce choix, Slint suivrait la langue du système.
+    let code = i18n::language().code();
     if let Err(error) = slint::select_bundled_translation(code) {
         tracing::error!(%error, "{}", tr!("langue de l'écran inchangée"));
     }

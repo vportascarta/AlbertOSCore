@@ -1401,13 +1401,23 @@ fn moment(now: &ZonedDateTime, day: &str, time: &str) -> Result<ZonedDateTime, E
     let today = now.date();
     let named = |name: &str| {
         Some(match name {
-            "monday" | "lundi" => Weekday::Monday,
-            "tuesday" | "mardi" => Weekday::Tuesday,
-            "wednesday" | "mercredi" => Weekday::Wednesday,
-            "thursday" | "jeudi" => Weekday::Thursday,
-            "friday" | "vendredi" => Weekday::Friday,
-            "saturday" | "samedi" => Weekday::Saturday,
-            "sunday" | "dimanche" => Weekday::Sunday,
+            "monday" | "lundi" | "lunes" | "lunedì" | "segunda" | "segunda-feira" => {
+                Weekday::Monday
+            }
+            "tuesday" | "mardi" | "martes" | "martedì" | "terça" | "terça-feira" => {
+                Weekday::Tuesday
+            }
+            "wednesday" | "mercredi" | "miércoles" | "mercoledì" | "quarta" | "quarta-feira" => {
+                Weekday::Wednesday
+            }
+            "thursday" | "jeudi" | "jueves" | "giovedì" | "quinta" | "quinta-feira" => {
+                Weekday::Thursday
+            }
+            "friday" | "vendredi" | "viernes" | "venerdì" | "sexta" | "sexta-feira" => {
+                Weekday::Friday
+            }
+            "saturday" | "samedi" | "sábado" | "sabato" => Weekday::Saturday,
+            "sunday" | "dimanche" | "domingo" | "domenica" => Weekday::Sunday,
             _ => return None,
         })
     };
@@ -1427,8 +1437,8 @@ fn moment(now: &ZonedDateTime, day: &str, time: &str) -> Result<ZonedDateTime, E
             let due = at(today)?;
             if due > *now { due } else { at(later(1)?)? }
         }
-        "today" | "aujourd'hui" => at(today)?,
-        "tomorrow" | "demain" => at(later(1)?)?,
+        "today" | "aujourd'hui" | "hoy" | "oggi" | "hoje" => at(today)?,
+        "tomorrow" | "demain" | "mañana" | "domani" | "amanhã" => at(later(1)?)?,
         name => {
             if let Some(weekday) = named(name) {
                 let days = i32::from(today.weekday().until(weekday));

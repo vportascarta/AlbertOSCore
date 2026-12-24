@@ -114,10 +114,11 @@ cargo run --release -p albertos
 
 ## Premier démarrage
 
-1. **Langue et code d'administration.** Touche d'abord **Français** ou **English**. Choisis ensuite un code d'au moins 6 lettres ou chiffres. Il protège la page où tout se règle.
-2. **Réseau.** Avec un câble déjà branché, cette étape est sautée. Sinon, choisis ton Wi-Fi. S'il n'y a ni Wi-Fi ni câble, l'écran le dit et continue tout seul dès qu'un câble répond.
-3. **Son.** Choisis le haut-parleur et le micro dans leur liste, puis essaie-les : un son est joué, et ce que tu dis au micro est rejoué. Tout se change ensuite dans **Réglages > Son**.
-4. **Code QR.** Scanne-le avec un téléphone du même réseau : il ouvre la page d'administration.
+1. **Langue.** Choisis la tienne dans la liste : la suite s'affiche aussitôt dans cette langue.
+2. **Code d'administration.** Choisis-en un d'au moins 6 lettres ou chiffres. Il protège la page où tout se règle.
+3. **Réseau.** Avec un câble déjà branché, cette étape est sautée. Sinon, choisis ton Wi-Fi. S'il n'y a ni Wi-Fi ni câble, l'écran le dit et continue tout seul dès qu'un câble répond.
+4. **Son.** Choisis le haut-parleur et le micro dans leur liste, puis essaie-les : un son est joué, et ce que tu dis au micro est rejoué. Tout se change ensuite dans **Réglages > Son**.
+5. **Code QR.** Scanne-le avec un téléphone du même réseau : il ouvre la page d'administration.
 
 Le navigateur avertit que la connexion n'est pas sûre : l'appareil a fabriqué son certificat lui-même. Choisis « Avancé », puis « Continuer ». Pour vérifier que tu parles bien à ton appareil, compare l'empreinte du certificat avec celle de **Réglages > À propos**.
 
@@ -219,7 +220,7 @@ Dans **Réglages > Widgets**, l'interrupteur d'un module suit ses widgets : il s
 | Notifications | Sons, lecture à voix haute, ne pas déranger et écran éteint, choix pour chaque sorte de notification |
 | Son | Micro et haut-parleur, avec essai |
 | Thèmes | Dix thèmes, cinq sombres et cinq clairs ; animations réduites |
-| Langue | Français ou anglais, pour l'écran, la voix, les réponses et le journal. Aussi à l'accueil, et dans la page d'administration, sous Écran |
+| Langue | Français, anglais, espagnol, italien ou portugais, pour l'écran, la voix, les réponses et le journal. Aussi à l'accueil, et dans la page d'administration, sous Écran |
 | Réseau (système complet) | Adresses et Wi-Fi |
 | Date et heure | Fuseau ; en système complet, heure automatique ou à la main |
 | Mise à jour (système complet) | Chercher, installer, installer la nuit |

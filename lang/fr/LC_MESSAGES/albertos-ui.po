@@ -1,0 +1,605 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "+ 1 min"
+msgstr "+ 1 min"
+
+msgid "Accents"
+msgstr "Accents"
+
+msgid "Administration"
+msgstr "Administration"
+
+msgid "Afficher et sonner"
+msgstr "Afficher et sonner"
+
+msgid "Albert écoute, répond et écrit dans cette langue. La voix, elle, se choisit dans la page d’administration."
+msgstr "Albert écoute, répond et écrit dans cette langue. La voix, elle, se choisit dans la page d’administration."
+
+msgid "Allumer {}"
+msgstr "Allumer {}"
+
+msgid "Analyser avec l’assistant"
+msgstr "Analyser avec l’assistant"
+
+msgid "Annuler"
+msgstr "Annuler"
+
+msgid "Annuler : {}"
+msgstr "Annuler : {}"
+
+msgid "Année"
+msgstr "Année"
+
+msgid "Apostrophe"
+msgstr "Apostrophe"
+
+msgid "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."
+msgstr "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."
+
+msgid "Après une réponse, écouter de nouveau"
+msgstr "Après une réponse, écouter de nouveau"
+
+msgid "Arrêter"
+msgstr "Arrêter"
+
+msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
+msgstr "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
+
+msgid "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."
+msgstr "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."
+
+msgid "Aucun réseau"
+msgstr "Aucun réseau"
+
+msgid "Aucun widget à afficher"
+msgstr "Aucun widget à afficher"
+
+msgid "Aucune conversation ne contient « {} »"
+msgstr "Aucune conversation ne contient « {} »"
+
+msgid "Aucune conversation pour l’instant"
+msgstr "Aucune conversation pour l’instant"
+
+msgid "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
+msgstr "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
+
+msgid "Augmenter : {}"
+msgstr "Augmenter : {}"
+
+msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
+msgstr "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
+
+msgid "Bonjour, je suis Albert."
+msgstr "Bonjour, je suis Albert."
+
+msgid "Ce que l’assistant doit en faire"
+msgstr "Ce que l’assistant doit en faire"
+
+msgid "Ce qui reste affiché sur la page de repos. Un widget masqué reste disponible dans les conversations."
+msgstr "Ce qui reste affiché sur la page de repos. Un widget masqué reste disponible dans les conversations."
+
+msgid "Cet appareil ne se met pas à jour lui-même."
+msgstr "Cet appareil ne se met pas à jour lui-même."
+
+msgid "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
+msgstr "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
+
+msgid "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
+msgstr "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
+
+msgid "Changer"
+msgstr "Changer"
+
+msgid "Chaque jour, entre deux heures"
+msgstr "Chaque jour, entre deux heures"
+
+msgid "Chercher dans l’historique"
+msgstr "Chercher dans l’historique"
+
+msgid "Chercher les réseaux"
+msgstr "Chercher les réseaux"
+
+msgid "Chiffres et symboles"
+msgstr "Chiffres et symboles"
+
+msgid "Choisir un Wi-Fi"
+msgstr "Choisir un Wi-Fi"
+
+msgid "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."
+msgstr "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."
+
+msgid "Choisis ta langue. Tu pourras la changer dans Réglages."
+msgstr "Choisis ta langue. Tu pourras la changer dans Réglages."
+
+msgid "Choisis ton réseau"
+msgstr "Choisis ton réseau"
+
+msgid "Choisis un code d’administration"
+msgstr "Choisis un code d’administration"
+
+msgid "Code QR vers {}"
+msgstr "Code QR vers {}"
+
+msgid "Code d’administration"
+msgstr "Code d’administration"
+
+msgid "Code et système"
+msgstr "Code et système"
+
+msgid "Code et version"
+msgstr "Code et version"
+
+msgid "Commencer"
+msgstr "Commencer"
+
+msgid "Connecté"
+msgstr "Connecté"
+
+msgid "Connexion et adresses"
+msgstr "Connexion et adresses"
+
+msgid "Continuer"
+msgstr "Continuer"
+
+msgid "Continuer sans réseau"
+msgstr "Continuer sans réseau"
+
+msgid "Conversation"
+msgstr "Conversation"
+
+msgid "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même."
+msgstr "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même."
+
+msgid "Couleurs et animations"
+msgstr "Couleurs et animations"
+
+msgid "Dans 10 min"
+msgstr "Dans 10 min"
+
+msgid "Date et heure"
+msgstr "Date et heure"
+
+msgid "De"
+msgstr "De"
+
+msgid "Demande une synthèse vocale."
+msgstr "Demande une synthèse vocale."
+
+msgid "Demande à Albert un minuteur, un rappel, ou une vérification régulière comme « vérifie la maison toutes les heures »."
+msgstr "Demande à Albert un minuteur, un rappel, ou une vérification régulière comme « vérifie la maison toutes les heures »."
+
+msgid "Demande écrite"
+msgstr "Demande écrite"
+
+msgid "Diminuer : {}"
+msgstr "Diminuer : {}"
+
+msgid "Déplacer les widgets"
+msgstr "Déplacer les widgets"
+
+msgid "Effacer"
+msgstr "Effacer"
+
+msgid "Effacer la recherche"
+msgstr "Effacer la recherche"
+
+msgid "Effacer toutes les conversations ? Elles ne pourront pas être retrouvées."
+msgstr "Effacer toutes les conversations ? Elles ne pourront pas être retrouvées."
+
+msgid "Effacer « {} »"
+msgstr "Effacer « {} »"
+
+msgid "En attente du réseau"
+msgstr "En attente du réseau"
+
+msgid "En parler"
+msgstr "En parler"
+
+msgid "Enregistré"
+msgstr "Enregistré"
+
+msgid "Envoyer"
+msgstr "Envoyer"
+
+msgid "Essayer le micro"
+msgstr "Essayer le micro"
+
+msgid "Essayer le son"
+msgstr "Essayer le son"
+
+msgid "Faire maintenant : {}"
+msgstr "Faire maintenant : {}"
+
+msgid "Fermer"
+msgstr "Fermer"
+
+msgid "Fermer sans changer"
+msgstr "Fermer sans changer"
+
+msgid "Fuseau horaire"
+msgstr "Fuseau horaire"
+
+msgid "Garder en silence"
+msgstr "Garder en silence"
+
+msgid "Garder l’historique"
+msgstr "Garder l’historique"
+
+msgid "Glisse les widgets"
+msgstr "Glisse les widgets"
+
+msgid "Glisse les widgets pour les déplacer"
+msgstr "Glisse les widgets pour les déplacer"
+
+msgid "Haut-parleur"
+msgstr "Haut-parleur"
+
+msgid "Heure"
+msgstr "Heure"
+
+msgid "Historique"
+msgstr "Historique"
+
+msgid "Il reste à me régler"
+msgstr "Il reste à me régler"
+
+msgid "Indique où trouver les versions dans la page d’administration, page Appareil, ou branche une clé USB qui en contient une."
+msgstr "Indique où trouver les versions dans la page d’administration, page Appareil, ou branche une clé USB qui en contient une."
+
+msgid "Installation de la version {}"
+msgstr "Installation de la version {}"
+
+msgid "Installer"
+msgstr "Installer"
+
+msgid "Installer la nuit"
+msgstr "Installer la nuit"
+
+msgid "Jamais"
+msgstr "Jamais"
+
+msgid "Je n’ai rien entendu. Parle plus près, ou choisis un autre micro."
+msgstr "Je n’ai rien entendu. Parle plus près, ou choisis un autre micro."
+
+msgid "Je réfléchis"
+msgstr "Je réfléchis"
+
+msgid "Je réponds"
+msgstr "Je réponds"
+
+msgid "Je t’écoute"
+msgstr "Je t’écoute"
+
+msgid "Jour"
+msgstr "Jour"
+
+msgid "La date et l’heure sont celles de l’ordinateur."
+msgstr "La date et l’heure sont celles de l’ordinateur."
+
+msgid "La mise à jour a échoué"
+msgstr "La mise à jour a échoué"
+
+msgid "Laisser sonner minuteurs et rappels"
+msgstr "Laisser sonner minuteurs et rappels"
+
+msgid "Langue"
+msgstr "Langue"
+
+msgid "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."
+msgstr "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."
+
+msgid "Le navigateur avertit que le certificat n’est pas reconnu : l’appareil l’a fait lui-même. Pour vérifier que tu parles bien à lui, compare cette empreinte SHA-256."
+msgstr "Le navigateur avertit que le certificat n’est pas reconnu : l’appareil l’a fait lui-même. Pour vérifier que tu parles bien à lui, compare cette empreinte SHA-256."
+
+msgid "Le visage change d’expression sans bouger."
+msgstr "Le visage change d’expression sans bouger."
+
+msgid "Les conversations restent sur l’appareil, sans photo ni son. Le désactiver efface celles qui sont gardées."
+msgstr "Les conversations restent sur l’appareil, sans photo ni son. Le désactiver efface celles qui sont gardées."
+
+msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute. Tu peux toujours parler à Albert."
+msgstr "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute. Tu peux toujours parler à Albert."
+
+msgid "Lettres"
+msgstr "Lettres"
+
+msgid "Lire à voix haute"
+msgstr "Lire à voix haute"
+
+msgid "L’appareil demande l’heure exacte sur Internet."
+msgstr "L’appareil demande l’heure exacte sur Internet."
+
+msgid "L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages."
+msgstr "L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages."
+
+msgid "L’historique est désactivé dans les réglages"
+msgstr "L’historique est désactivé dans les réglages"
+
+msgid "Maintenant, jusqu’à ce que je l’arrête"
+msgstr "Maintenant, jusqu’à ce que je l’arrête"
+
+msgid "Majuscule"
+msgstr "Majuscule"
+
+msgid "Majuscules verrouillées"
+msgstr "Majuscules verrouillées"
+
+msgid "Masquer {}"
+msgstr "Masquer {}"
+
+msgid "Micro"
+msgstr "Micro"
+
+msgid "Micro et haut-parleur"
+msgstr "Micro et haut-parleur"
+
+msgid "Minute"
+msgstr "Minute"
+
+msgid "Minuteur, reste {}"
+msgstr "Minuteur, reste {}"
+
+msgid "Minuteurs et rappels"
+msgstr "Minuteurs et rappels"
+
+msgid "Mise à jour"
+msgstr "Mise à jour"
+
+msgid "Mois"
+msgstr "Mois"
+
+msgid "Mot de passe"
+msgstr "Mot de passe"
+
+msgid "Mot de passe de « {} »"
+msgstr "Mot de passe de « {} »"
+
+msgid "Ne pas déranger"
+msgstr "Ne pas déranger"
+
+msgid "Ne rien montrer"
+msgstr "Ne rien montrer"
+
+msgid "Notification : {}"
+msgstr "Notification : {}"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Notifications à lire : {}"
+msgstr "Notifications à lire : {}"
+
+msgid "Ou branche un câble Ethernet : la suite s’affichera toute seule."
+msgstr "Ou branche un câble Ethernet : la suite s’affichera toute seule."
+
+msgid "Ouvert"
+msgstr "Ouvert"
+
+msgid "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code."
+msgstr "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code."
+
+msgid "Ouvre cette adresse dans un navigateur, ici ou sur le même réseau, puis entre le code."
+msgstr "Ouvre cette adresse dans un navigateur, ici ou sur le même réseau, puis entre le code."
+
+msgid "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
+msgstr "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
+
+msgid "Ouvrir les notifications"
+msgstr "Ouvrir les notifications"
+
+msgid "Page de repos"
+msgstr "Page de repos"
+
+msgid "Par exemple LUNE42"
+msgstr "Par exemple LUNE42"
+
+msgid "Parle pendant quatre secondes, la barre doit bouger."
+msgstr "Parle pendant quatre secondes, la barre doit bouger."
+
+msgid "Parler"
+msgstr "Parler"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Problème"
+msgstr "Problème"
+
+msgid "Protégé"
+msgstr "Protégé"
+
+msgid "Prêt"
+msgstr "Prêt"
+
+msgid "Recherche en cours…"
+msgstr "Recherche en cours…"
+
+msgid "Rechercher une mise à jour"
+msgstr "Rechercher une mise à jour"
+
+msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
+msgstr "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
+
+msgid "Redémarrer maintenant"
+msgstr "Redémarrer maintenant"
+
+msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
+msgstr "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
+
+msgid "Reprendre"
+msgstr "Reprendre"
+
+msgid "Retour"
+msgstr "Retour"
+
+msgid "Rien entendu ? Choisis un autre haut-parleur."
+msgstr "Rien entendu ? Choisis un autre haut-parleur."
+
+msgid "Réduire les animations"
+msgstr "Réduire les animations"
+
+msgid "Régions"
+msgstr "Régions"
+
+msgid "Réglages"
+msgstr "Réglages"
+
+msgid "Régler automatiquement"
+msgstr "Régler automatiquement"
+
+msgid "Réinitialisation"
+msgstr "Réinitialisation"
+
+msgid "Réinitialiser l’appareil"
+msgstr "Réinitialiser l’appareil"
+
+msgid "Réseau"
+msgstr "Réseau"
+
+msgid "Résume, et dis-moi si je dois agir"
+msgstr "Résume, et dis-moi si je dois agir"
+
+msgid "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
+msgstr "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
+
+msgid "Se connecter"
+msgstr "Se connecter"
+
+msgid "Service en ligne utilisé"
+msgstr "Service en ligne utilisé"
+
+msgid "Si l’assistant pose une question"
+msgstr "Si l’assistant pose une question"
+
+msgid "Son"
+msgstr "Son"
+
+msgid "Sons"
+msgstr "Sons"
+
+msgid "Terminer"
+msgstr "Terminer"
+
+msgid "Terminé"
+msgstr "Terminé"
+
+msgid "Thèmes"
+msgstr "Thèmes"
+
+msgid "Toujours, jusqu’à un silence"
+msgstr "Toujours, jusqu’à un silence"
+
+msgid "Tout effacer"
+msgstr "Tout effacer"
+
+msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
+msgstr "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
+
+msgid "Tout effacer et redémarrer"
+msgstr "Tout effacer et redémarrer"
+
+msgid "Tout est à jour"
+msgstr "Tout est à jour"
+
+msgid "Tout écarter"
+msgstr "Tout écarter"
+
+msgid "Tu devrais entendre un son."
+msgstr "Tu devrais entendre un son."
+
+msgid "Tu en as choisi l’heure toi-même."
+msgstr "Tu en as choisi l’heure toi-même."
+
+msgid "Tu m’entends ?"
+msgstr "Tu m’entends ?"
+
+msgid "Tu t’es entendu ? Tout est prêt."
+msgstr "Tu t’es entendu ? Tout est prêt."
+
+msgid "Téléchargement de la version {}"
+msgstr "Téléchargement de la version {}"
+
+msgid "Un mot, un jour ou une date"
+msgstr "Un mot, un jour ou une date"
+
+msgid "Un problème est survenu"
+msgstr "Un problème est survenu"
+
+msgid "Une demi-heure plus tard"
+msgstr "Une demi-heure plus tard"
+
+msgid "Une demi-heure plus tôt"
+msgstr "Une demi-heure plus tôt"
+
+msgid "Valider"
+msgstr "Valider"
+
+msgid "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre."
+msgstr "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre."
+
+msgid "Version actuelle : {}"
+msgstr "Version actuelle : {}"
+
+msgid "Version {}"
+msgstr "Version {}"
+
+msgid "Version {} disponible"
+msgstr "Version {} disponible"
+
+msgid "Version {} installée"
+msgstr "Version {} installée"
+
+msgid "Voici ce que j’ai entendu."
+msgstr "Voici ce que j’ai entendu."
+
+msgid "Voir les notifications"
+msgstr "Voir les notifications"
+
+msgid "Voix non configurée"
+msgstr "Voix non configurée"
+
+msgid "Widgets"
+msgstr "Widgets"
+
+msgid "espace"
+msgstr "espace"
+
+msgid "{} h {}"
+msgstr "{} h {}"
+
+msgid "{}. Choisis un autre périphérique."
+msgstr "{}. Choisis un autre périphérique."
+
+msgid "À"
+msgstr "À"
+
+msgid "À propos"
+msgstr "À propos"
+
+msgid "À venir"
+msgstr "À venir"
+
+msgid "Écoute et historique"
+msgstr "Écoute et historique"
+
+msgid "Écran éteint. Touche pour le réveiller"
+msgstr "Écran éteint. Touche pour le réveiller"
+
+msgid "Écran, voix et réponses"
+msgstr "Écran, voix et réponses"
+
+msgid "Écrire"
+msgstr "Écrire"
+
+msgid "Écrire une demande"
+msgstr "Écrire une demande"
+
+msgid "Éteindre l’écran"
+msgstr "Éteindre l’écran"
+
+msgid "Éteindre {}"
+msgstr "Éteindre {}"

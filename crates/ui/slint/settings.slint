@@ -259,10 +259,11 @@ component LanguagePage inherits VerticalLayout {
     spacing: 20px;
     Note { text: @tr("Albert écoute, répond et écrit dans cette langue. La voix, elle, se choisit dans la page d’administration."); }
     Group {
-        for language in State.languages: ChoiceRow {
-            label: language.name;
-            current: State.language == language.id;
-            chosen => { Logic.choose-language(language.id); }
+        Dropdown {
+            label: @tr("Langue");
+            options: State.languages;
+            current: State.language-index;
+            chosen(index) => { Logic.choose-language(index); }
         }
     }
 }

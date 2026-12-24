@@ -295,9 +295,6 @@ msgstr "Sign in"
 msgid "Erreur {status} de l’appareil."
 msgstr "Device error {status}."
 
-msgid "Español (écran en français)"
-msgstr "Español (screen in French)"
-
 msgid "Essaie un autre mot ou un autre jour."
 msgstr "Try another word or another day."
 

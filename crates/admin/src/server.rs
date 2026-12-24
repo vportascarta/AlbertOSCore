@@ -209,9 +209,15 @@ async fn file(kind: &'static str, content: &'static str) -> impl IntoResponse {
 /// de l'appareil.
 async fn texts(State(admin): Shared) -> impl IntoResponse {
     let language = Language::from_code(&admin.backend.config().language);
+    let names: Vec<_> = Language::all()
+        .map(|known| (known.code(), known.name()))
+        .collect();
     let script = format!(
-        "export const language = \"{}\";\nexport const texts = {};\n",
+        "export const language = {:?};\nexport const locale = {:?};\n\
+         export const languages = {};\nexport const texts = {};\n",
         language.code(),
+        language.locale(),
+        json!(names),
         language.page()
     );
     let kind = "text/javascript; charset=utf-8";

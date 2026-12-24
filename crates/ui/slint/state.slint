@@ -5,7 +5,7 @@ export enum Page { home, talk, settings, welcome, history }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 export enum Section { widgets, talk, notices, sound, themes, language, network, time, update, about }
-export enum WelcomeStep { code, wifi, sound, finish }
+export enum WelcomeStep { language, code, wifi, sound, finish }
 export enum RestMode { off, schedule, always }
 
 export enum SoundStep { idle, playing, played, listening, replaying, heard, silent, failed }
@@ -155,9 +155,11 @@ export global State {
     in property <[WidgetGroup]> widget-groups;
     in property <[ThemeChoice]> themes;
     in property <string> theme;
-    // Langue en vigueur, et celles que l'écran sait parler.
+    // Code de la langue en vigueur, noms de celles que l'écran sait parler, et rang de la
+    // sienne ; -1 si elle ne vaut que pour la voix.
     in property <string> language;
-    in property <[Zone]> languages;
+    in property <[string]> languages;
+    in property <int> language-index: -1;
     in property <[FactGroup]> network;
     in property <[FactGroup]> about;
     in property <string> admin-address;
@@ -224,7 +226,7 @@ export global Logic {
     callback show-group(module: string, shown: bool);
     callback show-widget(module: string, key: string, shown: bool);
     callback choose-theme(id: string);
-    callback choose-language(code: string);
+    callback choose-language(index: int);
     callback reduce-motion(on: bool);
     callback check-update();
     callback install-update();

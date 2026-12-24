@@ -44,7 +44,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
     state.set_keyboard(os || std::env::var_os("ALBERTOS_KEYBOARD").is_some());
     if !control.config().welcomed {
         state.set_page(Page::Welcome);
-        state.set_welcome_step(WelcomeStep::Code);
+        state.set_welcome_step(WelcomeStep::Language);
     }
     window.global::<Keys>().on_pressed({
         let window = window.as_weak();
@@ -101,8 +101,12 @@ fn connect_language(window: &MainWindow, control: &Control) {
     show_language(window, control);
     window.global::<Logic>().on_choose_language({
         let (window, control) = (window.as_weak(), control.clone());
-        move |code| {
-            if let Err(error) = control.choose_language(&code) {
+        move |index| {
+            let language = usize::try_from(index).ok();
+            let Some(language) = language.and_then(|index| Language::all().nth(index)) else {
+                return;
+            };
+            if let Err(error) = control.choose_language(language.code()) {
                 control.report(&error);
             }
             if let Some(window) = window.upgrade() {
@@ -112,10 +116,18 @@ fn connect_language(window: &MainWindow, control: &Control) {
     });
 }
 
+/// Montre `code` comme langue choisie.
+pub fn mark_language(window: &MainWindow, code: &str) {
+    let state = window.global::<State>();
+    let place = Language::all().position(|language| language.code() == code);
+    let place = place.and_then(|place| i32::try_from(place).ok());
+    state.set_language_index(place.unwrap_or(-1));
+    state.set_language(code.into());
+}
+
 /// Coche la langue en vigueur ; aucune si elle ne vaut que pour la voix.
 pub fn show_language(window: &MainWindow, control: &Control) {
-    let code = control.config().language;
-    window.global::<State>().set_language(code.into());
+    mark_language(window, &control.config().language);
 }
 
 fn connect_wifi(window: &MainWindow, control: &Control) {
@@ -227,10 +239,9 @@ fn connect_clock(window: &MainWindow, control: &Control) {
 /// Propose les langues de l'écran et les régions du choix de fuseau.
 pub fn offer_choices(window: &MainWindow) {
     let state = window.global::<State>();
-    state.set_languages(list(Language::ALL.into_iter().map(|language| Zone {
-        id: language.code().into(),
-        name: language.name().into(),
-    })));
+    state.set_languages(list(
+        Language::all().map(|language| SharedString::from(language.name())),
+    ));
     state.set_zone_regions(list(zones::regions().map(SharedString::from)));
 }
 

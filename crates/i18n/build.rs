@@ -1,21 +1,27 @@
-//! Range les catalogues `lang/<langue>/LC_MESSAGES/albertos.po` dans des tables triées.
+//! Range les catalogues de chaque dossier de `lang/` dans des tables triées.
+//!
+//! Un dossier de plus est une langue de plus. L'en-tête de son `albertos.po` la décrit :
+//! `X-Name`, `X-Locale`, `X-Decimal` et `Plural-Forms`.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::{env, fs};
 
 /// Catalogue lu à la compilation, sans les textes à traduire.
 struct Catalog {
+    header: HashMap<String, String>,
     texts: Vec<(String, String)>,
     plurals: Vec<(String, [String; 2])>,
 }
 
-fn read(folder: &Path, domain: &str) -> Catalog {
-    let path = folder.join(format!("en/LC_MESSAGES/{domain}.po"));
+fn read(folder: &Path, language: &str, domain: &str) -> Catalog {
+    let path = folder.join(format!("{language}/LC_MESSAGES/{domain}.po"));
     println!("cargo::rerun-if-changed={}", path.display());
     let file = rspolib::pofile(path.to_str().expect("le chemin du catalogue est en UTF-8"))
         .expect("le catalogue doit être un fichier .po valide");
     let mut catalog = Catalog {
+        header: file.metadata,
         texts: Vec::new(),
         plurals: Vec::new(),
     };
@@ -55,29 +61,67 @@ fn quote(text: &str) -> String {
 
 const INFALLIBLE: &str = "écrire dans une chaîne n'échoue pas";
 
+/// Catalogue de la page, en JSON.
+fn page(catalog: &Catalog) -> String {
+    let texts = catalog.texts.iter();
+    let texts = texts.map(|(source, text)| format!("{}:{}", quote(source), quote(text)));
+    let plurals = catalog.plurals.iter().map(|(source, [one, other])| {
+        format!("{}:[{},{}]", quote(source), quote(one), quote(other))
+    });
+    let fields: Vec<String> = texts.chain(plurals).collect();
+    format!("{{{}}}", fields.join(","))
+}
+
+/// Vrai si zéro prend le singulier.
+fn zero_is_single(rule: &str) -> bool {
+    let rule: String = rule.split_whitespace().collect();
+    if rule.contains("plural=(n>1)") {
+        true
+    } else {
+        assert!(
+            rule.contains("plural=(n!=1)"),
+            "Plural-Forms : seuls (n != 1) et (n > 1) sont pris en charge, pas {rule}"
+        );
+        false
+    }
+}
+
 fn main() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lang");
     println!("cargo::rerun-if-changed={}", folder.display());
-    let Catalog { texts, plurals } = read(&folder, "albertos");
-    let mut code = String::from("const EN: &[(&str, &str)] = &[\n");
-    for (source, text) in texts {
-        writeln!(code, "({source:?}, {text:?}),").expect(INFALLIBLE);
-    }
-    code.push_str("];\nconst EN_PLURALS: &[(&str, [&str; 2])] = &[\n");
-    for (source, [one, other]) in plurals {
-        writeln!(code, "({source:?}, [{one:?}, {other:?}]),").expect(INFALLIBLE);
+    let mut languages: Vec<String> = fs::read_dir(&folder)
+        .expect("le dossier lang/ existe")
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter(|name| folder.join(name).join("LC_MESSAGES/albertos.po").exists())
+        .collect();
+    languages.sort();
+    let source = languages.iter().position(|code| code == "fr");
+    let source = source.expect("lang/fr est la langue de repli");
+    let mut code = format!("const SOURCE: usize = {source};\n");
+    writeln!(code, "static CATALOGS: [Catalog; {}] = [", languages.len()).expect(INFALLIBLE);
+    for language in languages {
+        let Catalog {
+            header,
+            texts,
+            plurals,
+        } = read(&folder, &language, "albertos");
+        let field = |name: &str| {
+            let value = header.get(name).map(|value| value.trim());
+            value.unwrap_or_else(|| panic!("{language}/albertos.po : en-tête {name} absent"))
+        };
+        let zero_is_single = zero_is_single(field("Plural-Forms"));
+        let (name, locale, decimal) = (field("X-Name"), field("X-Locale"), field("X-Decimal"));
+        // La page d'administration reçoit le sien tel quel.
+        let page = page(&read(&folder, &language, "albertos-admin"));
+        writeln!(
+            code,
+            "Catalog {{ code: {language:?}, name: {name:?}, locale: {locale:?}, \
+             decimal: {decimal:?}, zero_is_single: {zero_is_single}, \
+             texts: &{texts:?}, plurals: &{plurals:?}, page: {page:?} }},"
+        )
+        .expect(INFALLIBLE);
     }
     code.push_str("];\n");
-    // La page d'administration reçoit le sien tel quel.
-    let page = read(&folder, "albertos-admin");
-    let texts = page.texts.iter();
-    let texts = texts.map(|(source, text)| format!("{}:{}", quote(source), quote(text)));
-    let plurals = page.plurals.iter().map(|(source, [one, other])| {
-        format!("{}:[{},{}]", quote(source), quote(one), quote(other))
-    });
-    let page: Vec<String> = texts.chain(plurals).collect();
-    let page = format!("{{{}}}", page.join(","));
-    writeln!(code, "const EN_PAGE: &str = {page:?};").expect(INFALLIBLE);
     let output = env::var_os("OUT_DIR").expect("cargo donne OUT_DIR");
     fs::write(Path::new(&output).join("catalogue.rs"), code)
         .expect("le dossier de compilation est accessible en écriture");
