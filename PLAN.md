@@ -315,6 +315,7 @@ flowchart TD
 - **Versions :** `MAJEUR.MINEUR.CORRECTIF`, un seul numéro pour l’app et l’OS, dans `Cargo.toml`. Le mineur monte à chaque fonctionnalité, le correctif quand il n’y a que des corrections. Les images d’essai numérotées jusqu’à 0.2.64 précèdent cette règle ; la première vraie version est la 0.2.0. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
 - **Clé USB :** un `albertos-x86_64-<version>.raucb` à la racine de la clé est proposé à l’écran. Même signature exigée, et rien ne s’installe sans un toucher.
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
+- **Adresse par défaut :** ajoutée à l’image à la construction, depuis un fichier hors du dépôt ; la page d’administration la change.
 - **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.
 - **Serveur :** `serveur/`, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. La page d’accueil propose les deux.
 - **Dossier publié :** `albertos-x86_64.version` contient la version, `albertos-x86_64-<version>.raucb` est à côté.

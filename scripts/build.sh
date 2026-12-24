@@ -3,6 +3,8 @@
 #
 #   ALBERTOS_KEYS     dossier de la clé de signature (~/.config/albertos/ota)
 #   ALBERTOS_SSH_KEY  clé publique autorisée sur l'appareil, facultative
+#   ALBERTOS_UPDATE_URL  adresse des versions déjà réglée sur un appareil neuf, et que
+#                     l'on peut changer ; sinon, celle de ~/.config/albertos/update-url
 #   ALBERTOS_VERSION  version inscrite dans l'image, pour un essai ; sinon, celle de
 #                     Cargo.toml, la même que l'application
 #
@@ -15,6 +17,11 @@ cles=${ALBERTOS_KEYS:-$HOME/.config/albertos/ota}
 version=${ALBERTOS_VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' "$racine/Cargo.toml" | head -n 1)}
 # Les versions se comparent : un appareil n'accepte que d'avancer.
 echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version invalide : $version (attendu : 1.4.2)" >&2; exit 1; }
+adresse=${ALBERTOS_UPDATE_URL-$(cat "$HOME/.config/albertos/update-url" 2>/dev/null || true)}
+# Le même filtre que l'appareil, qui refuserait l'adresse au démarrage.
+[ -z "$adresse" ] || printf '%s' "$adresse" | tr '\n' ' ' | grep -qE '^https?://[A-Za-z0-9:/._~%-]+$' ||
+    { echo "Adresse des versions invalide : $adresse" >&2; exit 1; }
+echo "Adresse des versions : ${adresse:-aucune}"
 construction="$(date '+%Y-%m-%d %H:%M') ($(git -C "$racine" rev-parse --short HEAD))"
 sortie=$racine/output/$cible
 [ -f "$racine/buildroot/Makefile" ] || git -C "$racine" submodule update --init
@@ -34,7 +41,7 @@ construire() {
     # shellcheck disable=SC2086
     docker run --rm $options --user "$(id -u):$(id -g)" \
         -v "$racine:$racine" -v "$cles:/cles:ro" \
-        -e ALBERTOS_KEYS=/cles -e ALBERTOS_IMAGE_VERSION="$version" -e ALBERTOS_IMAGE_BUILD="$construction" -e BR2_DL_DIR="$racine/output/dl" \
+        -e ALBERTOS_KEYS=/cles -e ALBERTOS_IMAGE_VERSION="$version" -e ALBERTOS_IMAGE_BUILD="$construction" -e ALBERTOS_UPDATE_URL="$adresse" -e BR2_DL_DIR="$racine/output/dl" \
         -e BR2_CCACHE_DIR="$racine/output/ccache" \
         albertos-build make -C "$racine/buildroot" O="$sortie" \
         BR2_EXTERNAL="$racine/br2-external" "$@"

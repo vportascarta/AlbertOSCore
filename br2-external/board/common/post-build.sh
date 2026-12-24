@@ -37,6 +37,9 @@ modele=$TARGET_DIR/usr/share/albertos/data
 rm -rf "$modele"
 mkdir -p "$modele/albertos/modules" "$modele/ssh"
 cp "$(dirname "$0")/config.toml" "$modele/albertos/"
+if [ -n "${ALBERTOS_UPDATE_URL:-}" ]; then
+    printf '\n[update]\nurl = "%s"\n' "$ALBERTOS_UPDATE_URL" >> "$modele/albertos/config.toml"
+fi
 cp "$BR2_EXTERNAL_ALBERTOS_PATH"/../modules/dist/*.wasm "$modele/albertos/modules/"
 if [ -n "${ALBERTOS_SSH_KEY:-}" ]; then
     # Image d'essai : SSH est ouvert dès le départ.

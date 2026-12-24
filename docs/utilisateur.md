@@ -231,6 +231,7 @@ Dans **Réglages > Widgets**, l'interrupteur d'un module suit ses widgets : il s
 En application, reconstruis ou remplace le programme. Pour le système complet :
 
 - **Par le réseau :** dans l'administration, page **Appareil**, donne l'adresse où sont publiées les versions. Ensuite, un bouton à l'écran suffit. **Installer la nuit** le fait tout seul vers 3 h 30.
+- **Adresse des versions :** l'image peut l'avoir déjà réglée. Change-la ou vide-la dans la page d'administration, page **Appareil** ; vide, l'appareil ne cherche plus.
 - **Par clé USB, sans Internet :** copie `albertos-x86_64-VERSION.raucb` à la racine d'une clé FAT32, exFAT ou ext4, sans le renommer. Branche-la : la mise à jour est proposée dans **Réglages > Mise à jour**.
 
 L'appareil refuse une version non signée par le fabricant de ton image, et toute version plus ancienne. Si la nouvelle ne démarre pas bien, il revient seul à la précédente. Tes réglages sont conservés.

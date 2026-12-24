@@ -157,6 +157,7 @@ La première construction prend plus d'une heure et télécharge 3 Go ; les suiv
 | --- | --- |
 | `ALBERTOS_VERSION` | Version d'un essai, comme `1.4.2`. Sinon, celle de `Cargo.toml`, la même que l'application |
 | `ALBERTOS_KEYS` | Dossier des clés. Sinon `~/.config/albertos/ota` |
+| `ALBERTOS_UPDATE_URL` | Adresse des versions déjà réglée sur un appareil neuf. Sinon, celle du fichier `~/.config/albertos/update-url`, hors du dépôt ; sinon, aucune |
 | `ALBERTOS_SSH_KEY` | Clé publique autorisée dès le départ. **Pour les essais seulement** : l'image s'ouvre alors en SSH |
 
 - **Changer une option de Buildroot :** `scripts/build.sh x86_64 menuconfig` pour explorer, puis reporte l'option dans `br2-external/configs/albertos_x86_64_defconfig`. La construction échoue si une option demandée est ignorée.
@@ -253,7 +254,7 @@ Un serveur de fichiers, en Docker Compose, dans `serveur/`. Il ne contient aucun
 
 2. Démarre-le, dans `albertos-maj` : `docker compose up -d`. Il écoute sur le port 8099 ; `PORT=8080` dans un fichier `.env` le change.
 3. Publie avec `scripts/publier.sh`, puis contrôle : `curl http://ADRESSE:8099/albertos-x86_64.version`.
-4. Dans l'administration, donne `http://ADRESSE:8099` comme **Adresse des versions**.
+4. Dans l'administration, donne `http://ADRESSE:8099` comme **Adresse des versions**. Pour que les appareils neufs l'aient déjà, écris-la dans `~/.config/albertos/update-url` avant de construire l'image. Un appareil déjà installé garde son réglage ; un retour à l'usine reprend celui de l'image.
 
 La racine, `http://ADRESSE:8099/`, montre les versions publiées, avec l'image d'installation et la mise à jour à télécharger. Une nouvelle sorte d'appareil s'ajoute à la liste `appareils` de `serveur/index.html`.
 
