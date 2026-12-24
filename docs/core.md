@@ -263,6 +263,7 @@ scripts/publier.sh site moi@serveur:albertos-maj/versions
 ```
 
 - **Nouveautés :** `nouveautes.json`, une entrée par version. Une version pas encore publiée n'est pas montrée.
+- **Vidéo :** `docs/albertos.mp4`, avec ses légendes gravées en français et traduites dans `video.LANGUE.vtt`. Si tu refais le film, reprends le texte et le minutage de ces fichiers, et l'affiche `video.webp`.
 - **Nouvelle sorte d'appareil :** la liste `APPAREILS` de `index.html`.
 
 **Sur Internet :** ce serveur parle HTTP seulement. Les mises à jour étant signées, cela suffit pour le contenu ; pour le HTTPS, mets devant lui un proxy qui a un certificat reconnu. Un certificat auto-signé serait refusé.

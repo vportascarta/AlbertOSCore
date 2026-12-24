@@ -49,6 +49,14 @@
   .ecran { display: block; width: 100%; height: auto; border-radius: clamp(8px, 1.4vw, 20px); border: 1px solid var(--trait); }
   .duo { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: center; }
   .maison .ecran { margin-top: 40px; }
+  figure { margin: 36px 0 0; }
+  video.ecran { aspect-ratio: 16 / 9; background: #05080c; }
+  #legende { margin-top: 12px; text-align: center; font-size: 19px; min-height: 3.1em; white-space: pre-line; }
+  #legende:empty { display: none; }
+  summary { cursor: pointer; padding: 10px 0; width: fit-content; }
+  details { margin-top: 8px; font-size: 17px; }
+  details ol { max-width: 62ch; }
+  details li { margin-bottom: 6px; }
   .faits { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 40px; margin-top: 36px; }
   .faits dt { font-weight: 600; }
   .faits dd { color: var(--discret); font-size: 17px; text-wrap: pretty; }
@@ -102,6 +110,14 @@
   </div>
 </div>
 <main>
+  <section id="video">
+    <h2 data-t="video">Albert en deux minutes et demie</h2>
+    <figure>
+      <video class="ecran" controls playsinline preload="none" width="1920" height="1080" poster="video.webp" src="albertos.mp4"><track kind="captions"></video>
+      <figcaption id="legende" aria-hidden="true"></figcaption>
+    </figure>
+    <details class="discret"><summary data-t="videoTexte">Lire le texte de la vidéo (sans son)</summary><ol id="recit"></ol></details>
+  </section>
   <section class="duo">
     <div class="texte">
       <h2 data-t="parler">Une question, une réponse que l’on voit</h2>
@@ -160,7 +176,7 @@
       publiee: "Publiée le {date}", aucune: "Aucune version publiée pour l’instant.", echec: "Impossible de lire la dernière version. Recharge la page dans un instant.",
     },
     en: {
-      langue: "Language", version: "Version and updates", guide: "User guide", titre: "Talk to your home, it answers.",
+      video: "Albert in two and a half minutes", videoTexte: "Read the video’s text (no sound)", langue: "Language", version: "Version and updates", guide: "User guide", titre: "Talk to your home, it answers.",
       intro: "Albert lives on a touchscreen, on the wall or on the table. It listens, shows what it finds and acts around your home.", telecharger: "Download", lire: "Read the guide",
       parler: "Ask a question, see the answer", parlerTexte: "Ask about the weather, your rooms or tomorrow’s plans. Albert says it out loud and shows it. When its colour changes, it is listening, thinking or answering.",
       parlerModele: "You choose the language model: Ollama on a computer at home, or an online service.",
@@ -178,7 +194,7 @@
       publiee: "Published {date}", aucune: "No version published yet.", echec: "The latest version could not be read. Reload the page in a moment.",
     },
     es: {
-      langue: "Idioma", version: "Versión y actualizaciones", guide: "Guía de uso", titre: "Habla con tu casa, te responde.",
+      video: "Albert en dos minutos y medio", videoTexte: "Leer el texto del vídeo (sin sonido)", langue: "Idioma", version: "Versión y actualizaciones", guide: "Guía de uso", titre: "Habla con tu casa, te responde.",
       intro: "Albert vive en una pantalla táctil, en la pared o en la mesa. Escucha, muestra lo que encuentra y actúa en tu casa.", telecharger: "Descargar", lire: "Leer la guía",
       parler: "Una pregunta, una respuesta que se ve", parlerTexte: "Pregunta por el tiempo, por las habitaciones o por los planes de mañana. Albert lo dice en voz alta y lo muestra. Cuando cambia de color, escucha, piensa o responde.",
       parlerModele: "Tú eliges el modelo de lenguaje: Ollama en un ordenador de la casa, o un servicio en línea.",
@@ -196,7 +212,7 @@
       publiee: "Publicada el {date}", aucune: "Todavía no hay ninguna versión publicada.", echec: "No se puede leer la última versión. Recarga la página en un momento.",
     },
     it: {
-      langue: "Lingua", version: "Versione e aggiornamenti", guide: "Guida all’uso", titre: "Parla alla tua casa, ti risponde.",
+      video: "Albert in due minuti e mezzo", videoTexte: "Leggi il testo del video (senza audio)", langue: "Lingua", version: "Versione e aggiornamenti", guide: "Guida all’uso", titre: "Parla alla tua casa, ti risponde.",
       intro: "Albert vive su uno schermo tattile, a parete o sul tavolo. Ascolta, mostra ciò che trova e agisce in casa tua.", telecharger: "Scarica", lire: "Leggi la guida",
       parler: "Una domanda, una risposta che si vede", parlerTexte: "Chiedi il meteo, lo stato delle stanze o i programmi di domani. Albert lo dice ad alta voce e lo mostra. Quando cambia colore, ascolta, pensa o risponde.",
       parlerModele: "Scegli tu il modello linguistico: Ollama su un computer di casa, o un servizio online.",
@@ -214,7 +230,7 @@
       publiee: "Pubblicata il {date}", aucune: "Nessuna versione pubblicata per ora.", echec: "Impossibile leggere l’ultima versione. Ricarica la pagina tra un momento.",
     },
     pt: {
-      langue: "Idioma", version: "Versão e atualizações", guide: "Guia de uso", titre: "Fale com a sua casa, ela responde.",
+      video: "Albert em dois minutos e meio", videoTexte: "Ler o texto do vídeo (sem som)", langue: "Idioma", version: "Versão e atualizações", guide: "Guia de uso", titre: "Fale com a sua casa, ela responde.",
       intro: "Albert vive em uma tela sensível ao toque, na parede ou na mesa. Ele escuta, mostra o que encontra e age na sua casa.", telecharger: "Baixar", lire: "Ler o guia",
       parler: "Uma pergunta, uma resposta que se vê", parlerTexte: "Pergunte sobre o tempo, os cômodos ou os planos de amanhã. Albert fala em voz alta e mostra. Quando muda de cor, está escutando, pensando ou respondendo.",
       parlerModele: "Você escolhe o modelo de linguagem: Ollama em um computador da casa, ou um serviço on-line.",
@@ -293,6 +309,29 @@
     }));
   }
 
+  // Les légendes gravées dans la vidéo sont en français. Ailleurs, la traduction s'affiche
+  // dessous ; en plein écran, où l'on ne voit que la vidéo, le navigateur la pose dessus.
+  const video = document.querySelector("video"), piste = video.querySelector("track");
+  function legender() {
+    piste.track.mode = langue !== "fr" && document.fullscreenElement === video ? "showing" : "hidden";
+    const traduite = langue !== "fr" && !(video.paused && video.currentTime === 0);
+    $("legende").textContent = traduite ? piste.track.activeCues?.[0]?.text ?? "" : "";
+  }
+  piste.addEventListener("load", () => {
+    $("recit").replaceChildren(...[...piste.track.cues].map((c) => element("li", "", c.text.replace("\n", langue === "fr" ? " : " : ": "))));
+    legender();
+  });
+  piste.track.addEventListener("cuechange", legender);
+  for (const quand of ["play", "seeked"]) video.addEventListener(quand, legender);
+  document.addEventListener("fullscreenchange", legender);
+  function sousTitrer() {
+    piste.srclang = langue;
+    piste.label = LANGUES[langue];
+    piste.src = `video.${langue}.vtt`;
+    video.setAttribute("aria-label", TEXTES[langue].video);
+    legender();
+  }
+
   function traduire() {
     const t = TEXTES[langue];
     document.documentElement.lang = langue === "pt" ? "pt-BR" : langue;
@@ -300,6 +339,7 @@
     for (const e of document.querySelectorAll("[data-alt]")) e.alt = t[e.dataset.alt];
     for (const e of document.querySelectorAll('a[href^="guide.html"]')) e.href = `guide.html?lang=${langue}`;
     $("langue").setAttribute("aria-label", t.langue);
+    sousTitrer();
     dessinerVersions();
     dessinerChapitres();
   }

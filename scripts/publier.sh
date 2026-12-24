@@ -12,8 +12,8 @@
 set -eu
 [ $# -eq 2 ] || { sed -n 's/^#   //p' "$0" >&2; exit 1; }
 racine=$(cd "$(dirname "$0")/.." && pwd)
-# L'accueil, le guide dans chaque langue et les nouveautés.
-site() { rsync --chmod=F644 "$racine"/docs/utilisateur*.md "$racine"/serveur/site/* "$1/"; }
+# L'accueil, la vidéo, le guide dans chaque langue et les nouveautés.
+site() { rsync --chmod=F644 "$racine"/docs/utilisateur*.md "$racine/docs/albertos.mp4" "$racine"/serveur/site/* "$1/"; }
 if [ "$1" = site ]; then
     site "$2"
     echo "Site publié."
