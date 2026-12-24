@@ -25,6 +25,15 @@ Les outils affichent déjà les détails à l'écran : ne les énumère pas. \
 Si un outil échoue ou demande une confirmation à l'écran, dis-le. \
 Ne pose une question que si tu attends vraiment une réponse : le micro se rouvre alors tout seul.";
 
+/// Consignes ajoutées pour une tâche en arrière-plan.
+const BACKGROUND: &str = "Tu fais maintenant une tâche programmée, en arrière-plan : personne \
+n'écoute et rien de ce que tu affiches n'est vu. Utilise les outils pour la mener, sans poser de \
+question. Ta réponse devient une notification. S'il n'y a rien à signaler ni à faire pour la \
+personne, réponds exactement RIEN. Sinon, dis en une ou deux phrases ce qui demande son \
+attention. Si un outil attend une confirmation à l'écran, dis-le.";
+/// Réponse d'une tâche qui n'a rien à signaler.
+const NOTHING: &str = "RIEN";
+
 /// Outil du core : le modèle attend une suite sans poser de question.
 const LISTEN: &str = "wait_for_person";
 
@@ -83,6 +92,8 @@ struct Inner {
 #[derive(Clone)]
 pub struct Assistant {
     inner: Arc<Inner>,
+    /// En arrière-plan : rien à l'écran, et rien dans la conversation en cours.
+    quiet: bool,
 }
 
 impl fmt::Debug for Assistant {
@@ -112,6 +123,7 @@ impl Assistant {
                 events,
                 recorder: journal.recorder("assistant", []),
             }),
+            quiet: false,
         }
     }
 
@@ -148,6 +160,9 @@ impl Assistant {
 
     /// Messages précédents, oubliés après une longue pause.
     fn recall(&self) -> Vec<Message> {
+        if self.quiet {
+            return Vec::new();
+        }
         let mut history = self.history();
         if history
             .last
@@ -159,8 +174,32 @@ impl Assistant {
     }
 
     fn emit(&self, event: Event) {
+        if self.quiet {
+            return;
+        }
         // L'interface a pu se fermer : l'assistant n'a alors plus rien à montrer.
         drop(self.inner.events.send(event));
+    }
+
+    /// Fait `request` en arrière-plan ; rend ce qu'il faut signaler, s'il y a lieu.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si aucun LLM ne répond ou si le modèle n'aboutit pas.
+    pub async fn check(&self, request: &str, trace: &Trace) -> Result<Option<String>, Error> {
+        let quiet = Self {
+            inner: Arc::clone(&self.inner),
+            quiet: true,
+        };
+        let answer = quiet.ask(request, trace, None).await?;
+        let word = answer
+            .text
+            .trim_matches(|letter: char| !letter.is_alphanumeric());
+        // De petits modèles ajoutent une explication après le mot convenu.
+        let nothing = word
+            .strip_prefix(NOTHING)
+            .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric));
+        Ok((!nothing).then_some(answer.text))
     }
 
     /// Répond à `text` et note chaque étape dans `trace`, en exécutant les outils que le modèle demande.
@@ -187,9 +226,13 @@ impl Assistant {
                 .unwrap_or_else(PoisonError::into_inner),
         );
         let mut messages = vec![Message::System(
-            format!("{INSTRUCTIONS}\n{}", models.instructions)
-                .trim()
-                .to_owned(),
+            format!(
+                "{INSTRUCTIONS}\n{}\n{}",
+                models.instructions,
+                if self.quiet { BACKGROUND } else { "" }
+            )
+            .trim()
+            .to_owned(),
         )];
         messages.extend(self.recall());
         messages.push(Message::User(text.to_owned()));
@@ -220,6 +263,12 @@ impl Assistant {
                 }
                 self.emit(Event::Reply(text.clone()));
                 trace.reply(&text);
+                if self.quiet {
+                    return Ok(Answer {
+                        text,
+                        expects_more: false,
+                    });
+                }
                 messages.remove(0);
                 for message in &mut messages {
                     if let Message::Assistant { state, .. } = message {
@@ -257,6 +306,7 @@ impl Assistant {
         self.inner
             .tools
             .iter()
+            .filter(|provider| !self.quiet || provider.in_background())
             .flat_map(|provider| {
                 provider
                     .specs()

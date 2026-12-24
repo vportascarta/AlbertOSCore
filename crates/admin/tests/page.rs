@@ -8,6 +8,7 @@ use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
 use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
+use albertos_core::reminder::{Action, Reminder};
 use albertos_host::Status;
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
@@ -53,6 +54,17 @@ impl Backend for Fake {
 
     fn forget(&self) {
         self.1.conversations().clear();
+    }
+
+    fn reminders(&self) -> Vec<Reminder> {
+        Vec::new()
+    }
+
+    fn remind(&self, id: u64, action: Action) -> Result<(), Error> {
+        match (id, action) {
+            (1, Action::Dismiss) => Ok(()),
+            _ => Err(Error::tool("aucun minuteur")),
+        }
     }
 
     fn install(&self, _id: &str, _content: &[u8]) -> Result<(), Error> {
@@ -124,6 +136,7 @@ async fn entree_lecture_et_enregistrement() {
             "/api/config",
             "/api/modules",
             "/api/device",
+            "/api/reminders",
             "/api/journal",
             "/api/journal/search?text=a",
             "/api/conversations",
@@ -205,6 +218,12 @@ async fn entree_lecture_et_enregistrement() {
     assert_eq!(ask("install", cookie).await, StatusCode::BAD_REQUEST);
     assert_eq!(ask("format", cookie).await, StatusCode::BAD_REQUEST);
 
+    assert_eq!(get("/api/reminders").await.status(), 200);
+    for (id, status) in [(1, 200), (2, 400)] {
+        let cancel = http.delete(url(&format!("/api/reminders/{id}")));
+        let answer = cancel.header("cookie", cookie).send().await.unwrap();
+        assert_eq!(answer.status(), status);
+    }
     let clear = http.delete(url("/api/journal")).header("cookie", cookie);
     assert_eq!(clear.send().await.unwrap().status(), StatusCode::OK);
     assert_eq!(journal("").await.len(), 0);

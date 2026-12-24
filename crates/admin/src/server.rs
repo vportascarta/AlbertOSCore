@@ -8,12 +8,13 @@ use albertos_core::Error;
 use albertos_core::config::Secret;
 use albertos_core::database::Search;
 use albertos_core::journal::Journal;
+use albertos_core::reminder::Action;
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -42,7 +43,7 @@ const MAX_MODULE: usize = 64 * 1024 * 1024;
 const COOKIE: &str = "albertos";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 11] = [
+const FILES: [(&str, &str, &str); 12] = [
     ("/", "text/html", include_str!("../web/index.html")),
     ("/style.css", "text/css", include_str!("../web/style.css")),
     (
@@ -61,6 +62,11 @@ const FILES: [(&str, &str, &str); 11] = [
         "/conversations.js",
         "text/javascript",
         include_str!("../web/conversations.js"),
+    ),
+    (
+        "/reminders.js",
+        "text/javascript",
+        include_str!("../web/reminders.js"),
     ),
     (
         "/journal.js",
@@ -172,6 +178,8 @@ pub async fn serve(
             "/api/modules/{id}",
             put(install).layer(DefaultBodyLimit::max(MAX_MODULE)),
         )
+        .route("/api/reminders", get(reminders))
+        .route("/api/reminders/{id}", delete(cancel).post(run_now))
         .route("/api/journal", get(journal).delete(clear_journal))
         .route("/api/journal/search", get(search_journal))
         .route("/api/conversations", get(conversations))
@@ -382,6 +390,28 @@ fn gone() -> Response {
         StatusCode::NOT_FOUND,
         "Cette conversation n’est plus gardée",
     )
+}
+
+async fn reminders(State(admin): Shared) -> Response {
+    Json(admin.backend.reminders()).into_response()
+}
+
+async fn cancel(State(admin): Shared, Path(id): Path<u64>) -> Response {
+    remind(admin, id, Action::Dismiss).await
+}
+
+async fn run_now(State(admin): Shared, Path(id): Path<u64>) -> Response {
+    remind(admin, id, Action::RunNow).await
+}
+
+async fn remind(admin: Arc<Admin>, id: u64, action: Action) -> Response {
+    // L'écriture va jusqu'au disque : hors des fils de tokio.
+    let done = tokio::task::spawn_blocking(move || admin.backend.remind(id, action));
+    match done.await {
+        Ok(Ok(())) => Json(json!({})).into_response(),
+        Ok(Err(error)) => refused(&error),
+        Err(error) => failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
+    }
 }
 
 /// Efface aussi les conversations : tout l'historique disparaît d'un geste.

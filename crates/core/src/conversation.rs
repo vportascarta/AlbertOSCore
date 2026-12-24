@@ -37,6 +37,8 @@ pub enum Origin {
     Wake,
     /// Demande écrite.
     Text,
+    /// Tâche programmée, faite en arrière-plan.
+    Task,
 }
 
 /// Avancement d'une conversation ou d'une étape.

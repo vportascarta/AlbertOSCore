@@ -1,0 +1,291 @@
+import { ButtonIntent, ControlSize, KitButton, KitIcon, KitIconButton, KitProgress, KitScrollArea, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Look } from "look.slint";
+import { ActionButton } from "action.slint";
+import { Logic, Notice, NoticeAction, NoticeKind, Page, State } from "state.slint";
+
+// Gestes d'une notification, les mêmes dans la bannière et dans le volet.
+component NoticeButtons inherits HorizontalLayout {
+    in property <Notice> notice;
+    alignment: start;
+    spacing: 8px;
+    if root.notice.kind == NoticeKind.timer && !root.notice.done: ActionButton {
+        glyph: root.notice.paused ? LucideIcons.play() : LucideIcons.pause();
+        label: root.notice.paused ? "Reprendre" : "Pause";
+        activated => { Logic.notice(root.notice.id, root.notice.paused ? NoticeAction.resume : NoticeAction.pause); }
+    }
+    if root.notice.done: KitButton {
+        control-size: ControlSize.comfortable;
+        intent: ButtonIntent.primary;
+        text: root.notice.ringing && root.notice.kind == NoticeKind.timer ? "Arrêter" : "OK";
+        activated => { Logic.notice(root.notice.id, NoticeAction.dismiss); }
+    }
+    if root.notice.kind == NoticeKind.timer: KitButton {
+        control-size: ControlSize.comfortable;
+        intent: ButtonIntent.secondary;
+        text: "+ 1 min";
+        activated => { Logic.notice(root.notice.id, NoticeAction.extend); }
+    }
+    if root.notice.kind == NoticeKind.reminder && root.notice.done: KitButton {
+        control-size: ControlSize.comfortable;
+        intent: ButtonIntent.secondary;
+        text: "Dans 10 min";
+        activated => { Logic.notice(root.notice.id, NoticeAction.snooze); }
+    }
+    if root.notice.kind == NoticeKind.notice: ActionButton {
+        glyph: LucideIcons.messages-square();
+        label: "En parler";
+        activated => { Logic.notice(root.notice.id, NoticeAction.discuss); }
+    }
+    if root.notice.kind == NoticeKind.timer && !root.notice.done: ActionButton {
+        glyph: LucideIcons.x();
+        label: "Annuler";
+        activated => { Logic.notice(root.notice.id, NoticeAction.dismiss); }
+    }
+}
+
+component NoticeText inherits HorizontalLayout {
+    in property <Notice> notice;
+    spacing: 12px;
+    VerticalLayout {
+        alignment: start;
+        padding-top: 2px;
+        KitIcon {
+            control-size: ControlSize.comfortable;
+            glyph: root.notice.kind == NoticeKind.timer ? LucideIcons.timer()
+                : root.notice.kind == NoticeKind.reminder ? LucideIcons.bell()
+                : root.notice.kind == NoticeKind.task ? LucideIcons.repeat() : LucideIcons.house();
+            ink: root.notice.done ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
+        }
+    }
+    VerticalLayout {
+        alignment: start;
+        horizontal-stretch: 1;
+        min-width: 0px;
+        spacing: 2px;
+        Text {
+            text: root.notice.title;
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        if root.notice.body != "": Text {
+            text: root.notice.body;
+            color: KitThemeContext.current.text-primary;
+            font-size: 16px;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.notice.detail;
+            color: KitThemeContext.current.text-secondary;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+    }
+    if root.notice.left != "": Text {
+        text: root.notice.left;
+        color: KitThemeContext.current.text-primary;
+        font-size: 28px;
+        font-weight: 600;
+        vertical-alignment: top;
+    }
+}
+
+component NoticeCard inherits Rectangle {
+    in property <Notice> notice;
+    background: KitThemeContext.current.surface;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: root.notice.ringing ? KitThemeContext.current.accent : KitThemeContext.current.border-subtle;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 12px;
+        NoticeText { notice: root.notice; }
+        if root.notice.kind == NoticeKind.timer && !root.notice.done: KitProgress { value: root.notice.progress; }
+        NoticeButtons { notice: root.notice; }
+    }
+}
+
+// Rappel ou tâche à venir : discret, sur une ligne.
+component Upcoming inherits Rectangle {
+    in property <Notice> notice;
+    background: KitThemeContext.current.surface;
+    border-radius: 16px;
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: 14px;
+        spacing: 4px;
+        NoticeText { horizontal-stretch: 1; notice: root.notice; }
+        if root.notice.kind == NoticeKind.task: VerticalLayout {
+            alignment: center;
+            KitIconButton {
+                control-size: ControlSize.comfortable;
+                glyph: LucideIcons.play();
+                accessible-name: "Faire maintenant : \{root.notice.title}";
+                activated => { Logic.notice(root.notice.id, NoticeAction.run); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            KitIconButton {
+                control-size: ControlSize.comfortable;
+                glyph: LucideIcons.trash();
+                accessible-name: "Annuler : \{root.notice.title}";
+                activated => { Logic.notice(root.notice.id, NoticeAction.dismiss); }
+            }
+        }
+    }
+}
+
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <string> label;
+    in property <bool> strong;
+    in property <bool> timer;
+    height: 44px;
+    border-radius: 22px;
+    background: touch.pressed ? KitThemeContext.current.pressed
+        : root.strong ? KitThemeContext.current.accent : KitThemeContext.current.accent-subtle;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { State.shade = true; }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 16px;
+        spacing: 8px;
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+            KitIcon {
+                control-size: ControlSize.comfortable;
+                glyph: root.timer ? LucideIcons.timer() : LucideIcons.bell();
+                ink: root.strong ? KitThemeContext.current.on-accent : KitThemeContext.current.accent-ink;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.strong ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea { clicked => { State.shade = true; Logic.touched(); } }
+}
+
+// Sous l'heure : le minuteur le plus proche et le nombre de notifications à lire.
+export component NoticeStatus inherits HorizontalLayout {
+    spacing: 8px;
+    if State.timer-left != "": Pill {
+        horizontal-stretch: 1;
+        timer: true;
+        text: State.timer-left;
+        label: "Minuteur, reste \{State.timer-left}";
+    }
+    if State.notice-count > 0: Pill {
+        horizontal-stretch: 1;
+        strong: true;
+        text: State.notice-count;
+        label: "Notifications à lire : \{State.notice-count}";
+    }
+}
+
+// Volet descendu du haut de l'écran.
+export component Shade inherits Rectangle {
+    private property <bool> shown: State.shade;
+    private property <bool> empty: State.notices.length == 0 && State.upcoming.length == 0;
+    private property <float> arrival: root.shown ? 1 : 0;
+    animate arrival { duration: Look.reduce-motion ? 0ms : root.shown ? 300ms : 150ms; easing: ease-out; }
+
+    visible: root.arrival > 0;
+    background: #000000.with-alpha(0.55 * root.arrival);
+    TouchArea { enabled: root.shown; clicked => { State.shade = false; } }
+    Rectangle {
+        width: min(640px, root.width - 2 * Look.margin);
+        height: min(root.height - 2 * Look.margin, header.preferred-height + list.preferred-height + 3 * Look.margin);
+        y: Look.margin + (root.arrival - 1) * 24px;
+        opacity: root.arrival;
+        border-radius: 20px;
+        background: KitThemeContext.current.canvas;
+        border-width: 1px;
+        border-color: KitThemeContext.current.border-subtle;
+        // Un doigt dans le volet ne le ferme pas.
+        TouchArea { }
+        VerticalLayout {
+            padding: Look.margin;
+            spacing: Look.margin;
+            header := HorizontalLayout {
+                spacing: 12px;
+                Text {
+                    text: "Notifications";
+                    color: KitThemeContext.current.text-primary;
+                    font-size: 21px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                if State.notice-count > 1: ActionButton {
+                    glyph: LucideIcons.check();
+                    label: "Tout écarter";
+                    activated => { Logic.clear-notices(); }
+                }
+                ActionButton {
+                    glyph: LucideIcons.x();
+                    label: "Fermer";
+                    activated => { State.shade = false; }
+                }
+            }
+            KitScrollArea {
+                vertical-stretch: 1;
+                overlay-scrollbars: true;
+                scrolled => { Logic.touched(); }
+                list := VerticalLayout {
+                    alignment: start;
+                    // La place de l'ascenseur.
+                    padding-right: 12px;
+                    spacing: 10px;
+                    if root.empty: Text {
+                        text: "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière.";
+                        color: KitThemeContext.current.text-secondary;
+                        font-size: 17px;
+                        wrap: word-wrap;
+                    }
+                    for notice in State.notices: NoticeCard { notice: notice; }
+                    if State.upcoming.length > 0: Text {
+                        text: "À venir";
+                        color: KitThemeContext.current.accent-ink;
+                        font-size: 15px;
+                        font-weight: 600;
+                    }
+                    for notice in State.upcoming: Upcoming { notice: notice; }
+                }
+            }
+        }
+    }
+}
+
+// Ce qui vient d'arriver, par-dessus la page en cours.
+export component Banner inherits Rectangle {
+    private property <bool> shown: State.banner-shown && !State.shade;
+    private property <float> arrival: root.shown ? 1 : 0;
+    animate arrival { duration: Look.reduce-motion ? 0ms : root.shown ? 300ms : 150ms; easing: ease-out; }
+
+    visible: root.arrival > 0;
+    y: Look.margin + (root.arrival - 1) * 24px;
+    opacity: root.arrival;
+    height: content.preferred-height;
+    border-radius: 20px;
+    background: KitThemeContext.current.surface;
+    border-width: 2px;
+    border-color: KitThemeContext.current.accent;
+    accessible-role: groupbox;
+    accessible-label: "Notification : \{State.banner.title}";
+    TouchArea { enabled: root.shown; clicked => { State.shade = true; } }
+    content := VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        NoticeText { notice: State.banner; }
+        NoticeButtons { notice: State.banner; }
+    }
+}

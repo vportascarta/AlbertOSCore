@@ -247,6 +247,29 @@ pub enum FollowUp {
     Always,
 }
 
+/// Minuteurs, rappels et ce que signalent les tâches programmées.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Notify {
+    /// Sonne quand une notification arrive.
+    pub sound: bool,
+    /// La lit à voix haute, si une synthèse est réglée.
+    pub speak: bool,
+    /// De 22 h à 7 h, les tâches programmées ne font pas de bruit. Minuteurs et rappels
+    /// sonnent toujours : la personne en a choisi l'heure.
+    pub quiet: bool,
+}
+
+impl Default for Notify {
+    fn default() -> Self {
+        Self {
+            sound: true,
+            speak: true,
+            quiet: true,
+        }
+    }
+}
+
 /// Date et heure.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -302,6 +325,8 @@ pub struct Config {
     pub update: Update,
     /// Suite d'une conversation parlée.
     pub follow_up: FollowUp,
+    /// Notifications.
+    pub notify: Notify,
     /// Date et heure.
     pub clock: Clock,
     /// Accès de dépannage.
@@ -334,6 +359,7 @@ impl Default for Config {
             display: Display::default(),
             update: Update::default(),
             follow_up: FollowUp::default(),
+            notify: Notify::default(),
             clock: Clock::default(),
             ssh: Ssh::default(),
             welcomed: false,

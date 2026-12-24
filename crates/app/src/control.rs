@@ -12,6 +12,7 @@ use albertos_core::clock;
 use albertos_core::config::{Config, FollowUp, Secret};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
+use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
 use albertos_core::widget::Widget;
@@ -37,6 +38,7 @@ struct Inner {
     journal: Journal,
     identity: Identity,
     history: History,
+    reminders: Reminders,
     /// Noms des widgets proposés, pour choisir ceux de la page de repos.
     widgets: Mutex<BTreeMap<String, Vec<String>>>,
     events: mpsc::UnboundedSender<Event>,
@@ -82,6 +84,7 @@ impl Control {
         }
         let model = albertos_llm::OpenAi::new("http://localhost", Secret::default())?;
         let database = Database::open(&folder.join("history.db"))?;
+        let reminders = Reminders::open(database.clone(), events.clone())?;
         let journal = Journal::open(database.clone());
         journal.conversations().keep(config.display.history);
         let modules = Modules::new(
@@ -93,7 +96,11 @@ impl Control {
         )?;
         let assistant = Assistant::new(
             model,
-            vec![Arc::new(Builtin), Arc::new(modules.clone())],
+            vec![
+                Arc::new(Builtin),
+                Arc::new(reminders.clone()),
+                Arc::new(modules.clone()),
+            ],
             events.clone(),
             &journal,
         );
@@ -118,6 +125,7 @@ impl Control {
                 journal,
                 identity: Identity::open(folder)?,
                 history: History::new(database),
+                reminders,
                 widgets: Mutex::default(),
                 events,
             }),
@@ -198,6 +206,18 @@ impl Control {
     #[must_use]
     pub fn fingerprint(&self) -> &str {
         self.inner.identity.fingerprint()
+    }
+
+    /// Minuteurs, rappels et tâches programmées.
+    #[must_use]
+    pub fn alarms(&self) -> &Reminders {
+        &self.inner.reminders
+    }
+
+    /// Fait sonner ce qui arrive et mène les tâches programmées, sans fin.
+    pub async fn background(self) {
+        let (session, reminders) = (self.session().clone(), self.alarms().clone());
+        albertos_core::background::run(session, reminders, || self.config().notify).await;
     }
 
     /// Conversations gardées sur l'appareil.
@@ -379,6 +399,14 @@ impl Backend for Control {
 
     fn forget(&self) {
         self.forget_talks();
+    }
+
+    fn reminders(&self) -> Vec<Reminder> {
+        self.inner.reminders.list()
+    }
+
+    fn remind(&self, id: u64, action: Action) -> Result<(), Error> {
+        self.inner.reminders.act(id, action).map(drop)
     }
 
     fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {

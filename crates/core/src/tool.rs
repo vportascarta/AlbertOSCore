@@ -29,6 +29,11 @@ pub trait ToolProvider: Send + Sync {
     /// Outils disponibles maintenant.
     fn specs(&self) -> Vec<ToolSpec>;
 
+    /// Vrai si une tâche en arrière-plan, que personne ne regarde, peut s'en servir.
+    fn in_background(&self) -> bool {
+        true
+    }
+
     /// Exécute l'outil `name`.
     ///
     /// # Errors

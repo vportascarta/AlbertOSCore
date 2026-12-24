@@ -12,10 +12,11 @@ use albertos::history::Item;
 use albertos::past;
 use albertos::view::View;
 use albertos_core::config::Display;
+use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
-    Card, EntryKind, Fact, FactGroup, Keys, Logic, MainWindow, Page, Section, State, Typing,
-    UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
+    Card, EntryKind, Fact, FactGroup, Keys, Logic, MainWindow, NoticeAction, Page, Section, State,
+    Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -221,6 +222,7 @@ fn parcours_complet() {
     application(&bench);
     // La suite montre un appareil complet.
     state.set_os(true);
+    notifications(&bench);
     deplacement(&bench);
     historique(&bench);
     calme(&bench);
@@ -263,6 +265,134 @@ fn application(bench: &Bench) {
     bench.draw("app-fin", 800, 480);
     state.set_section(Section::Widgets);
     state.set_page(Page::Home);
+}
+
+/// Minuteur permanent, rappel arrivé, tâche à venir : pastilles, volet et bannière.
+fn notifications(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    let now = reminder::wall();
+    let item = |id, kind, title: &str, body: &str, due: u64, progress| Reminder {
+        id,
+        kind,
+        title: title.to_owned(),
+        body: body.to_owned(),
+        task: 0,
+        failed: false,
+        due,
+        length: 600_000,
+        repeat: Repeat::None,
+        state: progress,
+        late: false,
+        ringing: false,
+    };
+    let quiet = bench.draw("notif-aucune", 800, 480);
+    let timer = item(
+        1,
+        Kind::Timer,
+        "Pâtes",
+        "",
+        now + 245_500,
+        Progress::Waiting,
+    );
+    let mut check = item(
+        5,
+        Kind::Task,
+        "Vérifier la maison",
+        "Vérifie portes et fenêtres",
+        now + 3_000_000,
+        Progress::Waiting,
+    );
+    check.repeat = Repeat::Every(60);
+    let found = "La fenêtre de la cuisine est ouverte et il fait 3 °C dehors.";
+    let all = vec![
+        timer.clone(),
+        item(
+            2,
+            Kind::Reminder,
+            "Sortir les poubelles",
+            "",
+            now,
+            Progress::Done,
+        ),
+        item(
+            3,
+            Kind::Notice,
+            "Vérifier la maison",
+            found,
+            now,
+            Progress::Done,
+        ),
+        item(
+            4,
+            Kind::Reminder,
+            "Appeler Léa",
+            "",
+            now + 90_000_000,
+            Progress::Waiting,
+        ),
+        check,
+    ];
+    bench.apply(Event::Reminders(all.clone()));
+    assert_eq!(state.get_notice_count(), 2);
+    assert_eq!(state.get_timer_left(), "4:06");
+    assert_eq!(state.get_upcoming().row_count(), 2);
+    for (width, height) in SIZES {
+        bench.draw("notif-pastilles", width, height);
+    }
+    assert_ne!(bench.draw("notif-pastilles", 800, 480), quiet);
+
+    // La pastille ouvre le volet, un toucher à côté le ferme.
+    bench.tap(80.0, 85.0);
+    assert!(state.get_shade());
+    for (width, height) in SIZES {
+        bench.draw("notif-volet", width, height);
+    }
+    bench.draw("notif-volet", 800, 480);
+    bench.tap(20.0, 240.0);
+    assert!(!state.get_shade());
+
+    banniere(bench, all);
+}
+
+fn banniere(bench: &Bench, mut all: Vec<Reminder>) {
+    let state = bench.ui.global::<State>();
+    // Un minuteur sonne : la bannière reste tant qu'on ne l'arrête pas.
+    all[0].state = Progress::Done;
+    all[0].ringing = true;
+    bench.apply(Event::Reminders(all.clone()));
+    bench.apply(Event::Rang(all[0].clone()));
+    bench.draw("notif-banniere", 1280, 720);
+    bench.draw("notif-banniere", 800, 480);
+    let pass = |seconds| {
+        bench
+            .clock
+            .set(bench.clock.get() + Duration::from_secs(seconds));
+        bench.view.borrow_mut().tick(&bench.ui);
+    };
+    pass(30);
+    assert!(state.get_banner_shown());
+    let done = Rc::new(RefCell::new(Vec::new()));
+    bench.ui.global::<Logic>().on_notice({
+        let done = Rc::clone(&done);
+        move |id, action| done.borrow_mut().push((id.to_string(), action))
+    });
+    bench.tap(150.0, 125.0);
+    assert_eq!(*done.borrow(), [("1".to_owned(), NoticeAction::Dismiss)]);
+    all.remove(0);
+    bench.apply(Event::Reminders(all.clone()));
+    assert!(!state.get_banner_shown());
+
+    // Un rappel, lui, s'efface de lui-même et reste dans le volet.
+    bench.apply(Event::Rang(all[0].clone()));
+    assert!(state.get_banner_shown());
+    bench.draw("notif-rappel", 800, 480);
+    pass(13);
+    assert!(!state.get_banner_shown());
+    assert_eq!(state.get_notice_count(), 2);
+    bench.apply(Event::Reminders(Vec::new()));
+    state.set_shade(true);
+    bench.draw("notif-vide", 800, 480);
+    state.set_shade(false);
 }
 
 /// Titres de la page de repos, colonne par colonne.
@@ -483,6 +613,7 @@ fn parametres(bench: &Bench) {
     for (name, section) in [
         ("widgets", Section::Widgets),
         ("conversation", Section::Talk),
+        ("notifications", Section::Notices),
         ("themes", Section::Themes),
         ("reseau", Section::Network),
         ("heure", Section::Time),

@@ -1,0 +1,280 @@
+//! Notifications à l'écran : compte à rebours, bannière et volet.
+
+use std::rc::Rc;
+use std::time::Duration;
+
+use albertos_admin::Backend;
+use albertos_core::clock;
+use albertos_core::reminder::{Action, Kind, Reminder, State as Progress, wall};
+use albertos_core::voice::Command;
+use albertos_ui::{Logic, MainWindow, Notice, NoticeAction, NoticeKind, Page, State};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use tokio::sync::mpsc;
+
+use crate::control::Control;
+use crate::dates::moment;
+use crate::history::local;
+
+/// Temps d'affichage d'une bannière ; celle d'un minuteur reste tant qu'il sonne.
+const BANNER: Duration = Duration::from_secs(12);
+/// Temps ajouté à un minuteur, et report d'un rappel.
+const MORE: Duration = Duration::from_mins(1);
+const SNOOZE: Duration = Duration::from_mins(10);
+
+/// État affiché des notifications.
+#[derive(Default)]
+pub struct Notices {
+    items: Vec<Reminder>,
+    active: Rc<VecModel<Notice>>,
+    upcoming: Rc<VecModel<Notice>>,
+    /// Numéro montré en bannière, et depuis quand.
+    banner: Option<(u64, Duration)>,
+}
+
+impl std::fmt::Debug for Notices {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Notices")
+            .field("count", &self.items.len())
+            .field("banner", &self.banner)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Notices {
+    /// Relie les listes à `window`.
+    #[must_use]
+    pub fn new(window: &MainWindow) -> Self {
+        let notices = Self::default();
+        let state = window.global::<State>();
+        state.set_notices(ModelRc::from(Rc::clone(&notices.active)));
+        state.set_upcoming(ModelRc::from(Rc::clone(&notices.upcoming)));
+        notices
+    }
+
+    /// Remplace la liste.
+    pub fn set(&mut self, window: &MainWindow, items: Vec<Reminder>, now: Duration) {
+        self.items = items;
+        self.tick(window, now);
+    }
+
+    /// Montre `id` en bannière.
+    pub fn ring(&mut self, window: &MainWindow, id: u64, now: Duration) {
+        self.banner = Some((id, now));
+        self.tick(window, now);
+    }
+
+    /// Avance les comptes à rebours ; à appeler chaque seconde.
+    pub fn tick(&mut self, window: &MainWindow, now: Duration) {
+        let time = wall();
+        let (mut active, mut upcoming) = (Vec::new(), Vec::new());
+        for item in &self.items {
+            let running = item.kind == Kind::Timer || item.state == Progress::Done;
+            let list = if running { &mut active } else { &mut upcoming };
+            list.push(notice(item, time));
+        }
+        // Ce qui attend un geste passe avant ce qui court encore.
+        active.sort_by_key(|notice| !notice.done);
+        let state = window.global::<State>();
+        let unread = active.iter().filter(|notice| notice.done).count();
+        state.set_notice_count(i32::try_from(unread).unwrap_or(i32::MAX));
+        let nearest = active.iter().find(|notice| !notice.done);
+        state.set_timer_left(
+            nearest.map_or_else(SharedString::default, |notice| notice.left.clone()),
+        );
+
+        if let Some((id, since)) = self.banner {
+            let shown = active.iter().find(|notice| notice.id == id.to_string());
+            match shown {
+                Some(notice)
+                    if notice.ringing && notice.kind == NoticeKind::Timer
+                        || now.saturating_sub(since) < BANNER =>
+                {
+                    state.set_banner(notice.clone());
+                    state.set_banner_shown(state.get_page() != Page::Welcome);
+                }
+                // Écarté, ou assez vu : il reste dans le volet.
+                _ => {
+                    self.banner = None;
+                    state.set_banner_shown(false);
+                }
+            }
+        }
+        replace(&self.active, active);
+        replace(&self.upcoming, upcoming);
+    }
+}
+
+/// Ne change que les lignes différentes : le bouton que l'on touche reste en place.
+fn replace(model: &VecModel<Notice>, rows: Vec<Notice>) {
+    while model.row_count() > rows.len() {
+        model.remove(model.row_count() - 1);
+    }
+    for (index, row) in rows.into_iter().enumerate() {
+        match model.row_data(index) {
+            Some(known) if known == row => {}
+            Some(_) => model.set_row_data(index, row),
+            None => model.push(row),
+        }
+    }
+}
+
+fn notice(item: &Reminder, now: u64) -> Notice {
+    let due = moment(&local(item.due), &clock::now());
+    let done = item.state == Progress::Done;
+    let paused = matches!(item.state, Progress::Paused { .. });
+    let left = item.left(now);
+    let rhythm = item.repeat.label();
+    let detail = match (item.kind, done) {
+        (Kind::Timer, true) if item.late => format!("Terminé {due}, appareil éteint"),
+        (Kind::Timer, true) => format!("Terminé {due}"),
+        (Kind::Timer, false) if paused => "En pause".to_owned(),
+        (Kind::Timer, false) => format!("Fin {due}"),
+        (Kind::Reminder, true) if item.late => format!("Manqué, prévu {due}"),
+        (Kind::Task, _) if item.failed => format!("Dernier essai en échec, prochain {due}"),
+        _ if rhythm.is_empty() => capital(&due),
+        _ => format!("{}, {rhythm}", capital(&due)),
+    };
+    Notice {
+        id: item.id.to_string().into(),
+        kind: match item.kind {
+            Kind::Timer => NoticeKind::Timer,
+            Kind::Reminder => NoticeKind::Reminder,
+            Kind::Task => NoticeKind::Task,
+            Kind::Notice => NoticeKind::Notice,
+        },
+        title: if item.title.is_empty() {
+            "Minuteur".into()
+        } else {
+            item.title.as_str().into()
+        },
+        body: item.body.as_str().into(),
+        detail: detail.into(),
+        left: if item.kind == Kind::Timer && !done {
+            countdown(left).into()
+        } else {
+            "".into()
+        },
+        progress: elapsed(left, item.length),
+        paused,
+        done,
+        ringing: item.ringing,
+    }
+}
+
+fn capital(text: &str) -> String {
+    let mut letters = text.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
+/// « 4:05 », ou « 1:04:05 » au-delà d'une heure. Arrondi vers le haut : zéro veut dire fini.
+fn countdown(left: u64) -> String {
+    let seconds = left.div_ceil(1_000);
+    let (hours, minutes, seconds) = (seconds / 3_600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes}:{seconds:02}")
+    }
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "une barre n'a que quelques pixels"
+)]
+fn elapsed(left: u64, length: u64) -> f32 {
+    if length == 0 {
+        return 0.0;
+    }
+    (1.0 - left as f32 / length as f32).clamp(0.0, 1.0)
+}
+
+/// Relie les gestes de l'écran à `control` ; « En parler » passe par `commands`.
+pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<Command>) {
+    let logic = window.global::<Logic>();
+    logic.on_notice({
+        let (control, commands) = (control.clone(), commands.clone());
+        move |id, action| {
+            let Ok(id) = id.parse::<u64>() else {
+                return;
+            };
+            let action = match action {
+                NoticeAction::Dismiss => Action::Dismiss,
+                NoticeAction::Pause => Action::Pause,
+                NoticeAction::Resume => Action::Resume,
+                NoticeAction::Extend => Action::Extend(MORE),
+                NoticeAction::Snooze => Action::Extend(SNOOZE),
+                NoticeAction::Run => Action::RunNow,
+                NoticeAction::Discuss => {
+                    let all = control.alarms().list();
+                    if let Some(item) = all.into_iter().find(|item| item.id == id) {
+                        let text =
+                            format!("Tu m’as signalé : « {} » Que peut-on faire ?", item.body);
+                        // Pleine, la file contient déjà une demande plus récente.
+                        drop(commands.try_send(Command::Ask(text)));
+                    }
+                    Action::Dismiss
+                }
+            };
+            let control = control.clone();
+            // L'écriture va jusqu'au disque : l'écran n'attend pas une carte mémoire.
+            std::thread::spawn(move || {
+                if let Err(error) = control.alarms().act(id, action) {
+                    control.report(&error);
+                }
+            });
+        }
+    });
+    logic.on_clear_notices({
+        let control = control.clone();
+        move || {
+            let control = control.clone();
+            std::thread::spawn(move || {
+                if let Err(error) = control.alarms().clear_done() {
+                    control.report(&error);
+                }
+            });
+        }
+    });
+    logic.on_notify({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |sound, speak, quiet| {
+            let result = control.change(|config| {
+                config.notify.sound = sound;
+                config.notify.speak = speak;
+                config.notify.quiet = quiet;
+            });
+            if let Err(error) = result {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show(&window, &control);
+            }
+        }
+    });
+    show(window, control);
+}
+
+/// Montre les réglages des notifications.
+pub fn show(window: &MainWindow, control: &Control) {
+    let (notify, state) = (control.config().notify, window.global::<State>());
+    state.set_notify_sound(notify.sound);
+    state.set_notify_speak(notify.speak);
+    state.set_notify_quiet(notify.quiet);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compte_a_rebours() {
+        assert_eq!(countdown(0), "0:00");
+        assert_eq!(countdown(1), "0:01");
+        assert_eq!(countdown(245_000), "4:05");
+        assert_eq!(countdown(3_845_000), "1:04:05");
+        assert!((elapsed(15_000, 60_000) - 0.75).abs() < 0.001);
+        assert!(elapsed(1, 0).abs() < 0.001);
+    }
+}

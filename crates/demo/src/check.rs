@@ -1,10 +1,11 @@
 //! Joue toutes les demandes sur l'appareil complet et vérifie ce qui en sort.
 
+use albertos_core::reminder::{Action, Kind};
 use albertos_core::voice::Command;
 use albertos_core::{Event, Phase};
-use anyhow::{bail, ensure};
+use anyhow::{Context, bail, ensure};
 
-use crate::scenario::{CASES, Case, Expect, kind};
+use crate::scenario::{BACKGROUND, CASES, Case, Expect, kind};
 use crate::stage::Stage;
 
 /// Vérifie tout et l'affiche ; échoue s'il manque quoi que ce soit.
@@ -47,8 +48,16 @@ pub async fn run(stage: &mut Stage) -> anyhow::Result<()> {
         "Lancer l’aspirateur",
         broken(stage).await,
     );
+    report(
+        "arrière-plan",
+        "Tâche lancée, sans conversation",
+        background(stage).await,
+    );
     ensure!(failures == 0, "{failures} vérification(s) en échec");
-    println!("Tout est bon : {} demandes, 6 gestes.", CASES.len());
+    println!(
+        "Tout est bon : {} demandes, 6 gestes, 1 tâche.",
+        CASES.len()
+    );
     Ok(())
 }
 
@@ -156,6 +165,35 @@ async fn confirm(stage: &mut Stage, answer: &str) -> anyhow::Result<String> {
     button_named(stage, "lock").await?;
     button_named(stage, answer).await?;
     Ok("tuile à jour".to_owned())
+}
+
+async fn background(stage: &mut Stage) -> anyhow::Result<String> {
+    let reminders = stage.control.alarms().clone();
+    let all = reminders.list();
+    ensure!(
+        all.len() == 3,
+        "minuteur, rappel et tâche attendus : {all:?}"
+    );
+    let task = all.iter().find(|item| item.kind == Kind::Task);
+    let task = task.context("tâche non programmée")?;
+    reminders.act(task.id, Action::RunNow)?;
+    let events = stage.wait(|event| matches!(event, Event::Rang(_))).await?;
+    ensure!(
+        !events.iter().any(|event| matches!(
+            event,
+            Event::Request(_) | Event::Reply(_) | Event::Widgets { .. } | Event::Phase(_)
+        )),
+        "la tâche s'est montrée dans la conversation"
+    );
+    let Some(Event::Rang(notice)) = events.last() else {
+        bail!("aucune notification");
+    };
+    ensure!(
+        notice.body == BACKGROUND[0].reply,
+        "notification : {}",
+        notice.body
+    );
+    Ok("une notification, rien d'autre".to_owned())
 }
 
 async fn broken(stage: &mut Stage) -> anyhow::Result<String> {

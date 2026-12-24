@@ -3,10 +3,12 @@ import { api, say } from "/ui.js";
 import * as settings from "/settings.js";
 import { conversations } from "/conversations.js";
 import { journal } from "/journal.js";
+import { reminders } from "/reminders.js";
 
 const $ = (selector) => document.querySelector(selector);
 const pages = {
   conversations: ["Conversations", conversations],
+  rappels: ["Rappels et tâches", reminders],
   journal: ["Journal", journal],
   assistant: ["Assistant", settings.assistant],
   voix: ["Voix", settings.voice],

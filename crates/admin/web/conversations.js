@@ -8,7 +8,7 @@ const STATUS = {
   failed: ["danger", "Échec", "xmark"],
   interrupted: ["warning", "Interrompue", "ban"],
 };
-const ORIGIN = { button: ["hand-pointer", "Bouton"], wake: ["ear-listen", "Mot de réveil"], text: ["keyboard", "Demande écrite"] };
+const ORIGIN = { button: ["hand-pointer", "Bouton"], wake: ["ear-listen", "Mot de réveil"], text: ["keyboard", "Demande écrite"], task: ["rotate-right", "Tâche programmée"] };
 const STEP = {
   listen: ["microphone", "Écoute"],
   transcribe: ["ear-listen", "Transcription"],

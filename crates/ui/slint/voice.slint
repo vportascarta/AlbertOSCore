@@ -3,6 +3,7 @@ import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Look, Phase } from "look.slint";
 import { Logic, Page, Section, State } from "state.slint";
+import { NoticeStatus } from "notices.slint";
 
 // Le visage de l'assistant. Rust calcule le tracé des yeux ; la couleur et le
 // libellé voisin redisent l'état pour qui ne lit pas les expressions.
@@ -108,11 +109,13 @@ export component VoicePanel inherits Rectangle {
                 wrap: word-wrap;
             }
         }
+        if State.timer-left != "" || State.notice-count > 0: NoticeStatus { }
         Rectangle {
             vertical-stretch: 1;
             min-height: 96px;
             Face {
-                width: min(parent.width, parent.height, 340px);
+                // Un peu d'air autour du visage.
+                width: 0.9 * min(parent.width, parent.height, 340px);
                 height: self.width;
             }
         }

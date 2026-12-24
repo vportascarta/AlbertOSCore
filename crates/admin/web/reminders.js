@@ -1,0 +1,57 @@
+// Minuteurs, rappels et tâches programmées, posés en parlant à l'assistant.
+import { api, clock, date, every, h, heading, icon, say, start } from "/ui.js";
+
+const RHYTHM = { daily: "tous les jours", weekdays: "du lundi au vendredi", weekly: "toutes les semaines" };
+const rhythm = (repeat) => repeat === "none" ? "" : typeof repeat === "string" ? RHYTHM[repeat]
+  : repeat.every === 60 ? "toutes les heures" : repeat.every % 60 ? `toutes les ${repeat.every} minutes` : `toutes les ${repeat.every / 60} heures`;
+const GROUPS = [
+  ["Tâches programmées", "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler.", (item) => item.kind === "task"],
+  ["Rappels", "Affichés et lus à l’heure dite.", (item) => item.kind === "reminder" && item.state === "waiting"],
+  ["Minuteurs", null, (item) => item.kind === "timer" && item.state !== "done"],
+  ["À lire sur l’écran", "Ce qui est arrivé et n’a pas encore été écarté.", (item) => item.state === "done"],
+];
+
+function moment(item) {
+  if (item.state.paused) return "En pause";
+  const when = `${date(item.due)} à ${clock(item.due)}`;
+  if (item.state === "done") return `${item.late ? "Manqué, prévu" : "Arrivé"} le ${when}`;
+  return [`${item.kind === "timer" ? "Fin" : "Prochaine fois"} le ${when}`, rhythm(item.repeat)].filter(Boolean).join(", ");
+}
+
+export function reminders(root) {
+  const list = h("div", { class: "wa-stack wa-gap-l" });
+  root.append(heading("Rappels et tâches", "Demande-les à Albert : « rappelle-moi de sortir les poubelles à 20 h », « vérifie la maison toutes les heures »."), list);
+  let shown = "";
+  const act = (method, id, done) => async (event) => {
+    event.currentTarget.loading = true;
+    try { await api(method, `/api/reminders/${id}`); say(done); } catch (error) { say(error.message, true); }
+    shown = "";
+    await refresh().catch(() => {});
+  };
+  const row = (item) => h("li", { class: "wa-split" },
+    h("div", { class: "wa-stack wa-gap-2xs" },
+      h("strong", {}, item.title || "Minuteur"),
+      item.body && h("span", {}, item.body),
+      h("span", { class: "about" }, moment(item)),
+      item.failed && h("span", { class: "wa-cluster wa-gap-xs" }, icon("circle-exclamation"), "La dernière exécution a échoué ; le détail est dans Conversations.")),
+    h("div", { class: "wa-cluster wa-gap-xs" },
+      item.kind === "task" && h("wa-button", { size: "s", appearance: "outlined", onclick: act("POST", item.id, "Tâche lancée. Le résultat sera dans Conversations.") }, start("play"), "Lancer maintenant"),
+      h("wa-button", { size: "s", appearance: "plain", variant: "danger", onclick: act("DELETE", item.id, "C’est retiré.") }, item.state === "done" ? "Écarter" : "Annuler")));
+  async function refresh() {
+    const all = await api("GET", "/api/reminders");
+    const state = JSON.stringify(all);
+    if (state === shown) return;
+    shown = state;
+    const groups = GROUPS.map(([title, about, belongs]) => [title, about, all.filter(belongs)]).filter(([, , items]) => items.length);
+    list.replaceChildren(...groups.map(([title, about, items]) => h("wa-card", {}, h("div", { class: "wa-stack" },
+      h("div", { class: "wa-stack wa-gap-2xs" }, h("h2", { class: "wa-heading-m" }, title), about && h("p", { class: "about" }, about)),
+      h("ul", { class: "wa-stack plain-list" }, items.map(row))))));
+    if (!groups.length) list.replaceChildren(h("div", { class: "empty" }, icon("rotate-right"), h("h2", { class: "wa-heading-m" }, "Rien de programmé"),
+      h("p", {}, "Ce que tu demandes à Albert apparaîtra ici.")));
+  }
+  let failed = false;
+  return every(2000, () => refresh().then(() => { failed = false; }, (error) => {
+    if (!failed && error.status !== 401) say(error.message, true);
+    failed = true;
+  }));
+}

@@ -85,6 +85,7 @@ impl Stage {
         let control = Control::new(folder.path(), sender)?;
         let (commands, queue) = mpsc::channel(8);
         tokio::spawn(control.session().clone().run(queue));
+        tokio::spawn(control.clone().background());
         let modules = control.modules().clone();
         tokio::spawn(async move { modules.watch().await });
         let mut stage = Self {
@@ -115,6 +116,11 @@ impl Stage {
         last: impl Fn(&Event) -> bool,
     ) -> anyhow::Result<Vec<Event>> {
         self.control.modules().action("Maison", id);
+        self.until(last).await
+    }
+
+    /// Rend ce qui se passe de soi-même jusqu'à `last`.
+    pub async fn wait(&mut self, last: impl Fn(&Event) -> bool) -> anyhow::Result<Vec<Event>> {
         self.until(last).await
     }
 

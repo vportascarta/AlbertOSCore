@@ -277,7 +277,7 @@ pub fn portrait(
 fn pretend(ui: &MainWindow, section: Section) {
     let state = ui.global::<State>();
     match section {
-        Section::Widgets | Section::Talk | Section::Themes | Section::Time => {}
+        Section::Widgets | Section::Talk | Section::Notices | Section::Themes | Section::Time => {}
         Section::Network => state.set_network(groups(&[
             (
                 "Wi-Fi (wlan0)",

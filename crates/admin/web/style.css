@@ -44,6 +44,8 @@ wa-tab-panel { --padding: var(--wa-space-l) 0 0; }
 .tools dt { font-family: var(--wa-font-family-code); font-size: var(--wa-font-size-s); }
 .tools dd { margin-block-end: var(--wa-space-s); color: var(--wa-color-text-quiet); }
 .tool { padding-block: var(--wa-space-m); border-block-start: var(--wa-border-width-s) solid var(--wa-color-surface-border); }
+.plain-list { padding: 0; list-style: none; }
+.plain-list li { overflow-wrap: anywhere; }
 .asks { display: flex; flex-direction: column; gap: var(--wa-space-xs); padding: 0; list-style: none; }
 .asks li { display: flex; align-items: baseline; gap: var(--wa-space-s); overflow-wrap: anywhere; }
 .asks wa-icon { flex-shrink: 0; color: var(--wa-color-text-quiet); }

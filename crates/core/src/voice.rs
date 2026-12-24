@@ -20,6 +20,7 @@ use crate::conversation::{Origin, StepKind, StepTrace, Trace};
 use crate::journal::Journal;
 use crate::provider::{SpeechToText, TextToSpeech, WakeWord};
 use crate::sentence::Sentences;
+use crate::sound::Sound;
 use crate::{Assistant, Error, Event, Phase};
 
 /// Silence qui termine une phrase : plus court, il coupe les hésitations.
@@ -101,6 +102,10 @@ struct Inner {
     speaker: Box<dyn Speaker>,
     events: mpsc::UnboundedSender<Event>,
     journal: Journal,
+    /// Vrai pendant un échange.
+    busy: AtomicBool,
+    /// Un échange commence : ce qui parle seul doit se taire.
+    started: Notify,
 }
 
 /// Enchaîne les échanges, un à la fois.
@@ -134,6 +139,8 @@ impl Session {
                 speaker: Box::new(speaker),
                 events,
                 journal: journal.clone(),
+                busy: AtomicBool::new(false),
+                started: Notify::new(),
             }),
         }
     }
@@ -154,6 +161,67 @@ impl Session {
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    /// Vrai pendant une écoute, une réflexion ou une réponse.
+    #[must_use]
+    pub fn is_busy(&self) -> bool {
+        self.inner.busy.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn assistant(&self) -> &Assistant {
+        &self.inner.assistant
+    }
+
+    pub(crate) fn journal(&self) -> &Journal {
+        &self.inner.journal
+    }
+
+    /// Joue un son court, coupé si un échange commence.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le haut-parleur est absent ou occupé.
+    pub async fn play(&self, sound: Sound) -> Result<(), Error> {
+        self.sound(sound, false).await
+    }
+
+    /// Joue `sound` en boucle, sans blanc entre deux tours, jusqu'à être abandonné ou
+    /// jusqu'au début d'un échange.
+    pub(crate) async fn repeat(&self, sound: Sound) -> Result<(), Error> {
+        self.sound(sound, true).await
+    }
+
+    async fn sound(&self, sound: Sound, forever: bool) -> Result<(), Error> {
+        let Some((format, samples)) = sound.samples() else {
+            return Ok(());
+        };
+        let (sender, audio) = mpsc::channel(1);
+        let feed = async move {
+            // Un seul programme joue tous les tours : le son ne s'interrompt pas.
+            while sender.send((format, samples.clone())).await.is_ok() && forever {}
+        };
+        tokio::select! {
+            (result, ()) = async { tokio::join!(self.inner.speaker.play(audio), feed) } => result,
+            () = self.inner.started.notified() => Ok(()),
+        }
+    }
+
+    /// Lit `text`, s'il y a une synthèse ; coupé si un échange commence.
+    pub(crate) async fn read(&self, text: &str) -> Result<(), Error> {
+        let Some(tts) = self.voice().tts else {
+            return Ok(());
+        };
+        let (sender, audio) = mpsc::channel(QUEUE);
+        let speech = async {
+            let synthesis = tts.synthesize(text, sender);
+            let (synthesized, played) = tokio::join!(synthesis, self.inner.speaker.play(audio));
+            synthesized.and(played)
+        };
+        tokio::select! {
+            result = speech => result,
+            () = self.inner.started.notified() => Ok(()),
+        }
     }
 
     fn emit(&self, event: Event) {
@@ -178,6 +246,8 @@ impl Session {
                 self.emit(Event::Phase(Phase::Idle));
                 continue;
             }
+            self.inner.busy.store(true, Ordering::Relaxed);
+            self.inner.started.notify_waiters();
             let (end, ended) = oneshot::channel();
             let mut end = Some(end);
             let listening = AtomicBool::new(false);
@@ -214,6 +284,7 @@ impl Session {
                     }
                 }
             };
+            self.inner.busy.store(false, Ordering::Relaxed);
         }
     }
 

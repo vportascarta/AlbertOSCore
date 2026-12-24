@@ -13,6 +13,7 @@
 //! Le core ne connaît aucun service domotique : tout passe par les outils.
 
 mod assistant;
+pub mod background;
 pub mod clock;
 pub mod config;
 pub mod conversation;
@@ -21,7 +22,9 @@ mod error;
 mod event;
 pub mod journal;
 pub mod provider;
+pub mod reminder;
 mod sentence;
+pub mod sound;
 pub mod tool;
 pub mod voice;
 pub mod widget;

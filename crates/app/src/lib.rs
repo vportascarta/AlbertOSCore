@@ -8,6 +8,7 @@ pub mod helper;
 pub mod history;
 pub mod layout;
 pub mod logs;
+pub mod notices;
 pub mod notify;
 pub mod past;
 pub mod settings;

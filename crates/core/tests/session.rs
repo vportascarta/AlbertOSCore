@@ -1,19 +1,24 @@
 //! Échanges complets avec un faux modèle, un faux micro et un faux haut-parleur.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
-use albertos_core::config::FollowUp;
+use albertos_core::config::{self, FollowUp};
 use albertos_core::conversation::{Conversations, Origin, Status, StepKind};
+use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
 };
+use albertos_core::reminder::{Action, Reminders, Repeat};
 use albertos_core::tool::{Builtin, ToolProvider};
 use albertos_core::voice::{Command, Microphone, Session, Speaker, Voice};
-use albertos_core::{Assistant, Error, Event, Phase};
+use albertos_core::{Assistant, Error, Event, Phase, background, clock};
 use async_trait::async_trait;
+use jiff::ToSpan;
 use serde_json::json;
 use tokio::sync::mpsc;
+use tokio::time::sleep;
 use wyoming::AudioFormat;
 
 /// Rejoue des réponses et garde les conversations reçues.
@@ -374,4 +379,136 @@ async fn la_voix_commence_avant_la_fin_de_la_reponse() {
     let seen = journal.conversations().get(1).unwrap();
     let speech = seen.steps.last().unwrap();
     assert_eq!(speech.input, "Voici une première phrase. Et la suite.");
+}
+
+/// Une minute de sonnerie au plus, dite une fois, et rien pendant une conversation.
+#[tokio::test(start_paused = true)]
+async fn un_rappel_sonne_et_une_tache_reste_discrete() {
+    let folder = tempfile::tempdir().unwrap();
+    let database = Database::open(&folder.path().join("history.db")).unwrap();
+    let journal = Journal::default();
+    let (events, mut received) = mpsc::unbounded_channel();
+    let reminders = Reminders::open(database, events.clone()).unwrap();
+    let model = Script::new([
+        call("current_time", json!({})),
+        call("set_timer", json!({ "minutes": 1 })),
+        say("RIEN."),
+        say("La fenêtre de la cuisine est ouverte."),
+        say("Bonjour."),
+    ]);
+    let tools: Vec<Arc<dyn ToolProvider>> = vec![Arc::new(Builtin), Arc::new(reminders.clone())];
+    let assistant = Assistant::new(model.clone(), tools, events.clone(), &journal);
+    let voice = Voice {
+        tts: Some(Arc::new(Speech)),
+        ..Voice::default()
+    };
+    let output = Output::default();
+    let session = Session::new(
+        assistant.clone(),
+        voice,
+        Mic,
+        output.clone(),
+        events,
+        &journal,
+    );
+    tokio::spawn(background::run(
+        session,
+        reminders.clone(),
+        config::Notify::default,
+    ));
+    let hour = clock::now().checked_add(1.hours()).unwrap();
+    let task = reminders
+        .schedule("Maison", "Vérifie la maison", &hour, Repeat::Daily)
+        .unwrap();
+
+    // Rien à signaler : ni bruit, ni bulle, ni notification.
+    reminders.act(task.id, Action::RunNow).unwrap();
+    sleep(Duration::from_secs(5)).await;
+    assert_eq!(*output.0.lock().unwrap(), 0);
+    assert_eq!(reminders.list().len(), 1);
+    // Il ne peut pas poser de minuteur en cachette.
+    let first = model.seen.lock().unwrap()[2].clone();
+    assert!(matches!(
+        first.last(),
+        Some(Message::Tool { failed: true, .. })
+    ));
+    let seen = std::iter::from_fn(|| received.try_recv().ok());
+    let visible = seen.filter(|event| !matches!(event, Event::Reminders(_)));
+    assert_eq!(visible.count(), 0);
+    let trace = journal.conversations().get(1).unwrap();
+    assert_eq!(
+        (trace.origin, trace.reply.as_str()),
+        (Origin::Task, "RIEN.")
+    );
+
+    // Quelque chose à signaler : une notification, et une seule.
+    reminders.act(task.id, Action::RunNow).unwrap();
+    sleep(Duration::from_secs(5)).await;
+    let notice = &reminders.list()[0];
+    assert_eq!(notice.body, "La fenêtre de la cuisine est ouverte.");
+    assert!(!notice.ringing);
+    let rang = std::iter::from_fn(|| received.try_recv().ok())
+        .filter(|event| matches!(event, Event::Rang(_)));
+    assert_eq!(rang.count(), 1);
+
+    // La conversation suivante ne sait rien de ces échanges.
+    ask(&assistant, "Bonjour").await.unwrap();
+    assert_eq!(model.seen.lock().unwrap().last().unwrap().len(), 2);
+}
+
+/// Haut-parleur qui prend le temps du son et compte ses ouvertures.
+#[derive(Clone, Default)]
+struct Timed(Arc<Mutex<(usize, usize)>>);
+
+#[async_trait]
+impl Speaker for Timed {
+    async fn play(&self, mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>) -> Result<(), Error> {
+        self.0.lock().unwrap().0 += 1;
+        while let Some((format, chunk)) = audio.recv().await {
+            let frames = chunk.len() / usize::from(format.width * format.channels);
+            let millis = frames * 1_000 / usize::try_from(format.rate).unwrap();
+            sleep(Duration::from_millis(millis.try_into().unwrap())).await;
+            self.0.lock().unwrap().1 += 1;
+        }
+        Ok(())
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn un_minuteur_sonne_en_boucle_jusqu_a_ce_qu_on_l_arrete() {
+    let folder = tempfile::tempdir().unwrap();
+    let database = Database::open(&folder.path().join("history.db")).unwrap();
+    let (events, _received) = mpsc::unbounded_channel();
+    let reminders = Reminders::open(database, events.clone()).unwrap();
+    let journal = Journal::default();
+    let assistant = Assistant::new(Script::default(), tools(), events.clone(), &journal);
+    let speaker = Timed::default();
+    let session = Session::new(
+        assistant,
+        Voice::default(),
+        Mic,
+        speaker.clone(),
+        events,
+        &journal,
+    );
+    tokio::spawn(background::run(
+        session,
+        reminders.clone(),
+        config::Notify::default,
+    ));
+    let timer = reminders
+        .start_timer("Pâtes", Duration::from_millis(10))
+        .unwrap();
+    // L'échéance suit la vraie horloge, le reste celle du test.
+    std::thread::sleep(Duration::from_millis(20));
+    sleep(Duration::from_secs(31)).await;
+    let (opened, played) = *speaker.0.lock().unwrap();
+    // Une fois pour l'annonce, puis une seule ouverture pour toute la boucle.
+    assert_eq!(opened, 2);
+    assert!((8..=10).contains(&played), "{played}");
+    reminders.act(timer.id, Action::Dismiss).unwrap();
+    sleep(Duration::from_millis(100)).await;
+    let stopped = *speaker.0.lock().unwrap();
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(*speaker.0.lock().unwrap(), stopped);
 }

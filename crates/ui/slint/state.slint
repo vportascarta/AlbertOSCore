@@ -4,7 +4,7 @@ import { Card } from "cards.slint";
 export enum Page { home, talk, settings, welcome, history }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
-export enum Section { widgets, talk, themes, network, time, update, about }
+export enum Section { widgets, talk, notices, themes, network, time, update, about }
 export enum WelcomeStep { code, wifi, finish }
 
 export enum WifiStep { unavailable, idle, scanning, connecting, failed }
@@ -17,6 +17,22 @@ export struct WifiNetwork {
     secured: bool,
     known: bool,
     connected: bool,
+}
+export enum NoticeKind { timer, reminder, task, notice }
+export enum NoticeAction { dismiss, pause, resume, extend, snooze, run, discuss }
+export struct Notice {
+    id: string,
+    kind: NoticeKind,
+    title: string,
+    body: string,
+    detail: string,
+    // Compte à rebours d'un minuteur, et part écoulée entre 0 et 1.
+    left: string,
+    progress: float,
+    paused: bool,
+    // Arrivé : attend d'être écarté.
+    done: bool,
+    ringing: bool,
 }
 export struct Zone { id: string, name: string }
 export enum EntryKind { request, reply, cards, notice }
@@ -69,6 +85,18 @@ export global State {
     in property <string> eye-left;
     in property <string> eye-right;
 
+    // Ce qui court ou attend d'être lu, puis ce qui viendra.
+    in property <[Notice]> notices;
+    in property <[Notice]> upcoming;
+    in property <int> notice-count;
+    in property <string> timer-left;
+    in property <Notice> banner;
+    in property <bool> banner-shown;
+    in-out property <bool> shade;
+    in property <bool> notify-sound;
+    in property <bool> notify-speak;
+    in property <bool> notify-quiet;
+
     // Cartes déjà réparties : une liste par colonne.
     in property <[[Card]]> columns;
     in property <[Entry]> entries;
@@ -120,6 +148,10 @@ export global Logic {
     callback columns-changed(count: int);
     callback edit-home(on: bool);
     callback move-widget(from-column: int, from-row: int, to-column: int, to-row: int);
+
+    callback notice(id: string, action: NoticeAction);
+    callback clear-notices();
+    callback notify(sound: bool, speak: bool, quiet: bool);
 
     callback open-history();
     callback read-talk(id: string);

@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS journal (
     id INTEGER PRIMARY KEY, time INTEGER NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL,
     summary TEXT NOT NULL, detail TEXT NOT NULL, failed INTEGER NOT NULL, duration INTEGER) STRICT;
 CREATE INDEX IF NOT EXISTS journal_source ON journal (source, id);
+CREATE TABLE IF NOT EXISTS reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL) STRICT;
 PRAGMA user_version = 1;
 ";
 
@@ -393,6 +395,57 @@ impl Database {
             )
             .optional()
             .map_err(failed)
+    }
+
+    /// Minuteurs et rappels, tels que donnés à [`Database::save_reminder`].
+    pub(crate) fn reminders(&self) -> Result<Vec<(u64, String)>, Error> {
+        let connection = self.lock();
+        let mut query = connection
+            .prepare("SELECT id, content FROM reminders ORDER BY id")
+            .map_err(failed)?;
+        let rows = query.query_map([], |row| Ok((number(row, 0)?, row.get(1)?)));
+        rows.and_then(Iterator::collect).map_err(failed)
+    }
+
+    /// Ajoute un minuteur ou un rappel et rend son numéro.
+    pub(crate) fn add_reminder(&self, content: &str) -> Result<u64, Error> {
+        self.durably(|connection| {
+            connection.execute("INSERT INTO reminders (content) VALUES (?1)", [content])?;
+            Ok(u64::try_from(connection.last_insert_rowid()).unwrap_or(0))
+        })
+    }
+
+    pub(crate) fn save_reminder(&self, id: u64, content: &str) -> Result<(), Error> {
+        self.durably(|connection| {
+            connection.execute(
+                "UPDATE reminders SET content = ?2 WHERE id = ?1",
+                params![signed(id), content],
+            )?;
+            Ok(())
+        })
+    }
+
+    pub(crate) fn forget_reminder(&self, id: u64) -> Result<(), Error> {
+        self.durably(|connection| {
+            connection.execute("DELETE FROM reminders WHERE id = ?1", [signed(id)])?;
+            Ok(())
+        })
+    }
+
+    /// Écrit jusqu'au disque avant de rendre la main : une coupure de courant ne doit
+    /// pas faire perdre un rappel que l'on vient de confirmer.
+    fn durably<T>(
+        &self,
+        work: impl FnOnce(&Connection) -> rusqlite::Result<T>,
+    ) -> Result<T, Error> {
+        let connection = self.lock();
+        let result = connection
+            .execute_batch("PRAGMA synchronous = FULL")
+            .and_then(|()| work(&connection));
+        connection
+            .execute_batch("PRAGMA synchronous = NORMAL")
+            .map_err(failed)?;
+        result.map_err(failed)
     }
 
     /// Efface une conversation gardée pour l'écran.

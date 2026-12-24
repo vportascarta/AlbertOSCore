@@ -1,4 +1,5 @@
 use crate::config::Display;
+use crate::reminder::Reminder;
 use crate::widget::Widget;
 
 /// Ce que fait l'assistant, montré par l'animation de l'interface.
@@ -55,6 +56,10 @@ pub enum Event {
         /// Blocs à afficher.
         widgets: Vec<Widget>,
     },
+    /// Minuteurs et rappels, à chaque changement, le plus proche d'abord.
+    Reminders(Vec<Reminder>),
+    /// Un minuteur est terminé ou un rappel arrive.
+    Rang(Reminder),
     /// Message d'erreur destiné à l'utilisateur.
     Failure(String),
     /// Réglages qui changent l'affichage.

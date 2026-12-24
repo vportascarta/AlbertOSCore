@@ -12,6 +12,7 @@ mod server;
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
+use albertos_core::reminder::{Action, Reminder};
 use albertos_host::Status;
 
 use device::{Device, Request};
@@ -51,6 +52,16 @@ pub trait Backend: Send + Sync {
 
     /// Efface toutes les conversations, y compris celles gardées sur l'appareil.
     fn forget(&self);
+
+    /// Minuteurs, rappels, tâches programmées et notifications.
+    fn reminders(&self) -> Vec<Reminder>;
+
+    /// Fait un geste sur l'un d'eux.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'existe plus ou si le geste ne lui convient pas.
+    fn remind(&self, id: u64, action: Action) -> Result<(), Error>;
 
     /// Installe ou remplace le module `id`, sans l'approuver.
     ///

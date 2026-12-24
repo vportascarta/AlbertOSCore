@@ -12,10 +12,11 @@ use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
-use albertos::{past, settings, system};
+use albertos::{notices, past, settings, system};
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
 use albertos_core::config::data_folder;
+use albertos_core::sound::Sound;
 use albertos_core::voice::Command;
 use albertos_core::{Event, clock};
 use albertos_ui::{Logic, MainWindow, State};
@@ -91,6 +92,7 @@ fn main() -> anyhow::Result<()> {
     });
 
     runtime.spawn(control.session().clone().run(queue));
+    runtime.spawn(control.clone().background());
     let modules = control.modules().clone();
     runtime.spawn(async move { modules.watch().await });
     runtime.spawn(async move {
@@ -159,6 +161,7 @@ fn connect(
     });
     settings::connect(window, control);
     past::connect(window, control, &view);
+    notices::connect(window, control, commands);
     let (weak, shown, control) = (window.as_weak(), Rc::clone(&view), control.clone());
     slint::spawn_local(async move {
         while let Some(event) = events.recv().await {
@@ -167,6 +170,15 @@ fn connect(
             };
             if let Event::Tile { source, widgets } = &event {
                 control.offered(source, widgets);
+            }
+            if matches!(event, Event::Failure(_)) && control.config().notify.sound {
+                let session = control.session().clone();
+                tokio::spawn(async move {
+                    // Le message est à l'écran, avec ou sans haut-parleur.
+                    if let Err(error) = session.play(Sound::Error).await {
+                        tracing::debug!(%error, "erreur sans son");
+                    }
+                });
             }
             shown.borrow_mut().apply(&window, event);
         }

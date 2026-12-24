@@ -389,6 +389,10 @@ export function display(root) {
       group("Conversation", null,
         choice("Après une réponse, écouter de nouveau", draft.follow_up, [["question", "Si l’assistant pose une question"], ["always", "Toujours, jusqu’à un silence"], ["off", "Jamais"]], (mode) => set(["follow_up"], mode)),
         toggle(["display", "history"], "Garder l’historique sur l’appareil", "Sans photo ni son. Le désactiver efface les conversations gardées.")),
+      group("Notifications", "Minuteurs, rappels et ce que trouvent les tâches programmées.",
+        toggle(["notify", "sound"], "Sons", "Pour les notifications et les erreurs. Sans son, elles s’affichent quand même."),
+        toggle(["notify", "speak"], "Lire à voix haute", "Demande une synthèse vocale."),
+        toggle(["notify", "quiet"], "Vérifications silencieuses la nuit", "De 22 h à 7 h, ce que trouve une tâche s’affiche sans bruit. Minuteurs et rappels sonnent toujours.")),
       group("Widgets de la page de repos", "Un widget masqué reste disponible dans les conversations.",
         offered === null ? h("wa-spinner", {})
           : known.length ? known.map(([source, names]) => widgets(source, names, draw))

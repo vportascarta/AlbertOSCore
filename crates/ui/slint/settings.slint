@@ -269,6 +269,41 @@ component TalkSettings inherits VerticalLayout {
     }
 }
 
+component NoticesPage inherits VerticalLayout {
+    spacing: 20px;
+    Note { text: "Demande à Albert un minuteur, un rappel, ou une vérification régulière comme « vérifie la maison toutes les heures »."; }
+    HorizontalLayout {
+        alignment: start;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            leading-icon: LucideIcons.bell();
+            text: "Voir les notifications";
+            activated => { State.shade = true; }
+        }
+    }
+    Group {
+        SettingSwitch {
+            checked: State.notify-sound;
+            label: "Sons";
+            description: "Pour les notifications et les erreurs. Sans son, elles s’affichent quand même.";
+            activated => { Logic.notify(!State.notify-sound, State.notify-speak, State.notify-quiet); }
+        }
+        SettingSwitch {
+            checked: State.notify-speak;
+            label: "Lire à voix haute";
+            description: "Demande une synthèse vocale.";
+            activated => { Logic.notify(State.notify-sound, !State.notify-speak, State.notify-quiet); }
+        }
+        SettingSwitch {
+            checked: State.notify-quiet;
+            label: "Vérifications silencieuses la nuit";
+            description: "De 22 h à 7 h, ce qu’Albert trouve s’affiche sans bruit. Minuteurs et rappels sonnent toujours.";
+            activated => { Logic.notify(State.notify-sound, State.notify-speak, !State.notify-quiet); }
+        }
+    }
+}
+
 component NetworkPage inherits VerticalLayout {
     spacing: 20px;
     Facts { groups: State.network; }
@@ -451,6 +486,7 @@ export component SettingsPage inherits HorizontalLayout {
                 spacing: 6px;
                 NavItem { section: Section.widgets; glyph: LucideIcons.layout-grid(); title: "Widgets"; about: "Page de repos"; }
                 NavItem { section: Section.talk; glyph: LucideIcons.messages-square(); title: "Conversation"; about: "Écoute et historique"; }
+                NavItem { section: Section.notices; glyph: LucideIcons.bell(); title: "Notifications"; about: "Minuteurs et rappels"; }
                 NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: "Thèmes"; about: "Couleurs et animations"; }
                 if State.os: NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: "Réseau"; about: "Connexion et adresses"; }
                 NavItem { section: Section.time; glyph: LucideIcons.clock(); title: State.os ? "Date et heure" : "Fuseau horaire"; about: State.zone-name; }
@@ -474,6 +510,7 @@ export component SettingsPage inherits HorizontalLayout {
                 Title {
                     text: section == Section.widgets ? "Widgets"
                         : section == Section.talk ? "Conversation"
+                        : section == Section.notices ? "Notifications"
                     : section == Section.themes ? "Thèmes"
                         : section == Section.network ? "Réseau"
                         : section == Section.time ? (State.os ? "Date et heure" : "Fuseau horaire")
@@ -481,6 +518,7 @@ export component SettingsPage inherits HorizontalLayout {
                 }
                 if section == Section.widgets: WidgetsPage { }
                 if section == Section.talk: TalkSettings { }
+                if section == Section.notices: NoticesPage { }
             if section == Section.themes: ThemesPage { available: pane.width; }
                 if section == Section.network: NetworkPage { }
                 if section == Section.time: TimePage { }

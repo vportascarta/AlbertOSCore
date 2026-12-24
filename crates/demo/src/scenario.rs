@@ -31,8 +31,17 @@ pub enum Expect {
 const DEMO: &str = "{}";
 const RECIPE: &str = r#"{"title":"Crêpes, pour quatre","columns":["Ingrédient","Quantité"],"rows":[["Farine","250 g"],["Œufs","3"],["Lait","500 ml"],["Beurre fondu","50 g"]],"body":"Mélange, laisse reposer 30 minutes, puis cuis une minute de chaque côté."}"#;
 
+/// Ce que la tâche programmée demande au modèle, une fois son heure venue.
+pub const BACKGROUND: [Case; 1] = [Case {
+    about: "tâche en arrière-plan",
+    ask: "Fais le tour de la maison et signale ce qui cloche.",
+    tools: &[("demo__pieces", DEMO)],
+    reply: "Le sous-sol est humide : pense à démarrer le déshumidificateur.",
+    expect: Expect::Widgets(&["table"]),
+}];
+
 /// Demandes de la démonstration, dans l'ordre de la vérification.
-pub const CASES: [Case; 17] = [
+pub const CASES: [Case; 20] = [
     Case {
         about: "valeur et courbe",
         ask: "Quel temps fait-il ce matin ?",
@@ -155,6 +164,33 @@ pub const CASES: [Case; 17] = [
         reply: "",
         expect: Expect::Failure,
     },
+    Case {
+        about: "minuteur",
+        ask: "Mets dix minutes pour les pâtes.",
+        tools: &[("set_timer", r#"{"minutes":10,"label":"Pâtes"}"#)],
+        reply: "C’est parti pour dix minutes.",
+        expect: Expect::Widgets(&[]),
+    },
+    Case {
+        about: "rappel",
+        ask: "Rappelle-moi de sortir les poubelles demain à sept heures.",
+        tools: &[(
+            "set_reminder",
+            r#"{"text":"Sortir les poubelles","day":"tomorrow","time":"07:00"}"#,
+        )],
+        reply: "Je te le rappelle demain à sept heures.",
+        expect: Expect::Widgets(&[]),
+    },
+    Case {
+        about: "tâche programmée",
+        ask: "Vérifie la maison toutes les heures.",
+        tools: &[(
+            "schedule_task",
+            r#"{"name":"Vérifier la maison","request":"Fais le tour de la maison et signale ce qui cloche.","every_minutes":60}"#,
+        )],
+        reply: "Je vérifie toutes les heures, et je te préviens seulement s’il y a quelque chose à faire.",
+        expect: Expect::Widgets(&[]),
+    },
 ];
 
 /// Réponse à une demande que la démonstration ne connaît pas.
@@ -169,7 +205,10 @@ pub fn find(text: &str) -> Option<&'static Case> {
             .collect()
     };
     let wanted = key(text);
-    CASES.iter().find(|case| key(case.ask) == wanted)
+    CASES
+        .iter()
+        .chain(&BACKGROUND)
+        .find(|case| key(case.ask) == wanted)
 }
 
 /// Nom d'un widget dans le contrat des modules.

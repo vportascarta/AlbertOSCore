@@ -21,6 +21,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedPixelBuffer, SharedStr
 use crate::avatar::Avatar;
 use crate::history::{History, Item};
 use crate::layout::{self, Place};
+use crate::notices::Notices;
 use crate::theme;
 
 /// Côté maximal d'une image : borne la mémoire, une image plus grande est refusée.
@@ -48,6 +49,7 @@ pub struct View {
     /// Conversation affichée, telle qu'elle sera gardée.
     thread: Vec<Item>,
     history: Option<History>,
+    notices: Notices,
     /// Widgets affichés, à leur place.
     shown: Vec<Vec<Place>>,
     clock: Clock,
@@ -90,6 +92,7 @@ impl View {
             avatar: Avatar::new(std::process::id()),
             thread: Vec::new(),
             history: None,
+            notices: Notices::new(window),
             shown: Vec::new(),
             active: clock(),
             clock: Box::new(clock),
@@ -112,6 +115,12 @@ impl View {
             Event::Request(text) => {
                 self.open_talk(window);
                 self.hear(text);
+            }
+            Event::Reminders(items) => self.notices.set(window, items, (self.clock)()),
+            Event::Rang(item) => {
+                // Le visage se réveille avec la sonnerie.
+                self.avatar.touch((self.clock)());
+                self.notices.ring(window, item.id, (self.clock)());
             }
             Event::Turn => match self.live(EntryKind::Reply) {
                 Some(row) if !self.text(row).is_empty() => {
@@ -357,6 +366,7 @@ impl View {
 
     /// À appeler chaque seconde : retour au repos, puis sommeil.
     pub fn tick(&mut self, window: &MainWindow) {
+        self.notices.tick(window, (self.clock)());
         if !matches!(self.phase, CorePhase::Idle | CorePhase::Error) {
             return;
         }
@@ -374,6 +384,7 @@ impl View {
             Page::Home if state.get_editing() => self.edit(window, false),
             _ => {}
         }
+        state.set_shade(false);
     }
 
     /// Dessine le visage ; à appeler trente fois par seconde.
