@@ -3,13 +3,16 @@
 #
 #           ou seulement le site : scripts/publier.sh site DESTINATION
 #
-# DESTINATION est le dossier servi, ici ou par SSH :
+# DESTINATION est le dossier servi, ici ou par SSH. Sans elle, celle du fichier
+# ~/.config/albertos/publication, hors du dépôt :
 #   scripts/publier.sh x86_64 serveur/versions
 #   scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
 #
 # Deux fichiers partent avant l'annonce : le bundle, que les appareils installent, et
 # l'image de disque en .zip, pour un appareil neuf. Qui voit la version les trouve.
 set -eu
+habituelle=$HOME/.config/albertos/publication
+[ $# -ne 1 ] || [ ! -s "$habituelle" ] || set -- "$1" "$(cat "$habituelle")"
 [ $# -eq 2 ] || { sed -n 's/^#   //p' "$0" >&2; exit 1; }
 racine=$(cd "$(dirname "$0")/.." && pwd)
 # L'accueil, la vidéo, le guide dans chaque langue et les nouveautés.

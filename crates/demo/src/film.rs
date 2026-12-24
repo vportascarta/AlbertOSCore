@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use albertos_core::reminder::{self, Action, Kind, State as Progress};
 use albertos_core::{Event, Phase};
-use albertos_ui::{Logic, State, UpdateStep};
+use albertos_ui::{Logic, Section, State, UpdateStep};
 use anyhow::{Context, ensure};
 use slint::{ComponentHandle, Rgb8Pixel};
 use tokio::runtime::Runtime;
@@ -41,7 +41,7 @@ const FACE: (f32, f32) = (186.0, 330.0);
 const NAV_NOTICES: (f32, f32) = (150.0, 246.0);
 const NAV_SOUND: (f32, f32) = (150.0, 312.0);
 const NAV_THEMES: (f32, f32) = (150.0, 378.0);
-const NAV_UPDATE: (f32, f32) = (150.0, 576.0);
+const NAV_UPDATE: (f32, f32) = (150.0, 642.0);
 const THEME_AMETHYST: (f32, f32) = (1_110.0, 128.0);
 const THEME_LIGHT: (f32, f32) = (1_110.0, 272.0);
 const THEME_OCEAN: (f32, f32) = (485.0, 128.0);
@@ -172,7 +172,7 @@ impl Film<'_> {
         self.remember()?;
         self.arrange()?;
 
-        self.tap(NAV_UPDATE)?;
+        self.open(NAV_UPDATE, Section::Update)?;
         self.caption(
             "Des mises à jour prudentes",
             "Signées, installées à côté, et annulées si elles ne tiennent pas",
@@ -299,11 +299,11 @@ impl Film<'_> {
         self.tap(SETTINGS)?;
         self.caption("Des réglages simples", "À l’écran ou depuis un navigateur");
         self.wait(0.6)?;
-        self.tap(NAV_NOTICES)?;
+        self.open(NAV_NOTICES, Section::Notices)?;
         self.wait(2.8)?;
-        self.tap(NAV_SOUND)?;
+        self.open(NAV_SOUND, Section::Sound)?;
         self.wait(2.0)?;
-        self.tap(NAV_THEMES)?;
+        self.open(NAV_THEMES, Section::Themes)?;
         self.wait(0.8)?;
         self.tap(THEME_AMETHYST)?;
         self.wait(1.0)?;
@@ -487,6 +487,18 @@ impl Film<'_> {
     }
 
     /// Touche l'écran : le doigt arrive, appuie et repart.
+    /// Ouvre une page des réglages. Une entrée ajoutée au menu décale les suivantes : le
+    /// film s'arrête plutôt que de montrer une autre page.
+    fn open(&mut self, place: (f32, f32), section: Section) -> anyhow::Result<()> {
+        self.tap(place)?;
+        let shown = self.camera.ui.global::<State>().get_section();
+        ensure!(
+            shown == section,
+            "le doigt a ouvert {shown:?} au lieu de {section:?} : corrige sa position dans film.rs"
+        );
+        Ok(())
+    }
+
     fn tap(&mut self, place: (f32, f32)) -> anyhow::Result<()> {
         for step in 1..=8_u8 {
             self.finger = Some((place, f32::from(step) / 8.0 * 0.6));
@@ -573,6 +585,8 @@ impl Film<'_> {
         ensure!(self.encoder.wait()?.success(), "ffmpeg a échoué");
         let captions = target.with_extension("ass");
         std::fs::write(&captions, self.subtitles())?;
+        // Le même texte, pour que le site le traduise.
+        std::fs::write(target.with_extension("vtt"), self.web_captions())?;
         let fonts = std::env::var_os("ALBERTOS_DEMO_POLICES").map(PathBuf::from);
         let mut filter = format!("subtitles={}", captions.display());
         if let Some(fonts) = fonts {
@@ -592,6 +606,19 @@ impl Film<'_> {
         std::fs::remove_file(&captions)?;
         println!("{} : {:.0} s", target.display(), self.time());
         Ok(())
+    }
+
+    /// Les légendes en `WebVTT` : titre, puis texte.
+    fn web_captions(&self) -> String {
+        let mut text = String::from("WEBVTT\n");
+        let ends = self.captions.iter().skip(1).map(|caption| caption.0);
+        let ends = ends.chain([self.time()]);
+        for ((start, title, about), end) in self.captions.iter().zip(ends) {
+            let (start, end) = (web_stamp(*start), web_stamp(end));
+            writeln!(text, "\n{start} --> {end}\n{title}\n{about}")
+                .expect("écrire dans une chaîne n'échoue pas");
+        }
+        text
     }
 
     fn subtitles(&self) -> String {
@@ -624,6 +651,18 @@ impl Film<'_> {
         }
         text
     }
+}
+
+fn web_stamp(time: f32) -> String {
+    let time = Duration::from_secs_f32(time);
+    let seconds = time.as_secs();
+    format!(
+        "{:02}:{:02}:{:02}.{:03}",
+        seconds / 3_600,
+        seconds / 60 % 60,
+        seconds % 60,
+        time.subsec_millis()
+    )
 }
 
 fn stamp(time: f32) -> String {

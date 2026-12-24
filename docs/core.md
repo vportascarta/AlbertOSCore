@@ -210,28 +210,20 @@ Construis ensuite avec la même variable. Une image d'essai refuse tes vraies mi
 
 ## Publier une version
 
-1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. La version est celle de `Cargo.toml` ; elle a déjà monté avec chaque changement, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md).
-2. Construis **sans** `ALBERTOS_SSH_KEY` :
+Avec Claude, demande simplement de publier : le skill `publier-version` suit ces étapes.
 
-   ```sh
-   scripts/build.sh x86_64
-   ```
-
-3. Contrôle la signature avec les mêmes exigences qu'un appareil :
-
-   ```sh
-   scripts/bundle.sh verifier output/x86_64/images/albertos-x86_64-VERSION.raucb
-   ```
-
-4. Essaie la mise à jour dans [QEMU](#essayer-dans-qemu), depuis la version précédente.
-5. Marque le commit : `git tag vVERSION`.
-6. Envoie-la au [serveur](#monter-le-serveur-de-mises-à-jour) :
+1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. Le numéro est celui de `Cargo.toml` ; `scripts/version.sh` le change, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md).
+2. Si l'interface a changé, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`.
+3. Construis **sans** `ALBERTOS_SSH_KEY` : `scripts/build.sh x86_64`.
+4. Essaie l'image dans QEMU, neuve puis comme mise à jour de la version publiée : `scripts/essayer-image.py`.
+5. Publie. Le script contrôle la signature, compresse l'image de disque en `albertos-x86_64-VERSION.img.zip`, puis copie les fichiers et le site avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
 
    ```sh
    scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
    ```
 
-   Le script contrôle la signature, compresse l'image de disque en `albertos-x86_64-VERSION.img.zip`, puis copie les deux avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
+   Écris cette destination dans `~/.config/albertos/publication`, hors du dépôt, pour ne plus la donner.
+6. Marque le commit construit : `git tag vVERSION`.
 
 Le dossier publié est l'**Adresse des versions** réglée dans l'administration. Un simple serveur de fichiers suffit ; la signature protège le contenu même sans HTTPS.
 
@@ -263,7 +255,7 @@ scripts/publier.sh site moi@serveur:albertos-maj/versions
 ```
 
 - **Nouveautés :** `nouveautes.json`, une entrée par version. Une version pas encore publiée n'est pas montrée.
-- **Vidéo :** `docs/albertos.mp4`, avec ses légendes gravées en français et traduites dans `video.LANGUE.vtt`. Si tu refais le film, reprends le texte et le minutage de ces fichiers, et l'affiche `video.webp`.
+- **Vidéo :** `docs/albertos.mp4`, avec ses légendes gravées en français et traduites dans `video.LANGUE.vtt`. `scripts/visuels.sh` refait le tout, reporte le minutage sur les traductions et dit lesquelles manquent.
 - **Nouvelle sorte d'appareil :** la liste `APPAREILS` de `index.html`.
 
 **Sur Internet :** ce serveur parle HTTP seulement. Les mises à jour étant signées, cela suffit pour le contenu ; pour le HTTPS, mets devant lui un proxy qui a un certificat reconnu. Un certificat auto-signé serait refusé.

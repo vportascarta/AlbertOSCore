@@ -29,21 +29,14 @@ L'app et l'OS partagent un seul numéro, `version` dans `[workspace.package]` de
 Ajoute la version à `serveur/site/nouveautes.json`, dans les cinq langues, avec ce qui
 change pour l'utilisateur.
 
-Reporte le numéro dans les dépendances `crates/*` de `Cargo.toml` et dans
-`crates/demo/Cargo.toml`, puis lance `cargo check` pour `Cargo.lock`. Les modules et
-le contrat WIT ont leur propre version.
-
-Cargo garde les compilations de chaque ancienne version. Après une montée de
-version, efface celles de nos paquets ; les dépendances restent :
-
-```sh
-rm -rf target/debug/incremental target/debug/build/albertos* target/debug/build/wyoming
-```
+`scripts/version.sh 0.4.0` change le numéro partout, efface les compilations de
+l'ancienne version, que Cargo garderait, et vérifie `nouveautes.json`. Les modules et le
+contrat WIT ont leur propre version.
 
 ## Skills
 
 Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).
-Lis `module-albertos` avant de toucher à `modules/`, `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
+Lis `publier-version` avant de publier ou de refaire la vidéo et les images, `module-albertos` avant de toucher à `modules/`, `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
 d'administration (`crates/admin/web`), et `better-motion` et
 `better-accessibility` avant d'ajouter une animation. Ceux de Jakub Krehel visent
 le web : reprends les principes, pas les recettes CSS.
