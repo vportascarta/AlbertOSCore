@@ -41,8 +41,9 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
         ("agenda", CASES[3].ask),
         ("camera", CASES[4].ask),
         ("boutons", CASES[5].ask),
-        ("accord", CASES[6].ask),
-        ("recette", CASES[7].ask),
+        ("ambiance", CASES[6].ask),
+        ("accord", CASES[7].ask),
+        ("recette", CASES[8].ask),
     ];
     for (name, ask) in shown {
         let events = camera.ask(ask)?;
