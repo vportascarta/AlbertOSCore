@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use albertos_admin::Backend;
+use albertos_admin::device::Mode;
 use albertos_core::config::Secret;
 use albertos_core::{Error, clock};
 use albertos_ui::{
@@ -34,8 +35,10 @@ fn list<T: Clone + 'static>(items: impl Iterator<Item = T>) -> ModelRc<T> {
 pub fn connect(window: &MainWindow, control: &Control) {
     let state = window.global::<State>();
     let logic = window.global::<Logic>();
+    let os = system::mode() == Mode::Os;
+    state.set_os(os);
     // Un appareil au mur n'a que son écran ; ALBERTOS_KEYBOARD l'essaie sur un PC.
-    state.set_keyboard(cfg!(feature = "device") || std::env::var_os("ALBERTOS_KEYBOARD").is_some());
+    state.set_keyboard(os || std::env::var_os("ALBERTOS_KEYBOARD").is_some());
     if !control.config().welcomed {
         state.set_page(Page::Welcome);
         state.set_welcome_step(WelcomeStep::Code);
@@ -136,7 +139,6 @@ fn connect_clock(window: &MainWindow, control: &Control) {
     let logic = window.global::<Logic>();
     let state = window.global::<State>();
     state.set_zone_regions(list(zones::regions().map(SharedString::from)));
-    state.set_clock_adjustable(Helper::default().is_available());
     logic.on_list_zones({
         let window = window.as_weak();
         move |region| {

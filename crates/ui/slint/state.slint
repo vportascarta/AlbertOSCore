@@ -52,6 +52,9 @@ export struct UpdateInfo {
 export global State {
     in-out property <Page> page;
     in-out property <Section> section;
+    // Vrai dans l'image complète : le système se règle aussi d'ici. Faux pour le programme
+    // lancé sur un ordinateur.
+    in property <bool> os;
     in-out property <bool> typing;
     in-out property <WelcomeStep> welcome-step;
     // Vrai si l'on tape au doigt : les champs ouvrent alors le clavier de l'écran.
@@ -99,8 +102,6 @@ export global State {
     in property <string> zone-name;
     in property <[string]> zone-regions;
     in property <[Zone]> zones;
-    // Vrai sur un appareil, dont le système se règle ici.
-    in property <bool> clock-adjustable;
     in property <bool> clock-automatic;
     // Année, mois, jour, heure et minute, prêts à afficher.
     in property <[string]> clock-parts;

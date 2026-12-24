@@ -183,6 +183,8 @@ async fn entree_lecture_et_enregistrement() {
         let request = http.get(url(path)).header("cookie", cookie);
         request.send().await.unwrap()
     };
+    let device: Value = get("/api/device").await.json().await.unwrap();
+    assert_eq!(device["mode"], "app");
     let list: Vec<Value> = get("/api/conversations").await.json().await.unwrap();
     assert_eq!(list[0]["request"], "Bonjour");
     let sound = get("/api/conversations/1/sound").await;

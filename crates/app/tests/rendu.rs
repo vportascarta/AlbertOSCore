@@ -218,11 +218,51 @@ fn parcours_complet() {
     bench.draw("clavier", 800, 480);
     bench.view.borrow_mut().leave_talk(&bench.ui);
 
+    application(&bench);
+    // La suite montre un appareil complet.
+    state.set_os(true);
     deplacement(&bench);
     historique(&bench);
     calme(&bench);
     parametres(&bench);
     accueil(&bench);
+}
+
+/// Programme lancé sur un ordinateur : rien de ce que règle déjà son système.
+fn application(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    assert!(!state.get_os());
+    state.set_page(Page::Settings);
+    state.set_section(Section::Time);
+    bench.draw("app-fuseau", 1280, 720);
+    let time = bench.draw("app-fuseau", 800, 480);
+    state.set_section(Section::About);
+    let about = bench.draw("app-apropos", 1280, 720);
+    state.set_os(true);
+    assert_ne!(bench.draw("os-apropos", 1280, 720), about);
+    state.set_section(Section::Time);
+    assert_ne!(bench.draw("os-fuseau", 800, 480), time);
+    state.set_os(false);
+
+    // Sans réseau connu, l'accueil passe quand même du code à l'adresse.
+    bench.ui.global::<Logic>().on_set_code(|_| true);
+    state.set_page(Page::Welcome);
+    state.set_welcome_step(WelcomeStep::Code);
+    bench.draw("app-accueil", 800, 480);
+    for text in ["a", "l", "b", "e", "r", "t", "\n"] {
+        let text = slint::SharedString::from(text);
+        bench
+            .window
+            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        bench
+            .window
+            .dispatch_event(WindowEvent::KeyReleased { text });
+    }
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Finish);
+    state.set_admin_address("https://192.168.1.20:8080".into());
+    bench.draw("app-fin", 800, 480);
+    state.set_section(Section::Widgets);
+    state.set_page(Page::Home);
 }
 
 /// Titres de la page de repos, colonne par colonne.
@@ -474,6 +514,7 @@ fn parametres(bench: &Bench) {
 /// Premier démarrage au doigt, sur le plus petit écran.
 fn accueil(bench: &Bench) {
     let state = bench.ui.global::<State>();
+    state.set_welcome_step(WelcomeStep::Code);
     state.set_keyboard(true);
     bench.ui.global::<Keys>().on_pressed({
         let ui = bench.ui.as_weak();

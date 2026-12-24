@@ -4,6 +4,7 @@ AlbertOS est un écran tactile à qui l'on parle. Il répond avec un modèle de 
 
 **Ce qui a été essayé :** un PC sous Linux et l'image dans une machine virtuelle. Aucun essai n'a encore eu lieu sur un vrai mini PC, avec un vrai micro, de vrais services vocaux ou une vraie installation Home Assistant. L'image pour Raspberry Pi n'existe pas encore.
 
+- [Application ou système complet](#application-ou-système-complet)
 - [Ce qu'il faut](#ce-quil-faut)
 - [Installer](#installer)
 - [Premier démarrage](#premier-démarrage)
@@ -12,6 +13,22 @@ AlbertOS est un écran tactile à qui l'on parle. Il répond avec un modèle de 
 - [Mettre à jour](#mettre-à-jour)
 - [Tes données](#tes-données)
 - [Dépannage](#dépannage)
+
+## Application ou système complet
+
+AlbertOS s'utilise de deux façons et reconnaît seul laquelle :
+
+| | Application | Système complet |
+| --- | --- | --- |
+| Pour | Ton ordinateur, dans une fenêtre | Un appareil au mur, qui ne fait que cela |
+| Installation | Lancer le programme | Écrire l'image sur le disque, qui est effacé |
+| Assistant, voix, modules, widgets, historique | Oui | Oui |
+| Wi-Fi, heure, SSH, retour à l'usine | Dans le système de l'ordinateur | À l'écran ou dans l'administration |
+| Mises à jour | En remplaçant le programme | Signées, par le réseau ou une clé USB |
+| Clavier à l'écran | Non, l'ordinateur a le sien | Oui |
+| Données chiffrées | Selon l'ordinateur | Oui, avec une puce TPM 2 |
+
+**Réglages > À propos** dit dans quel mode tu es. Ce qui suit décrit le système complet ; en application, les réglages absents sont ceux que l'ordinateur gère déjà.
 
 ## Ce qu'il faut
 
@@ -73,7 +90,7 @@ Il te faut le fichier `albertos-x86_64.img`. Il n'est pas encore publié : il se
 
 Au premier démarrage, AlbertOS crée l'espace des données sur le reste du disque et le chiffre si la machine a une puce TPM 2.
 
-### Essayer sur un PC, sans rien effacer
+### En application, sans rien effacer
 
 Il faut Rust ([rustup.rs](https://rustup.rs)) et le code source.
 
@@ -155,12 +172,14 @@ N'installe que des modules dont tu connais l'auteur : un module autorisé lit se
 | Widgets | Afficher, masquer, déplacer |
 | Conversation | Réécoute et historique |
 | Thèmes | Six thèmes, animations réduites |
-| Réseau | Adresses et Wi-Fi |
-| Date et heure | Fuseau, heure automatique ou à la main |
-| Mise à jour | Chercher, installer, installer la nuit |
+| Réseau (système complet) | Adresses et Wi-Fi |
+| Date et heure | Fuseau ; en système complet, heure automatique ou à la main |
+| Mise à jour (système complet) | Chercher, installer, installer la nuit |
 | À propos | Adresse et code d'administration, version, retour à l'usine |
 
 ## Mettre à jour
+
+En application, reconstruis ou remplace le programme. Pour le système complet :
 
 - **Par le réseau :** dans l'administration, page **Appareil**, donne l'adresse où sont publiées les versions. Ensuite, un bouton à l'écran suffit. **Installer la nuit** le fait tout seul vers 3 h 30.
 - **Par clé USB, sans Internet :** copie `albertos-x86_64-VERSION.raucb` à la racine d'une clé FAT32, exFAT ou ext4, sans le renommer. Branche-la : la mise à jour est proposée dans **Réglages > Mise à jour**.

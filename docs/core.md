@@ -56,6 +56,8 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 
 **Droits :** le programme tourne sans privilège. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
 
+**Deux modes :** `system::mode()` rend `Mode::Os` si `/etc/albertos-version` existe, donc dans l'image, et `Mode::App` sinon. L'écran le lit dans `State.os`, la page web dans `mode` de `/api/device`. Tout ce qui règle le système (réseau, horloge, SSH, mises à jour, retour à l'usine) n'est offert qu'en `Os`. `ALBERTOS_MODE=os` ou `app` force le mode pour un essai ; en `os` sur un PC, les demandes au système échouent, faute du service qui les traite.
+
 | Pour ajouter… | Touche à |
 | --- | --- |
 | Un réglage | `core/config.rs`, `admin/web/settings.js`, puis `app` et `ui/slint/settings.slint` s'il se change à l'écran |

@@ -16,6 +16,17 @@ pub struct Facts {
     pub facts: Vec<Fact>,
 }
 
+/// Façon dont AlbertOS tourne.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    /// Programme lancé sur un ordinateur, dont le système garde ses propres réglages.
+    #[default]
+    App,
+    /// Image complète : l'écran règle aussi le réseau, l'heure et les mises à jour.
+    Os,
+}
+
 /// Avancement d'une mise à jour.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -79,6 +90,6 @@ pub struct Device {
     pub about: Vec<Facts>,
     /// Mise à jour en cours.
     pub update: Update,
-    /// Vrai si l'appareil règle lui-même son horloge et son accès SSH.
-    pub adjustable: bool,
+    /// Façon dont AlbertOS tourne ; elle décide des réglages offerts.
+    pub mode: Mode,
 }

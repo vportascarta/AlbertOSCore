@@ -41,8 +41,8 @@ component CodeStep inherits VerticalLayout {
             text: "Continuer";
             activated => {
                 if code.text.character-count >= 6 && Logic.set-code(code.text) {
-                    // Déjà branché par un câble : rien à choisir.
-                    if State.connected {
+                    // Déjà branché par un câble, ou réseau géré par l'ordinateur : rien à choisir.
+                    if State.connected || !State.os {
                         Logic.prepare-address();
                         State.welcome-step = WelcomeStep.finish;
                     } else {
@@ -147,13 +147,13 @@ component FinishStep inherits HorizontalLayout {
         spacing: 12px;
         horizontal-stretch: 1;
         Title { text: "Il reste à me régler"; }
-        if !State.connected: Text {
+        if State.os && !State.connected: Text {
             text: "L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages.";
             color: KitThemeContext.current.danger;
             font-size: 15px;
             wrap: word-wrap;
         }
-        Note { text: "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."; }
+        Note { text: (State.os ? "Scanne ce code avec un téléphone du même réseau" : "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau") + ", puis choisis le modèle de langage, la voix et tes modules."; }
         Text { text: State.admin-address; color: KitThemeContext.current.accent-ink; font-size: 19px; font-weight: 600; wrap: char-wrap; }
         Text {
             text: "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer ».";

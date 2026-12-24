@@ -20,14 +20,17 @@ export ALBERTOS_DEMO="$demo"
 polices=$(dirname "$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -path '*slint-kit-slint*' -name Inter-Regular.ttf | sort | tail -n 1)")
 export ALBERTOS_DEMO_POLICES="$polices"
 mkdir -p "$sortie"
+# La vidéo et les plaquettes montrent un appareil complet, pas ce PC.
+comme_appareil() { ALBERTOS_MODE=os; export ALBERTOS_MODE; }
 faux_son() { PATH="$racine/crates/demo/son:$PATH"; export PATH; }
 [ -z "$son" ] || faux_son
 
 case $commande in
     essayer) exec "$demo" ;;
     verifier) faux_son; RUST_LOG=${RUST_LOG:-error} exec "$demo" verifier ;;
-    film) "$demo" film "$sortie/albertos.mp4" ;;
+    film) comme_appareil; "$demo" film "$sortie/albertos.mp4" ;;
     plaquettes)
+        comme_appareil
         "$demo" images "$sortie/images"
         faux_son
         RUST_LOG=error "$demo" serveur > "$sortie/serveur.log" &

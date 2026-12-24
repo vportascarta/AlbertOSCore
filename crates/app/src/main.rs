@@ -12,8 +12,9 @@ use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
-use albertos::{past, settings};
+use albertos::{past, settings, system};
 use albertos_admin::Backend;
+use albertos_admin::device::Mode;
 use albertos_core::config::data_folder;
 use albertos_core::voice::Command;
 use albertos_core::{Event, clock};
@@ -43,6 +44,8 @@ fn main() -> anyhow::Result<()> {
         .with(logs.clone())
         .init();
 
+    let mode = system::mode();
+    tracing::info!(?mode, "démarrage");
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
@@ -78,7 +81,9 @@ fn main() -> anyhow::Result<()> {
                 show_time(&window);
                 view.borrow_mut().tick(&window);
                 settings::refresh(&window, &control);
-                look_at_night(&mut night);
+                if mode == Mode::Os {
+                    look_at_night(&mut night);
+                }
             }
             notifier.send(state);
             state = ALIVE;
@@ -175,8 +180,9 @@ fn look_at_night(last: &mut Option<i8>) {
     let now = clock::now();
     if now.hour() == 3 && now.minute() == 30 && *last != Some(now.day()) {
         *last = Some(now.day());
-        // Sur un PC, il n'y a rien à mettre à jour.
-        drop(Helper::default().ask("nightly", &[]));
+        if let Err(error) = Helper::default().ask("nightly", &[]) {
+            tracing::warn!(%error, "recherche de la nuit impossible");
+        }
     }
 }
 

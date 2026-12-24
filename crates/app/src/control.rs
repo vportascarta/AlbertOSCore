@@ -6,7 +6,7 @@ use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use albertos_admin::device::{Device, Request};
+use albertos_admin::device::{Device, Mode, Request};
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
 use albertos_core::config::{Config, FollowUp, Secret};
@@ -363,10 +363,13 @@ impl Backend for Control {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .clone(),
-            network: system::network(),
+            network: match system::mode() {
+                Mode::Os => system::network(),
+                Mode::App => Vec::new(),
+            },
             about: system::about(),
             update: update::status(&Helper::default()),
-            adjustable: Helper::default().is_available(),
+            mode: system::mode(),
         }
     }
 

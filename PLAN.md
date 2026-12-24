@@ -79,6 +79,7 @@ scripts/run-qemu.sh --neuf
 - **Visage BoopFace porté en Rust** (`crates/face`, licence MIT) : aucun moteur JavaScript.
 - **Boutons à icône seule sous 1000 px de large**, avec leur texte au-delà ; le libellé reste lu par un lecteur d’écran.
 - **Pas d’écran de moins de 800 px de large :** la disposition en portrait est abandonnée.
+- **Deux modes, reconnus au lancement :** application (le programme seul, sur un ordinateur) et système complet (l’image). En application, ni Wi-Fi, ni heure, ni SSH, ni mise à jour, ni retour à l’usine : le système de l’ordinateur s’en charge.
 - **Interface sans droits :** elle dépose une demande dans `/run/albertos/requests` ; `albertos-system`, en root, la vérifie et l’exécute (mises à jour, Wi-Fi, heure, SSH, retour à l’usine).
 - **`chrono` et `zvariant`, plus maintenus :** Slint amène `chrono`, et l’accessibilité de Slint sur PC amène `zvariant` (absent de l’appareil). Aucune faille connue ; à retirer quand Slint les abandonnera. Notre code utilise `jiff`.
 - **Installation de nuit désactivée par défaut :** la recherche a lieu, l’installation attend un accord.

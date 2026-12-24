@@ -7,7 +7,8 @@ use std::fs;
 use std::net::IpAddr;
 use std::path::Path;
 
-use albertos_admin::device::{Fact, Facts};
+use albertos_admin::device::{Fact, Facts, Mode};
+use albertos_core::config::data_folder;
 
 fn read(path: impl AsRef<Path>) -> Option<String> {
     let text = fs::read_to_string(path).ok()?;
@@ -16,21 +17,49 @@ fn read(path: impl AsRef<Path>) -> Option<String> {
     (!text.is_empty()).then(|| text.to_owned())
 }
 
+/// Fichier que seule l'image contient.
+const IMAGE: &str = "/etc/albertos-version";
+
+/// Application sur un ordinateur, ou système complet dans l'image.
+///
+/// `ALBERTOS_MODE`, `app` ou `os`, force le choix pour un essai.
+#[must_use]
+pub fn mode() -> Mode {
+    let forced = std::env::var("ALBERTOS_MODE").ok();
+    choose_mode(forced.as_deref(), Path::new(IMAGE).exists())
+}
+
+fn choose_mode(forced: Option<&str>, image: bool) -> Mode {
+    match forced {
+        Some("app") => Mode::App,
+        Some("os") => Mode::Os,
+        _ if image => Mode::Os,
+        _ => Mode::App,
+    }
+}
+
 /// Version de l'image, ou celle du programme hors de l'appareil.
 #[must_use]
 pub fn version() -> String {
-    read("/etc/albertos-version").unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned())
+    read(IMAGE).unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned())
 }
 
 /// Version, matériel et état général.
 #[must_use]
 pub fn about() -> Vec<Facts> {
     let mut software = vec![("Version", version())];
+    if mode() == Mode::App {
+        // Le reste décrirait l'ordinateur, pas AlbertOS.
+        software.push(("Mode", "Application".to_owned()));
+        software.push(("Données", data_folder().display().to_string()));
+        return vec![Facts {
+            title: "Logiciel".to_owned(),
+            facts: software,
+        }];
+    }
+    software.push(("Mode", "Système complet".to_owned()));
     let build = read("/etc/albertos-build");
-    software.push((
-        "Construction",
-        build.unwrap_or_else(|| "développement, hors de l’image".to_owned()),
-    ));
+    software.extend(build.map(|build| ("Construction", build)));
     if let Some(slot) = read("/proc/cmdline").as_deref().and_then(slot) {
         software.push(("Emplacement", slot));
     }
@@ -221,6 +250,15 @@ fn gateway(routes: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reconnait_le_mode() {
+        assert_eq!(choose_mode(None, false), Mode::App);
+        assert_eq!(choose_mode(None, true), Mode::Os);
+        assert_eq!(choose_mode(Some("app"), true), Mode::App);
+        assert_eq!(choose_mode(Some("os"), false), Mode::Os);
+        assert_eq!(choose_mode(Some("autre"), true), Mode::Os);
+    }
 
     #[test]
     fn lit_les_formats_du_noyau() {

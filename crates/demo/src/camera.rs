@@ -122,6 +122,8 @@ impl<'a> Camera<'a> {
             pretend(&self.ui, section);
         }
         let state = self.ui.global::<State>();
+        state.set_os(true);
+        state.set_keyboard(false);
         state.set_clock("8:05".into());
         state.set_date("mercredi 23 décembre".into());
     }

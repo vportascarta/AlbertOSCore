@@ -15,7 +15,7 @@
   <wa-card>
     <form class="wa-stack">
       <h1 class="wa-heading-l">AlbertOS</h1>
-      <wa-input id="code" label="Code d’accès" hint="Sur l’écran de l’appareil, touche « Réglages », puis « À propos »." autocomplete="one-time-code" autocapitalize="characters" required></wa-input>
+      <wa-input id="code" label="Code d’accès" hint="Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »." autocomplete="one-time-code" autocapitalize="characters" required></wa-input>
       <p id="login-error" class="error" role="alert"></p>
       <wa-button type="submit" variant="brand">Entrer</wa-button>
     </form>
@@ -37,7 +37,7 @@
     <a href="#/voix" data-drawer="close"><wa-icon name="microphone"></wa-icon>Voix</a>
     <a href="#/modules" data-drawer="close"><wa-icon name="puzzle-piece"></wa-icon>Modules</a>
     <a href="#/ecran" data-drawer="close"><wa-icon name="desktop"></wa-icon>Écran</a>
-    <a href="#/appareil" data-drawer="close"><wa-icon name="wrench"></wa-icon>Appareil</a>
+    <a href="#/appareil" data-drawer="close"><wa-icon name="wrench"></wa-icon><span id="device-name">Appareil</span></a>
     <wa-button id="logout" appearance="plain" size="s"><wa-icon slot="start" name="lock"></wa-icon>Se déconnecter</wa-button>
   </nav>
   <main id="page" tabindex="-1"></main>

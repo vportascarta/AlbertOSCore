@@ -284,8 +284,8 @@ component TimePage inherits VerticalLayout {
         title: "Fuseau horaire";
         ZonePicker { }
     }
-    if !State.clock-adjustable: Note { text: "Sur un PC, la date et l’heure se règlent dans le système."; }
-    if State.clock-adjustable: Group {
+    if !State.os: Note { text: "La date et l’heure sont celles de l’ordinateur."; }
+    if State.os: Group {
         title: "Date et heure";
         SettingSwitch {
             checked: State.clock-automatic;
@@ -370,7 +370,7 @@ component AboutPage inherits VerticalLayout {
     spacing: 20px;
     Group {
         title: "Administration";
-        Note { text: "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code."; }
+        Note { text: State.os ? "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code." : "Ouvre cette adresse dans un navigateur, ici ou sur le même réseau, puis entre le code."; }
         Text { text: State.admin-address; color: KitThemeContext.current.text-primary; font-size: 19px; font-weight: 600; wrap: char-wrap; }
         if State.admin-code != "": Text {
             text: State.admin-code;
@@ -388,7 +388,7 @@ component AboutPage inherits VerticalLayout {
         }
     }
     Facts { groups: State.about; }
-    if State.clock-adjustable: Group {
+    if State.os: Group {
         title: "Réinitialisation";
         if !root.resetting: Note { text: "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."; }
         if root.resetting: Text {
@@ -452,10 +452,10 @@ export component SettingsPage inherits HorizontalLayout {
                 NavItem { section: Section.widgets; glyph: LucideIcons.layout-grid(); title: "Widgets"; about: "Page de repos"; }
                 NavItem { section: Section.talk; glyph: LucideIcons.messages-square(); title: "Conversation"; about: "Écoute et historique"; }
                 NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: "Thèmes"; about: "Couleurs et animations"; }
-                NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: "Réseau"; about: "Connexion et adresses"; }
-                NavItem { section: Section.time; glyph: LucideIcons.clock(); title: "Date et heure"; about: State.zone-name; }
-                NavItem { section: Section.update; glyph: LucideIcons.download(); title: "Mise à jour"; about: "Version \{State.update.current}"; }
-                NavItem { section: Section.about; glyph: LucideIcons.info(); title: "À propos"; about: "Code et système"; }
+                if State.os: NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: "Réseau"; about: "Connexion et adresses"; }
+                NavItem { section: Section.time; glyph: LucideIcons.clock(); title: State.os ? "Date et heure" : "Fuseau horaire"; about: State.zone-name; }
+                if State.os: NavItem { section: Section.update; glyph: LucideIcons.download(); title: "Mise à jour"; about: "Version \{State.update.current}"; }
+                NavItem { section: Section.about; glyph: LucideIcons.info(); title: "À propos"; about: State.os ? "Code et système" : "Code et version"; }
             }
         }
     }
@@ -476,7 +476,7 @@ export component SettingsPage inherits HorizontalLayout {
                         : section == Section.talk ? "Conversation"
                     : section == Section.themes ? "Thèmes"
                         : section == Section.network ? "Réseau"
-                        : section == Section.time ? "Date et heure"
+                        : section == Section.time ? (State.os ? "Date et heure" : "Fuseau horaire")
                     : section == Section.update ? "Mise à jour" : "À propos";
                 }
                 if section == Section.widgets: WidgetsPage { }

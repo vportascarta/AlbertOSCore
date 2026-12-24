@@ -51,6 +51,9 @@ function showLogin() {
 
 async function enter() {
   await settings.load();
+  // Sur un ordinateur, cette page ne règle que le programme.
+  pages.appareil[0] = settings.isOs() ? "Appareil" : "Application";
+  $("#device-name").textContent = pages.appareil[0];
   open = true;
   $("#login").hidden = true;
   $("#shell").hidden = false;
