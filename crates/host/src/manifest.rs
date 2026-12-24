@@ -75,6 +75,9 @@ pub struct Setting {
     pub key: String,
     /// Texte affiché dans l'administration.
     pub label: String,
+    /// Explication affichée sous le champ.
+    #[serde(default)]
+    pub hint: String,
     /// Nature du réglage.
     #[serde(default)]
     pub kind: SettingKind,

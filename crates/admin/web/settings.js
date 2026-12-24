@@ -271,10 +271,10 @@ const MODES = [["free", "Libre"], ["ask", "Demander à l’écran"], ["off", "D�
 function setting(id, item, settings, draw) {
   const at = ["modules", id, "settings", item.key];
   if (item.kind === "secret") return secret(at, item.label);
-  if (item.kind === "choice") return choice(item.label, get(at) || item.default, item.options.map(({ value, label }) => [value, label]), (value) => set(at, value));
-  if (item.kind === "toggle") return h("wa-switch", { checked: (get(at) || item.default) === "yes", onchange: (event) => set(at, event.target.checked ? "yes" : "no") }, item.label);
+  if (item.kind === "choice") return choice(item.label, get(at) || item.default, item.options.map(({ value, label }) => [value, label]), (value) => set(at, value), { hint: item.hint });
+  if (item.kind === "toggle") return h("wa-switch", { hint: item.hint, checked: (get(at) || item.default) === "yes", onchange: (event) => set(at, event.target.checked ? "yes" : "no") }, item.label);
   const secrets = settings.filter(({ kind }) => kind === "secret").map(({ key }) => ["modules", id, "settings", key]);
-  return field(at, item.label, { placeholder: item.default, ...(item.kind === "url" ? { inputmode: "url", hint: "Le module pourra joindre cette adresse. En changer efface le jeton enregistré.", ...moved(at, get(at), secrets, draw) } : {}) });
+  return field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: "Le module pourra joindre cette adresse. En changer efface le jeton enregistré.", ...moved(at, get(at), secrets, draw) } : {}) });
 }
 
 /** Hôtes que le module demande, un interrupteur chacun, puis ceux ajoutés à la main. */

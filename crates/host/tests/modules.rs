@@ -402,7 +402,8 @@ async fn maison() {
         ("url", format!("http://{host}")),
         ("token", "jeton".to_owned()),
         ("controllable", "light.*, lock.*".to_owned()),
-        ("tiles", "light.salon".to_owned()),
+        // Vide : la tuile montre quand même les appareils permis.
+        ("tiles", String::new()),
     ];
     let settings: Vec<(&str, &str)> = settings.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let mut bench = Bench::with(

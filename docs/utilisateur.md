@@ -149,7 +149,7 @@ Un module ajoute des capacités. **Météo** et **Home Assistant** sont livrés 
 
 Si le fichier d'un module change, il s'arrête et redemande ton accord.
 
-**Home Assistant :** dans ton profil Home Assistant, page Sécurité, crée un jeton d'accès de longue durée. Colle-le dans le module avec l'adresse, puis choisis les entités visibles et commandables, par exemple `light.*, climate.salon`. Les serrures, alarmes, garages et scènes demandent toujours un toucher à l'écran : l'assistant seul ne peut pas les actionner. Les scènes peuvent être libérées dans les réglages.
+**Home Assistant :** dans ton profil Home Assistant, page Sécurité, crée un jeton d'accès de longue durée. Colle-le dans le module avec l'adresse, puis choisis les entités visibles et commandables, par exemple `light.*, climate.salon`. **Entités affichées en permanence** choisit celles de la page de repos ; vide, elle montre les 12 premières. Les serrures, alarmes, garages et scènes demandent toujours un toucher à l'écran : l'assistant seul ne peut pas les actionner. Les scènes peuvent être libérées dans les réglages.
 
 N'installe que des modules dont tu connais l'auteur : un module autorisé lit ses réglages et peut les envoyer aux adresses que tu lui as permises.
 
