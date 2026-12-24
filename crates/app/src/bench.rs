@@ -281,7 +281,9 @@ async fn play(
     let first = async {
         while let Some(event) = events.recv().await {
             match event {
-                Event::Tile { source, widgets } => return Ok(Some((source, widgets))),
+                Event::Tile {
+                    source, widgets, ..
+                } => return Ok(Some((source, widgets))),
                 Event::Failure(message) => bail!("tuile : {message}"),
                 _ => {}
             }
@@ -333,7 +335,10 @@ async fn play(
         sleep(Duration::from_secs(request.wait)).await;
     }
     while let Ok(event) = events.try_recv() {
-        if let Event::Tile { source, widgets } = event {
+        if let Event::Tile {
+            source, widgets, ..
+        } = event
+        {
             show("Tuile rafraîchie", &widgets)?;
             shown.retain(|(known, _)| *known != source);
             shown.push((source, widgets));
@@ -435,11 +440,16 @@ fn portrait(
             }
         }
     });
-    // Sous un nom à chacun : la tuile et la réponse d'un module se voient ensemble.
+    // Un identifiant à chacun : la tuile et la réponse d'un module se voient ensemble.
     for (index, (source, widgets)) in cards.into_iter().enumerate() {
-        let source = format!("{source}{}", " ".repeat(index));
-        view.borrow_mut()
-            .apply(&ui, Event::Tile { source, widgets });
+        view.borrow_mut().apply(
+            &ui,
+            Event::Tile {
+                module: index.to_string(),
+                source,
+                widgets,
+            },
+        );
     }
     window.set_size(PhysicalSize::new(width, height));
     ui.show()?;

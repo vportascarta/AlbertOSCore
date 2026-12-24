@@ -207,7 +207,8 @@ impl Modules {
             .collect()
     }
 
-    /// Transmet un bouton touché au module affiché sous le nom `source`.
+    /// Transmet un bouton touché au module `source`, donné par son identifiant ou, dans
+    /// une conversation, par son nom affiché.
     pub fn action(&self, source: &str, id: &str) {
         if let Some(token) = id.strip_prefix(GRANT) {
             return self.grant(source, token);
@@ -218,9 +219,12 @@ impl Modules {
         }
         let slots = lock(&self.inner.slots);
         let handle = slots
-            .values()
-            .filter_map(|slot| slot.handle.as_ref())
-            .find(|handle| handle.name == source);
+            .get(source)
+            .and_then(|slot| slot.handle.as_ref())
+            .or_else(|| {
+                let mut running = slots.values().filter_map(|slot| slot.handle.as_ref());
+                running.find(|handle| handle.name == source)
+            });
         let sent = handle.is_some_and(|handle| {
             handle
                 .requests
@@ -265,17 +269,19 @@ impl Modules {
                 return;
             }
         };
-        let removed: Vec<Slot> = {
+        let removed: Vec<(String, Slot)> = {
             let mut slots = lock(&self.inner.slots);
             let gone: Vec<String> = slots
                 .keys()
                 .filter(|id| !files.contains_key(*id))
                 .cloned()
                 .collect();
-            gone.iter().filter_map(|id| slots.remove(id)).collect()
+            gone.into_iter()
+                .filter_map(|id| slots.remove(&id).map(|slot| (id, slot)))
+                .collect()
         };
-        for slot in removed {
-            self.clear(slot.handle);
+        for (id, slot) in removed {
+            self.clear(&id, slot.handle);
         }
         let (wanted, language) = lock(&self.inner.wanted).clone();
         for (id, stamp) in files {
@@ -352,7 +358,7 @@ impl Modules {
             .get(id)
             .is_some_and(|slot| slot.handle.is_some());
         if !still_there {
-            self.clear(replaced);
+            self.clear(id, replaced);
         }
     }
 
@@ -509,11 +515,13 @@ impl Modules {
         let mut widgets = Vec::new();
         if !details.is_empty() {
             widgets.push(Widget::Text {
+                id: String::new(),
                 title: title.clone(),
                 body: details.join("\n"),
             });
         }
         widgets.push(Widget::Actions {
+            id: String::new(),
             title: "Confirmation".to_owned(),
             actions: vec![
                 Action {
@@ -609,10 +617,11 @@ impl Modules {
     }
 
     /// Retire la tuile d'un module arrêté.
-    fn clear(&self, handle: Option<Handle>) {
+    fn clear(&self, id: &str, handle: Option<Handle>) {
         if let Some(handle) = handle {
             // L'interface a pu se fermer entre-temps.
             drop(self.inner.events.send(Event::Tile {
+                module: id.to_owned(),
                 source: handle.name,
                 widgets: Vec::new(),
             }));

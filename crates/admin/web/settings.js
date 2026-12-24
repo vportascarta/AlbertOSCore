@@ -412,12 +412,13 @@ export function modules(root) {
 const THEMES = [["ocean", "Océan"], ["foret", "Forêt"], ["amethyste", "Améthyste"], ["braise", "Braise"], ["framboise", "Framboise"], ["clair", "Plein jour"], ["clairiere", "Clairière"], ["lilas", "Lilas"], ["abricot", "Abricot"], ["petale", "Pétale"]];
 
 /** Interrupteurs des widgets d'un module, dont le premier suit les autres ; « * » masque le module entier. */
-function widgets(source, names, draw) {
-  const hidden = draft.display.hidden[source] ?? [];
+function widgets(module, offer, draw) {
+  const names = offer.widgets.map(({ key }) => key);
+  const hidden = draft.display.hidden[module] ?? [];
   const isShown = (name) => !hidden.includes("*") && !hidden.includes(name);
   const save = (next) => {
-    if (next.length) draft.display.hidden[source] = next;
-    else delete draft.display.hidden[source];
+    if (next.length) draft.display.hidden[module] = next;
+    else delete draft.display.hidden[module];
     notify(dirty());
     draw();
   };
@@ -428,8 +429,8 @@ function widgets(source, names, draw) {
     save(names.every((item) => next.includes(item)) ? ["*"] : next);
   };
   return h("div", { class: "wa-stack wa-gap-s" },
-    h("wa-switch", { checked: names.some(isShown), onchange: (event) => save(event.target.checked ? [] : ["*"]) }, h("strong", {}, source)),
-    h("div", { class: "nested wa-stack wa-gap-s" }, names.map((name) => h("wa-switch", { checked: isShown(name), onchange: (event) => change(name, event.target.checked) }, name))));
+    h("wa-switch", { checked: names.some(isShown), onchange: (event) => save(event.target.checked ? [] : ["*"]) }, h("strong", {}, offer.name)),
+    h("div", { class: "nested wa-stack wa-gap-s" }, offer.widgets.map(({ key, name }) => h("wa-switch", { checked: isShown(key), onchange: (event) => change(key, event.target.checked) }, name))));
 }
 
 export function display(root) {
@@ -461,7 +462,7 @@ export function display(root) {
         rest.mode !== "off" && toggle(["notify", "rest", "screen"], "Éteindre l’écran", "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille.")),
       group("Widgets de la page de repos", "Un widget masqué reste disponible dans les conversations.",
         offered === null ? h("wa-spinner", {})
-          : known.length ? known.map(([source, names]) => widgets(source, names, draw))
+          : known.length ? known.map(([module, offer]) => widgets(module, offer, draw))
             : h("p", { class: "about" }, "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules.")));
   };
   draw();

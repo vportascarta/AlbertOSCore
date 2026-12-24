@@ -201,6 +201,7 @@ fn parcours_complet() {
     bench.apply(settings("ocean"));
     let empty = bench.draw("repos-vide", 1280, 720);
     bench.apply(Event::Tile {
+        module: "Maison".to_owned(),
         source: "Maison".to_owned(),
         widgets: widget::parse(TILES).unwrap(),
     });
@@ -804,6 +805,7 @@ fn reglables(bench: &Bench) {
     let tile = |volume: u32| {
         let json = CONTROLS.replace("\"value\":35", &format!("\"value\":{volume}"));
         Event::Tile {
+            module: "Maison".to_owned(),
             source: "Maison".to_owned(),
             widgets: widget::parse(&json).unwrap(),
         }

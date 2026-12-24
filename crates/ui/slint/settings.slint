@@ -185,7 +185,7 @@ component WidgetsPage inherits VerticalLayout {
         SettingSwitch {
             checked: group.shown;
             label: group.source;
-            activated => { Logic.show-group(group.source, !group.shown); }
+            activated => { Logic.show-group(group.module, !group.shown); }
         }
         Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
         VerticalLayout {
@@ -193,7 +193,7 @@ component WidgetsPage inherits VerticalLayout {
             for widget in group.widgets: SettingSwitch {
                 checked: widget.shown;
                 label: widget.title;
-                activated => { Logic.show-widget(group.source, widget.title, !widget.shown); }
+                activated => { Logic.show-widget(group.module, widget.key, !widget.shown); }
             }
         }
     }

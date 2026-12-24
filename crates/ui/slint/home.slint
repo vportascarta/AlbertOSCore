@@ -43,8 +43,8 @@ component Slot inherits Rectangle {
             card: root.card;
             animated: false;
             opacity: root.dragged ? 0.35 : 1;
-            action(source, id) => { Logic.action(source, id); }
-            slide(source, id, value) => { Logic.slide(source, id, value); }
+            action(module, id) => { Logic.action(module, id); }
+            slide(module, id, value) => { Logic.slide(module, id, value); }
         }
     }
     if State.editing: Rectangle {
@@ -102,7 +102,7 @@ component Slot inherits Rectangle {
                     accessible-label: "Masquer \{root.card.name}";
                     accessible-action-default => { hide.clicked(); }
                     KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.eye-off(); ink: KitThemeContext.current.text-primary; }
-                    hide := TouchArea { clicked => { Logic.show-widget(root.card.source, root.card.name, false); } }
+                    hide := TouchArea { clicked => { Logic.show-widget(root.card.module, root.card.name, false); } }
                 }
             }
         }

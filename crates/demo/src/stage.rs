@@ -154,8 +154,13 @@ impl Stage {
 
     /// Retient les widgets proposés, comme le fait l'application.
     fn note(&self, event: &Event) {
-        if let Event::Tile { source, widgets } = event {
-            self.control.offered(source, widgets);
+        if let Event::Tile {
+            module,
+            source,
+            widgets,
+        } = event
+        {
+            self.control.offered(module, source, widgets);
         }
     }
 

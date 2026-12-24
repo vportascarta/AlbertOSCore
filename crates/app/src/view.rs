@@ -42,11 +42,19 @@ const WHOLE: &str = "*";
 /// Temps écoulé depuis une origine quelconque.
 type Clock = Box<dyn Fn() -> Duration>;
 
+/// Tuile permanente d'un module.
+struct Tile {
+    /// Nom affiché du module.
+    source: String,
+    widgets: Vec<Widget>,
+}
+
 /// État affiché par une fenêtre.
 pub struct View {
     columns: usize,
     display: Display,
-    tiles: BTreeMap<String, Vec<Widget>>,
+    /// Par identifiant de module.
+    tiles: BTreeMap<String, Tile>,
     entries: Rc<VecModel<Entry>>,
     phase: CorePhase,
     avatar: Avatar,
@@ -167,7 +175,7 @@ impl View {
                 });
                 self.push(Entry {
                     kind: EntryKind::Cards,
-                    cards: model(cards(&source, widgets)),
+                    cards: model(cards(&source, &source, widgets)),
                     source: source.into(),
                     ..Entry::default()
                 });
@@ -175,7 +183,11 @@ impl View {
                     self.await_reply();
                 }
             }
-            Event::Tile { source, widgets } => self.place(window, source, widgets),
+            Event::Tile {
+                module,
+                source,
+                widgets,
+            } => self.place(window, module, source, widgets),
             Event::Failure(message) => {
                 self.avatar.fail((self.clock)());
                 self.open_talk(window);
@@ -373,7 +385,7 @@ impl View {
             },
             Item::Cards { source, widgets } => Entry {
                 kind: EntryKind::Cards,
-                cards: model(cards(&source, widgets)),
+                cards: model(cards(&source, &source, widgets)),
                 source: source.into(),
                 ..Entry::default()
             },
@@ -530,18 +542,20 @@ impl View {
     }
 
     /// Remplace la tuile d'un module ; une liste vide la retire.
-    fn place(&mut self, window: &MainWindow, source: String, widgets: Vec<Widget>) {
-        let before = self.tiles.get(&source);
-        let same = before == Some(&widgets);
+    fn place(&mut self, window: &MainWindow, module: String, source: String, widgets: Vec<Widget>) {
+        let tile = self.tiles.get(&module);
+        let renamed = tile.is_some_and(|tile| tile.source != source);
+        let before = tile.map(|tile| &tile.widgets);
+        let same = before == Some(&widgets) && !renamed;
         if widgets.iter().any(Widget::asks)
             && !before.is_some_and(|before| before.iter().any(Widget::asks))
         {
             self.avatar.ask((self.clock)());
         }
         if widgets.is_empty() {
-            self.tiles.remove(&source);
+            self.tiles.remove(&module);
         } else {
-            self.tiles.insert(source, widgets);
+            self.tiles.insert(module, Tile { source, widgets });
         }
         // Une tuile identique ne redessine rien, et redessiner pendant qu'on déplace un
         // widget l'arracherait au doigt.
@@ -560,13 +574,15 @@ impl View {
     ///
     /// La tuile garde la nouvelle valeur en attendant celle du module, sinon le curseur
     /// reviendrait un instant en arrière.
-    pub fn slide(&mut self, source: &str, id: &str, value: f32) -> String {
+    pub fn slide(&mut self, module: &str, id: &str, value: f32) -> String {
         let value = f64::from(value);
-        let tile = self.tiles.get_mut(source).into_iter().flatten();
-        let groups = tile.flat_map(|widget| match widget {
-            Widget::Controls { groups, .. } => groups.iter_mut(),
-            _ => [].iter_mut(),
-        });
+        let tile = self.tiles.get_mut(module).into_iter();
+        let groups = tile
+            .flat_map(|tile| &mut tile.widgets)
+            .flat_map(|widget| match widget {
+                Widget::Controls { groups, .. } => groups.iter_mut(),
+                _ => [].iter_mut(),
+            });
         let mut sliders = groups.flat_map(|group| group.sliders.iter_mut());
         if let Some(slider) = sliders.find(|slider| slider.id == id) {
             slider.value = slider.snap(value);
@@ -585,15 +601,20 @@ impl View {
 
     fn refresh(&mut self, window: &MainWindow) {
         self.stale = false;
-        let widgets: Vec<(&String, &Widget)> = self
+        let widgets: Vec<(&String, &str, &Widget)> = self
             .tiles
             .iter()
-            .flat_map(|(source, widgets)| widgets.iter().map(move |widget| (source, widget)))
-            .filter(|(source, widget)| !is_hidden(&self.display.hidden, source, widget.name()))
+            .flat_map(|(module, tile)| {
+                let source = tile.source.as_str();
+                tile.widgets
+                    .iter()
+                    .map(move |widget| (module, source, widget))
+            })
+            .filter(|(module, _, widget)| !is_hidden(&self.display.hidden, module, widget.key()))
             .collect();
         let places: Vec<Place> = widgets
             .iter()
-            .map(|(source, widget)| [(*source).clone(), widget.name().to_owned()])
+            .map(|(module, _, widget)| [(*module).clone(), widget.key().to_owned()])
             .collect();
         let arranged = layout::arrange(&self.display.layout, &places, self.columns);
         let mut columns: Vec<Vec<Card>> = arranged
@@ -601,7 +622,9 @@ impl View {
             .map(|column| {
                 let widgets = column.iter().map(|index| widgets[*index]);
                 widgets
-                    .flat_map(|(source, widget)| cards(source, vec![widget.clone()]))
+                    .flat_map(|(module, source, widget)| {
+                        cards(module, source, vec![widget.clone()])
+                    })
                     .collect()
             })
             .collect();
@@ -620,12 +643,14 @@ impl View {
         }
         let state = window.global::<State>();
         state.set_columns(model(columns.into_iter().map(model)));
-        state.set_widget_groups(model(self.tiles.iter().map(|(source, widgets)| {
-            let shown = |widget: &Widget| !is_hidden(&self.display.hidden, source, widget.name());
+        state.set_widget_groups(model(self.tiles.iter().map(|(module, tile)| {
+            let shown = |widget: &Widget| !is_hidden(&self.display.hidden, module, widget.key());
             WidgetGroup {
-                source: source.into(),
-                shown: widgets.iter().any(shown),
-                widgets: model(widgets.iter().map(|widget| WidgetChoice {
+                module: module.into(),
+                source: tile.source.as_str().into(),
+                shown: tile.widgets.iter().any(shown),
+                widgets: model(tile.widgets.iter().map(|widget| WidgetChoice {
+                    key: widget.key().into(),
                     title: widget.name().into(),
                     shown: shown(widget),
                 })),
@@ -636,10 +661,10 @@ impl View {
 
 /// Note le choix d'afficher ou non un widget ; `name` vide vaut pour tout le module.
 ///
-/// `known` nomme les widgets du module. L'interrupteur du module suit les leurs : tous
+/// `known` donne les identifiants des widgets du module. L'interrupteur du module suit les leurs : tous
 /// masqués, il l'est aussi ; en montrer un le remontre, sans les autres.
-pub fn choose(display: &mut Display, source: &str, name: &str, shown: bool, known: &[String]) {
-    let hidden = display.hidden.remove(source).unwrap_or_default();
+pub fn choose(display: &mut Display, module: &str, name: &str, shown: bool, known: &[String]) {
+    let hidden = display.hidden.remove(module).unwrap_or_default();
     let whole = hidden.iter().any(|name| name == WHOLE);
     let mut names = match (name, shown) {
         ("", true) => Vec::new(),
@@ -657,13 +682,13 @@ pub fn choose(display: &mut Display, source: &str, name: &str, shown: bool, know
         }
     }
     if !names.is_empty() {
-        display.hidden.insert(source.to_owned(), names);
+        display.hidden.insert(module.to_owned(), names);
     }
 }
 
-fn is_hidden(hidden: &BTreeMap<String, Vec<String>>, source: &str, name: &str) -> bool {
+fn is_hidden(hidden: &BTreeMap<String, Vec<String>>, module: &str, name: &str) -> bool {
     hidden
-        .get(source)
+        .get(module)
         .is_some_and(|names| names.iter().any(|hidden| hidden == WHOLE || hidden == name))
 }
 
@@ -705,12 +730,13 @@ fn convert_tone(tone: CoreTone) -> Tone {
     }
 }
 
-fn cards(source: &str, widgets: Vec<Widget>) -> Vec<Card> {
+fn cards(module: &str, source: &str, widgets: Vec<Widget>) -> Vec<Card> {
     widgets
         .into_iter()
         .map(|widget| {
-            let name = widget.name().into();
+            let name = widget.key().into();
             Card {
+                module: module.into(),
                 source: source.into(),
                 name,
                 ..card(widget)
@@ -805,6 +831,7 @@ fn card(widget: Widget) -> Card {
             unit,
             detail,
             tone,
+            ..
         } => Card {
             kind: CardKind::Kpi,
             title: title.into(),
@@ -820,11 +847,13 @@ fn card(widget: Widget) -> Card {
             kind,
             labels,
             values,
+            ..
         } => chart(title, &unit, kind, labels, values),
         Widget::Table {
             title,
             columns,
             rows,
+            ..
         } => Card {
             kind: CardKind::Table,
             title: title.into(),
@@ -832,7 +861,7 @@ fn card(widget: Widget) -> Card {
             rows: model(rows.into_iter().map(texts)),
             ..Card::default()
         },
-        Widget::Timeline { title, items } => Card {
+        Widget::Timeline { title, items, .. } => Card {
             kind: CardKind::Timeline,
             title: title.into(),
             steps: model(items.into_iter().map(|step| Step {
@@ -842,13 +871,13 @@ fn card(widget: Widget) -> Card {
             })),
             ..Card::default()
         },
-        Widget::Text { title, body } => Card {
+        Widget::Text { title, body, .. } => Card {
             kind: CardKind::Text,
             title: title.into(),
             detail: body.into(),
             ..Card::default()
         },
-        Widget::Actions { title, actions } => Card {
+        Widget::Actions { title, actions, .. } => Card {
             kind: CardKind::Actions,
             title: title.into(),
             actions: model(actions.into_iter().map(|action| CardAction {
@@ -858,13 +887,15 @@ fn card(widget: Widget) -> Card {
             })),
             ..Card::default()
         },
-        Widget::Controls { title, groups } => Card {
+        Widget::Controls { title, groups, .. } => Card {
             kind: CardKind::Controls,
             title: title.into(),
             groups: model(groups.into_iter().map(device)),
             ..Card::default()
         },
-        Widget::Image { title, alt, data } => match decode(&data) {
+        Widget::Image {
+            title, alt, data, ..
+        } => match decode(&data) {
             Ok(picture) => Card {
                 kind: CardKind::Image,
                 title: title.into(),
@@ -932,6 +963,7 @@ mod tests {
     #[test]
     fn image_illisible_devient_un_texte() {
         let wrong = Widget::Image {
+            id: String::new(),
             title: String::new(),
             alt: "Entrée".to_owned(),
             data: "AAAA".to_owned(),

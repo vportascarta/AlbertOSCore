@@ -201,8 +201,13 @@ fn connect(
             let Some(window) = weak.upgrade() else {
                 return;
             };
-            if let Event::Tile { source, widgets } = &event {
-                control.offered(source, widgets);
+            if let Event::Tile {
+                module,
+                source,
+                widgets,
+            } = &event
+            {
+                control.offered(module, source, widgets);
             }
             match event {
                 Event::Failure(_) => chime(&control, Sound::Error),

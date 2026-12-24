@@ -254,6 +254,9 @@ impl Slider {
 pub enum Widget {
     /// Une valeur en grand.
     Kpi {
+        /// Identifiant qui ne change ni avec la langue ni avec le titre.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         /// Nom de la mesure.
         title: String,
         /// Valeur déjà mise en forme.
@@ -270,6 +273,9 @@ pub enum Widget {
     },
     /// Une série de valeurs.
     Chart {
+        /// Identifiant qui ne change ni avec la langue ni avec le titre.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         /// Titre du graphique.
         title: String,
         /// Unité des valeurs.
@@ -285,6 +291,9 @@ pub enum Widget {
     },
     /// Un tableau.
     Table {
+        /// Identifiant qui ne change ni avec la langue ni avec le titre.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         /// Titre du tableau.
         title: String,
         /// En-têtes.
@@ -294,6 +303,9 @@ pub enum Widget {
     },
     /// Une suite d'événements datés.
     Timeline {
+        /// Identifiant qui ne change ni avec la langue ni avec le titre.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         /// Titre de la chronologie.
         title: String,
         /// Événements dans l'ordre.
@@ -301,6 +313,9 @@ pub enum Widget {
     },
     /// Un texte.
     Text {
+        /// Identifiant qui ne change ni avec la langue ni avec le titre.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         /// Titre facultatif.
         #[serde(default)]
         title: String,
@@ -309,6 +324,9 @@ pub enum Widget {
     },
     /// Des boutons.
     Actions {
+        /// Identifiant qui ne change ni avec la langue ni avec le titre.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         /// Titre facultatif.
         #[serde(default)]
         title: String,
@@ -317,6 +335,9 @@ pub enum Widget {
     },
     /// Des appareils que l'on commande : boutons à icône et curseurs.
     Controls {
+        /// Identifiant qui ne change ni avec la langue ni avec le titre.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         /// Titre facultatif, comme le nom d'une pièce.
         #[serde(default)]
         title: String,
@@ -325,6 +346,9 @@ pub enum Widget {
     },
     /// Une image PNG ou JPEG.
     Image {
+        /// Identifiant qui ne change ni avec la langue ni avec le titre.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         /// Titre facultatif.
         #[serde(default)]
         title: String,
@@ -336,21 +360,38 @@ pub enum Widget {
 }
 
 impl Widget {
-    /// Titre, ou nature du bloc s'il n'en a pas : sert à le désigner dans les
-    /// réglages.
+    /// Identifiant, titre et nature du bloc.
+    fn labels(&self) -> (&str, &str, &'static str) {
+        match self {
+            Self::Kpi { id, title, .. } => (id, title, "Valeur"),
+            Self::Chart { id, title, .. } => (id, title, "Graphique"),
+            Self::Table { id, title, .. } => (id, title, "Tableau"),
+            Self::Timeline { id, title, .. } => (id, title, "Chronologie"),
+            Self::Text { id, title, .. } => (id, title, "Texte"),
+            Self::Actions { id, title, .. } => (id, title, "Commandes"),
+            Self::Controls { id, title, .. } => (id, title, "Réglages"),
+            Self::Image { id, title, .. } => (id, title, "Image"),
+        }
+    }
+
+    /// Ce qui désigne le widget dans les réglages enregistrés : son identifiant, sinon
+    /// son titre, sinon sa nature.
+    #[must_use]
+    pub fn key(&self) -> &str {
+        match self.labels() {
+            ("", "", kind) => kind,
+            ("", title, _) => title,
+            (id, ..) => id,
+        }
+    }
+
+    /// Titre à montrer, ou nature du bloc s'il n'en a pas.
     #[must_use]
     pub fn name(&self) -> &str {
-        let (title, kind) = match self {
-            Self::Kpi { title, .. } => (title, "Valeur"),
-            Self::Chart { title, .. } => (title, "Graphique"),
-            Self::Table { title, .. } => (title, "Tableau"),
-            Self::Timeline { title, .. } => (title, "Chronologie"),
-            Self::Text { title, .. } => (title, "Texte"),
-            Self::Actions { title, .. } => (title, "Commandes"),
-            Self::Controls { title, .. } => (title, "Réglages"),
-            Self::Image { title, .. } => (title, "Image"),
-        };
-        if title.is_empty() { kind } else { title }
+        match self.labels() {
+            (_, "", kind) => kind,
+            (_, title, _) => title,
+        }
     }
 
     /// Vrai s'il demande une confirmation : on peut l'annuler.

@@ -180,6 +180,7 @@ impl Worker {
         let widgets =
             widget::parse(&result?).map_err(|error| Failure::Refused(error.to_string()))?;
         self.emit(Event::Tile {
+            module: self.program.id.clone(),
             source: self.program.name.clone(),
             widgets,
         });

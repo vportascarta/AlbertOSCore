@@ -153,12 +153,12 @@ pub struct Display {
     pub theme: String,
     /// Remplace les animations continues par des images fixes.
     pub reduce_motion: bool,
-    /// Widgets retirés de la page de repos : leurs titres, par module.
+    /// Widgets retirés de la page de repos : leurs identifiants, par module.
     ///
     /// On note ce qui est masqué et non ce qui est montré, pour qu'un widget
     /// nouveau apparaisse de lui-même.
     pub hidden: BTreeMap<String, Vec<String>>,
-    /// Widgets de la page de repos, colonne par colonne : module et nom.
+    /// Widgets de la page de repos, colonne par colonne : identifiants du module et du widget.
     pub layout: Vec<Vec<[String; 2]>>,
     /// Garde les conversations pour les relire à l'écran.
     pub history: bool,

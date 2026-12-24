@@ -15,6 +15,8 @@ export struct Card {
     kind: CardKind,
     // Désigne le widget dans les réglages, même sans titre.
     name: string,
+    // Désigne le module à qui rendre les gestes ; `source` est son nom affiché.
+    module: string,
     source: string,
     title: string,
     value: string,
@@ -115,8 +117,8 @@ export component CardView inherits Rectangle {
     in property <bool> show-source: true;
     // Sur la page de repos, une tuile rafraîchie ne doit pas rejouer son arrivée.
     in property <bool> animated: true;
-    callback action(source: string, id: string);
-    callback slide(source: string, id: string, value: float);
+    callback action(module: string, id: string);
+    callback slide(module: string, id: string, value: float);
 
     background: KitThemeContext.current.surface;
     border-radius: KitThemeContext.current.shape.radius-container;
@@ -179,8 +181,8 @@ export component CardView inherits Rectangle {
         }
         if root.card.kind == CardKind.controls: ControlsBody {
             groups: root.card.groups;
-            pressed(id) => { root.action(root.card.source, id); }
-            slid(id, value) => { root.slide(root.card.source, id, value); }
+            pressed(id) => { root.action(root.card.module, id); }
+            slid(id, value) => { root.slide(root.card.module, id, value); }
         }
         if root.card.kind == CardKind.actions: VerticalLayout {
             spacing: 8px;
@@ -192,7 +194,7 @@ export component CardView inherits Rectangle {
                     : item.tone == Tone.success ? ButtonIntent.success
                     : item.tone == Tone.warning ? ButtonIntent.warning : ButtonIntent.secondary;
                 text: item.label;
-                activated => { root.action(root.card.source, item.id); }
+                activated => { root.action(root.card.module, item.id); }
             }
         }
     }

@@ -71,7 +71,9 @@ pub enum Event {
     },
     /// Tuile permanente de `source` ; une liste vide la retire.
     Tile {
-        /// Nom du module.
+        /// Identifiant du module, qui ne change pas avec la langue.
+        module: String,
+        /// Nom affiché du module.
         source: String,
         /// Blocs à afficher.
         widgets: Vec<Widget>,

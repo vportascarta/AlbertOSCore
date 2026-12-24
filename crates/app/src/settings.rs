@@ -50,14 +50,14 @@ pub fn connect(window: &MainWindow, control: &Control) {
     });
     logic.on_show_group({
         let control = control.clone();
-        move |source, shown| {
+        move |module, shown| {
             let change = control.change(|config| {
                 choose(
                     &mut config.display,
-                    &source,
+                    &module,
                     "",
                     shown,
-                    &control.known(&source),
+                    &control.known(&module),
                 );
             });
             report(&control, change);
@@ -65,14 +65,14 @@ pub fn connect(window: &MainWindow, control: &Control) {
     });
     logic.on_show_widget({
         let control = control.clone();
-        move |source, title, shown| {
+        move |module, key, shown| {
             let change = control.change(|config| {
                 choose(
                     &mut config.display,
-                    &source,
-                    &title,
+                    &module,
+                    &key,
                     shown,
-                    &control.known(&source),
+                    &control.known(&module),
                 );
             });
             report(&control, change);

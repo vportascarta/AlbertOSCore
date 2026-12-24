@@ -63,8 +63,8 @@ export struct Entry {
     live: bool,
 }
 
-export struct WidgetChoice { title: string, shown: bool }
-export struct WidgetGroup { source: string, shown: bool, widgets: [WidgetChoice] }
+export struct WidgetChoice { key: string, title: string, shown: bool }
+export struct WidgetGroup { module: string, source: string, shown: bool, widgets: [WidgetChoice] }
 export struct ThemeChoice { id: string, name: string, canvas: color, surface: color, accent: color, text: color }
 export struct Fact { label: string, value: string }
 export struct FactGroup { title: string, facts: [Fact] }
@@ -184,9 +184,9 @@ export global Logic {
     callback touched();
     // Un doigt sur le visage.
     callback petted();
-    callback action(source: string, id: string);
+    callback action(module: string, id: string);
     // Un curseur a été réglé sur `value`.
-    callback slide(source: string, id: string, value: float);
+    callback slide(module: string, id: string, value: float);
     callback columns-changed(count: int);
     // La fenêtre a changé de taille.
     callback resized();
@@ -218,8 +218,8 @@ export global Logic {
 
     // Paramètres.
     callback opened(section: Section);
-    callback show-group(source: string, shown: bool);
-    callback show-widget(source: string, title: string, shown: bool);
+    callback show-group(module: string, shown: bool);
+    callback show-widget(module: string, key: string, shown: bool);
     callback choose-theme(id: string);
     callback reduce-motion(on: bool);
     callback check-update();

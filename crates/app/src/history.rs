@@ -168,7 +168,11 @@ fn lighten(item: Item) -> Option<Item> {
         .into_iter()
         .filter_map(|widget| match widget {
             Widget::Actions { .. } | Widget::Controls { .. } => None,
-            Widget::Image { title, alt, .. } => Some(Widget::Text { title, body: alt }),
+            Widget::Image { id, title, alt, .. } => Some(Widget::Text {
+                id,
+                title,
+                body: alt,
+            }),
             other => Some(other),
         })
         .collect();

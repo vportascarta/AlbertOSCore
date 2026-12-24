@@ -486,8 +486,10 @@ async fn maison() {
     let wait = async {
         while let Some(event) = bench.events.recv().await {
             if let Event::Tile { widgets, .. } = event
-                && let [Widget::Controls { title, groups }, Widget::Controls { .. }] =
-                    widgets.as_slice()
+                && let [
+                    Widget::Controls { title, groups, .. },
+                    Widget::Controls { .. },
+                ] = widgets.as_slice()
                 && title == "Salon"
                 && groups[0].detail == "allumé"
                 && groups[0].buttons[0].on

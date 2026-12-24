@@ -1,6 +1,9 @@
 //! Disposition des widgets de la page de repos, telle que la personne l'a glissée.
 
-/// Module et nom d'un widget.
+use albertos_admin::device::Offer;
+use albertos_core::config::Display;
+
+/// Identifiants d'un module et d'un de ses widgets.
 pub type Place = [String; 2];
 
 /// Répartit `shown` en `count` colonnes ; rend leur rang dans `shown`.
@@ -58,9 +61,77 @@ pub fn moved(
     layout
 }
 
+/// Remplace, dans les choix de la personne, les noms affichés par les identifiants.
+///
+/// Une configuration d'avant les identifiants désigne tout par son nom. Rend vrai si
+/// quelque chose a changé.
+pub fn adopt(display: &mut Display, module: &str, offer: &Offer) -> bool {
+    let key = |name: &mut String| {
+        let known = |widget: &&albertos_admin::device::WidgetName| widget.key == *name;
+        if offer.widgets.iter().any(|widget| known(&widget)) {
+            return false;
+        }
+        let found = offer.widgets.iter().find(|widget| widget.name == *name);
+        if let Some(widget) = found {
+            name.clone_from(&widget.key);
+        }
+        found.is_some()
+    };
+    let mut changed = false;
+    if offer.name != module
+        && let Some(names) = display.hidden.remove(&offer.name)
+    {
+        let hidden = display.hidden.entry(module.to_owned()).or_default();
+        hidden.extend(names);
+        changed = true;
+    }
+    for name in display.hidden.get_mut(module).into_iter().flatten() {
+        changed |= key(name);
+    }
+    for [owner, name] in display.layout.iter_mut().flatten() {
+        if *owner == offer.name && offer.name != module {
+            module.clone_into(owner);
+            changed = true;
+        }
+        if owner == module {
+            changed |= key(name);
+        }
+    }
+    changed
+}
+
 #[cfg(test)]
 mod tests {
+    use albertos_admin::device::WidgetName;
+
     use super::*;
+
+    #[test]
+    fn reprend_les_choix_notes_par_nom() {
+        let widget = |key: &str, name: &str| WidgetName {
+            key: key.to_owned(),
+            name: name.to_owned(),
+        };
+        let offer = Offer {
+            name: "Météo".to_owned(),
+            widgets: vec![widget("now", "Québec"), widget("Heures", "Heures")],
+        };
+        let pair = |module: &str, name: &str| [module.to_owned(), name.to_owned()];
+        let mut display = Display {
+            hidden: [("Météo".to_owned(), vec!["Québec".to_owned()])].into(),
+            layout: vec![vec![pair("Météo", "Heures"), pair("Autre", "Québec")]],
+            ..Display::default()
+        };
+        assert!(adopt(&mut display, "meteo", &offer));
+        assert_eq!(display.hidden["meteo"], ["now"]);
+        assert_eq!(display.hidden.len(), 1);
+        assert_eq!(
+            display.layout[0],
+            [pair("meteo", "Heures"), pair("Autre", "Québec")]
+        );
+        // Une seconde fois, il n'y a plus rien à reprendre.
+        assert!(!adopt(&mut display, "meteo", &offer));
+    }
 
     fn place(name: &str) -> Place {
         ["M".to_owned(), name.to_owned()]

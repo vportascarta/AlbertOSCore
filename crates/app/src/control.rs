@@ -6,7 +6,7 @@ use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use albertos_admin::device::{Device, Mode, Request};
+use albertos_admin::device::{Device, Mode, Offer, Request, WidgetName};
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
 use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret};
@@ -25,7 +25,7 @@ use tokio::sync::mpsc;
 use crate::audio::{Alsa, Direction, devices};
 use crate::helper::Helper;
 use crate::history::{History, Item};
-use crate::{ssh, system, update};
+use crate::{layout, ssh, system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -40,8 +40,8 @@ struct Inner {
     identity: Identity,
     history: History,
     reminders: Reminders,
-    /// Noms des widgets proposés, pour choisir ceux de la page de repos.
-    widgets: Mutex<BTreeMap<String, Vec<String>>>,
+    /// Widgets proposés par chaque module, pour choisir ceux de la page de repos.
+    widgets: Mutex<BTreeMap<String, Offer>>,
     events: mpsc::UnboundedSender<Event>,
 }
 
@@ -353,27 +353,52 @@ impl Control {
         });
     }
 
-    /// Retient les widgets qu'un module propose pour la page de repos.
-    pub fn offered(&self, source: &str, widgets: &[Widget]) {
+    /// Retient les widgets que `module` propose pour la page de repos.
+    ///
+    /// Les choix notés sous les noms affichés, comme avant les identifiants, sont repris.
+    pub fn offered(&self, module: &str, source: &str, widgets: &[Widget]) {
         let mut known = self
             .inner
             .widgets
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         if widgets.is_empty() {
-            known.remove(source);
-        } else {
-            let names = widgets.iter().map(|widget| widget.name().to_owned());
-            known.insert(source.to_owned(), names.collect());
+            known.remove(module);
+            return;
+        }
+        let names = widgets.iter().map(|widget| WidgetName {
+            key: widget.key().to_owned(),
+            name: widget.name().to_owned(),
+        });
+        let offer = Offer {
+            name: source.to_owned(),
+            widgets: names.collect(),
+        };
+        if known.get(module) == Some(&offer) {
+            return;
+        }
+        known.insert(module.to_owned(), offer.clone());
+        drop(known);
+        let mut display = self.config().display;
+        if layout::adopt(&mut display, module, &offer)
+            && let Err(error) = self.change(|config| {
+                layout::adopt(&mut config.display, module, &offer);
+            })
+        {
+            self.report(&error);
         }
     }
 
-    /// Noms des widgets que propose le module affiché sous le nom `source`.
+    /// Identifiants des widgets que propose `module`.
     #[must_use]
-    pub fn known(&self, source: &str) -> Vec<String> {
+    pub fn known(&self, module: &str) -> Vec<String> {
         let known = self.inner.widgets.lock();
         let known = known.unwrap_or_else(PoisonError::into_inner);
-        known.get(source).cloned().unwrap_or_default()
+        let offer = known.get(module).into_iter();
+        offer
+            .flat_map(|offer| &offer.widgets)
+            .map(|widget| widget.key.clone())
+            .collect()
     }
 
     /// Signale un échec à l'écran.

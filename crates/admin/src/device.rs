@@ -77,13 +77,31 @@ pub enum Request {
     Restart,
 }
 
+/// Widget qu'un module propose.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WidgetName {
+    /// Identifiant, celui des réglages enregistrés.
+    pub key: String,
+    /// Nom affiché.
+    pub name: String,
+}
+
+/// Widgets qu'un module propose pour la page de repos.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Offer {
+    /// Nom affiché du module.
+    pub name: String,
+    /// Ses widgets, dans l'ordre.
+    pub widgets: Vec<WidgetName>,
+}
+
 /// Situation de l'appareil.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Device {
     /// Version en marche.
     pub version: String,
-    /// Nom des widgets proposés par chaque module, même masqués.
-    pub widgets: BTreeMap<String, Vec<String>>,
+    /// Widgets proposés par chaque module, même masqués, par identifiant de module.
+    pub widgets: BTreeMap<String, Offer>,
     /// Connexions et adresses.
     pub network: Vec<Facts>,
     /// Logiciel et matériel.
