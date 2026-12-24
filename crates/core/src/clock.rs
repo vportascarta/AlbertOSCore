@@ -39,6 +39,20 @@ pub fn now() -> ZonedDateTime {
     }
 }
 
+/// Nom IANA du fuseau en vigueur.
+#[must_use]
+pub fn zone_name() -> String {
+    if let Some(name) = now().time_zone().iana_name() {
+        return name.to_owned();
+    }
+    // `/etc/localtime` peut ne pas dire son nom ; Debian et Buildroot l'écrivent à côté.
+    std::fs::read_to_string("/etc/timezone")
+        .map(|name| name.trim().to_owned())
+        .ok()
+        .filter(|name| TimeZone::get(name).is_ok())
+        .unwrap_or_else(|| "UTC".to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

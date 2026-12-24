@@ -195,8 +195,12 @@ montrer_wifi() { # étape message
     } | publier wifi
 }
 explorer() {
-    # Au démarrage, la carte peut arriver après la demande.
-    for _ in 1 2 3 4 5; do station >/dev/null && break; sleep 1; done
+    # Au démarrage, la carte peut arriver après la demande ; plus tard, elle manque.
+    for _ in 1 2 3 4 5; do
+        station >/dev/null && break
+        [ "$(cut -d. -f1 /proc/uptime)" -lt 30 ] || break
+        sleep 1
+    done
     montrer_wifi scanning
     poste=$(station) || return
     iwd call "$poste" net.connman.iwd.Station Scan >/dev/null 2>&1

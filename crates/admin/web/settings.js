@@ -431,7 +431,7 @@ export function device(root) {
         h("p", {}, h("strong", {}, lines[0])), lines[1] && h("p", { class: "about" }, lines[1]),
         h("p", { class: "about" }, `Version actuelle : ${now.version}`),
         update.step === "downloading" && h("progress", { max: "1", value: update.progress, "aria-label": "Téléchargement" }),
-        update.step === "available" && ask("install", "download", "Télécharger et installer", "brand"),
+        update.step === "available" && ask("install", "download", "Installer", "brand"),
         update.step === "ready" && ask("restart", "rotate-right", "Redémarrer maintenant", "brand"),
         ["idle", "latest", "failed"].includes(update.step) && (ready ? ask("check", "rotate-right", "Rechercher une mise à jour")
           : h("p", { class: "about" }, "Enregistre une adresse des versions pour pouvoir chercher.")),

@@ -272,7 +272,7 @@ fn show_clock(window: &MainWindow, control: &Control) {
     let state = window.global::<State>();
     let clock = control.config().clock;
     let now = clock::now();
-    let zone = now.time_zone().iana_name().unwrap_or("UTC").to_owned();
+    let zone = clock::zone_name();
     state.set_zone_name(zones::city(&zone).into());
     state.set_zone(zone.into());
     state.set_clock_automatic(clock.automatic);
