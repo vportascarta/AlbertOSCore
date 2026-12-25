@@ -87,7 +87,9 @@ fn zero_is_single(rule: &str) -> bool {
 }
 
 fn main() {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lang");
+    // Lu à l'exécution : Cargo réemploie ce programme après un déplacement du dossier.
+    let folder = env::var_os("CARGO_MANIFEST_DIR").expect("lancé par Cargo");
+    let folder = Path::new(&folder).join("../../lang");
     println!("cargo::rerun-if-changed={}", folder.display());
     let mut languages: Vec<String> = fs::read_dir(&folder)
         .expect("le dossier lang/ existe")

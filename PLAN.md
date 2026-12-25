@@ -8,7 +8,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 | Brique | Choix |
 | --- | --- |
-| Projet | Trois dépôts git côte à côte : `AlbertOS`, `AlbertOSModules` et `AlbertOSWebsite`, branche `master` |
+| Projet | Trois dépôts git côte à côte : `AlbertOSCore`, `AlbertOSModules` et `AlbertOSWebsite`, branche `master` |
 | Langage | Rust, édition 2024, Pragmatic Rust Guidelines de Microsoft |
 | Interface | Slint avec slint-kit et SlintPlot, affichage direct KMS, à partir de 800×480 |
 | Assistant | Ollama par défaut, fournisseurs interchangeables, pilotés par le core |
@@ -74,7 +74,7 @@ Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans `AlbertOSWebs
 - **Rendu logiciel sur x86\_64** (`SLINT_BACKEND=linuxkms-software`) : aucun pilote OpenGL dans l’image. La variante `device-gpu` servira au Pi.
 - **Claude par son SDK Rust officiel**, encore en bêta.
 - **Aucun module dans l’image** (24 décembre 2026) : copiés au premier démarrage seulement, ils n’étaient jamais mis à jour. Un appareil neuf démarre sans module et on les installe par un fichier `.wasm`, pris dans le magasin du site.
-- **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOS`, `AlbertOSModules` et `AlbertOSWebsite`, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement du contrat demande deux commits, le core d’abord.
+- **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOSCore`, `AlbertOSModules` et `AlbertOSWebsite`, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement du contrat demande deux commits, le core d’abord.
 - **Version et nouveautés par module :** chaque changement monte la version du module ; `scripts/version.py` le contrôle et en tire le journal. Un module dit la première version d’AlbertOS où il marche (`albertos`), et un appareil plus ancien le refuse depuis la 0.8.0.
 - **Magasin de modules :** une page du site, avec version, nouveautés, adresses jointes et empreinte. On télécharge le fichier, puis on l’installe par l’administration. Reste à faire : parcourir et mettre à jour les modules depuis l’appareil.
 - **Administration avec Web Awesome**, embarqué par `scripts/vendor-web.sh` : ni CDN, ni Node pour compiler.
@@ -150,7 +150,7 @@ Le core ne parle qu’à quatre interfaces Rust : `LanguageModel`, `SpeechToText
 ## Architecture
 
 ```text
-AlbertOS/
+AlbertOSCore/
   AGENTS.md      consignes pour les agents et les contributeurs
   .claude/skills/  skills des agents, dont les règles Rust
   crates/
