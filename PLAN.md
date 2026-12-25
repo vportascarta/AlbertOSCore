@@ -37,7 +37,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 10. A/B et RAUC | Fait sur x86\_64 : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
 | 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; versions publiées par `scripts/publier.sh`, avec un site en cinq langues ; à faire : publication par la CI, veille d’un moniteur HDMI |
 
-**Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Maison et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
+**Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Home Assistant et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
 
 **Suite :** pages de widgets, profils, voix locale, musique et reconnaissance sont planifiés dans [Suite proposée](#suite-proposée--étapes-12-à-19), à approuver. Le module calendrier y trouve sa place, à l’étape 16.
 
@@ -150,7 +150,8 @@ Le core ne parle qu’à quatre interfaces Rust : `LanguageModel`, `SpeechToText
 ## Architecture
 
 ```text
-AlbertOSCore/
+AlbertOS/          simple dossier, pas un dépôt ; son CLAUDE.md présente les trois
+AlbertOSCore/      le programme, l’image, le contrat et ce plan
   AGENTS.md      consignes pour les agents et les contributeurs
   .claude/skills/  skills des agents, dont les règles Rust
   crates/
@@ -165,16 +166,35 @@ AlbertOSCore/
     ui/          composants Slint et templates de widgets
     app/         programme : relie l’écran, le core, les modules et l’administration
     admin/       page web locale de configuration
-  wit/           contrat core <-> module
+  wit/           contrat core <-> module ; fait foi
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
   docs/          guide du core et plaquettes
-  scripts/       demo.sh, bundle.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
+  scripts/       demo.sh, build.sh, bundle.sh, publier.sh, version.sh, voisin.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
   lang/          catalogues de traduction .po
-  vendor/        slint-kit-core aux versions assouplies
-AlbertOSModules/   home-assistant, meteo, leur guide, exemples et outils
-AlbertOSWebsite/   site, guide d’utilisation, magasin de modules, serveur
+  vendor/        slint-kit-core aux versions assouplies, i-slint-backend-linuxkms corrigé
+AlbertOSModules/   les modules, chacun avec sa version
+  modules/       home-assistant/  meteo/
+  exemples/      un module par langage : rust/  javascript/  python/
+  docs/          guide pour écrire un module
+  outils/        contrôles communs à tous les modules
+  scripts/       nouveau-module.sh, nouveau-projet.sh, essayer-module.sh, version.py, verifier.sh, publier.py
+  wit/           copie du contrat
+AlbertOSWebsite/   ce qui est en ligne
+  site/          pages, vidéo, nouveautes.json
+  guide/         guide d’utilisation, en cinq langues
+  magasin/       modules offerts et modules.json, écrits par AlbertOSModules
+  serveur/       nginx en Docker Compose
+  scripts/       verifier.py, publier.sh
 ```
+
+**Entre les dépôts :** les scripts se cherchent à côté, sous ces noms ; `ALBERTOS_MODULES` et `ALBERTOS_SITE` disent un autre endroit au core.
+
+| Changement | Où, dans l’ordre |
+| --- | --- |
+| Contrat ou hôte | `AlbertOSCore`, puis copie de `wit/module.wit` dans `AlbertOSModules`, dont `scripts/verifier.sh` essaie les modules dans le vrai hôte |
+| Module | `AlbertOSModules` ; sa publication le range dans `AlbertOSWebsite/magasin` |
+| Version d’AlbertOS | `AlbertOSCore`, avec ses nouveautés et le guide dans `AlbertOSWebsite` |
 
 - **Fils d’exécution :** Slint garde le fil principal, tokio et Wasmtime tournent à côté ; retour à l’écran par `slint::invoke_from_event_loop`.
 - **État :** des fichiers sur `/data` (configuration, jetons, dernier rapport de chaque module) ; SQLite pour l’historique, les traces et le journal, avec recherche par mots (sans égard aux accents) et par jour.
@@ -336,9 +356,10 @@ flowchart TD
 - **Commite souvent :** un commit par changement cohérent qui compile et passe les tests, plusieurs par étape.
 - **Règles Rust :** les [Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/agents/all.txt) forment le skill `rust-guidelines`.
 - **Avant chaque commit :** `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
-- **Tests ignorés par défaut :** `cargo test -- --ignored`, avec la bibliothèque Python `wyoming` et les modules compilés par `scripts/build-modules.sh`.
+- **Tests ignorés par défaut :** `cargo test -- --ignored`, avec la bibliothèque Python `wyoming` et les modules d’essai de `crates/test`, compilés par `scripts/build-modules.sh`.
+- **Plusieurs dépôts :** un commit dans chacun, et l’`AGENTS.md` de chacun à lire avant d’y toucher.
 
-**Skills des agents**, dans `.claude/skills/` : [slint](https://github.com/slint-ui/ai-plugins) pour l’interface, et [ceux de Jakub Krehel](https://github.com/jakubkrehel/skills/tree/main/skills) pour le mouvement, l’accessibilité, les couleurs et la mise en page. Ces derniers visent le web : on reprend leurs principes, pas leurs recettes CSS.
+**Skills des agents**, dans `.claude/skills/` : [slint](https://github.com/slint-ui/ai-plugins) pour l’interface, et [ceux de Jakub Krehel](https://github.com/jakubkrehel/skills/tree/main/skills) pour le mouvement, l’accessibilité, les couleurs et la mise en page. Ces derniers visent le web : on reprend leurs principes, pas leurs recettes CSS. `module-albertos` est dans `AlbertOSModules`.
 
 ## Étapes
 
@@ -397,8 +418,10 @@ L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou 
 - **Durée :** au moins six mois entre les phases 1 et 3, dont trois en phase 2. Le retrait est annoncé dans les nouveautés, avec la version où il aura lieu.
 - **Dans l'hôte :** un dossier `wit/` et un `bindgen!` par contrat encore accepté, et un trait interne `Guest` avec un adaptateur pour chacun. Le reste du core ne connaît que `Guest` ; retirer un contrat revient à effacer son adaptateur.
 - **Mise à jour d'un module :** il garde son identifiant, ses réglages, ses hôtes approuvés et la place de ses widgets en changeant de contrat.
-- **Garde-fous dans les tests :** le contrat publié est copié dans `wit/publie/` et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée est gardé dans le dépôt et relancé à chaque test : c'est la vraie preuve.
-- **Contrat 0.2 :** premier à suivre cette règle. Il cohabite avec la 1.0 par son propre adaptateur, et les modules déjà installés continuent de marcher après la mise à jour. Un module 0.2 est traité comme `global` (étape 16). Le délai part de la sortie de la 1.0.0 figée. Météo, Maison, `demo`, `essai` et les trois exemples passent au nouveau contrat.
+- **Garde-fous dans les tests :** le contrat publié est copié dans `wit/publie/`, dans `AlbertOSCore`, et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée y est gardé et relancé à chaque test : c'est la vraie preuve.
+- **Dans `AlbertOSModules` :** il garde une copie du seul contrat le plus récent, celui que ses modules visent. Le contrôle de `scripts/verifier.sh`, qui exige une copie identique, est à adapter aux dossiers par version.
+- **Version minimale :** le champ `albertos` de `describe`, en place depuis la 0.8.0, refuse un module trop récent pour l'appareil. La dépréciation règle l'autre sens : un module trop ancien. Le magasin garde la dernière version de chaque module et dit sous quelle version d'AlbertOS elle marche.
+- **Contrat 0.2 :** premier à suivre cette règle. Il cohabite avec la 1.0 par son propre adaptateur, et les modules déjà installés continuent de marcher après la mise à jour. Un module 0.2 est traité comme `global` (étape 16). Le délai part de la sortie de la 1.0.0 figée. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) passent au nouveau contrat, comme `demo` et `essai` (`crates/test`).
 
 **Fini quand :** un module 0.2 déjà compilé et un module du nouveau contrat tournent ensemble dans le même hôte, un module fait pour 1.0 tourne dans un hôte 1.1 d'essai, et un changement cassant fait échouer `cargo test`.
 
@@ -484,7 +507,7 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 - **Qui demande :** `context.current-user()` rend un identifiant opaque, un prénom et le niveau de confiance, ou rien pour Maison. L'identifiant diffère d'un module à l'autre.
 - **Outils sensibles :** un mode `verify` s'ajoute à `free`, `ask` et `off` ; il exige le NIP. Il conviendrait à une serrure.
 - **Coût :** le code compilé est partagé, seule la mémoire de travail se multiplie. À mesurer avec un module Python, le plus lourd, et quatre personnes.
-- **Preuve :** le module calendrier, prévu mais jamais écrit, devient le premier module `user`.
+- **Preuve :** le module calendrier, prévu mais jamais écrit, naît dans `AlbertOSModules` et devient le premier module `user`.
 
 **Fini quand :** deux personnes ont chacune leur agenda sans voir celui de l'autre, y compris dans les outils, les notifications et le journal. Le contrat passe alors à `1.0.0`.
 
@@ -502,7 +525,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Interrupteurs :** un par usage, éteints par défaut. L'écran donne la taille à télécharger et déconseille l'option sous 4 cœurs, 8 Go ou sans AVX2 ; ces seuils sont à confirmer par la mesure. Un bouton « Essayer » donne le délai réel sur cette machine.
 - **Modèles sur `/data`, jamais dans l'image :** chaque emplacement A/B fait 1 Go, dont 176 Mo déjà pris, et une mise à jour ne peut pas l'agrandir. Le catalogue, dans l'image, donne l'adresse et l'empreinte SHA-256 ; un modèle altéré est refusé. Reprise après coupure, et suppression à l'écran.
 - **Panne :** le programme est lancé par l'interface et choisi en premier par le noyau si la mémoire manque. `OOMPolicy=continue` évite que sa mort arrête l'interface. Repli possible vers un serveur Wyoming.
-- **Espace de travail séparé,** `engines/`, comme `modules/` : ces bibliothèques C++ sont longues à compiler et ne doivent pas ralentir le reste.
+- **Espace de travail séparé,** `engines/`, dans `AlbertOSCore` mais hors de son `Cargo.toml` : il part dans l'image avec le programme, mais ces bibliothèques C++, longues à compiler, ne doivent pas ralentir le reste.
 
 **À essayer avant tout le reste,** car trois points peuvent changer le choix : compiler ces bibliothèques hors ligne dans Buildroot (`sherpa-onnx` télécharge les siennes) ; faire cohabiter `ort` et `sherpa-onnx` avec un seul ONNX Runtime ; lire les voix Piper récentes, dont certaines exigent Piper 1.5.
 
@@ -516,7 +539,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Connexion :** l'appareil cherche Music Assistant sur le réseau et l'appelle. Aucun port à ouvrir dans le pare-feu. Une adresse peut aussi être saisie.
 - **Écran :** une carte avec pochette, titre, avancement, lecture, pause, suivant, précédent et volume, à placer sur n'importe quelle page ; un rappel discret dans le panneau de la voix.
 - **Volume :** celui de Music Assistant et la voie musique du mélangeur sont le même.
-- **Voix :** pause, suivant et volume par un outil du core. Sendspin ne sait pas chercher un titre : « mets du jazz » demande un module `music-assistant`, global, à écrire ensuite.
+- **Voix :** pause, suivant et volume par un outil du core. Sendspin ne sait pas chercher un titre : « mets du jazz » demande un module `music-assistant`, global, à écrire ensuite dans `AlbertOSModules`.
 
 **État de Sendspin :** la spécification est en `1.0.0-rc2` et la bibliothèque Rust en 0.4.0. Cette version ne connaît pas encore le chiffrement de la 1.0 ; il est fusionné en amont et attend la 0.5.0. L'association sécurisée n'existe pas encore, il faudra donc approuver l'appareil dans Music Assistant. D'où sa place tardive : attendre la 0.5.0 et figer sa version.
 
@@ -561,7 +584,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Modèle Ollama :** il doit bien appeler les outils et répondre vite ; teste-le dès l’étape 3.
 - **Version de Rust dans Buildroot :** réglé avec la 2026.11 (Rust 1.99). À revérifier quand Wasmtime ou Slint monte de version.
 - **Rotation :** `SLINT_KMS_ROTATION` tourne l’image seulement ; le tactile demande une règle udev.
-- **CI :** un build Buildroot complet est lourd, un runner auto-hébergé avec cache aide.
+- **CI :** elle doit réunir les trois dépôts côte à côte ; un build Buildroot complet est lourd, un runner auto-hébergé avec cache aide.
 
 ## À ajouter
 
@@ -569,17 +592,17 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - La recherche de 3 h 30 a déjà lieu dans ce cas : il reste à montrer son résultat, aujourd’hui visible seulement dans Réglages > Mise à jour et dans l’administration.
   - Une seule notification par version, même après un redémarrage ; la toucher ouvre Réglages > Mise à jour. Rien ne s’installe sans un accord.
   - Sans son la nuit, et selon « Ne pas déranger ». Rien pour une version qui n’a pas tenu au dernier essai.
-- [ ] **Canal bêta :** essayer une préversion (`0.8.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
+- [ ] **Canal bêta :** essayer une préversion (`0.9.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
   - **Choix du canal :** Stable, par défaut, ou Bêta, dans Réglages > Mise à jour et dans l’administration. L’écran prévient que des choses peuvent mal marcher.
-  - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` refuse d’annoncer une préversion sur le canal stable.
-  - **Ce qu’un appareil bêta reçoit :** la plus récente des deux annonces. Il passe donc seul de `0.8.0-beta.2` à `0.8.0`.
+  - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` d’`AlbertOSCore` refuse d’annoncer une préversion sur le canal stable.
+  - **Ce qu’un appareil bêta reçoit :** la plus récente des deux annonces. Il passe donc seul de `0.9.0-beta.2` à `0.9.0`.
   - **Quitter le canal :** RAUC refuse de reculer, donc l’appareil garde sa bêta jusqu’à la prochaine version stable plus récente. L’écran le dit.
-  - **À corriger d’abord :** `sort -V` classe `0.8.0-beta.1` après `0.8.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. `serveur/nginx.conf` d’`AlbertOSWebsite` et le tri des versions du site sont à revoir aussi.
+  - **À corriger d’abord :** `sort -V` classe `0.9.0-beta.1` après `0.9.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. Dans `AlbertOSWebsite`, `serveur/nginx.conf` et le tri des versions du site sont à revoir aussi.
   - **Sécurité :** même signature et même retour automatique à l’ancienne version que pour une version stable.
   - **Contrat des modules :** les `1.0.0-rc` de l’étape 12 ne sortent que sur ce canal ; il faut donc le faire avant de les publier.
-  - **Fini quand :** dans QEMU, un appareil bêta passe de la 0.7 à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale.
-- [ ] **Magasin de modules** sur le site : trouver, installer et mettre à jour un module sans passer par un fichier `.wasm`. À concevoir.
-- [ ] **Publier le code :** le site annonce qu’il arrive bientôt.
+  - **Fini quand :** dans QEMU, un appareil bêta passe d’une version stable qui a déjà ce choix à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale.
+- [ ] **Magasin de modules depuis l’appareil :** la page du site existe depuis la 0.8.0. Il reste à parcourir, installer et mettre à jour un module depuis l’administration, sans passer par un fichier `.wasm`, en lisant `modules.json` et son empreinte.
+- [ ] **Publier le code :** le site annonce qu’il arrive bientôt. Trois dépôts à mettre en ligne ; les liens de l’un à l’autre (`../AlbertOSWebsite/…`) ne marchent que sur un poste et sont à remplacer.
 
 ## À corriger
 
