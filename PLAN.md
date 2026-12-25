@@ -76,6 +76,7 @@ Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans `AlbertOSWebs
 - **Aucun module dans l’image** (24 décembre 2026) : copiés au premier démarrage seulement, ils n’étaient jamais mis à jour. Un appareil neuf démarre sans module et on les installe par un fichier `.wasm`, pris dans le magasin du site.
 - **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOSCore`, `AlbertOSModules` et `AlbertOSWebsite`, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement du contrat demande deux commits, le core d’abord.
 - **Version et nouveautés par module :** chaque changement monte la version du module ; `scripts/version.py` le contrôle et en tire le journal. Un module dit la première version d’AlbertOS où il marche (`albertos`), et un appareil plus ancien le refuse depuis la 0.8.0.
+- **Identifiant de module** (24 décembre 2026) : chaque module déclare le sien, `auteur.module`, comme `albertos.meteo`. À l'installation, il dit quel module mettre à jour, quel que soit le nom du fichier. Un ancien `meteo` sans identifiant devient ainsi `albertos.meteo` sans perdre ses réglages. L'identifiant ne prouve pas l'auteur : chaque fichier attend toujours un accord. Un module se retire depuis sa carte, avec ses réglages.
 - **Magasin de modules :** une page du site, avec version, nouveautés, adresses jointes et empreinte. On télécharge le fichier, puis on l’installe par l’administration. Reste à faire : parcourir et mettre à jour les modules depuis l’appareil.
 - **Administration avec Web Awesome**, embarqué par `scripts/vendor-web.sh` : ni CDN, ni Node pour compiler.
 - **Une base SQLite, `/data/history.db`, lisible du seul programme :** minuteurs et rappels, 1 000 conversations à relire à l’écran, 500 traces de débogage avec les paroles, 20 000 lignes de journal (modules et messages d’AlbertOS, secrets des modules masqués). Désactiver l’historique efface les conversations et n’en garde plus ; le journal, lui, reste. Ce qui est effacé est écrasé dans le fichier. Le micro n’est jamais enregistré, et le son des réponses reste en mémoire. Écritures groupées toutes les 5 secondes pour ménager la carte mémoire : une coupure de courant perd au plus ces dernières secondes.
@@ -615,11 +616,11 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À corriger
 
-Corrigé dans la 0.8.1, publiée le 24 décembre 2026 ; à confirmer sur le PC réel :
+Corrigé dans la 0.8.1, publiée le 24 décembre 2026 et confirmée le jour même sur le PC réel :
 
 - [x] **Connexion série :** `serial-getty@` est masqué ; il écrivait deux erreurs toutes les 10 secondes. `console=ttyS0` reste, `essayer-image.py` en lit la sortie.
-- [x] **Tactile en I2C :** pilotes des contrôleurs et des broches d’Intel et d’AMD. Le pavé du PC réel n’était qu’une souris, sans défilement. À vérifier : défilement à deux doigts, toucher pour cliquer.
-- [x] **Microcode :** `/boot/microcode.img`, lu par GRUB. Pour le PC réel, `0xbe` au lieu de `0xb8`, au deuxième démarrage après la mise à jour. QEMU ne peut pas l’essayer : le noyau n’y charge pas de microcode.
+- [x] **Tactile en I2C :** pilotes des contrôleurs et des broches d’Intel et d’AMD. Le pavé du PC réel n’était qu’une souris, sans défilement. Le défilement à deux doigts et le toucher pour cliquer y marchent maintenant.
+- [x] **Microcode :** `/boot/microcode.img`, lu par GRUB. Sur le PC réel, le noyau ne signale plus de version ancienne depuis le deuxième démarrage après la mise à jour, ce qui confirme aussi le remplacement de `grub.cfg`. QEMU ne peut pas l’essayer : le noyau n’y charge pas de microcode.
 - [x] **`/root/.ssh` :** `systemd-tmpfiles` ne le signale plus en erreur.
 
 ## À décider
