@@ -363,6 +363,7 @@ flowchart TD
 
 **Un appareil est en service.** Le PC réel reçoit les versions publiées et garde de vraies données :
 
+- **Matériel** (rapport du 24 décembre 2026) : portable Dell Inspiron 15 5510, Core i7-11370H (4 cœurs, 8 fils), 16 Go, Iris Xe, écran 1920 × 1080, disque NVMe de 512 Go, puce TPM 2. Micro intégré et Wi-Fi reconnus, emplacements A et B de 1 Go, `/data` chiffré. Au repos : 441 Mo de mémoire et 3 % du processeur.
 - Chaque version stable doit s’installer par-dessus la précédente, et ses données rester lisibles après un retour à l’ancienne.
 - Il n’accepte que des mises à jour signées par la même autorité. La perdre obligerait à réinstaller l’appareil, donc à effacer `/data` : elle doit être sauvegardée hors de ce poste.
 - QEMU reste le premier essai, avec des clés d’essai ; le PC réel est le second.
@@ -566,7 +567,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Dans le doute, Maison.** Albert ne devine pas : il traite la demande sans rien de personnel, ou propose de choisir son profil.
 - **Facultatif, par personne :** éteint par défaut, activé par la personne elle-même avec son NIP, effacé d'un toucher.
 - **Rien n'est enregistré :** seules des empreintes chiffrées restent sur l'appareil. Elles ne partent ni vers le LLM, ni vers un module, ni dans le journal. L'écran montre quand la caméra est ouverte.
-- **Image :** ajouter les caméras USB au noyau (`CONFIG_USB_VIDEO_CLASS`).
+- **Image :** ajouter les caméras USB au noyau (`CONFIG_MEDIA_SUPPORT`, `CONFIG_USB_VIDEO_CLASS`). La webcam intégrée du PC réel est en USB, sans pilote pour l'instant : elle peut servir aux essais.
 - **Prévu pour la maison :** le guide d'utilisation dira qu'une entreprise qui l'installe a ses propres obligations sur la biométrie, comme la déclaration à la CAI au Québec.
 
 **Fini quand :** les erreurs sont mesurées avec les vraies personnes de la maison et des invités, et le seuil est choisi d'après ces mesures.
@@ -582,7 +583,8 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 - [ ] Reconnaissance : suffit-elle pour le contenu personnel, ou faut-il toujours le NIP ?
 - [x] Jamais de produit commercial : AlbertOS reste un projet ouvert. Les modèles réservés à un usage non commercial conviennent.
-- [ ] Micro, haut-parleur et caméra : quels modèles ? Le PC réel suffit-il pour la voix locale (étape 17) : processeur, mémoire, AVX2 ?
+- [x] Voix locale (étape 17) : le PC réel atteint les seuils prévus (4 cœurs, 16 Go, AVX2). Les délais restent à mesurer.
+- [ ] Micro, haut-parleur et caméra : ceux du PC réel suffisent pour les essais ; quels modèles ensuite ?
 
 ## Risques
 
@@ -612,7 +614,10 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À corriger
 
-- [ ] **Connexion série inutile :** `console=ttyS0` dans `grub.cfg` fait lancer `serial-getty@ttyS0` par systemd. Sans port série utilisable, `agetty` échoue et écrit « failed to get terminal attributes » dans le journal toutes les 10 secondes. Masquer `serial-getty@.service` dans `board/common/post-build.sh`, comme `systemd-repart`, et garder `console=ttyS0`, dont `essayer-image.py` lit la sortie. Rien n’est perdu : le mot de passe de root est verrouillé. Cause trouvée dans les sources, à confirmer sur le PC réel.
+- [ ] **Connexion série inutile :** `console=ttyS0` dans `grub.cfg` fait lancer `serial-getty@ttyS0` par systemd. Sans port série utilisable, `agetty` échoue et écrit « failed to get terminal attributes » dans le journal toutes les 10 secondes. Masquer `serial-getty@.service` dans `board/common/post-build.sh`, comme `systemd-repart`, et garder `console=ttyS0`, dont `essayer-image.py` lit la sortie. Rien n’est perdu : le mot de passe de root est verrouillé. **Confirmé sur le PC réel :** deux lignes toutes les 10 secondes, qui noient les autres messages de la page Matériel.
+- [ ] **Tactile et pavé tactile en I2C :** le noyau a `I2C_HID_ACPI`, mais pas le pilote des contrôleurs I2C d’Intel (`MFD_INTEL_LPSS_PCI`, `I2C_DESIGNWARE_PLATFORM`) ni leurs broches (`PINCTRL_TIGERLAKE` et les autres générations). Sur le PC réel, les deux contrôleurs I2C n’ont aucun pilote : un écran ou un pavé tactile branché ainsi, comme sur beaucoup de portables, reste invisible. L’USB n’est pas touché. À ajouter dans `linux.fragment`, avec l’équivalent AMD.
+- [ ] **Microcode du processeur :** le noyau du PC réel signale une version ancienne (`0xb8`), donc des correctifs de sécurité manquants. Ajouter `intel-microcode`, déjà dans Buildroot, et l’équivalent AMD, chargés tôt par GRUB. Une mise à jour du BIOS peut aussi le régler.
+- [ ] **Message sans conséquence :** `systemd-tmpfiles` signale en erreur que `/root/.ssh` n’est pas un dossier, car c’est un lien vers `/data/ssh`. Retirer ces lignes de `provision.conf` dans l’image.
 
 ## À décider
 
