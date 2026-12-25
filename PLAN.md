@@ -319,7 +319,7 @@ flowchart TD
 - **Modèle à copier :** [rasputin-os](https://github.com/geekdojo/rasputin-os) (Buildroot, RAUC, `tryboot`).
 - **Limite du Pi :** le firmware ne compte pas les tentatives de démarrage, d’où le watchdog et le contrôle de santé.
 - **Signature :** l’image contient l’autorité et la liste des clés révoquées ; la clé de signature et l’autorité restent hors du dépôt, sauvegardées.
-- **Versions :** `MAJEUR.MINEUR.CORRECTIF`, un seul numéro pour l’app et l’OS, dans `Cargo.toml`. Le mineur monte à chaque fonctionnalité, le correctif quand il n’y a que des corrections. Les images d’essai numérotées jusqu’à 0.2.64 précèdent cette règle ; la première vraie version est la 0.2.0. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
+- **Versions :** `MAJEUR.MINEUR.CORRECTIF`, un seul numéro pour l’app et l’OS, dans `Cargo.toml`. Le mineur monte à chaque fonctionnalité, le correctif quand il n’y a que des corrections. Une préversion porte un suffixe, `-beta.1`, et reste sur le canal bêta (à faire). Les images d’essai numérotées jusqu’à 0.2.64 précèdent cette règle ; la première vraie version est la 0.2.0. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
 - **Clé USB :** un `albertos-x86_64-<version>.raucb` à la racine de la clé est proposé à l’écran. Même signature exigée, et rien ne s’installe sans un toucher.
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
 - **Adresse par défaut :** ajoutée à l’image à la construction, depuis un fichier hors du dépôt ; la page d’administration la change.
@@ -372,7 +372,7 @@ L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou 
 **Problème :** les fonctions du contrat 0.2 sont posées directement dans le `world`. Elles n'ont donc aucune version dans le fichier compilé, et Wasmtime ne peut pas rapprocher deux versions compatibles. Il ne le fait que pour des interfaces nommées, comme `albertos:module/http@1.2.0`.
 
 - **Forme :** une interface par capacité fournie (`log`, `http`, `websocket`, `notifications`, `context`) et une interface `guest` pour ce que le module écrit.
-- **Version :** `1.0.0-rc.1` pendant les étapes 12 à 16. Une préversion n'est compatible qu'avec elle-même, ce qui permet encore de tout changer ; elle ne profite donc pas de la dépréciation progressive et sert aux essais seulement.
+- **Version :** `1.0.0-rc.1` pendant les étapes 12 à 16. Une préversion n'est compatible qu'avec elle-même, ce qui permet encore de tout changer ; elle ne profite donc pas de la dépréciation progressive et ne sort que sur le [canal bêta](#à-ajouter).
 - **`context`** : `supports(nom)` dit si l'hôte connaît un widget ou une capacité, `current-user()` dit pour qui le module travaille (étape 16).
 
 | Changement | Permis dans 1.x ? |
@@ -561,10 +561,19 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À ajouter
 
-- [ ] **Notification de mise à jour :** quand une version est disponible et que « Installer la nuit » est désactivé, prévenir à l’écran.
+- [ ] **Notification de mise à jour :** quand une version est disponible sur le canal de l’appareil et que « Installer la nuit » est désactivé, prévenir à l’écran.
   - La recherche de 3 h 30 a déjà lieu dans ce cas : il reste à montrer son résultat, aujourd’hui visible seulement dans Réglages > Mise à jour et dans l’administration.
   - Une seule notification par version, même après un redémarrage ; la toucher ouvre Réglages > Mise à jour. Rien ne s’installe sans un accord.
   - Sans son la nuit, et selon « Ne pas déranger ». Rien pour une version qui n’a pas tenu au dernier essai.
+- [ ] **Canal bêta :** essayer une préversion (`0.8.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
+  - **Choix du canal :** Stable, par défaut, ou Bêta, dans Réglages > Mise à jour et dans l’administration. L’écran prévient que des choses peuvent mal marcher.
+  - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` refuse d’annoncer une préversion sur le canal stable.
+  - **Ce qu’un appareil bêta reçoit :** la plus récente des deux annonces. Il passe donc seul de `0.8.0-beta.2` à `0.8.0`.
+  - **Quitter le canal :** RAUC refuse de reculer, donc l’appareil garde sa bêta jusqu’à la prochaine version stable plus récente. L’écran le dit.
+  - **À corriger d’abord :** `sort -V` classe `0.8.0-beta.1` après `0.8.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. `serveur/nginx.conf` et le tri des versions du site sont à revoir aussi.
+  - **Sécurité :** même signature et même retour automatique à l’ancienne version que pour une version stable.
+  - **Contrat des modules :** les `1.0.0-rc` de l’étape 12 ne sortent que sur ce canal ; il faut donc le faire avant de les publier.
+  - **Fini quand :** dans QEMU, un appareil bêta passe de la 0.7 à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale.
 - [ ] **Magasin de modules** sur le site : trouver, installer et mettre à jour un module sans passer par un fichier `.wasm`. À concevoir.
 - [ ] **Publier le code :** le site annonce qu’il arrive bientôt.
 
