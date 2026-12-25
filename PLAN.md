@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.8.0** dans le dépôt (24 décembre 2026) ; dernière version publiée : 0.8.0, avec le magasin de modules. Le projet est en bêta. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.8.0** dans le dépôt (24 décembre 2026) ; dernière version publiée : 0.8.0, avec le magasin de modules. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -31,10 +31,10 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 4. Modules WASM | Fait : contrat WIT, réseau limité, rechargement à chaud, module météo |
 | 5. Home Assistant | Fait : entités permises, commandes, confirmations, cartes par pièce, couleur des lampes, commandes des cartes de Mushroom |
 | 6. Voix | Faite : bouton, fin de parole, interruption |
-| 7. Image x86\_64 | Faite : accueil au doigt avec et sans câble, `/data` chiffré et rouvert par la puce, disque illisible sans elle, retour à l’usine |
+| 7. Image x86\_64 | Faite : accueil au doigt avec et sans câble, `/data` chiffré et rouvert par la puce, disque illisible sans elle, retour à l’usine ; en service sur un PC réel |
 | 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, page Matériel, suivi des conversations, journal des modules |
 | 9. Image Raspberry Pi | À faire, avec le matériel |
-| 10. A/B et RAUC | Fait sur x86\_64 : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
+| 10. A/B et RAUC | Fait sur x86\_64, mises à jour signées par la vraie clé en service sur le PC réel. Essais de panne : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
 | 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; versions publiées par `scripts/publier.sh`, avec un site en cinq langues ; à faire : publication par la CI, veille d’un moniteur HDMI |
 
 **Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Home Assistant et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
@@ -361,6 +361,12 @@ flowchart TD
 
 **Skills des agents**, dans `.claude/skills/` : [slint](https://github.com/slint-ui/ai-plugins) pour l’interface, et [ceux de Jakub Krehel](https://github.com/jakubkrehel/skills/tree/main/skills) pour le mouvement, l’accessibilité, les couleurs et la mise en page. Ces derniers visent le web : on reprend leurs principes, pas leurs recettes CSS. `module-albertos` est dans `AlbertOSModules`.
 
+**Un appareil est en service.** Le PC réel reçoit les versions publiées et garde de vraies données :
+
+- Chaque version stable doit s’installer par-dessus la précédente, et ses données rester lisibles après un retour à l’ancienne.
+- Il n’accepte que des mises à jour signées par la même autorité. La perdre obligerait à réinstaller l’appareil, donc à effacer `/data` : elle doit être sauvegardée hors de ce poste.
+- QEMU reste le premier essai, avec des clés d’essai ; le PC réel est le second.
+
 ## Étapes
 
 1. **Wyoming sur tes services :** essai avec l’outil `wyoming-cli`.
@@ -369,7 +375,7 @@ flowchart TD
 4. **Modules WASM :** contrat WIT, capacités réseau et premier module.
 5. Module **Home Assistant :** connexion WebSocket, entités permises, confirmations et tuiles.
 6. **Voix :** micro, haut-parleur, bouton pour parler.
-7. **Image x86\_64** dans QEMU, puis sur le mini PC.
+7. **Image x86\_64** dans QEMU, puis sur un PC réel.
 8. **Administration :** page web locale, secrets, permissions.
 9. **Image Raspberry Pi** sur le vrai matériel.
 10. **A/B et RAUC**, avec essais de coupure de courant et d’image brisée.
@@ -486,7 +492,7 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 
 **Appareil déjà réglé :** au premier démarrage, l'écran demande l'ancien code, puis un prénom et un NIP. Tout ce qui existe reste à la maison.
 
-**Fini quand :** l'accueil, la mise à jour d'un appareil existant et le retour à l'ancienne version sont essayés dans QEMU.
+**Fini quand :** l'accueil, la mise à jour d'un appareil existant et le retour à l'ancienne version sont essayés dans QEMU, puis la mise à jour sur le PC réel.
 
 ### 16. Modules par personne, contrat 1.0 figé
 
@@ -567,7 +573,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ### Risques de la suite
 
-- **Matériel :** les étapes 13, 17, 18 et 19 demandent le micro, le haut-parleur et le mini PC.
+- **Matériel :** les étapes 13, 17, 18 et 19 se valident sur le PC réel, avec son micro et son haut-parleur ; la 19 demande aussi une caméra.
 - **Fuite entre personnes :** c'est le risque principal des étapes 15 et 16. Chaque liste (outils, widgets, notifications, historique, journal) a un test avec deux personnes.
 - **Écho :** la musique gêne le mot de réveil. La baisse automatique n'agit qu'après lui. Le mélangeur connaît le son joué, ce qui permettra d'ajouter une annulation d'écho si l'essai le demande.
 - **Place pour construire :** 85 Go libres sur ce poste le 24 décembre 2026 ; une construction complète de l'image en demande 21, sans les nouveaux moteurs.
@@ -576,11 +582,11 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 - [ ] Reconnaissance : suffit-elle pour le contenu personnel, ou faut-il toujours le NIP ?
 - [x] Jamais de produit commercial : AlbertOS reste un projet ouvert. Les modèles réservés à un usage non commercial conviennent.
-- [ ] Mini PC, micro, haut-parleur et caméra : quels modèles ?
+- [ ] Micro, haut-parleur et caméra : quels modèles ? Le PC réel suffit-il pour la voix locale (étape 17) : processeur, mémoire, AVX2 ?
 
 ## Risques
 
-- **Écran, tactile et pilotes :** QEMU ne les valide pas.
+- **Écran, tactile et pilotes :** QEMU ne les valide pas ; à contrôler sur le PC réel.
 - **Modèle Ollama :** il doit bien appeler les outils et répondre vite ; teste-le dès l’étape 3.
 - **Version de Rust dans Buildroot :** réglé avec la 2026.11 (Rust 1.99). À revérifier quand Wasmtime ou Slint monte de version.
 - **Rotation :** `SLINT_KMS_ROTATION` tourne l’image seulement ; le tactile demande une règle udev.
@@ -600,16 +606,17 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - **À corriger d’abord :** `sort -V` classe `0.9.0-beta.1` après `0.9.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. Dans `AlbertOSWebsite`, `serveur/nginx.conf` et le tri des versions du site sont à revoir aussi.
   - **Sécurité :** même signature et même retour automatique à l’ancienne version que pour une version stable.
   - **Contrat des modules :** les `1.0.0-rc` de l’étape 12 ne sortent que sur ce canal ; il faut donc le faire avant de les publier.
-  - **Fini quand :** dans QEMU, un appareil bêta passe d’une version stable qui a déjà ce choix à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale.
+  - **Fini quand :** dans QEMU, un appareil bêta passe d’une version stable qui a déjà ce choix à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale. Le PC réel reste sur Stable, sauf choix contraire.
 - [ ] **Magasin de modules depuis l’appareil :** la page du site existe depuis la 0.8.0. Il reste à parcourir, installer et mettre à jour un module depuis l’administration, sans passer par un fichier `.wasm`, en lisant `modules.json` et son empreinte.
 - [ ] **Publier le code :** le site annonce qu’il arrive bientôt. Trois dépôts à mettre en ligne ; les liens de l’un à l’autre (`../AlbertOSWebsite/…`) ne marchent que sur un poste et sont à remplacer.
 
 ## À corriger
 
-- [ ] **Connexion série inutile :** `console=ttyS0` dans `grub.cfg` fait lancer `serial-getty@ttyS0` par systemd. Sans port série utilisable, `agetty` échoue et écrit « failed to get terminal attributes » dans le journal toutes les 10 secondes. Masquer `serial-getty@.service` dans `board/common/post-build.sh`, comme `systemd-repart`, et garder `console=ttyS0`, dont `essayer-image.py` lit la sortie. Rien n’est perdu : le mot de passe de root est verrouillé. Cause trouvée dans les sources, à confirmer sur l’appareil.
+- [ ] **Connexion série inutile :** `console=ttyS0` dans `grub.cfg` fait lancer `serial-getty@ttyS0` par systemd. Sans port série utilisable, `agetty` échoue et écrit « failed to get terminal attributes » dans le journal toutes les 10 secondes. Masquer `serial-getty@.service` dans `board/common/post-build.sh`, comme `systemd-repart`, et garder `console=ttyS0`, dont `essayer-image.py` lit la sortie. Rien n’est perdu : le mot de passe de root est verrouillé. Cause trouvée dans les sources, à confirmer sur le PC réel.
 
 ## À décider
 
-- [ ] Quel Pi ou mini PC, et quel écran ?
+- [x] PC x86 : en service.
+- [ ] Quel Pi, et quel écran ?
 - [ ] Quel micro et quel haut-parleur ?
 - [ ] Quoi afficher en premier ?
