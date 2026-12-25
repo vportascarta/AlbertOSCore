@@ -545,6 +545,10 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Rotation :** `SLINT_KMS_ROTATION` tourne l’image seulement ; le tactile demande une règle udev.
 - **CI :** un build Buildroot complet est lourd, un runner auto-hébergé avec cache aide.
 
+## À corriger
+
+- [ ] **Connexion série inutile :** `console=ttyS0` dans `grub.cfg` fait lancer `serial-getty@ttyS0` par systemd. Sans port série utilisable, `agetty` échoue et écrit « failed to get terminal attributes » dans le journal toutes les 10 secondes. Masquer `serial-getty@.service` dans `board/common/post-build.sh`, comme `systemd-repart`, et garder `console=ttyS0`, dont `essayer-image.py` lit la sortie. Rien n’est perdu : le mot de passe de root est verrouillé. Cause trouvée dans les sources, à confirmer sur l’appareil.
+
 ## À décider
 
 - [ ] Quel Pi ou mini PC, et quel écran ?
