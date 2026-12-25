@@ -1,17 +1,17 @@
 {
   "0.7.0": {
-    "fr": ["Le module Maison commande plus d’appareils : position et inclinaison des volets, oscillation des ventilateurs, humidité, aspirateurs, nombres, listes, mises à jour et alarmes sans code."],
-    "en": ["The Home module controls more devices: blind position and tilt, fan oscillation, humidity, vacuums, numbers, lists, updates and alarms without a code."],
-    "es": ["El módulo Casa controla más aparatos: posición e inclinación de persianas, oscilación de ventiladores, humedad, aspiradoras, números, listas, actualizaciones y alarmas sin código."],
-    "it": ["Il modulo Casa comanda più apparecchi: posizione e inclinazione delle tapparelle, oscillazione dei ventilatori, umidità, aspirapolvere, numeri, elenchi, aggiornamenti e allarmi senza codice."],
-    "pt": ["O módulo Casa controla mais aparelhos: posição e inclinação de persianas, oscilação de ventiladores, umidade, aspiradores, números, listas, atualizações e alarmes sem código."]
+    "fr": ["Le nouveau module Maison, à installer depuis la page d’administration, commande plus d’appareils : position et inclinaison des volets, oscillation des ventilateurs, humidité, aspirateurs, nombres, listes, mises à jour et alarmes sans code."],
+    "en": ["The new Home module, installed from the admin page, controls more devices: blind position and tilt, fan oscillation, humidity, vacuums, numbers, lists, updates and alarms without a code."],
+    "es": ["El nuevo módulo Casa, que se instala desde la página de administración, controla más aparatos: posición e inclinación de persianas, oscilación de ventiladores, humedad, aspiradoras, números, listas, actualizaciones y alarmas sin código."],
+    "it": ["Il nuovo modulo Casa, da installare dalla pagina di amministrazione, comanda più apparecchi: posizione e inclinazione delle tapparelle, oscillazione dei ventilatori, umidità, aspirapolvere, numeri, elenchi, aggiornamenti e allarmi senza codice."],
+    "pt": ["O novo módulo Casa, instalado pela página de administração, controla mais aparelhos: posição e inclinação de persianas, oscilação de ventiladores, umidade, aspiradores, números, listas, atualizações e alarmes sem código."]
   },
   "0.6.0": {
-    "fr": ["Les lampes de couleur se règlent depuis leur carte ou à la voix : intensité, couleur, blanc chaud ou froid.", "Tout module peut colorer un curseur et en réunir plusieurs au même endroit."],
-    "en": ["Color lights can be adjusted from their card or by voice: brightness, color, warm or cool white.", "Any module can color a slider and group several in one place."],
-    "es": ["Las luces de color se ajustan desde su tarjeta o con la voz: intensidad, color, blanco cálido o frío.", "Cualquier módulo puede colorear un control deslizante y reunir varios en un mismo lugar."],
-    "it": ["Le luci colorate si regolano dalla loro scheda o a voce: intensità, colore, bianco caldo o freddo.", "Ogni modulo può colorare un cursore e riunirne diversi nello stesso posto."],
-    "pt": ["As lâmpadas coloridas são ajustadas pelo cartão ou por voz: intensidade, cor, branco quente ou frio.", "Qualquer módulo pode colorir um controle deslizante e reunir vários no mesmo lugar."]
+    "fr": ["Avec le nouveau module Maison, à installer depuis la page d’administration, les lampes de couleur se règlent depuis leur carte ou à la voix : intensité, couleur, blanc chaud ou froid.", "Tout module peut colorer un curseur et en réunir plusieurs au même endroit."],
+    "en": ["With the new Home module, installed from the admin page, color lights can be adjusted from their card or by voice: brightness, color, warm or cool white.", "Any module can color a slider and group several in one place."],
+    "es": ["Con el nuevo módulo Casa, que se instala desde la página de administración, las luces de color se ajustan desde su tarjeta o con la voz: intensidad, color, blanco cálido o frío.", "Cualquier módulo puede colorear un control deslizante y reunir varios en un mismo lugar."],
+    "it": ["Con il nuovo modulo Casa, da installare dalla pagina di amministrazione, le luci colorate si regolano dalla loro scheda o a voce: intensità, colore, bianco caldo o freddo.", "Ogni modulo può colorare un cursore e riunirne diversi nello stesso posto."],
+    "pt": ["Com o novo módulo Casa, instalado pela página de administração, as lâmpadas coloridas são ajustadas pelo cartão ou por voz: intensidade, cor, branco quente ou frio.", "Qualquer módulo pode colorir um controle deslizante e reunir vários no mesmo lugar."]
   },
   "0.5.1": {
     "fr": ["Après un démarrage ou une coupure du réseau, la météo et la maison s’affichent peu après le retour de la connexion, au lieu d’attendre jusqu’à 15 minutes.", "Un appareil neuf démarre sans module : installe ceux que tu veux depuis la page d’administration. Les modules déjà installés restent en place."],
