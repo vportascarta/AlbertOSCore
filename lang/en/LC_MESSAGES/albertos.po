@@ -841,6 +841,9 @@ msgstr "this timer is done"
 msgid "ce module demande AlbertOS {minimum} ou plus récent, et cet appareil a la {current}"
 msgstr "this module needs AlbertOS {minimum} or newer, and this device has {current}"
 
+msgid "ce module n'est plus installé"
+msgstr "this module is no longer installed"
+
 msgid "cette heure est déjà passée"
 msgstr "this time has already passed"
 
@@ -1006,6 +1009,9 @@ msgstr "host not approved: {host}"
 msgid "icône inconnue : « {name} »"
 msgstr "unknown icon: “{name}”"
 
+msgid "identifiant de module invalide : {id} (attendu : auteur.module, en minuscules, chiffres et tirets, 30 au plus)"
+msgstr "invalid module identifier: {id} (expected: author.module, in lowercase letters, digits and hyphens, 30 at most)"
+
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "notification identifier: 1 to {max} bytes"
 
@@ -1131,6 +1137,9 @@ msgstr "module not approved"
 
 msgid "module non enregistré"
 msgstr "module not saved"
+
+msgid "module non retiré"
+msgstr "module not removed"
 
 msgid "module refusé"
 msgstr "module rejected"
@@ -1332,6 +1341,9 @@ msgstr "task not removed"
 
 msgid "tâche « {title} » ({body})"
 msgstr "task “{title}” ({body})"
+
+msgid "un autre module installé porte presque le même nom : retire-le d'abord"
+msgstr "another installed module has almost the same name: remove it first"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "a timer lasts from one second to 24 hours; beyond that, set a reminder"

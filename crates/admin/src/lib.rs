@@ -13,7 +13,8 @@ use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder};
-use albertos_host::Status;
+use albertos_host::{Installed, Status};
+use async_trait::async_trait;
 
 use device::{Device, Hardware, Load, Request};
 
@@ -23,6 +24,7 @@ pub use secure::Identity;
 pub use server::serve;
 
 /// Ce que la page peut lire et changer.
+#[async_trait]
 pub trait Backend: Send + Sync {
     /// Configuration en vigueur.
     fn config(&self) -> Config;
@@ -69,12 +71,20 @@ pub trait Backend: Send + Sync {
     /// Échoue s'il n'existe plus ou si le geste ne lui convient pas.
     fn remind(&self, id: u64, action: Action) -> Result<(), Error>;
 
-    /// Installe ou remplace le module `id`, sans l'approuver.
+    /// Installe un module, ou remplace celui de même identifiant, sans l'approuver.
+    /// `name` est le nom du fichier, pour un module qui n'a pas d'identifiant.
     ///
     /// # Errors
     ///
-    /// Échoue si le nom est invalide ou si l'écriture échoue.
-    fn install(&self, id: &str, content: &[u8]) -> Result<(), Error>;
+    /// Échoue si le module est refusé ou si l'écriture échoue.
+    async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error>;
+
+    /// Retire le module `id` avec ses réglages, ses secrets et ses permissions.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'est pas installé ou si l'écriture échoue.
+    fn uninstall(&self, id: &str) -> Result<(), Error>;
 }
 
 /// Crée un code d'accès facile à recopier.

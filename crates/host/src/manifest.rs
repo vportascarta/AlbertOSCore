@@ -161,6 +161,10 @@ impl Topic {
 /// Ce qu'un module dit de lui-même.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
+    /// Identifiant, comme `albertos.meteo`, le même d'une version à l'autre ; vide si le
+    /// module n'en déclare pas.
+    #[serde(default)]
+    pub id: String,
     /// Nom affiché.
     pub name: String,
     /// Version du module.
@@ -203,6 +207,12 @@ impl Manifest {
         let manifest: Self = serde_json::from_value(described).map_err(unreadable)?;
         if manifest.name.trim().is_empty() || manifest.tools.len() > MAX_TOOLS {
             return Err(Error::tool(tr!("module sans nom, ou avec trop d'outils")));
+        }
+        if !manifest.id.is_empty() && !is_module_id(&manifest.id) {
+            return Err(Error::tool(tr!(
+                "identifiant de module invalide : {id} (attendu : auteur.module, en minuscules, chiffres et tirets, 30 au plus)",
+                id = format_args!("{:?}", manifest.id)
+            )));
         }
         require(&manifest.minimum, env!("CARGO_PKG_VERSION"))?;
         for tool in &manifest.tools {
@@ -299,9 +309,46 @@ pub(crate) fn is_identifier(name: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
 }
 
+/// Identifiant déclaré par un module : `auteur.module`.
+///
+/// Sans `_`, il reste unique une fois le point remplacé dans les noms d'outils.
+pub(crate) fn is_module_id(id: &str) -> bool {
+    let is_part = |part: &str| {
+        part.starts_with(|first: char| first.is_ascii_lowercase() || first.is_ascii_digit())
+            && part
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+    };
+    id.len() <= 30
+        && id
+            .split_once('.')
+            .is_some_and(|(vendor, module)| is_part(vendor) && is_part(module))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_identifiant_dit_l_auteur_et_le_module() {
+        for id in ["albertos.home-assistant", "a.b", "7up.x2"] {
+            assert!(is_module_id(id), "{id}");
+        }
+        for id in [
+            "",
+            "meteo",
+            ".meteo",
+            "albertos.",
+            "a.b.c",
+            "Albertos.meteo",
+            "a.-b",
+            "a_b.c",
+            "a.../x",
+            "albertos.un-nom-beaucoup-trop-long",
+        ] {
+            assert!(!is_module_id(id), "{id}");
+        }
+    }
 
     #[test]
     fn refuse_les_descriptions_fautives() {
@@ -318,6 +365,7 @@ mod tests {
             r#"{"name":"A","tools":[{"name":"é","description":"","parameters":{}}]}"#,
             r#"{"name":"A","tools":[{"name":"a","description":"","parameters":1}]}"#,
             r#"{"name":"A","channels":[{"name":"mes événements"}]}"#,
+            r#"{"name":"A","id":"meteo"}"#,
             r#"{"name":"A","albertos":"9999.0.0"}"#,
             r#"{"name":"A","albertos":"0.8"}"#,
         ] {

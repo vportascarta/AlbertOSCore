@@ -535,6 +535,12 @@ msgstr "Alterações não salvas"
 msgid "Module installé. Autorise-le pour le démarrer."
 msgstr "Módulo instalado. Autorize-o para iniciá-lo."
 
+msgid "Module mis à jour, avec ses réglages. Accepte cette version pour la démarrer."
+msgstr "Módulo atualizado, com suas configurações. Aceite esta versão para iniciá-la."
+
+msgid "Module retiré."
+msgstr "Módulo removido."
+
 msgid "Modules"
 msgstr "Módulos"
 
@@ -679,8 +685,14 @@ msgstr "Substituir"
 msgid "Reprendre"
 msgstr "Retomar"
 
+msgid "Retirer ce module"
+msgstr "Remover este módulo"
+
 msgid "Retirer les filtres"
 msgstr "Remover os filtros"
+
+msgid "Retirer {name} ? Ses réglages, ses secrets et ses permissions seront effacés. Impossible de revenir en arrière."
+msgstr "Remover {name}? Suas configurações, seus segredos e suas permissões serão apagados. Não é possível desfazer."
 
 msgid "Rien de plus ancien ne correspond."
 msgstr "Nada mais antigo corresponde."

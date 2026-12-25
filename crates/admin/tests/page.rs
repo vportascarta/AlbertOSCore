@@ -9,7 +9,8 @@ use albertos_core::config::{Config, Secret};
 use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::{Action, Reminder};
-use albertos_host::Status;
+use albertos_host::{Installed, Status};
+use async_trait::async_trait;
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
@@ -17,6 +18,7 @@ use wyoming::AudioFormat;
 
 struct Fake(Mutex<Config>, Journal);
 
+#[async_trait]
 impl Backend for Fake {
     fn config(&self) -> Config {
         self.0.lock().unwrap().clone()
@@ -84,8 +86,18 @@ impl Backend for Fake {
         }
     }
 
-    fn install(&self, _id: &str, _content: &[u8]) -> Result<(), Error> {
-        Ok(())
+    async fn install(&self, name: &str, _content: &[u8]) -> Result<Installed, Error> {
+        Ok(Installed {
+            id: name.to_owned(),
+            updated: false,
+        })
+    }
+
+    fn uninstall(&self, id: &str) -> Result<(), Error> {
+        match id {
+            "albertos.meteo" => Ok(()),
+            _ => Err(Error::tool("ce module n'est plus installé")),
+        }
     }
 }
 
@@ -255,6 +267,14 @@ async fn entree_lecture_et_enregistrement() {
         let cancel = http.delete(url(&format!("/api/reminders/{id}")));
         let answer = cancel.header("cookie", cookie).send().await.unwrap();
         assert_eq!(answer.status(), status);
+    }
+    // Le point d'un identifiant passe dans l'adresse ; sans entrée, rien ne se retire.
+    let module = |id: &str| http.delete(url(&format!("/api/modules/{id}")));
+    let refused = module("albertos.meteo").send().await.unwrap();
+    assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
+    for (id, expected) in [("albertos.meteo", 200), ("autre", 400)] {
+        let reply = module(id).header("cookie", cookie).send().await.unwrap();
+        assert_eq!(reply.status(), expected, "{id}");
     }
     let clear = http.delete(url("/api/journal")).header("cookie", cookie);
     assert_eq!(clear.send().await.unwrap().status(), StatusCode::OK);

@@ -18,7 +18,7 @@ use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
 use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
-use albertos_host::{Limits, Modules, Status};
+use albertos_host::{Installed, Limits, Modules, Status};
 use albertos_i18n::{Language, set_language, tr};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -444,6 +444,7 @@ impl Control {
     }
 }
 
+#[async_trait::async_trait]
 impl Backend for Control {
     fn config(&self) -> Config {
         self.inner
@@ -521,8 +522,18 @@ impl Backend for Control {
         self.inner.reminders.act(id, action).map(drop)
     }
 
-    fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {
-        self.inner.modules.install(id, content)
+    async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error> {
+        self.inner.modules.install(name, content).await
+    }
+
+    fn uninstall(&self, id: &str) -> Result<(), Error> {
+        self.inner.modules.remove(id)?;
+        self.change(|config| {
+            config.modules.remove(id);
+            config.display.hidden.remove(id);
+        })?;
+        self.inner.modules.set_config(&self.config());
+        Ok(())
     }
 }
 

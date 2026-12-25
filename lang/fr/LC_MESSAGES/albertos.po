@@ -841,6 +841,9 @@ msgstr "ce minuteur est terminé"
 msgid "ce module demande AlbertOS {minimum} ou plus récent, et cet appareil a la {current}"
 msgstr "ce module demande AlbertOS {minimum} ou plus récent, et cet appareil a la {current}"
 
+msgid "ce module n'est plus installé"
+msgstr "ce module n'est plus installé"
+
 msgid "cette heure est déjà passée"
 msgstr "cette heure est déjà passée"
 
@@ -1006,6 +1009,9 @@ msgstr "hôte non approuvé : {host}"
 msgid "icône inconnue : « {name} »"
 msgstr "icône inconnue : « {name} »"
 
+msgid "identifiant de module invalide : {id} (attendu : auteur.module, en minuscules, chiffres et tirets, 30 au plus)"
+msgstr "identifiant de module invalide : {id} (attendu : auteur.module, en minuscules, chiffres et tirets, 30 au plus)"
+
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "identifiant de notification : 1 à {max} octets"
 
@@ -1131,6 +1137,9 @@ msgstr "module non approuvé"
 
 msgid "module non enregistré"
 msgstr "module non enregistré"
+
+msgid "module non retiré"
+msgstr "module non retiré"
 
 msgid "module refusé"
 msgstr "module refusé"
@@ -1332,6 +1341,9 @@ msgstr "tâche non retirée"
 
 msgid "tâche « {title} » ({body})"
 msgstr "tâche « {title} » ({body})"
+
+msgid "un autre module installé porte presque le même nom : retire-le d'abord"
+msgstr "un autre module installé porte presque le même nom : retire-le d'abord"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"

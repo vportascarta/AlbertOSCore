@@ -21,13 +21,15 @@ use url::Url;
 use wasmtime::component::Component;
 
 use crate::instance::{Limits, MAX_UNKNOWN, Notifier, Runtime};
-use crate::manifest::{Manifest, SettingKind, is_identifier};
+use crate::manifest::{Manifest, SettingKind, is_identifier, is_module_id};
 use crate::worker::{Handle, Program, Request, spawn};
 
 /// Période de surveillance du dossier : un module déposé apparaît aussitôt, ou presque.
 const POLL: Duration = Duration::from_secs(2);
 /// Sépare le module de l'outil dans le nom vu par le modèle.
 const SEPARATOR: &str = "__";
+/// Auteur des modules livrés avant que chacun déclare son identifiant.
+const FIRST_VENDOR: &str = "albertos";
 fn bad_name() -> &'static str {
     tr!("nom de module invalide : lettres, chiffres, « - » et « _ », 30 au plus")
 }
@@ -59,7 +61,7 @@ pub enum State {
 /// Module trouvé dans le dossier.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Status {
-    /// Nom du fichier sans extension.
+    /// Nom du fichier sans extension, qui désigne aussi ses réglages.
     pub id: String,
     /// Situation actuelle.
     pub state: State,
@@ -69,6 +71,15 @@ pub struct Status {
     pub manifest: Option<Manifest>,
     /// Empreinte du fichier, à approuver.
     pub digest: String,
+}
+
+/// Module qu'on vient d'installer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Installed {
+    /// Même identifiant que [`Status::id`].
+    pub id: String,
+    /// Vrai s'il remplace une version déjà là, dont il garde les réglages.
+    pub updated: bool,
 }
 
 /// Appel qui attend un toucher à l'écran.
@@ -246,27 +257,73 @@ impl Modules {
 
     /// Écrit un module dans le dossier surveillé, sans l'approuver.
     ///
+    /// Son identifiant dit lequel il met à jour ; `name`, le nom du fichier, ne sert que
+    /// s'il n'en déclare pas.
+    ///
     /// # Errors
     ///
-    /// Échoue si `id` n'est pas un nom de module ou si l'écriture échoue.
-    pub fn install(&self, id: &str, content: &[u8]) -> Result<(), Error> {
-        if !is_identifier(id) {
-            return Err(Error::tool(bad_name()));
-        }
+    /// Échoue si le module ne se décrit pas, si son nom est invalide ou si l'écriture
+    /// échoue. Rien n'est alors changé.
+    pub async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error> {
         if !content.starts_with(b"\0asm") {
             return Err(Error::tool(tr!(
                 "ce fichier n'est pas un module WebAssembly"
             )));
         }
+        let language = lock(&self.inner.wanted).1.clone();
+        let read = self.read(name, content.to_vec(), &language).await?;
+        let id = {
+            let slots = lock(&self.inner.slots);
+            let known = slots.iter().map(|(id, slot)| {
+                let declared = slot.loaded.as_ref().map(|loaded| &loaded.manifest.id);
+                (id.as_str(), declared.map_or("", String::as_str))
+            });
+            destination(known, name, &read.manifest.id)
+        };
+        if !is_identifier(&id) && !is_module_id(&id) {
+            return Err(Error::tool(bad_name()));
+        }
+        let updated = lock(&self.inner.slots).contains_key(&id);
         let folder = &self.inner.folder;
         // Écrit à côté puis renomme : la surveillance ne voit jamais un fichier partiel.
-        let temporary = folder.join(id).with_extension("tmp");
-        std::fs::create_dir_all(folder)
-            .and_then(|()| std::fs::write(&temporary, content))
-            .and_then(|()| std::fs::rename(&temporary, temporary.with_extension("wasm")))
+        let temporary = folder.join(format!("{id}.tmp"));
+        let write = async {
+            tokio::fs::create_dir_all(folder).await?;
+            tokio::fs::write(&temporary, content).await?;
+            tokio::fs::rename(&temporary, self.file(&id)).await
+        };
+        write
+            .await
             .map_err(|error| Error::tool(tr!("module non enregistré")).with_source(error))?;
         self.inner.changed.notify_one();
+        Ok(Installed { id, updated })
+    }
+
+    /// Arrête le module `id` et efface son fichier ; ses réglages sont à l'appelant.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si ce module n'est pas installé ou si son fichier ne s'efface pas.
+    pub fn remove(&self, id: &str) -> Result<(), Error> {
+        // Seul un fichier trouvé dans le dossier peut être effacé, jamais un chemin.
+        if !lock(&self.inner.slots).contains_key(id) {
+            return Err(Error::tool(tr!("ce module n'est plus installé")));
+        }
+        match std::fs::remove_file(self.file(id)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                return Err(Error::tool(tr!("module non retiré")).with_source(error));
+            }
+            _ => {}
+        }
+        let slot = lock(&self.inner.slots).remove(id);
+        self.clear(id, slot.and_then(|slot| slot.handle));
+        self.inner.changed.notify_one();
         Ok(())
+    }
+
+    /// Fichier du module `id`, dont le point n'est pas une extension.
+    fn file(&self, id: &str) -> PathBuf {
+        self.inner.folder.join(format!("{id}.wasm"))
     }
 
     async fn scan(&self) {
@@ -372,15 +429,27 @@ impl Modules {
         }
     }
 
-    /// Compile le fichier et lui demande de se décrire, sans aucune permission.
     async fn load(&self, id: &str, language: &str) -> Result<Loaded, Error> {
-        if !is_identifier(id) {
+        if !is_identifier(id) && !is_module_id(id) {
             return Err(Error::tool(bad_name()));
         }
-        let path = self.inner.folder.join(id).with_extension("wasm");
-        let bytes = tokio::fs::read(&path)
+        // Le modèle ne saurait pas lequel des deux il appelle.
+        let clash = lock(&self.inner.slots).iter().any(|(other, slot)| {
+            other != id && slot.loaded.is_some() && prefix(other) == prefix(id)
+        });
+        if clash {
+            return Err(Error::tool(tr!(
+                "un autre module installé porte presque le même nom : retire-le d'abord"
+            )));
+        }
+        let bytes = tokio::fs::read(self.file(id))
             .await
             .map_err(|error| Error::tool(tr!("fichier de module illisible")).with_source(error))?;
+        self.read(id, bytes, language).await
+    }
+
+    /// Compile un module et lui demande de se décrire, sans aucune permission.
+    async fn read(&self, id: &str, bytes: Vec<u8>, language: &str) -> Result<Loaded, Error> {
         let runtime = &self.inner.runtime;
         let digest = digest(&bytes);
         let component = runtime.compile(bytes).await?;
@@ -510,7 +579,7 @@ impl Modules {
         asked.push(Asked {
             token: token.clone(),
             source: source.clone(),
-            name: format!("{id}{SEPARATOR}{tool}"),
+            name: format!("{}{SEPARATOR}{tool}", prefix(id)),
             arguments: arguments.clone(),
             since: Instant::now(),
         });
@@ -594,11 +663,20 @@ impl Modules {
         });
     }
 
+    /// Module et outil désignés par le nom que voit le modèle.
+    fn locate<'a>(&self, name: &'a str) -> Option<(String, &'a str)> {
+        let (wanted, tool) = name.split_once(SEPARATOR)?;
+        let slots = lock(&self.inner.slots);
+        let mut running = slots.iter().filter(|(_, slot)| slot.handle.is_some());
+        let (id, _) = running.find(|(id, _)| prefix(id) == wanted)?;
+        Some((id.clone(), tool))
+    }
+
     async fn run(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         let unknown = || Error::tool(tr!("outil inconnu : {name}", name));
-        let (id, tool) = name.split_once(SEPARATOR).ok_or_else(unknown)?;
+        let (id, tool) = self.locate(name).ok_or_else(unknown)?;
         let requests = lock(&self.inner.slots)
-            .get(id)
+            .get(&id)
             .and_then(|slot| slot.handle.as_ref())
             .map(|handle| handle.requests.clone())
             .ok_or_else(unknown)?;
@@ -642,6 +720,38 @@ impl Modules {
             }));
         }
     }
+}
+
+/// Début du nom des outils d'un module : les API de LLM refusent le point.
+fn prefix(id: &str) -> String {
+    id.replace('.', "_")
+}
+
+/// Module que remplace un fichier nommé `name` et d'identifiant `declared`, ou son nom s'il
+/// est nouveau. `known` donne chaque module installé et l'identifiant qu'il déclare.
+fn destination<'a>(
+    known: impl Iterator<Item = (&'a str, &'a str)>,
+    name: &str,
+    declared: &str,
+) -> String {
+    if declared.is_empty() {
+        return name.to_owned();
+    }
+    // Installé avant que les modules se nomment, il porte le nom seul et n'en déclare pas.
+    let old = declared
+        .split_once('.')
+        .filter(|(vendor, _)| *vendor == FIRST_VENDOR)
+        .map(|(_, module)| module);
+    let mut before = None;
+    for (id, own) in known {
+        if own == declared || id == declared {
+            return id.to_owned();
+        }
+        if own.is_empty() && Some(id) == old {
+            before = Some(id.to_owned());
+        }
+    }
+    before.unwrap_or_else(|| declared.to_owned())
 }
 
 /// Hôte et port d'une adresse, sous la forme approuvée dans la configuration.
@@ -706,7 +816,7 @@ impl ToolProvider for Modules {
                     *mode.unwrap_or(&tool.mode) != ToolMode::Off
                 });
                 offered.map(move |tool| ToolSpec {
-                    name: format!("{id}{SEPARATOR}{}", tool.name),
+                    name: format!("{}{SEPARATOR}{}", prefix(id), tool.name),
                     description: format!("{} : {}", handle.name, tool.description),
                     parameters: tool.parameters.clone(),
                     acts: tool.acts,
@@ -717,11 +827,33 @@ impl ToolProvider for Modules {
 
     async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         let unknown = || Error::tool(tr!("outil inconnu : {name}", name));
-        let (id, tool) = name.split_once(SEPARATOR).ok_or_else(unknown)?;
-        match self.mode(id, tool).ok_or_else(unknown)? {
+        let (id, tool) = self.locate(name).ok_or_else(unknown)?;
+        match self.mode(&id, tool).ok_or_else(unknown)? {
             ToolMode::Free => self.run(name, arguments).await,
-            ToolMode::Ask => self.hold(id, tool, arguments),
+            ToolMode::Ask => self.hold(&id, tool, arguments),
             ToolMode::Off => Err(unknown()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn l_identifiant_dit_quel_module_remplacer() {
+        let id = "albertos.meteo";
+        let place = |known: &[(&'static str, &'static str)], declared: &str| {
+            destination(known.iter().copied(), "meteo-1", declared)
+        };
+        assert_eq!(place(&[], id), id);
+        assert_eq!(place(&[], ""), "meteo-1");
+        assert_eq!(place(&[("autre", id)], id), "autre");
+        // Un module d'avant les identifiants garde ses réglages.
+        assert_eq!(place(&[("meteo", "")], id), "meteo");
+        assert_eq!(place(&[("meteo", ""), ("z", id)], id), "z");
+        // Celui d'un autre auteur n'est pas touché.
+        assert_eq!(place(&[("meteo", "")], "autre.meteo"), "autre.meteo");
+        assert_eq!(place(&[("meteo", "autre.meteo")], id), id);
     }
 }

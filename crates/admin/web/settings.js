@@ -331,7 +331,7 @@ function channel(id, item, draw) {
     }, t("Permettre d’utiliser les outils")));
 }
 
-function moduleCard({ id, state, error, manifest, digest }) {
+function moduleCard({ id, state, error, manifest, digest }, remove) {
   const at = ["modules", id];
   const { settings = [], tools = [], hosts: asked = [], channels = [] } = manifest ?? {};
   const body = stack();
@@ -377,10 +377,12 @@ function moduleCard({ id, state, error, manifest, digest }) {
       h("div", { class: "wa-split" },
         h("h2", { class: "wa-heading-m" }, manifest?.name ?? id),
         badge),
-      h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.version && t("Version {version}", { version: manifest.version })].filter(Boolean).join(" · "))),
+      h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.id, manifest?.version && t("Version {version}", { version: manifest.version })].filter(Boolean).join(" · "))),
     error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
     body,
-    h("div", {}, h("wa-button", { size: "s", appearance: "plain", href: `#/journal?source=${encodeURIComponent(id)}` }, start("list-ul"), t("Voir ses échanges")))));
+    h("div", { class: "wa-cluster wa-gap-xs" },
+      h("wa-button", { size: "s", appearance: "plain", href: `#/journal?source=${encodeURIComponent(id)}` }, start("list-ul"), t("Voir ses échanges")),
+      h("wa-button", { size: "s", appearance: "plain", variant: "danger", onclick: (event) => remove(id, manifest?.name ?? id, event.currentTarget) }, start("trash"), t("Retirer ce module")))));
 }
 
 export function modules(root) {
@@ -392,19 +394,33 @@ export function modules(root) {
       if (!chosenFile) return;
       button.loading = true;
       try {
-        await api("PUT", `/api/modules/${encodeURIComponent(chosenFile.name.replace(/\.wasm$/i, ""))}`, chosenFile);
+        const { updated } = await api("PUT", `/api/modules/${encodeURIComponent(chosenFile.name.replace(/\.wasm$/i, ""))}`, chosenFile);
         // L'appareil compile le module avant de le décrire.
         await new Promise((resolve) => setTimeout(resolve, 2500));
         installed = await api("GET", "/api/modules");
         await refresh();
         draw();
-        say(t("Module installé. Autorise-le pour le démarrer."));
+        say(updated ? t("Module mis à jour, avec ses réglages. Accepte cette version pour la démarrer.") : t("Module installé. Autorise-le pour le démarrer."));
       } catch (error) { say(error.message, true); } finally { button.loading = false; }
     },
   });
   const button = h("wa-button", { appearance: "outlined", onclick: () => file.click() }, start("upload"), t("Installer un module"));
   const list = stack();
-  const draw = () => list.replaceChildren(...(installed.length ? installed.map(moduleCard) : [h("div", { class: "empty" },
+  const remove = async (id, name, trigger) => {
+    if (!confirm(t("Retirer {name} ? Ses réglages, ses secrets et ses permissions seront effacés. Impossible de revenir en arrière.", { name }))) return;
+    trigger.loading = true;
+    try {
+      await api("DELETE", `/api/modules/${encodeURIComponent(id)}`);
+      // Un changement en cours sur ce module ne doit pas le remettre dans la configuration.
+      for (const config of [saved, draft]) { delete config.modules[id]; delete config.display.hidden[id]; }
+      installed = await api("GET", "/api/modules");
+      await refresh();
+      draw();
+      button.focus();
+      say(t("Module retiré."));
+    } catch (error) { trigger.loading = false; say(error.message, true); }
+  };
+  const draw = () => list.replaceChildren(...(installed.length ? installed.map((module) => moduleCard(module, remove)) : [h("div", { class: "empty" },
     icon("puzzle-piece"), h("h2", { class: "wa-heading-m" }, t("Aucun module")),
     h("p", {}, t("Un module ajoute des outils à l’assistant et des tuiles à l’écran. Installe un fichier .wasm pour commencer.")))]));
   draw();

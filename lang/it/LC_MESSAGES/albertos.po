@@ -841,6 +841,9 @@ msgstr "questo timer è terminato"
 msgid "ce module demande AlbertOS {minimum} ou plus récent, et cet appareil a la {current}"
 msgstr "questo modulo richiede AlbertOS {minimum} o successivo, e questo dispositivo ha la {current}"
 
+msgid "ce module n'est plus installé"
+msgstr "questo modulo non è più installato"
+
 msgid "cette heure est déjà passée"
 msgstr "quest'ora è già passata"
 
@@ -1006,6 +1009,9 @@ msgstr "host non approvato: {host}"
 msgid "icône inconnue : « {name} »"
 msgstr "icona sconosciuta: «{name}»"
 
+msgid "identifiant de module invalide : {id} (attendu : auteur.module, en minuscules, chiffres et tirets, 30 au plus)"
+msgstr "identificatore di modulo non valido: {id} (atteso: autore.modulo, in minuscole, cifre e trattini, 30 al massimo)"
+
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "identificatore della notifica: da 1 a {max} byte"
 
@@ -1131,6 +1137,9 @@ msgstr "modulo non approvato"
 
 msgid "module non enregistré"
 msgstr "modulo non salvato"
+
+msgid "module non retiré"
+msgstr "modulo non rimosso"
 
 msgid "module refusé"
 msgstr "modulo rifiutato"
@@ -1332,6 +1341,9 @@ msgstr "attività non rimossa"
 
 msgid "tâche « {title} » ({body})"
 msgstr "attività «{title}» ({body})"
+
+msgid "un autre module installé porte presque le même nom : retire-le d'abord"
+msgstr "un altro modulo installato ha quasi lo stesso nome: rimuovilo prima"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "un timer dura da un secondo a 24 ore; oltre, imposta un promemoria"

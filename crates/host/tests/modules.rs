@@ -444,3 +444,56 @@ async fn un_canal_se_regle_sans_relancer_le_module() {
     let sent = entries.iter().filter(|entry| entry.kind == Kind::Notice);
     assert_eq!(sent.filter(|entry| entry.failed).count(), 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn l_identifiant_relie_les_versions() {
+    let essai = std::fs::read(albertos_test::module("essai")).unwrap();
+    let demo = std::fs::read(albertos_test::module("demo")).unwrap();
+    let mut bench = Bench::new(&config("essai", &[], &[]));
+    bench.until(State::Running).await;
+    let ids = |bench: &Bench| -> Vec<String> {
+        let status = bench.modules.status();
+        status.into_iter().map(|module| module.id).collect()
+    };
+    // Renommé par le navigateur, le fichier remplace quand même le bon module.
+    let again = bench.modules.install("essai (1)", &essai).await.unwrap();
+    assert_eq!((again.id.as_str(), again.updated), ("essai", true));
+    // Sans identifiant, le nom du fichier compte ; un fichier refusé ne laisse rien.
+    bench.modules.install("demo (1)", &demo).await.unwrap_err();
+    bench.modules.install("a", b"\0asm").await.unwrap_err();
+    bench.modules.install("a", b"du texte").await.unwrap_err();
+    assert_eq!(ids(&bench), ["essai"]);
+
+    for unknown in ["autre", "../essai", ""] {
+        bench.modules.remove(unknown).unwrap_err();
+    }
+    bench.modules.remove("essai").unwrap();
+    assert_eq!(ids(&bench), [""; 0]);
+    assert!(!bench.folder.path().join("essai.wasm").exists());
+    // Sa tuile quitte l'écran.
+    let cleared = async {
+        loop {
+            if let Some(Event::Tile { widgets, .. }) = bench.events.recv().await
+                && widgets.is_empty()
+            {
+                return;
+            }
+        }
+    };
+    timeout(Duration::from_secs(5), cleared).await.unwrap();
+
+    // Neuf, il prend son identifiant ; le modèle voit un nom d'outil sans point.
+    let id = "albertos.essai";
+    let new = bench.modules.install("essai (2)", &essai).await.unwrap();
+    assert_eq!((new.id.as_str(), new.updated), (id, false));
+    let mut approved = config("essai", &[], &[]);
+    let module = approved.modules.remove("essai").unwrap();
+    approved.modules.insert(id.to_owned(), module);
+    bench.modules.set_config(&approved);
+    bench.until(State::Running).await;
+    let tool = "albertos_essai__compte";
+    assert!(bench.modules.specs().iter().any(|spec| spec.name == tool));
+    let counted = bench.modules.call(tool, &json!({})).await.unwrap();
+    assert_eq!(counted.summary, "1");
+}

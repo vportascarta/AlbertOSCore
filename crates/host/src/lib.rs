@@ -24,4 +24,4 @@ pub use instance::Limits;
 #[doc(inline)]
 pub use manifest::{Access, Choice, Manifest, Setting, SettingKind, Topic};
 #[doc(inline)]
-pub use modules::{Modules, State, Status, digest, host_of};
+pub use modules::{Installed, Modules, State, Status, digest, host_of};

@@ -535,6 +535,12 @@ msgstr "Unsaved changes"
 msgid "Module installé. Autorise-le pour le démarrer."
 msgstr "Module installed. Allow it to start it."
 
+msgid "Module mis à jour, avec ses réglages. Accepte cette version pour la démarrer."
+msgstr "Module updated, with its settings. Accept this version to start it."
+
+msgid "Module retiré."
+msgstr "Module removed."
+
 msgid "Modules"
 msgstr "Modules"
 
@@ -679,8 +685,14 @@ msgstr "Replace"
 msgid "Reprendre"
 msgstr "Resume"
 
+msgid "Retirer ce module"
+msgstr "Remove this module"
+
 msgid "Retirer les filtres"
 msgstr "Clear filters"
+
+msgid "Retirer {name} ? Ses réglages, ses secrets et ses permissions seront effacés. Impossible de revenir en arrière."
+msgstr "Remove {name}? Its settings, secrets and permissions will be deleted. This can’t be undone."
 
 msgid "Rien de plus ancien ne correspond."
 msgstr "Nothing older matches."

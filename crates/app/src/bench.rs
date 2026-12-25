@@ -147,11 +147,8 @@ async fn run(
         .context(tr!("nom de fichier illisible"))?
         .to_owned();
     let folder = tempfile::tempdir()?;
-    std::fs::copy(
-        &request.file,
-        folder.path().join(&id).with_extension("wasm"),
-    )
-    .with_context(|| tr!("module introuvable : {file}", file = request.file.display()))?;
+    std::fs::copy(&request.file, folder.path().join(format!("{id}.wasm")))
+        .with_context(|| tr!("module introuvable : {file}", file = request.file.display()))?;
 
     let journal = Journal::default();
     let (sender, mut events) = mpsc::unbounded_channel();
