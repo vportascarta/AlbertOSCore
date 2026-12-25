@@ -1,17 +1,17 @@
 {
   "0.5.1": {
-    "fr": ["Après un démarrage ou une coupure du réseau, la météo et la maison s’affichent peu après le retour de la connexion, au lieu d’attendre jusqu’à 15 minutes."],
-    "en": ["After a start or a network outage, the weather and home tiles come back soon after the connection does, instead of taking up to 15 minutes."],
-    "es": ["Tras un arranque o un corte de red, el tiempo y la casa se muestran poco después de volver la conexión, en lugar de tardar hasta 15 minutos."],
-    "it": ["Dopo un avvio o un’interruzione di rete, il meteo e la casa tornano poco dopo la connessione, invece di impiegare fino a 15 minuti."],
-    "pt": ["Depois de uma inicialização ou queda de rede, o tempo e a casa voltam logo após a conexão, em vez de demorar até 15 minutos."]
+    "fr": ["Après un démarrage ou une coupure du réseau, la météo et la maison s’affichent peu après le retour de la connexion, au lieu d’attendre jusqu’à 15 minutes.", "Un appareil neuf démarre sans module : installe ceux que tu veux depuis la page d’administration. Les modules déjà installés restent en place."],
+    "en": ["After a start or a network outage, the weather and home tiles come back soon after the connection does, instead of taking up to 15 minutes.", "A new device starts without modules: install the ones you want from the admin page. Modules already installed stay in place."],
+    "es": ["Tras un arranque o un corte de red, el tiempo y la casa se muestran poco después de volver la conexión, en lugar de tardar hasta 15 minutos.", "Un dispositivo nuevo arranca sin módulos: instala los que quieras desde la página de administración. Los módulos ya instalados se conservan."],
+    "it": ["Dopo un avvio o un’interruzione di rete, il meteo e la casa tornano poco dopo la connessione, invece di impiegare fino a 15 minuti.", "Un dispositivo nuovo si avvia senza moduli: installa quelli che vuoi dalla pagina di amministrazione. I moduli già installati restano."],
+    "pt": ["Depois de uma inicialização ou queda de rede, o tempo e a casa voltam logo após a conexão, em vez de demorar até 15 minutos.", "Um dispositivo novo inicia sem módulos: instale os que quiser na página de administração. Os módulos já instalados permanecem."]
   },
   "0.5.0": {
-    "fr": ["La page d’administration a une page Matériel : processeur, mémoire, son, graphique, disques, services et messages du système, avec un rapport à copier pour se faire aider.", "Le module Maison ne montre plus les entités masquées dans Home Assistant, et arrondit chaque capteur comme lui."],
-    "en": ["The admin page has a new Hardware page: processor, memory, sound, graphics, disks, services and system messages, with a report you can copy to get help.", "The Home module no longer shows entities hidden in Home Assistant, and rounds each sensor the way it does."],
-    "es": ["La página de administración tiene una página Hardware: procesador, memoria, sonido, gráficos, discos, servicios y mensajes del sistema, con un informe que se puede copiar para pedir ayuda.", "El módulo Casa ya no muestra las entidades ocultas en Home Assistant y redondea cada sensor igual que él."],
-    "it": ["La pagina di amministrazione ha una nuova pagina Hardware: processore, memoria, audio, grafica, dischi, servizi e messaggi di sistema, con un rapporto da copiare per farsi aiutare.", "Il modulo Casa non mostra più le entità nascoste in Home Assistant e arrotonda ogni sensore allo stesso modo."],
-    "pt": ["A página de administração tem uma nova página Hardware: processador, memória, som, gráficos, discos, serviços e mensagens do sistema, com um relatório para copiar e pedir ajuda.", "O módulo Casa não mostra mais as entidades ocultas no Home Assistant e arredonda cada sensor da mesma forma."]
+    "fr": ["La page d’administration a une page Matériel : processeur, mémoire, son, graphique, disques, services et messages du système, avec un rapport à copier pour se faire aider."],
+    "en": ["The admin page has a new Hardware page: processor, memory, sound, graphics, disks, services and system messages, with a report you can copy to get help."],
+    "es": ["La página de administración tiene una página Hardware: procesador, memoria, sonido, gráficos, discos, servicios y mensajes del sistema, con un informe que se puede copiar para pedir ayuda."],
+    "it": ["La pagina di amministrazione ha una nuova pagina Hardware: processore, memoria, audio, grafica, dischi, servizi e messaggi di sistema, con un rapporto da copiare per farsi aiutare."],
+    "pt": ["A página de administração tem uma nova página Hardware: processador, memória, som, gráficos, discos, serviços e mensagens do sistema, com um relatório para copiar e pedir ajuda."]
   },
   "0.4.0": {
     "fr": ["Le volume et la sensibilité du micro se règlent au premier démarrage, dans Réglages > Son et dans la page d’administration.", "Les micros intégrés de nombreux PC Intel récents fonctionnent."],

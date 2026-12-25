@@ -140,7 +140,7 @@ Donne l'adresse de chaque service : `ordinateur:10300` pour la transcription, `:
 
 ### Modules
 
-Un module ajoute des capacités. **Météo** et **Home Assistant** sont livrés ; **Installer un module** accepte un fichier `.wasm`.
+Un module ajoute des capacités. Un appareil neuf n'en a aucun : **Installer un module** ajoute un fichier `.wasm`.
 
 1. Lis ce que le module demande : les adresses qu'il veut joindre et ses outils.
 2. **Autoriser ce module.** Il ne peut joindre que les adresses que tu permets.

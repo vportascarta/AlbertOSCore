@@ -62,8 +62,7 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 ## 5. Vérifier, commiter, construire
 
 1. Lance la liste « Avant de livrer » d'`AGENTS.md`, puis commite. Le dépôt doit être propre : l'image porte le numéro du commit.
-2. Recompile les modules livrés, que `build.sh` ne refait pas : `scripts/build-modules.sh`.
-3. `scripts/build.sh x86_64`, **sans** `ALBERTOS_SSH_KEY`. Ne touche pas aux sources pendant la copie.
+2. `scripts/build.sh x86_64`, **sans** `ALBERTOS_SSH_KEY`. Ne touche pas aux sources pendant la copie.
 
 ## 6. Essayer l'image
 

@@ -140,7 +140,7 @@ Indica l'indirizzo di ogni servizio: `computer:10300` per la trascrizione, `:102
 
 ### Moduli
 
-Un modulo aggiunge capacità. **Meteo** e **Home Assistant** sono inclusi; **Installa un modulo** accetta un file `.wasm`.
+Un modulo aggiunge capacità. Un dispositivo nuovo non ne ha nessuno: **Installa un modulo** aggiunge un file `.wasm`.
 
 1. Leggi che cosa chiede il modulo: gli indirizzi che vuole raggiungere e i suoi strumenti.
 2. **Autorizza questo modulo.** Può raggiungere solo gli indirizzi che permetti.

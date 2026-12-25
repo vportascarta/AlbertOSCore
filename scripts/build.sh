@@ -26,7 +26,6 @@ construction="$(date '+%Y-%m-%d %H:%M') ($(git -C "$racine" rev-parse --short HE
 sortie=$racine/output/$cible
 [ -f "$racine/buildroot/Makefile" ] || git -C "$racine" submodule update --init
 [ -f "$cles/ca.cert.pem" ] || { echo "Clé absente : lance scripts/gen-keys.sh" >&2; exit 1; }
-ls "$racine"/modules/dist/*.wasm >/dev/null 2>&1 || "$racine/scripts/build-modules.sh"
 # Téléchargements et compilations gardés hors de $sortie : on peut l'effacer sans les perdre.
 mkdir -p "$sortie" "$racine/output/dl" "$racine/output/ccache"
 docker build -q -t albertos-build "$racine/scripts/docker" >/dev/null

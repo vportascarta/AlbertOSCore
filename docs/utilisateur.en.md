@@ -140,7 +140,7 @@ Enter the address of each service: `computer:10300` for transcription, `:10200` 
 
 ### Modules
 
-A module adds abilities. **Weather** and **Home Assistant** are included; **Install a module** accepts a `.wasm` file.
+A module adds abilities. A new device has none: **Install a module** adds a `.wasm` file.
 
 1. Read what the module asks for: the addresses it wants to reach and its tools.
 2. **Allow this module.** It can only reach the addresses you permit.

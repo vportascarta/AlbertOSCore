@@ -140,7 +140,7 @@ Informe o endereço de cada serviço: `computador:10300` para a transcrição, `
 
 ### Módulos
 
-Um módulo acrescenta capacidades. **Tempo** e **Home Assistant** já vêm incluídos; **Instalar um módulo** aceita um arquivo `.wasm`.
+Um módulo acrescenta capacidades. Um dispositivo novo não tem nenhum: **Instalar um módulo** adiciona um arquivo `.wasm`.
 
 1. Leia o que o módulo pede: os endereços que ele quer acessar e suas ferramentas.
 2. **Autorizar este módulo.** Ele só pode acessar os endereços que você permitir.
