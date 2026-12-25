@@ -330,7 +330,8 @@ fn property(device: &Properties, names: &[&str]) -> String {
     let found = names.iter().find_map(|name| device.get(*name));
     // Les noms donnés par le matériel remplacent les espaces par des soulignés.
     found.map_or_else(String::new, |value| {
-        value.replace('_', " ").trim().to_owned()
+        let value = value.replace("\\x20", " ").replace('_', " ");
+        value.trim().to_owned()
     })
 }
 
@@ -474,18 +475,17 @@ fn disks(devices: &[Properties]) -> Vec<Facts> {
                 (tr!("Modèle"), property(disk, &["ID_MODEL"])),
                 (tr!("Taille"), size(bytes(&name))),
             ];
-            let bus = property(disk, &["ID_BUS"]);
-            facts.push((
-                tr!("Branchement"),
-                if bus.is_empty() {
-                    name.chars()
-                        .take_while(|letter| letter.is_alphabetic())
-                        .collect()
-                } else {
-                    bus
-                },
-            ));
             let path = disk.get("DEVPATH")?;
+            let bus = property(disk, &["ID_BUS"]);
+            // Un boîtier USB se présente souvent comme un disque SCSI ou SATA.
+            let bus = if path.contains("/usb") {
+                "USB".to_owned()
+            } else if name.starts_with("nvme") {
+                "NVMe".to_owned()
+            } else {
+                bus.to_uppercase()
+            };
+            facts.push((tr!("Branchement"), bus));
             for part in volumes.iter().filter(|part| {
                 is(part, "block", "partition")
                     && part
@@ -661,7 +661,7 @@ mod tests {
             E: PCI_SLOT_NAME=0000:00:02.0\nE: ID_VENDOR_FROM_DATABASE=Intel Corporation\n\
             E: ID_SERIAL_SHORT=SECRET\n\nP: /devices/b\nE: SUBSYSTEM=usb\n\
             E: DEVTYPE=usb_interface\n\nP: /devices/c\nE: SUBSYSTEM=usb\nE: DEVTYPE=usb_device\n\
-            E: ID_VENDOR=Logitech\nE: ID_MODEL=USB_Receiver\nE: BUSNUM=001\nE: DEVNUM=002\n";
+            E: ID_VENDOR=Logitech\nE: ID_MODEL=USB\\x20Receiver\nE: BUSNUM=001\nE: DEVNUM=002\n";
         let found = peripherals(&udev(export));
         assert_eq!(found.len(), 2);
         assert_eq!((found[0].bus, found[0].driver.as_str()), ("PCI", "i915"));

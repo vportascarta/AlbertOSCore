@@ -114,6 +114,7 @@ progress { width: 100%; accent-color: var(--wa-color-brand-60); }
 .table table { width: 100%; margin: 0; font-size: var(--wa-font-size-s); }
 .table :is(th, td) { padding: var(--wa-space-2xs) var(--wa-space-s); text-align: start; vertical-align: top; }
 .table td { overflow-wrap: anywhere; min-width: 6rem; }
+.table td:not(:last-child, :nth-last-child(2)) { overflow-wrap: normal; white-space: nowrap; }
 .table .failed td { color: var(--wa-color-danger-on-quiet); }
 
 /* Journal */
