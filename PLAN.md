@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.8.0** dans le dépôt (24 décembre 2026) ; dernière version publiée : 0.8.0, avec le magasin de modules. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.8.1** dans le dépôt (24 décembre 2026) ; dernière version publiée : 0.8.0, avec le magasin de modules. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -341,6 +341,7 @@ flowchart TD
 
 - **Partitions (Pi) :** `autoboot.txt`, boot A et B, rootfs A et B, puis `/data`.
 - **Modèle à copier :** [rasputin-os](https://github.com/geekdojo/rasputin-os) (Buildroot, RAUC, `tryboot`).
+- **`grub.cfg` se met à jour aussi** (0.8.1) : RAUC ne remplace que la racine. `albertos-chargeur` l’échange d’un seul coup une fois la version confirmée ; `scripts/essayer-chargeur.py` coupe le courant à chaque écriture. Ses options du noyau viennent de `/boot/grubenv`, dans chaque version, comme données et non comme script. Le programme de GRUB, `bootx64.efi`, reste celui de l’installation.
 - **Limite du Pi :** le firmware ne compte pas les tentatives de démarrage, d’où le watchdog et le contrôle de santé.
 - **Signature :** l’image contient l’autorité et la liste des clés révoquées ; la clé de signature et l’autorité restent hors du dépôt, sauvegardées.
 - **Versions :** `MAJEUR.MINEUR.CORRECTIF`, un seul numéro pour l’app et l’OS, dans `Cargo.toml`. Le mineur monte à chaque fonctionnalité, le correctif quand il n’y a que des corrections. Une préversion porte un suffixe, `-beta.1`, et reste sur le canal bêta (à faire). Les images d’essai numérotées jusqu’à 0.2.64 précèdent cette règle ; la première vraie version est la 0.2.0. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
@@ -614,10 +615,12 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À corriger
 
-- [ ] **Connexion série inutile :** `console=ttyS0` dans `grub.cfg` fait lancer `serial-getty@ttyS0` par systemd. Sans port série utilisable, `agetty` échoue et écrit « failed to get terminal attributes » dans le journal toutes les 10 secondes. Masquer `serial-getty@.service` dans `board/common/post-build.sh`, comme `systemd-repart`, et garder `console=ttyS0`, dont `essayer-image.py` lit la sortie. Rien n’est perdu : le mot de passe de root est verrouillé. **Confirmé sur le PC réel :** deux lignes toutes les 10 secondes, qui noient les autres messages de la page Matériel.
-- [ ] **Tactile et pavé tactile en I2C :** le noyau a `I2C_HID_ACPI`, mais pas le pilote des contrôleurs I2C d’Intel (`MFD_INTEL_LPSS_PCI`, `I2C_DESIGNWARE_PLATFORM`) ni leurs broches (`PINCTRL_TIGERLAKE` et les autres générations). Sur le PC réel, les deux contrôleurs I2C n’ont aucun pilote : un écran ou un pavé tactile branché ainsi, comme sur beaucoup de portables, reste invisible. L’USB n’est pas touché. À ajouter dans `linux.fragment`, avec l’équivalent AMD.
-- [ ] **Microcode du processeur :** le noyau du PC réel signale une version ancienne (`0xb8`), donc des correctifs de sécurité manquants. Ajouter `intel-microcode`, déjà dans Buildroot, et l’équivalent AMD, chargés tôt par GRUB. Une mise à jour du BIOS peut aussi le régler.
-- [ ] **Message sans conséquence :** `systemd-tmpfiles` signale en erreur que `/root/.ssh` n’est pas un dossier, car c’est un lien vers `/data/ssh`. Retirer ces lignes de `provision.conf` dans l’image.
+Corrigé dans la 0.8.1, à confirmer sur le PC réel une fois la version installée :
+
+- [x] **Connexion série :** `serial-getty@` est masqué ; il écrivait deux erreurs toutes les 10 secondes. `console=ttyS0` reste, `essayer-image.py` en lit la sortie.
+- [x] **Tactile en I2C :** pilotes des contrôleurs et des broches d’Intel et d’AMD. Le pavé du PC réel n’était qu’une souris, sans défilement. À vérifier : défilement à deux doigts, toucher pour cliquer.
+- [x] **Microcode :** `/boot/microcode.img`, lu par GRUB. Pour le PC réel, `0xbe` au lieu de `0xb8`, au deuxième démarrage après la mise à jour. QEMU ne peut pas l’essayer : le noyau n’y charge pas de microcode.
+- [x] **`/root/.ssh` :** `systemd-tmpfiles` ne le signale plus en erreur.
 
 ## À décider
 

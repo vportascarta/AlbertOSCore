@@ -125,6 +125,12 @@ class Appareil:
     def emplacement(self):
         return re.findall(r"AlbertOS, version ([AB])", self.serie.read_text(errors="replace"))
 
+    def chargeur(self):
+        """Le grub.cfg de la partition de démarrage, qu'une mise à jour doit remplacer elle aussi."""
+        table = subprocess.run([SFDISK, "--json", self.disque], capture_output=True, text=True, check=True).stdout
+        esp = json.loads(table)["partitiontable"]["partitions"][0]["start"] * 512
+        return subprocess.run(["mtype", "-i", f"{self.disque}@@{esp}", "::/EFI/BOOT/grub.cfg"], capture_output=True, check=True).stdout
+
     def photo(self, nom):
         cible = RACINE / "output" / nom
         self.qmp("screendump", filename=str(cible), format="png")
@@ -212,6 +218,9 @@ def main():
                 sys.exit("ÉCHEC : les réglages n'ont pas suivi")
             dire("  installée ; attend le contrôle de santé (2 min)")
             time.sleep(135)
+            grub = (RACINE / "br2-external/board/x86_64/grub.cfg").read_bytes()
+            attendre("grub.cfg n'est pas mis à jour", lambda: appareil.chargeur() == grub, 40)
+            dire("  confirmée, grub.cfg à jour ; coupe le courant")
             appareil.qmp("system_reset")
             time.sleep(5)
             attendre("la nouvelle version ne tient pas après une coupure", lambda: appareil.entrer()["version"] == version, 90)

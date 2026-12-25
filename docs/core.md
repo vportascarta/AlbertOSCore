@@ -138,6 +138,12 @@ Après un changement de `wit/`, reprends-le dans `AlbertOSModules`, puis crée, 
 ../AlbertOSModules/scripts/essayer-exemples.sh
 ```
 
+Après un changement de `grub.cfg`, d'`albertos-chargeur` ou du noyau, une fois l'image construite, coupe le courant à chaque écriture de la partition de démarrage (quelques secondes, `mtools`) :
+
+```sh
+scripts/essayer-chargeur.py
+```
+
 Mets à jour le guide concerné, ici ou dans le dépôt voisin, et, s'il y a une décision, `PLAN.md`.
 
 ## Construire l'image

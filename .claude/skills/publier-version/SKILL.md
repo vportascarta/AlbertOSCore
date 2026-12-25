@@ -69,7 +69,7 @@ git -C ../AlbertOSWebsite status --short
 
 ## 6. Essayer l'image
 
-`scripts/essayer-image.py`, environ cinq minutes. Il part de la version publiée, la met à jour par un serveur local et coupe le courant. Regarde aussi `output/essai-neuf.png` et `output/essai-mise-a-jour.png`.
+`scripts/essayer-image.py`, environ cinq minutes. Il part de la version publiée, la met à jour par un serveur local et coupe le courant. Avant lui, `scripts/essayer-chargeur.py`, quelques secondes, vérifie qu'une coupure n'abîme jamais `grub.cfg`. Regarde aussi `output/essai-neuf.png` et `output/essai-mise-a-jour.png`.
 
 ## 7. Publier
 
