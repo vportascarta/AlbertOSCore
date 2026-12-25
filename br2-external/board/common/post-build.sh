@@ -28,6 +28,8 @@ done
 rm -rf "$TARGET_DIR/etc/dropbear" "$TARGET_DIR/root/.ssh"
 ln -s /data/ssh "$TARGET_DIR/etc/dropbear"
 ln -s /data/ssh "$TARGET_DIR/root/.ssh"
+# systemd voudrait en faire un dossier, et le signale en erreur à chaque démarrage.
+sed -i '\|[[:space:]]/root/\.ssh|d' "$TARGET_DIR/usr/lib/tmpfiles.d/provision.conf"
 # Par clé seulement.
 mkdir -p "$TARGET_DIR/etc/default"
 echo 'DROPBEAR_ARGS="-s -g"' > "$TARGET_DIR/etc/default/dropbear"
@@ -59,6 +61,9 @@ for demande in check install restart nightly wifi-scan wifi-join clock ssh scree
 done
 # albertos-data crée la partition ; systemd ne doit pas le faire de son côté.
 ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/systemd-repart.service"
+# Demandé par console=ttyS0, qui ne sert qu'à lire le démarrage dans QEMU. Sans port série,
+# il échoue toutes les 10 secondes ; et root n'a pas de mot de passe pour s'y connecter.
+ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/serial-getty@.service"
 # Vient avec cryptsetup et ne sert qu'à LVM.
 ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/blk-availability.service"
 # Reste d'une construction précédente.

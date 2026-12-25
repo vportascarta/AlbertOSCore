@@ -164,6 +164,19 @@ impl<'a> LibInputHandler<'a> {
     }
 }
 
+// libinput leaves tapping off and scrolls like a wheel; there is no desktop here to change it.
+fn set_up_touchpad(device: &mut input::Device) {
+    // Only touchpads can tap.
+    if device.config_tap_finger_count() == 0 {
+        return;
+    }
+    // Failing only means that the touchpad keeps its default behavior.
+    let _ = device.config_tap_set_enabled(true);
+    if device.config_scroll_has_natural_scroll() {
+        let _ = device.config_scroll_set_natural_scroll_enabled(true);
+    }
+}
+
 fn set_touch_pos(
     positions: &mut [(i32, Option<LogicalPosition>); 5],
     slot: i32,
@@ -274,6 +287,10 @@ impl<'a> calloop::EventSource for LibInputHandler<'a> {
                 continue;
             };
             match event {
+                input::Event::Device(input::event::DeviceEvent::Added(added)) => {
+                    use input::event::EventTrait;
+                    set_up_touchpad(&mut added.device());
+                }
                 input::Event::Pointer(pointer_event) => {
                     match pointer_event {
                         input::event::PointerEvent::Motion(motion_event) => {

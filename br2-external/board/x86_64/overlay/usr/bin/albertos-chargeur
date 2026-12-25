@@ -1,0 +1,25 @@
+#!/bin/sh
+# Met grub.cfg à jour d'après la version en marche ; lancé par albertos-health une fois
+# cette version confirmée.
+#
+# RAUC ne remplace que la racine. Sans grub.cfg valable, l'appareil ne démarre plus : le
+# nouveau est donc écrit à côté, relu sur le disque, puis échangé avec l'ancien. À chaque
+# instant, le nom grub.cfg mène à un fichier complet, l'ancien ou le nouveau.
+set -eu
+neuf=/usr/share/albertos/grub.cfg
+dossier=/efi/EFI/BOOT
+[ -s "$neuf" ] && [ -s "$dossier/grub.cfg" ] || exit 0
+if cmp -s "$neuf" "$dossier/grub.cfg"; then
+    # Reste d'un échange coupé juste avant le ménage.
+    rm -f "$dossier/grub.new"
+    exit 0
+fi
+cp "$neuf" "$dossier/grub.new"
+sync
+# Relit le disque et non la mémoire.
+echo 1 > /proc/sys/vm/drop_caches
+cmp "$neuf" "$dossier/grub.new"
+exch "$dossier/grub.new" "$dossier/grub.cfg"
+sync
+rm -f "$dossier/grub.new"
+echo "grub.cfg mis à jour"

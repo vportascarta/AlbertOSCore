@@ -291,7 +291,7 @@ Le disque a deux emplacements de 1 Go, A et B, en lecture seule, et `/data`, cr�
 
 1. RAUC vérifie la signature, les révocations, la cible et la version, qui doit être au moins celle en marche.
 2. Il écrit l'emplacement inactif, puis GRUB l'essaie au redémarrage, trois fois au plus.
-3. Deux minutes après le démarrage, `albertos-health` s'assure que l'interface tient et confirme la version.
+3. Deux minutes après le démarrage, `albertos-health` s'assure que l'interface tient et confirme la version, puis `albertos-chargeur` met `grub.cfg` à jour s'il a changé. Il sert au démarrage suivant.
 4. Si l'interface plante, l'emplacement est écarté et l'appareil revient à l'ancien.
 
 | Où | Quoi |
@@ -300,6 +300,7 @@ Le disque a deux emplacements de 1 Go, A et B, en lecture seule, et `/data`, cr�
 | `br2-external/board/common/post-build.sh` | Autorité, révocations, version minimale, services |
 | `br2-external/board/common/post-image.sh` | Disque complet et bundle signé |
 | `br2-external/board/x86_64/grub.cfg` | Choix de l'emplacement et compte des essais |
+| `br2-external/board/x86_64/overlay/usr/bin/albertos-chargeur` | Remplace le `grub.cfg` d'un appareil installé, une fois sa version confirmée. RAUC ne met à jour que la racine |
 | `…/overlay/usr/bin/albertos-system` | Recherche, téléchargement, installation, clé USB, Wi-Fi, heure, SSH |
 | `…/overlay/usr/bin/albertos-data` | Création, chiffrement et remise à zéro de `/data` |
 

@@ -67,7 +67,8 @@ cargo tree --workspace --prefix none --format "{p} {l}" | sort -u
 | [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html) | SSH | MIT |
 | [ALSA](https://www.alsa-project.org) | Micro et haut-parleur | GPL-2.0, LGPL-2.1 |
 | [nftables](https://netfilter.org/projects/nftables/) | Pare-feu | GPL-2.0 |
-| [linux-firmware](https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git) | Micrologiciels Wi-Fi et graphiques | Licences des fabricants, redistribution permise |
+| [linux-firmware](https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git) | Micrologiciels Wi-Fi et graphiques, correctifs des processeurs AMD | Licences des fabricants, redistribution permise |
+| [Microcode d'Intel](https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files) | Correctifs des processeurs Intel | Licence d'Intel, redistribution permise |
 
 Buildroot réunit les textes de licence et les sources de tout ce que contient une image. À fournir avec toute image distribuée :
 

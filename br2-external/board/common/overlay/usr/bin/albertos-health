@@ -8,7 +8,10 @@ while [ "$essai" -lt 6 ]; do
     sleep 20
     apres=$(systemctl show -p NRestarts --value albertos.service)
     if systemctl -q is-active albertos.service && [ "$avant" = "$apres" ]; then
-        exec rauc status mark-good
+        rauc status mark-good || exit
+        # Le chargeur ne suit qu'une version qui a fait ses preuves.
+        command -v albertos-chargeur >/dev/null || exit 0
+        exec albertos-chargeur
     fi
     essai=$((essai + 1))
 done
