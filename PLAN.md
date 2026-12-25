@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.8.1** dans le dépôt (24 décembre 2026) ; dernière version publiée : 0.8.0, avec le magasin de modules. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.8.1** dans le dépôt (24 décembre 2026) ; dernière version publiée : 0.8.1. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -615,7 +615,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À corriger
 
-Corrigé dans la 0.8.1, à confirmer sur le PC réel une fois la version installée :
+Corrigé dans la 0.8.1, publiée le 24 décembre 2026 ; à confirmer sur le PC réel :
 
 - [x] **Connexion série :** `serial-getty@` est masqué ; il écrivait deux erreurs toutes les 10 secondes. `console=ttyS0` reste, `essayer-image.py` en lit la sortie.
 - [x] **Tactile en I2C :** pilotes des contrôleurs et des broches d’Intel et d’AMD. Le pavé du PC réel n’était qu’une souris, sans défilement. À vérifier : défilement à deux doigts, toucher pour cliquer.
