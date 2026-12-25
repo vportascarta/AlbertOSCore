@@ -613,11 +613,16 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - **Plus tard :** réservés à un administrateur dans la page de configuration (étape 15). Le bouton physique reste ouvert à tous.
   - **Fini quand :** dans QEMU, `system_powerdown` et les deux boutons du menu arrêtent ou redémarrent sans perdre le dernier message ; puis essai du vrai bouton sur le PC réel.
 - [ ] **Taille de l’affichage :** sur l’écran de 15 pouces en 1080p du PC réel, l’interface est trop grosse. `app/zoom.rs` ne connaît que les pixels : il agrandit 1,5 fois tout écran 1080p, qu’il soit au mur ou sur un bureau.
-  - **Réglage :** Compacte, Petite, Normale (celle d’aujourd’hui, par défaut) ou Grande, dans les réglages de l’écran et dans l’administration, page Appareil. En 1080p : 1, 1,25, 1,5 ou 1,75 fois. Ailleurs, la même proportion de l’agrandissement automatique.
-  - **Effet immédiat,** gardé dans `display.scale`. L’accueil le propose aussi.
-  - **Limites :** jamais moins de 1 fois, ni moins de 800 × 480 pixels logiques. Sur un petit écran, les choix sans effet n’apparaissent pas. Les cibles restent à 48 px logiques, soit environ 9 mm sur ce PC en Compacte.
-  - **Place gagnée :** elle sert aux colonnes de cartes, comme en 1440p.
-  - **Fini quand :** `rendu.rs` dessine chaque taille en 1080p et en 800 × 480 sans texte coupé, puis essai sur le PC réel.
+  - **Réglage :** un pourcentage, comme le zoom d’une page web : de 100 à 200 % par pas de 5 %, ou Automatique (celui d’aujourd’hui, par défaut). Dans les réglages de l’écran, l’accueil et l’administration, page Appareil. Effet immédiat, gardé dans `display.scale`.
+  - **Colonnes :** elles suivent seulement la place, environ 370 px logiques par carte (`main.slint`). La limite de quatre disparaît. En 1080p : 4 à 100 %, 3 à 125 %, 2 à 150 %. En 4K : 9, 7 et 5, et toujours 4 à 200 %, l’automatique.
+  - **Limites :** jamais moins de 100 %, ni moins de 800 × 480 pixels logiques ; les valeurs qui dépasseraient ne sont pas proposées. Les cibles restent à 48 px logiques, soit environ 9 mm sur ce PC à 100 %.
+  - **Disposition :** changer le nombre de colonnes ne doit pas perdre celle que la personne a choisie.
+  - **Fini quand :** `rendu.rs` dessine 100, 125 et 150 % en 1080p, et 100 % en 4K, sans texte coupé ; puis essai sur le PC réel.
+- [ ] **Réveil sans action,** quand « Ne pas déranger » a éteint l’écran. Le premier toucher est déjà arrêté, mais l’écran peut mettre une seconde à se rallumer : un deuxième clic, fait parce qu’il est encore noir, agit sur la page.
+  - **Ce qui réveille :** toucher, clic, mouvement de souris, molette ou touche du clavier. Aujourd’hui, un mouvement ne fait rien. Un mouvement minuscule, comme une vibration, est ignoré.
+  - **Aucune action :** rien de tout cela n’atteint la page, et tout reste ignoré une demi-seconde après le rallumage. De même quand un minuteur ou une notification rallume l’écran.
+  - **Rallumage immédiat :** ne plus attendre le battement d’une seconde de `main.rs`.
+  - **Fini quand :** un test réveille l’écran de chaque façon, avec un double clic sur une lampe, sans la commander ; puis essai sur le PC réel.
 - [ ] **Canal bêta :** essayer une préversion (`0.10.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
   - **Choix du canal :** Stable, par défaut, ou Bêta, dans Réglages > Mise à jour et dans l’administration. L’écran prévient que des choses peuvent mal marcher.
   - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` d’`AlbertOSCore` refuse d’annoncer une préversion sur le canal stable.
