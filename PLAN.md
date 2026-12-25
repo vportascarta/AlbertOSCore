@@ -221,7 +221,7 @@ world module {
 - **Permissions :** un module ne voit que sa configuration (jetons compris) et les hôtes approuvés à l’installation. Il reste chargé entre les appels pour garder ses connexions.
 - **Limites :** plafonds de mémoire et de temps par appel.
 - **Ajout :** un `.wasm` déposé dans `/data/modules`, rechargé à chaud ; l’ancienne version reste en cas d’échec.
-- **Versions :** WASI 0.2 (`wasm32-wasip2`) au début ; le contrat WIT n’évolue que par nouvelle version.
+- **Versions :** WASI 0.2 (`wasm32-wasip2`) au début ; le contrat WIT n’évolue que par nouvelle version, et l’ancienne reste acceptée un temps (étape 12).
 
 ## Sécurité
 
@@ -356,7 +356,7 @@ flowchart TD
 
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
-| 12. Contrat à interfaces versionnées | Un module compilé une fois continue de marcher | |
+| 12. Contrat à interfaces versionnées | Un module continue de marcher, et l'ancien contrat cohabite un temps avec le nouveau | |
 | 13. Mélangeur et volumes | Volumes séparés, sons qui se superposent | |
 | 14. Pages de widgets | Plusieurs pages de repos | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
@@ -365,14 +365,14 @@ flowchart TD
 | 18. Musique | Lecteur Sendspin | 13 |
 | 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
 
-L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou personne » en fait partie, et la changer après coup casserait tous les modules. L'étape 17, et la 18 après la 13, peuvent être avancées : elles ne touchent pas aux profils.
+L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17, et la 18 après la 13, peuvent être avancées : elles ne touchent pas aux profils.
 
 ### 12. Contrat à interfaces versionnées
 
 **Problème :** les fonctions du contrat 0.2 sont posées directement dans le `world`. Elles n'ont donc aucune version dans le fichier compilé, et Wasmtime ne peut pas rapprocher deux versions compatibles. Il ne le fait que pour des interfaces nommées, comme `albertos:module/http@1.2.0`.
 
 - **Forme :** une interface par capacité fournie (`log`, `http`, `websocket`, `notifications`, `context`) et une interface `guest` pour ce que le module écrit.
-- **Version :** `1.0.0-rc.1` pendant les étapes 12 à 16. Une préversion n'est compatible qu'avec elle-même, ce qui permet encore de tout changer.
+- **Version :** `1.0.0-rc.1` pendant les étapes 12 à 16. Une préversion n'est compatible qu'avec elle-même, ce qui permet encore de tout changer ; elle ne profite donc pas de la dépréciation progressive et sert aux essais seulement.
 - **`context`** : `supports(nom)` dit si l'hôte connaît un widget ou une capacité, `current-user()` dit pour qui le module travaille (étape 16).
 
 | Changement | Permis dans 1.x ? |
@@ -380,13 +380,23 @@ L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou 
 | Nouvelle fonction fournie, nouvelle interface fournie | Oui, version mineure |
 | Nouveau champ facultatif dans un JSON (`describe`, widgets) | Oui ; l'hôte ignore un champ inconnu |
 | Nouvelle fonction à écrire par le module | Oui, dans une interface facultative à part, que l'hôte cherche sans l'exiger |
-| Champ ajouté à un `record`, signature ou sens modifiés | Non : version 2 |
+| Champ ajouté à un `record`, signature ou sens modifiés | Non : version 2, à côté de la 1 |
 
-- **Version 2, un jour :** `wit/v1` et `wit/v2` côte à côte, un `bindgen!` chacun, et un trait interne `Guest` avec un adaptateur par version majeure. Une version majeure publiée n'est jamais retirée.
+**Dépréciation progressive :** un changement cassant ne coupe jamais un module d'un coup. L'ancien contrat et le nouveau marchent ensemble un bout de temps, sur le même appareil.
+
+| Phase | Ancien contrat | Ce que voit la personne |
+| --- | --- | --- |
+| 1. Cohabitation | Marche comme avant, sans nouvelle capacité | Rien |
+| 2. Déprécié | Marche encore | Sur la fiche du module et dans le journal : « à mettre à jour avant la version X » |
+| 3. Retiré | Refusé, avec une phrase claire ; le module et ses réglages restent en place | Le module demande sa nouvelle version |
+
+- **Durée :** au moins six mois entre les phases 1 et 3, dont trois en phase 2. Le retrait est annoncé dans les nouveautés, avec la version où il aura lieu.
+- **Dans l'hôte :** un dossier `wit/` et un `bindgen!` par contrat encore accepté, et un trait interne `Guest` avec un adaptateur pour chacun. Le reste du core ne connaît que `Guest` ; retirer un contrat revient à effacer son adaptateur.
+- **Mise à jour d'un module :** il garde son identifiant, ses réglages, ses hôtes approuvés et la place de ses widgets en changeant de contrat.
 - **Garde-fous dans les tests :** le contrat publié est copié dans `wit/publie/` et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée est gardé dans le dépôt et relancé à chaque test : c'est la vraie preuve.
-- **Contrat 0.2 :** abandonné, le projet étant encore en bêta. Une mise à jour de l'appareil ne remplace pas les modules installés : un ancien module est donc refusé avec une phrase claire, qui dit de réinstaller sa nouvelle version, et les nouveautés l'annoncent. Météo, Maison, `demo`, `essai` et les trois exemples sont recompilés.
+- **Contrat 0.2 :** premier à suivre cette règle. Il cohabite avec la 1.0 par son propre adaptateur, et les modules déjà installés continuent de marcher après la mise à jour. Un module 0.2 est traité comme `global` (étape 16). Le délai part de la sortie de la 1.0.0 figée. Météo, Maison, `demo`, `essai` et les trois exemples passent au nouveau contrat.
 
-**Fini quand :** un module fait pour 1.0 tourne dans un hôte 1.1 d'essai, et un changement cassant fait échouer `cargo test`.
+**Fini quand :** un module 0.2 déjà compilé et un module du nouveau contrat tournent ensemble dans le même hôte, un module fait pour 1.0 tourne dans un hôte 1.1 d'essai, et un changement cassant fait échouer `cargo test`.
 
 ### 13. Mélangeur et volumes
 
