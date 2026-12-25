@@ -502,9 +502,6 @@ msgstr "Modo"
 msgid "Modifie un minuteur, un rappel ou une tâche programmée : l'annuler ou arrêter sa sonnerie, le mettre en pause, le reprendre, lui ajouter du temps."
 msgstr "Modifica un temporizador, un recordatorio o una tarea programada: cancelarlo o parar su timbre, ponerlo en pausa, reanudarlo, añadirle tiempo."
 
-msgid "Module créé. Compile-le puis essaie-le :"
-msgstr "Módulo creado. Compílalo y pruébalo:"
-
 msgid "Modèle"
 msgstr "Modelo"
 
@@ -784,8 +781,8 @@ msgstr "pantalla no disponible"
 msgid "affichage interrompu"
 msgstr "pantalla interrumpida"
 
-msgid "albertos module nouveau rust|javascript|python DOSSIER\n                            crée un module complet, à part de tout dépôt\nalbertos module contrat     écrit le contrat module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
-msgstr "albertos module nouveau rust|javascript|python CARPETA\n                            crea un módulo completo, fuera de cualquier repositorio\nalbertos module contrat     escribe el contrato module.wit, para copiarlo en tu proyecto\nalbertos module ARCHIVO.wasm [opciones] [herramienta '{\"argument\":1}']\n\n  --reglage CLAVE=VALOR  valor de un ajuste del módulo (repetible)\n  --hote HOST            host permitido además de los que declara el módulo (repetible)\n  --geste ID             toca un botón después de la herramienta (repetible)\n  --attendre SEGUNDOS    deja vivir el módulo antes de concluir\n  --langue CÓDIGO        idioma del módulo, como en; si no, el del sistema\n  --image ARCHIVO.png    dibuja los widgets como en la pantalla, en 1280 × 720\n  --petit                dibuja en 800 × 480"
+msgid "albertos module contrat     écrit le contrat module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
+msgstr "albertos module contrat     escribe el contrato module.wit, para copiarlo en tu proyecto\nalbertos module ARCHIVO.wasm [opciones] [herramienta '{\"argument\":1}']\n\n  --reglage CLAVE=VALOR  valor de un ajuste del módulo (repetible)\n  --hote HOST            host permitido además de los que declara el módulo (repetible)\n  --geste ID             toca un botón después de la herramienta (repetible)\n  --attendre SEGUNDOS    deja vivir el módulo antes de concluir\n  --langue CÓDIGO        idioma del módulo, como en; si no, el del sistema\n  --image ARCHIVO.png    dibuja los widgets como en la pantalla, en 1280 × 720\n  --petit                dibuja en 800 × 480"
 
 msgid "aléa indisponible"
 msgstr "aleatoriedad no disponible"
@@ -840,6 +837,9 @@ msgstr "este archivo no es un módulo WebAssembly"
 
 msgid "ce minuteur est terminé"
 msgstr "este temporizador ha terminado"
+
+msgid "ce module demande AlbertOS {minimum} ou plus récent, et cet appareil a la {current}"
+msgstr "este módulo necesita AlbertOS {minimum} o posterior, y este dispositivo tiene la {current}"
 
 msgid "cette heure est déjà passée"
 msgstr "esa hora ya ha pasado"
@@ -1027,9 +1027,6 @@ msgstr "hay varios, da «id»:\n{list}"
 msgid "image illisible"
 msgstr "imagen ilegible"
 
-msgid "impossible d'écrire {file}"
-msgstr "no se puede escribir {file}"
-
 msgid "janvier"
 msgstr "enero"
 
@@ -1056,9 +1053,6 @@ msgstr "junio"
 
 msgid "l'outil a échoué : {message}"
 msgstr "la herramienta ha fallado: {message}"
-
-msgid "langage inconnu : {language}\n\n{usage}"
-msgstr "lenguaje desconocido: {language}\n\n{usage}"
 
 msgid "langue de l'écran inchangée"
 msgstr "idioma de la pantalla sin cambios"
@@ -1351,6 +1345,9 @@ msgstr "una tarea se repite como mucho cada {min} minutos"
 msgid "vendredi"
 msgstr "viernes"
 
+msgid "version d'AlbertOS mal écrite : {minimum} (attendu : 0.8.0)"
+msgstr "versión de AlbertOS mal escrita: {minimum} (se esperaba: 0.8.0)"
+
 msgid "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
 msgstr "widget incoherente: distinto número de etiquetas y valores, o de columnas y celdas"
 
@@ -1389,9 +1386,6 @@ msgstr "{field} no es un entero"
 
 msgid "{field} trop grand : {length}"
 msgstr "{field} demasiado grande: {length}"
-
-msgid "{folder} existe déjà"
-msgstr "{folder} ya existe"
 
 msgid "{gigabytes} Go"
 msgstr "{gigabytes} GB"

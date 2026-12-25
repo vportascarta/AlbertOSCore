@@ -8,10 +8,11 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-albertos = { path = "../app", version = "0.7.0" }
+albertos = { path = "../app", version = "0.8.0" }
 albertos-core = { workspace = true }
 albertos-host = { workspace = true }
 albertos-face = { workspace = true }
+albertos-test = { workspace = true }
 albertos-ui = { workspace = true }
 anyhow = { workspace = true }
 axum = { workspace = true, features = ["http1", "json", "multipart", "tokio"] }

@@ -4,12 +4,15 @@
 #   scripts/visuels.sh images    plaquettes et images, sans refaire la vidéo
 #   scripts/visuels.sh film      la vidéo seulement
 #
+# La vidéo et les images du site vont dans le dépôt AlbertOSWebsite, à commiter aussi.
 # Demande ffmpeg, Node et Chromium. Regarde le résultat avant de commiter. Si une légende
 # de la vidéo a changé, le script finit en disant laquelle traduire.
 set -eu
 cd "$(dirname "$0")/.."
 sortie=output/demo
-site=serveur/site
+. scripts/voisin.sh
+exiger "$site"
+site=$site/site
 webp() { ffmpeg -y -loglevel error "$@"; }
 if [ "${1:-}" != film ]; then
     scripts/demo.sh plaquettes
@@ -21,7 +24,7 @@ if [ "${1:-}" != film ]; then
 fi
 [ "${1:-}" != images ] || exit 0
 scripts/demo.sh film
-cp "$sortie/albertos.mp4" docs/albertos.mp4
+cp "$sortie/albertos.mp4" "$site/albertos.mp4"
 # L'affiche : le visiteur à la porte, à 29 s. Change l'instant si le film a bougé.
-webp -ss "${AFFICHE:-29}" -i docs/albertos.mp4 -frames:v 1 -vf scale=1280:-1:flags=lanczos -quality 84 "$site/video.webp"
-scripts/legendes.py "$sortie/albertos.vtt"
+webp -ss "${AFFICHE:-29}" -i "$site/albertos.mp4" -frames:v 1 -vf scale=1280:-1:flags=lanczos -quality 84 "$site/video.webp"
+"$site/../scripts/legendes.py" "$sortie/albertos.vtt"

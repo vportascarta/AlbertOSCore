@@ -166,6 +166,10 @@ pub struct Manifest {
     /// Version du module.
     #[serde(default)]
     pub version: String,
+    /// Première version d'AlbertOS où le module marche, comme `0.8.0` ; vide si toutes
+    /// conviennent.
+    #[serde(default, rename = "albertos")]
+    pub minimum: String,
     /// Phrase de présentation.
     #[serde(default)]
     pub description: String,
@@ -200,6 +204,7 @@ impl Manifest {
         if manifest.name.trim().is_empty() || manifest.tools.len() > MAX_TOOLS {
             return Err(Error::tool(tr!("module sans nom, ou avec trop d'outils")));
         }
+        require(&manifest.minimum, env!("CARGO_PKG_VERSION"))?;
         for tool in &manifest.tools {
             if !is_identifier(&tool.name) || !tool.parameters.is_object() {
                 return Err(Error::tool(tr!(
@@ -226,6 +231,32 @@ impl Manifest {
     pub fn tools(&self) -> impl Iterator<Item = &str> {
         self.tools.iter().map(|tool| tool.name.as_str())
     }
+}
+
+/// Refuse un module qui demande une version d'AlbertOS plus récente que `current`.
+fn require(minimum: &str, current: &str) -> Result<(), Error> {
+    if minimum.is_empty() {
+        return Ok(());
+    }
+    let wanted = numbers(minimum).ok_or_else(|| {
+        Error::tool(tr!(
+            "version d'AlbertOS mal écrite : {minimum} (attendu : 0.8.0)",
+            minimum
+        ))
+    })?;
+    if numbers(current).is_some_and(|current| current < wanted) {
+        return Err(Error::tool(tr!(
+            "ce module demande AlbertOS {minimum} ou plus récent, et cet appareil a la {current}",
+            minimum,
+            current
+        )));
+    }
+    Ok(())
+}
+
+fn numbers(version: &str) -> Option<[u32; 3]> {
+    let parts: Option<Vec<u32>> = version.split('.').map(|part| part.parse().ok()).collect();
+    parts?.try_into().ok()
 }
 
 /// Remplace chaque texte donné en plusieurs langues par celui de `language`, sinon par le
@@ -287,8 +318,20 @@ mod tests {
             r#"{"name":"A","tools":[{"name":"é","description":"","parameters":{}}]}"#,
             r#"{"name":"A","tools":[{"name":"a","description":"","parameters":1}]}"#,
             r#"{"name":"A","channels":[{"name":"mes événements"}]}"#,
+            r#"{"name":"A","albertos":"9999.0.0"}"#,
+            r#"{"name":"A","albertos":"0.8"}"#,
         ] {
             assert!(Manifest::parse(json, "fr").unwrap_err().is_tool(), "{json}");
+        }
+    }
+
+    #[test]
+    fn compare_la_version_demandee() {
+        for accepted in ["", "0.8.0", "0.7.12", "0.10.0"] {
+            require(accepted, "0.10.0").unwrap();
+        }
+        for refused in ["0.10.1", "0.11.0", "1.0.0", "dix"] {
+            require(refused, "0.10.0").unwrap_err();
         }
     }
 

@@ -3,13 +3,15 @@
 
     python3 scripts/icones.py
 
-Écrit crates/core/src/icons.tsv (nom, traits, remplissage), docs/icones.md et
-docs/images/icones.svg. À relancer après une mise à jour de slint-kit.
+Écrit crates/core/src/icons.tsv (nom, traits, remplissage), puis, dans le
+dépôt AlbertOSModules, docs/icones.md et docs/images/icones.svg. À relancer après une mise à jour de slint-kit.
 """
+import os
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MODULES = Path(os.environ.get("ALBERTOS_MODULES", ROOT.parent / "AlbertOSModules"))
 SOURCES = sorted(Path.home().glob(".cargo/registry/src/*/slint-kit-slint-*/ui/icons/lucide/all.slint"))
 PATTERN = re.compile(
     r'public pure function ([a-z0-9-]+)\(\) -> IconGlyph \{ return \{ stroke: "([^"]*)", fill: "([^"]*)", viewbox: 24 \}; \}'
@@ -80,7 +82,7 @@ for title, group in USEFUL.items():
 page.append("## Toutes les icônes\n")
 for letter in sorted({name[0] for name in names}):
     page.append(f"**{letter.upper()}** : " + ", ".join(f"`{name}`" for name in names if name[0] == letter) + "\n")
-(ROOT / "docs/icones.md").write_text("\n".join(page))
+(MODULES / "docs/icones.md").write_text("\n".join(page))
 
 # Planche : fond clair, lisible dans un lecteur sombre comme clair.
 columns, cell, height = 8, 130, 84
@@ -95,5 +97,5 @@ for index, name in enumerate(shown):
                + (f'<path d="{fill}" fill="#17202c" stroke="none"/>' if fill else "") + "</g>")
     svg.append(f'<text x="{x + cell / 2}" y="{y + 66}" fill="#505e74">{name}</text>')
 svg.append("</svg>")
-(ROOT / "docs/images/icones.svg").write_text("\n".join(svg) + "\n")
+(MODULES / "docs/images/icones.svg").write_text("\n".join(svg) + "\n")
 print(f"{len(names)} icônes")

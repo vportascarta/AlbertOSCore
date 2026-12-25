@@ -9,7 +9,6 @@ Construire, tester, signer et publier AlbertOS.
 - [Construire l'image](#construire-limage)
 - [Clés de signature](#clés-de-signature)
 - [Publier une version](#publier-une-version)
-- [Monter le serveur de mises à jour](#monter-le-serveur-de-mises-à-jour)
 - [Clé volée ou perdue](#clé-volée-ou-perdue)
 - [Changer d'autorité](#changer-dautorité)
 - [Comment une mise à jour s'installe](#comment-une-mise-à-jour-sinstalle)
@@ -50,11 +49,12 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `crates/ui` | Composants Slint, à part car Slint génère du code `unsafe` |
 | `crates/app` | Le programme : relie tout, dessine l'état, parle au service système |
 | `crates/demo` | Démonstration, vérification de bout en bout, essai de modules |
-| `modules/` | Modules, espace de travail séparé |
+| `crates/test` | Les modules d'essai : `demo`, la maison imaginaire, et `essai`, qui éprouve les limites de l'hôte |
 | `wit/` | Contrat entre le core et les modules |
 | `br2-external/` | Tout ce que l'image ajoute à Buildroot, qui n'est jamais modifié |
 | `vendor/` | Deux bibliothèques de Slint copiées et adaptées, refaites par `scripts/vendor-*.sh` ; les correctifs sont dans `vendor/correctifs/` |
-| `serveur/` | Le serveur qui distribue les mises à jour, en Docker Compose |
+
+Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `AlbertOSModules`, avec les modules et leur guide, et `AlbertOSWebsite`, avec le site, le guide d'utilisation, le magasin de modules et le serveur. `ALBERTOS_MODULES` et `ALBERTOS_SITE` les désignent s'ils sont ailleurs.
 
 **Une demande :** `Session` (`core/voice.rs`) écoute et transcrit, `Assistant` (`core/assistant.rs`) dialogue avec le modèle et appelle les outils, puis `Event` décrit chaque étape. `View` (`app/view.rs`) traduit ces événements pour Slint. Le journal et les traces passent par `core/journal.rs` et `core/conversation.rs`.
 
@@ -68,15 +68,15 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | --- | --- |
 | Un réglage | `core/config.rs`, `admin/web/settings.js`, puis `app` et `ui/slint/settings.slint` s'il se change à l'écran |
 | Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis la liste `PROVIDERS` de `settings.js` |
-| Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `modules/demo`, `docs/modules.md`. Icônes : `scripts/icones.py` |
-| Une capacité pour les modules | `wit/module.wit` et `host/`. Le contrat ne change que par une nouvelle version |
+| Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `crates/test/examples/demo`, et `docs/modules.md` d'`AlbertOSModules`. Icônes : `scripts/icones.py` |
+| Une capacité pour les modules | `wit/module.wit` et `host/`. Le contrat ne change que par une nouvelle version, à copier dans `AlbertOSModules/wit` |
 | Une action système | `albertos-system`, la liste des demandes de `post-build.sh`, `app` |
 
 ## Traduire
 
-Le français est la langue du code et la clé des traductions. Chaque dossier de `lang/` est une langue, français compris : `lang/es/LC_MESSAGES/` contient `albertos-ui.po` pour l'écran, `albertos-admin.po` pour la page d'administration, `meteo.po` et `home-assistant.po` pour ces modules, et `albertos.po` pour le reste, journaux et descriptions d'outils compris. Corriger un texte français se fait dans `lang/fr`, sans toucher au code.
+Le français est la langue du code et la clé des traductions. Chaque dossier de `lang/` est une langue, français compris : `lang/es/LC_MESSAGES/` contient `albertos-ui.po` pour l'écran, `albertos-admin.po` pour la page d'administration et `albertos.po` pour le reste, journaux et descriptions d'outils compris. Corriger un texte français se fait dans `lang/fr`, sans toucher au code.
 
-**Ajouter une langue :** crée `lang/<code>/LC_MESSAGES/` avec ces cinq fichiers, réduits à l'en-tête d'une autre langue adapté, puis lance la commande ci-dessous et remplis les `msgstr`. Aucune liste n'est à modifier : l'écran, la page et les modules proposent les dossiers trouvés à la compilation. L'en-tête de `albertos.po` décrit la langue : `X-Name` (son nom), `X-Locale` (dates et nombres dans le navigateur), `X-Decimal` et `Plural-Forms`, où seuls `(n != 1)` et `(n > 1)` sont pris en charge. Les lettres accentuées du clavier à l'écran se règlent dans `keyboard.slint`.
+**Ajouter une langue :** crée `lang/<code>/LC_MESSAGES/` avec ces trois fichiers, réduits à l'en-tête d'une autre langue adapté, puis lance la commande ci-dessous et remplis les `msgstr`. Aucune liste n'est à modifier : l'écran et la page proposent les dossiers trouvés à la compilation. Les modules ont leurs traductions dans leur dépôt. L'en-tête de `albertos.po` décrit la langue : `X-Name` (son nom), `X-Locale` (dates et nombres dans le navigateur), `X-Decimal` et `Plural-Forms`, où seuls `(n != 1)` et `(n > 1)` sont pris en charge. Les lettres accentuées du clavier à l'écran se règlent dans `keyboard.slint`.
 
 
 - **Écran :** `@tr("Éteindre {}", nom)` dans les `.slint`.
@@ -121,8 +121,10 @@ scripts/build-modules.sh && WYOMING_PYTHON=/chemin/venv/bin/python cargo test --
 ```
 
 ```sh
-cd modules && cargo fmt --check && cargo test && cargo clippy --target wasm32-wasip2 -- -D warnings
+../AlbertOSModules/scripts/verifier.sh
 ```
+
+La dernière commande essaie les vrais modules avec cet hôte : lance-la après un changement de `crates/host`, des widgets ou de `wit/`.
 
 Après un changement du core ou de l'interface, rejoue aussi les 20 demandes, 6 gestes et la tâche en arrière-plan de bout en bout :
 
@@ -130,13 +132,13 @@ Après un changement du core ou de l'interface, rejoue aussi les 20 demandes, 6 
 scripts/demo.sh verifier
 ```
 
-Après un changement de `wit/` ou de `exemples/`, crée, compile et essaie un module dans chaque langage, hors du dépôt. Il faut npm, `python3-venv` et Internet :
+Après un changement de `wit/`, reprends-le dans `AlbertOSModules`, puis crée, compile et essaie un module dans chaque langage. Il faut npm, `python3-venv` et Internet :
 
 ```sh
-scripts/essayer-exemples.sh
+../AlbertOSModules/scripts/essayer-exemples.sh
 ```
 
-Mets à jour le guide concerné dans `docs/` et, s'il y a une décision, `PLAN.md`.
+Mets à jour le guide concerné, ici ou dans le dépôt voisin, et, s'il y a une décision, `PLAN.md`.
 
 ## Construire l'image
 
@@ -163,7 +165,7 @@ La première construction prend plus d'une heure et télécharge 3 Go ; les suiv
 
 - **Changer une option de Buildroot :** `scripts/build.sh x86_64 menuconfig` pour explorer, puis reporte l'option dans `br2-external/configs/albertos_x86_64_defconfig`. La construction échoue si une option demandée est ignorée.
 - **Reconstruire un paquet dont l'option a changé :** `scripts/build.sh x86_64 NOM-dirclean`, puis une construction normale.
-- **Ne modifie pas `crates/`, `exemples/`, `lang/`, `vendor/`, `wit/` ni `Cargo.*` avant la ligne `albertos local Building`** du journal : Buildroot est en train de les copier.
+- **Ne modifie pas `crates/`, `lang/`, `vendor/`, `wit/` ni `Cargo.*` avant la ligne `albertos local Building`** du journal : Buildroot est en train de les copier.
 - **Repartir de zéro :** efface `output/x86_64`. Les téléchargements et le cache restent dans `output/dl` et `output/ccache`.
 
 ## Clés de signature
@@ -214,10 +216,10 @@ Construis ensuite avec la même variable. Une image d'essai refuse tes vraies mi
 Avec Claude, demande simplement de publier : le skill `publier-version` suit ces étapes.
 
 1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. Le numéro est celui de `Cargo.toml` ; `scripts/version.sh` le change, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md).
-2. Si l'interface a changé, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`.
+2. Si l'interface a changé, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`. Celles du site vont dans `AlbertOSWebsite` : commite là aussi.
 3. Construis **sans** `ALBERTOS_SSH_KEY` : `scripts/build.sh x86_64`.
 4. Essaie l'image dans QEMU, neuve puis comme mise à jour de la version publiée : `scripts/essayer-image.py`.
-5. Publie. Le script contrôle la signature, compresse l'image de disque en `albertos-x86_64-VERSION.img.zip`, puis copie les fichiers et le site avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
+5. Publie. Le script contrôle la signature, compresse l'image de disque en `albertos-x86_64-VERSION.img.zip`, puis copie les fichiers et le site d'`AlbertOSWebsite` avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
 
    ```sh
    scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
@@ -226,42 +228,13 @@ Avec Claude, demande simplement de publier : le skill `publier-version` suit ces
    Écris cette destination dans `~/.config/albertos/publication`, hors du dépôt, pour ne plus la donner.
 6. Marque le commit construit : `git tag vVERSION`.
 
-Le dossier publié est l'**Adresse des versions** réglée dans l'administration. Un simple serveur de fichiers suffit ; la signature protège le contenu même sans HTTPS.
+Le dossier publié est l'**Adresse des versions** réglée dans l'administration. Un simple serveur de fichiers suffit, et `AlbertOSWebsite` en a un prêt : voir son `README.md`. La signature protège le contenu même sans HTTPS.
 
 **Par clé USB :** copie le `.raucb`, sans le renommer, à la racine d'une clé FAT32, exFAT ou ext4. La même signature est exigée.
 
 Une version ne se retire pas : un appareil refuse de reculer. Pour annuler un changement, publie l'ancien code avec un numéro plus grand.
 
 La publication automatique par une CI reste à faire. La clé de signature ne devrait alors être lisible que par l'étape qui signe.
-
-## Monter le serveur de mises à jour
-
-Un serveur de fichiers, en Docker Compose, dans `serveur/`. Il ne contient aucune clé et ne sert que les versions publiées.
-
-1. Copie-le sur la machine qui servira :
-
-   ```sh
-   ssh moi@serveur mkdir -p albertos-maj/versions
-   scp serveur/compose.yaml serveur/nginx.conf moi@serveur:albertos-maj/
-   ```
-
-2. Démarre-le, dans `albertos-maj` : `docker compose up -d`. Il écoute sur le port 8099 ; `PORT=8080` dans un fichier `.env` le change.
-3. Publie avec `scripts/publier.sh`, puis contrôle : `curl http://ADRESSE:8099/albertos-x86_64.version`.
-4. Dans l'administration, donne `http://ADRESSE:8099` comme **Adresse des versions**. Pour que les appareils neufs l'aient déjà, écris-la dans `~/.config/albertos/update-url` avant de construire l'image. Un appareil déjà installé garde son réglage ; un retour à l'usine reprend celui de l'image.
-
-Le site, dans `serveur/site/`, présente AlbertOS en cinq langues : accueil, dernière version et ses fichiers, nouveautés, et le [guide d'utilisation](utilisateur.md) avec ses traductions `utilisateur.LANGUE.md`. `publier.sh` l'envoie avec chaque version ; après une correction du site ou du guide seul :
-
-```sh
-scripts/publier.sh site moi@serveur:albertos-maj/versions
-```
-
-- **Nouveautés :** `nouveautes.json`, une entrée par version. Une version pas encore publiée n'est pas montrée.
-- **Vidéo :** `docs/albertos.mp4`, avec ses légendes gravées en français et traduites dans `video.LANGUE.vtt`. `scripts/visuels.sh` refait le tout, reporte le minutage sur les traductions et dit lesquelles manquent.
-- **Nouvelle sorte d'appareil :** la liste `APPAREILS` de `index.html`.
-
-**Sur Internet :** ce serveur parle HTTP seulement. Les mises à jour étant signées, cela suffit pour le contenu ; pour le HTTPS, mets devant lui un proxy qui a un certificat reconnu. Un certificat auto-signé serait refusé.
-
-Un appareil saute directement à la dernière version annoncée : les anciens `.raucb` et `.img.zip` peuvent être effacés, sauf pendant un [changement d'autorité](#changer-dautorité).
 
 ## Clé volée ou perdue
 

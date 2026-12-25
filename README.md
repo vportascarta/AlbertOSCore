@@ -39,17 +39,27 @@ rustup target add wasm32-wasip2
 scripts/demo.sh
 ```
 
-Pour la suite, avec tes propres services ou sur un vrai appareil, suis le [guide d'utilisation](docs/utilisateur.md).
+Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide d'utilisation, dans le dépôt [AlbertOSWebsite](../AlbertOSWebsite/guide/utilisateur.md).
 
 ## Documentation
 
 | Guide | Pour |
 | --- | --- |
-| [Utilisation](docs/utilisateur.md) | Installer, régler, utiliser, dépanner |
-| [Créer un module](docs/modules.md) | Ajouter une capacité, soi-même ou avec Claude |
+| [Utilisation](../AlbertOSWebsite/guide/utilisateur.md) | Installer, régler, utiliser, dépanner |
+| [Créer un module](../AlbertOSModules/docs/modules.md) | Ajouter une capacité, soi-même ou avec Claude |
 | [Développer le core](docs/core.md) | Construire l'image, signer et publier une version |
 | [Plan](PLAN.md) | Décisions et avancement |
-| [Plaquettes](docs/plaquettes.pdf) et [vidéo](docs/albertos.mp4) | Le présenter |
+| [Plaquettes](docs/plaquettes.pdf) et [vidéo](../AlbertOSWebsite/site/albertos.mp4) | Le présenter |
+
+## Trois dépôts, côte à côte
+
+| Dépôt | Contient |
+| --- | --- |
+| `AlbertOS` | Celui-ci : le programme, l'image et le contrat des modules |
+| `AlbertOSModules` | Les modules, leur guide et un exemple par langage |
+| `AlbertOSWebsite` | Le site, le guide d'utilisation et le magasin de modules |
+
+Garde-les dans le même dossier, sous ces noms : leurs scripts et ces liens se cherchent là.
 
 ## Contribuer
 

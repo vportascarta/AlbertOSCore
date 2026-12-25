@@ -8,7 +8,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 | Brique | Choix |
 | --- | --- |
-| Projet | `/home/vincent/Projets/AlbertOS`, dépôt git, branche `master` |
+| Projet | Trois dépôts git côte à côte : `AlbertOS`, `AlbertOSModules` et `AlbertOSWebsite`, branche `master` |
 | Langage | Rust, édition 2024, Pragmatic Rust Guidelines de Microsoft |
 | Interface | Slint avec slint-kit et SlintPlot, affichage direct KMS, à partir de 800×480 |
 | Assistant | Ollama par défaut, fournisseurs interchangeables, pilotés par le core |
@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.7.0** dans le dépôt (24 décembre 2026) ; dernière version étiquetée : 0.5.1. Le projet est en bêta. Le détail de chaque version est dans `serveur/site/nouveautes.json`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.8.0** dans le dépôt (24 décembre 2026) ; dernière version publiée : 0.7.0. Le projet est en bêta. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -45,8 +45,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ```sh
 # Sur un PC ; « Réglages » donne ensuite l’adresse et le code de l’administration
-scripts/build-modules.sh
-mkdir -p ~/.local/share/albertos/modules && cp modules/dist/*.wasm ~/.local/share/albertos/modules/
+../AlbertOSModules/scripts/build-modules.sh ~/.local/share/albertos/modules
 cargo run --release -p albertos
 
 # L’image dans QEMU ; demande Docker et environ 21 Go
@@ -57,15 +56,15 @@ scripts/run-qemu.sh --neuf
 
 ### Démonstration
 
-`scripts/demo.sh` montre tout sans service externe : une maison imaginaire (`modules/demo`), un faux modèle et une fausse voix (`crates/demo`) derrière la même API que les vrais.
+`scripts/demo.sh` montre tout sans service externe : une maison imaginaire (`crates/test`), un faux modèle et une fausse voix (`crates/demo`) derrière la même API que les vrais.
 
 - `scripts/demo.sh` ouvre l’application ; `--sans-son` évite le vrai micro et le vrai haut-parleur.
 - `scripts/demo.sh verifier` joue 20 demandes, 6 gestes et une tâche programmée de bout en bout : chaque widget, plusieurs outils, échecs, confirmation, voix. À relancer après un changement du core ou de l’interface.
-- `scripts/demo.sh film` et `scripts/demo.sh plaquettes` refont la vidéo et le PDF dans `output/demo`, avec la vraie interface. Les versions à montrer sont dans `docs/`.
+- `scripts/demo.sh film` et `scripts/demo.sh plaquettes` refont la vidéo et le PDF dans `output/demo`, avec la vraie interface. Les versions à montrer sont dans `docs/` et, pour la vidéo, dans `AlbertOSWebsite/site`.
 
 ### Documentation
 
-`docs/` a un guide par lecteur : [utilisation](docs/utilisateur.md), [modules](docs/modules.md), écrit pour être donné à Claude, et [core](docs/core.md), avec la construction, les clés et la publication. `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets. Un module peut vivre hors du dépôt et dans un autre langage : le programme embarque le contrat, le banc d’essai et trois exemples (`albertos module nouveau rust|javascript|python`), et `scripts/essayer-exemples.sh` les essaie. Le contrat 0.2 nomme `configure` l’ancienne fonction `init`, qui faisait planter l’outil Python.
+Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans `AlbertOSWebsite/guide` ; modules dans `AlbertOSModules/docs`, écrit pour être donné à Claude. Celui du core couvre la construction, les clés et la publication. Dans le dépôt des modules, `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets. Un module peut vivre hors du dépôt et dans un autre langage : le programme embarque le contrat et le banc d’essai ; `AlbertOSModules/scripts/nouveau-projet.sh` part d’un exemple en Rust, JavaScript ou Python, et `scripts/essayer-exemples.sh` les essaie. Le contrat 0.2 nomme `configure` l’ancienne fonction `init`, qui faisait planter l’outil Python.
 
 ### Décisions prises en route
 
@@ -74,7 +73,10 @@ scripts/run-qemu.sh --neuf
 - **Son par `arecord` et `aplay`** : rien d’ALSA pour compiler, et couper la voix revient à arrêter un programme.
 - **Rendu logiciel sur x86\_64** (`SLINT_BACKEND=linuxkms-software`) : aucun pilote OpenGL dans l’image. La variante `device-gpu` servira au Pi.
 - **Claude par son SDK Rust officiel**, encore en bêta.
-- **Aucun module dans l’image** (24 décembre 2026) : copiés au premier démarrage seulement, ils n’étaient jamais mis à jour. Un appareil neuf démarre sans module et on en installe par un fichier `.wasm`. Un magasin de modules sur le site viendra ensuite ; il reste à concevoir.
+- **Aucun module dans l’image** (24 décembre 2026) : copiés au premier démarrage seulement, ils n’étaient jamais mis à jour. Un appareil neuf démarre sans module et on les installe par un fichier `.wasm`, pris dans le magasin du site.
+- **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOS`, `AlbertOSModules` et `AlbertOSWebsite`, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement du contrat demande deux commits, le core d’abord.
+- **Version et nouveautés par module :** chaque changement monte la version du module ; `scripts/version.py` le contrôle et en tire le journal. Un module dit la première version d’AlbertOS où il marche (`albertos`), et un appareil plus ancien le refuse depuis la 0.8.0.
+- **Magasin de modules :** une page du site, avec version, nouveautés, adresses jointes et empreinte. On télécharge le fichier, puis on l’installe par l’administration. Reste à faire : parcourir et mettre à jour les modules depuis l’appareil.
 - **Administration avec Web Awesome**, embarqué par `scripts/vendor-web.sh` : ni CDN, ni Node pour compiler.
 - **Une base SQLite, `/data/history.db`, lisible du seul programme :** minuteurs et rappels, 1 000 conversations à relire à l’écran, 500 traces de débogage avec les paroles, 20 000 lignes de journal (modules et messages d’AlbertOS, secrets des modules masqués). Désactiver l’historique efface les conversations et n’en garde plus ; le journal, lui, reste. Ce qui est effacé est écrasé dans le fichier. Le micro n’est jamais enregistré, et le son des réponses reste en mémoire. Écritures groupées toutes les 5 secondes pour ménager la carte mémoire : une coupure de courant perd au plus ces dernières secondes.
 - **Trois essais par version, et non un seul :** avec un seul, une coupure de courant dans les deux premières minutes ferait revenir en silence à l’ancienne version. Une interface qui plante est écartée sans attendre les trois essais.
@@ -156,6 +158,7 @@ AlbertOS/
     core/        agent LLM, voix, outils, état, configuration
     llm/         adaptateurs compatible OpenAI et Claude
     host/        Wasmtime, chargement des modules
+    test/        modules d’essai : demo et essai
     demo/        démonstration : vérification, film et images
     i18n/        traductions des textes Rust
     face/        visage animé, porté de BoopFace
@@ -163,13 +166,14 @@ AlbertOS/
     app/         programme : relie l’écran, le core, les modules et l’administration
     admin/       page web locale de configuration
   wit/           contrat core <-> module
-  modules/       home-assistant/  meteo/  demo/  calendrier/
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
-  docs/          guides, plaquettes et vidéo
-  scripts/       demo.sh, nouveau-module.sh, essayer-module.sh, essayer-exemples.sh, bundle.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
+  docs/          guide du core et plaquettes
+  scripts/       demo.sh, bundle.sh, build.sh, build-modules.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
   lang/          catalogues de traduction .po
   vendor/        slint-kit-core aux versions assouplies
+AlbertOSModules/   home-assistant, meteo, leur guide, exemples et outils
+AlbertOSWebsite/   site, guide d’utilisation, magasin de modules, serveur
 ```
 
 - **Fils d’exécution :** Slint garde le fil principal, tokio et Wasmtime tournent à côté ; retour à l’écran par `slint::invoke_from_event_loop`.
@@ -324,7 +328,7 @@ flowchart TD
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
 - **Adresse par défaut :** ajoutée à l’image à la construction, depuis un fichier hors du dépôt ; la page d’administration la change.
 - **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.
-- **Serveur :** `serveur/`, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. Le site présente aussi AlbertOS, les nouveautés et le guide d’utilisation, en cinq langues.
+- **Serveur :** dans `AlbertOSWebsite`, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. Le site présente aussi AlbertOS, les nouveautés et le guide d’utilisation, en cinq langues.
 - **Dossier publié :** `albertos-x86_64.version` contient la version, `albertos-x86_64-<version>.raucb` est à côté.
 
 ## Façon de travailler
@@ -570,7 +574,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` refuse d’annoncer une préversion sur le canal stable.
   - **Ce qu’un appareil bêta reçoit :** la plus récente des deux annonces. Il passe donc seul de `0.8.0-beta.2` à `0.8.0`.
   - **Quitter le canal :** RAUC refuse de reculer, donc l’appareil garde sa bêta jusqu’à la prochaine version stable plus récente. L’écran le dit.
-  - **À corriger d’abord :** `sort -V` classe `0.8.0-beta.1` après `0.8.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. `serveur/nginx.conf` et le tri des versions du site sont à revoir aussi.
+  - **À corriger d’abord :** `sort -V` classe `0.8.0-beta.1` après `0.8.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. `serveur/nginx.conf` d’`AlbertOSWebsite` et le tri des versions du site sont à revoir aussi.
   - **Sécurité :** même signature et même retour automatique à l’ancienne version que pour une version stable.
   - **Contrat des modules :** les `1.0.0-rc` de l’étape 12 ne sortent que sur ce canal ; il faut donc le faire avant de les publier.
   - **Fini quand :** dans QEMU, un appareil bêta passe de la 0.7 à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale.

@@ -44,7 +44,7 @@ AlbertOS repose sur le travail de ces projets. Leurs licences restent les leurs 
 | [sha2](https://github.com/RustCrypto/hashes), [getrandom](https://github.com/rust-random/getrandom), [base64](https://github.com/marshallpierce/rust-base64), [if-addrs](https://github.com/messense/if-addrs), [anyhow](https://github.com/dtolnay/anyhow) | Utilitaires | MIT ou équivalent |
 | [hound](https://github.com/ruuda/hound), [tempfile](https://github.com/Stebalien/tempfile) | Essais et démonstration | Apache-2.0 ; MIT ou Apache-2.0 |
 
-Ces bibliothèques en amènent d'autres. La liste exacte, avec chaque version, est dans `Cargo.lock` et `modules/Cargo.lock`. Leurs licences s'affichent avec :
+Ces bibliothèques en amènent d'autres. La liste exacte, avec chaque version, est dans `Cargo.lock`. Leurs licences s'affichent avec :
 
 ```sh
 cargo tree --workspace --prefix none --format "{p} {l}" | sort -u
@@ -82,10 +82,6 @@ scripts/build.sh x86_64 legal-info
 ## Sons
 
 `crates/core/sounds` : composés pour AlbertOS par `scripts/sons.py`, sans aucun enregistrement. Domaine public, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr).
-
-## Modules d'exemple
-
-`exemples/` s'appuie sur [jco et ComponentizeJS](https://github.com/bytecodealliance/jco) (JavaScript, TypeScript) et [componentize-py](https://github.com/bytecodealliance/componentize-py) (Python), Apache-2.0 avec exception LLVM. Installés par qui écrit un module, ils ne sont pas livrés avec AlbertOS ; un module compilé contient leur moteur. Les jours fériés viennent de [Canada Holidays](https://canada-holidays.ca), MIT.
 
 ## Inspirations et outils
 

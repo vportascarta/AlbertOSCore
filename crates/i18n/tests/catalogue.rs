@@ -144,23 +144,6 @@ fn page() -> Texts {
     found
 }
 
-/// Textes d'un module livré, donnés à `tr` ou, dans sa description, à `all`.
-fn module(name: &str) -> Texts {
-    let mut paths = Vec::new();
-    files(
-        &root().join("modules").join(name).join("src"),
-        "rs",
-        &mut paths,
-    );
-    let mut found = Texts::new();
-    for path in paths {
-        let code = fs::read_to_string(path).unwrap();
-        calls(&code, "tr(", false, ',', &mut found);
-        calls(&code, "all(", false, ',', &mut found);
-    }
-    found
-}
-
 /// Noms ou rangs entre accolades.
 fn values(text: &str) -> BTreeSet<&str> {
     let parts = text.split('{').skip(1);
@@ -250,13 +233,6 @@ fn les_textes_rust_sont_traduits() {
 #[test]
 fn les_textes_de_la_page_sont_traduits() {
     check(&page(), "albertos-admin");
-}
-
-#[test]
-fn les_textes_des_modules_sont_traduits() {
-    for name in ["home-assistant", "meteo"] {
-        check(&module(name), name);
-    }
 }
 
 #[test]

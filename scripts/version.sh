@@ -1,11 +1,14 @@
 #!/bin/sh
 # Change le numéro de version de l'app et de l'OS : scripts/version.sh 0.4.0
 #
-# La règle est dans AGENTS.md, « Versions ». Vérifie aussi que le site dira ce qui change.
+# La règle est dans AGENTS.md, « Versions ». Vérifie aussi que le site, dans le dépôt
+# AlbertOSWebsite, dira ce qui change.
 set -eu
 nouvelle=${1:-}
 echo "$nouvelle" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { sed -n 's/^# //p' "$0" >&2; exit 1; }
 cd "$(dirname "$0")/.."
+. scripts/voisin.sh
+exiger "$site"
 actuelle=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
 if [ "$nouvelle" != "$actuelle" ]; then
     [ "$(printf '%s\n%s\n' "$actuelle" "$nouvelle" | sort -V | tail -n 1)" = "$nouvelle" ] ||
@@ -30,10 +33,10 @@ FIN
     rm -rf target/debug/incremental target/debug/build/albertos* target/debug/build/wyoming
     echo "Version $actuelle -> $nouvelle"
 fi
-python3 - "$nouvelle" <<'FIN'
+python3 - "$nouvelle" "$site/site/nouveautes.json" <<'FIN'
 import json, sys
-notes = json.load(open("serveur/site/nouveautes.json")).get(sys.argv[1], {})
+notes = json.load(open(sys.argv[2])).get(sys.argv[1], {})
 manque = [l for l in ("fr", "en", "es", "it", "pt") if not notes.get(l)]
 if manque:
-    sys.exit(f"À écrire dans serveur/site/nouveautes.json pour {sys.argv[1]} : {', '.join(manque)}")
+    sys.exit(f"À écrire dans {sys.argv[2]} pour {sys.argv[1]} : {', '.join(manque)}")
 FIN

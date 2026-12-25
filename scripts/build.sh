@@ -35,15 +35,18 @@ options=
 if [ -n "${ALBERTOS_SSH_KEY:-}" ]; then
     options="$options -v $(realpath "$ALBERTOS_SSH_KEY"):/ssh.pub:ro -e ALBERTOS_SSH_KEY=/ssh.pub"
 fi
-# Le même chemin dedans et dehors : les messages d'erreur restent cliquables.
+# Buildroot écrit des chemins absolus partout dans $sortie. Le conteneur voit donc toujours
+# le projet là où il a été construit la première fois : déplacer le dossier ne coûte rien.
+dedans=$(sed -n 's/^export BR2_EXTERNAL_ALBERTOS_PATH = \(.*\)\/br2-external$/\1/p' "$sortie/.br2-external.mk" 2>/dev/null | head -n 1)
+dedans=${dedans:-$racine}
 construire() {
     # shellcheck disable=SC2086
     docker run --rm $options --user "$(id -u):$(id -g)" \
-        -v "$racine:$racine" -v "$cles:/cles:ro" \
-        -e ALBERTOS_KEYS=/cles -e ALBERTOS_IMAGE_VERSION="$version" -e ALBERTOS_IMAGE_BUILD="$construction" -e ALBERTOS_UPDATE_URL="$adresse" -e BR2_DL_DIR="$racine/output/dl" \
-        -e BR2_CCACHE_DIR="$racine/output/ccache" \
-        albertos-build make -C "$racine/buildroot" O="$sortie" \
-        BR2_EXTERNAL="$racine/br2-external" "$@"
+        -v "$racine:$dedans" -v "$cles:/cles:ro" \
+        -e ALBERTOS_KEYS=/cles -e ALBERTOS_IMAGE_VERSION="$version" -e ALBERTOS_IMAGE_BUILD="$construction" -e ALBERTOS_UPDATE_URL="$adresse" -e BR2_DL_DIR="$dedans/output/dl" \
+        -e BR2_CCACHE_DIR="$dedans/output/ccache" \
+        albertos-build make -C "$dedans/buildroot" O="$dedans/output/$cible" \
+        BR2_EXTERNAL="$dedans/br2-external" "$@"
 }
 construire "albertos_${cible}_defconfig"
 # Buildroot ignore sans rien dire une option dont une dépendance manque.

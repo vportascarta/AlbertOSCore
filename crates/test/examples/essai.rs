@@ -29,7 +29,7 @@ impl Guest for Essai {
         .map(tool)
         .join(",");
         format!(
-            r#"{{"name":"Essai","settings":[{{"key":"mot","label":"Mot","default":"défaut"}}],"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
+            r#"{{"name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
         )
     }
 
@@ -77,6 +77,14 @@ impl Guest for Essai {
     }
 
     fn refresh() -> Result<String, String> {
+        // Avec une source, la tuile a besoin du réseau.
+        let source = CONFIG.with_borrow(|config| {
+            let (_, rest) = config.split_once(r#""source":""#)?;
+            Some(rest.split_once('"')?.0.to_owned())
+        });
+        if let Some(source) = source.filter(|source| !source.is_empty()) {
+            HEARD.set(bindings::http_request("GET", &source, &[], None)?);
+        }
         let heard = HEARD.with_borrow(Clone::clone);
         Ok(format!(r#"[{{"type":"text","body":"tuile {heard}"}}]"#))
     }

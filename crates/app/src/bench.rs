@@ -29,8 +29,6 @@ use crate::view::View;
 /// Aide de la commande.
 fn usage() -> &'static str {
     tr!("\
-albertos module nouveau rust|javascript|python DOSSIER
-                            crée un module complet, à part de tout dépôt
 albertos module contrat     écrit le contrat module.wit, à copier dans ton projet
 albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
 
@@ -45,45 +43,6 @@ albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
 
 /// Contrat entre AlbertOS et un module, embarqué pour qui n'a pas ce dépôt.
 const CONTRACT: &str = include_str!("../../../wit/module.wit");
-/// Nom et contenu de chaque fichier.
-type Files = &'static [(&'static str, &'static str)];
-
-/// Module d'exemple dans chaque langage : fichiers, puis commandes qui le compilent.
-const TEMPLATES: [(&str, Files, &str); 3] = [
-    (
-        "rust",
-        &[
-            ("Cargo.toml", include_str!("../../../exemples/rust/Cargo.toml")),
-            ("src/lib.rs", include_str!("../../../exemples/rust/src/lib.rs")),
-            (".gitignore", "/target\n"),
-        ],
-        "cargo build --release --target wasm32-wasip2
-  albertos module target/wasm32-wasip2/release/jours_feries.wasm next_holidays",
-    ),
-    (
-        "javascript",
-        &[
-            ("package.json", include_str!("../../../exemples/javascript/package.json")),
-            ("module.js", include_str!("../../../exemples/javascript/module.js")),
-            (".gitignore", "/node_modules\n*.wasm\n"),
-        ],
-        "npm install
-  npm run build
-  albertos module jours-feries.wasm next_holidays",
-    ),
-    (
-        "python",
-        &[
-            ("requirements.txt", include_str!("../../../exemples/python/requirements.txt")),
-            ("module.py", include_str!("../../../exemples/python/module.py")),
-            (".gitignore", "/.venv\n__pycache__\n*.wasm\n"),
-        ],
-        "python3 -m venv .venv
-  .venv/bin/pip install -r requirements.txt
-  .venv/bin/componentize-py -d wit/module.wit -w module componentize --stub-wasi module -o jours-feries.wasm
-  albertos module jours-feries.wasm next_holidays",
-    ),
-];
 /// Temps laissé au module pour se décrire, démarrer et donner sa première tuile.
 const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -164,14 +123,6 @@ pub fn main(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<()> {
         print!("{CONTRACT}");
         return Ok(());
     }
-    if first == "nouveau" {
-        let language = arguments.next().context(usage())?;
-        let folder = PathBuf::from(arguments.next().context(usage())?);
-        let commands = create(&language, &folder)?;
-        println!("{}\n", tr!("Module créé. Compile-le puis essaie-le :"));
-        println!("  cd {}\n  {commands}", folder.display());
-        return Ok(());
-    }
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
@@ -180,34 +131,6 @@ pub fn main(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<()> {
         draw(cards, &image, small)?;
     }
     Ok(())
-}
-
-/// Écrit dans `folder` un module complet et son contrat ; rend de quoi le compiler.
-fn create(language: &str, folder: &Path) -> anyhow::Result<&'static str> {
-    let (_, files, commands) = TEMPLATES
-        .iter()
-        .find(|(name, ..)| *name == language)
-        .with_context(|| {
-            tr!(
-                "langage inconnu : {language}\n\n{usage}",
-                language,
-                usage = usage()
-            )
-        })?;
-    ensure!(
-        !folder.exists(),
-        "{}",
-        tr!("{folder} existe déjà", folder = folder.display())
-    );
-    for (name, content) in files.iter().chain(&[("wit/module.wit", CONTRACT)]) {
-        let file = folder.join(name);
-        if let Some(parent) = file.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(&file, content)
-            .with_context(|| tr!("impossible d'écrire {file}", file = file.display()))?;
-    }
-    Ok(commands)
 }
 
 /// Essaie un module et montre tout ce qu'il fait ; échoue si une étape échoue.
@@ -601,21 +524,6 @@ impl Platform for Offscreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn cree_un_module_dans_chaque_langage() {
-        let folder = tempfile::tempdir().unwrap();
-        for (language, files, _) in TEMPLATES {
-            let project = folder.path().join(language);
-            create(language, &project).unwrap();
-            assert!(files.iter().all(|(name, _)| project.join(name).is_file()));
-            let contract = std::fs::read_to_string(project.join("wit/module.wit")).unwrap();
-            assert_eq!(contract, CONTRACT);
-            // Ne remplace jamais un travail commencé.
-            create(language, &project).unwrap_err();
-        }
-        create("cobol", &folder.path().join("cobol")).unwrap_err();
-    }
 
     #[test]
     fn lit_la_ligne_de_commande() {

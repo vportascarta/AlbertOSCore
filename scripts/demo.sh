@@ -13,7 +13,7 @@ sortie=$racine/output/demo
 son=
 [ "${1:-}" != --sans-son ] || { son=oui; shift; }
 commande=${1:-essayer}
-cargo build --quiet --manifest-path modules/Cargo.toml -p demo --release --target wasm32-wasip2
+scripts/build-modules.sh --quiet
 cargo build --quiet --release -p albertos -p albertos-demo
 demo=$racine/target/release/albertos-demo
 export ALBERTOS_DEMO="$demo"

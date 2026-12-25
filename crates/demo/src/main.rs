@@ -40,10 +40,8 @@ fn target(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<PathBuf
 fn main() -> anyhow::Result<()> {
     let mut arguments = std::env::args().skip(1);
     let command = arguments.next().unwrap_or_else(|| "essayer".to_owned());
-    let module = std::env::var_os("ALBERTOS_DEMO_MODULE").map_or_else(
-        || PathBuf::from("modules/target/wasm32-wasip2/release/demo.wasm"),
-        PathBuf::from,
-    );
+    let module = std::env::var_os("ALBERTOS_DEMO_MODULE")
+        .map_or_else(|| albertos_test::module("demo"), PathBuf::from);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
