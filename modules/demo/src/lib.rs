@@ -81,6 +81,9 @@ thread_local! {
     static LAMP: Cell<bool> = const { Cell::new(false) };
     /// Intensité des lampes du salon et de la cuisine, en pour cent.
     static LIGHT: Cell<[u32; 2]> = const { Cell::new([60, 0]) };
+    /// Teinte du plafonnier, de 0 à 360, et son blanc en kelvins.
+    static HUE: Cell<u32> = const { Cell::new(28) };
+    static WHITE: Cell<u32> = const { Cell::new(2700) };
     static VOLUME: Cell<u32> = const { Cell::new(35) };
     static PLAYING: Cell<bool> = const { Cell::new(true) };
     static MUTED: Cell<bool> = const { Cell::new(false) };
@@ -346,6 +349,8 @@ fn lamps() -> Value {
 fn set(id: &str, value: u32) -> Result<(), String> {
     match id {
         "volume" => VOLUME.set(value),
+        "salon-hue" => HUE.set(value),
+        "salon-white" => WHITE.set(value),
         "salon-level" => LIGHT.set([value, LIGHT.get()[1]]),
         "cuisine-level" => LIGHT.set([LIGHT.get()[0], value]),
         _ => return Err(format!("curseur inconnu : {id}")),
@@ -360,7 +365,7 @@ fn living() -> Value {
         ("play", "Lire")
     };
     json!({ "type": "controls", "title": "Salon", "groups": [
-        { "sliders": [dimmer("salon", "Plafonnier", LIGHT.get()[0])] },
+        { "sliders": ceiling() },
         { "title": "Musique", "detail": "Gymnopédie nº 1, Erik Satie",
           "icon": "speaker", "on": PLAYING.get(),
           "buttons": [
@@ -377,6 +382,48 @@ fn kitchen() -> Value {
     json!({ "type": "controls", "title": "Cuisine", "groups": [
         { "sliders": [dimmer("cuisine", "Îlot", LIGHT.get()[1])] },
         { "title": "Température", "icon": "thermometer", "value": "22", "unit": "°C" }] })
+}
+
+/// Plafonnier de couleur : un curseur à la fois, comme pour une vraie lampe.
+fn ceiling() -> Vec<Value> {
+    let dimmer = dimmer("salon", "Plafonnier", LIGHT.get()[0]);
+    if LIGHT.get()[0] == 0 {
+        return vec![dimmer];
+    }
+    [
+        json!({ "tab": { "icon": "sun", "label": "Intensité" } }),
+        json!({ "id": "salon-hue", "value": HUE.get(), "max": 360, "step": 1, "unit": "",
+            "colors": ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"],
+            "tab": { "icon": "palette", "label": "Couleur" } }),
+        json!({ "id": "salon-white", "value": WHITE.get(), "min": 2000, "max": 6500, "step": 50,
+            "unit": "K", "colors": ["#ff890e", "#ffd1a3", "#fffefa"],
+            "tab": { "icon": "thermometer-sun", "label": "Blanc" } }),
+    ]
+    .into_iter()
+    .map(|own| {
+        let mut slider = dimmer.clone();
+        slider["color"] = json!(tinted(HUE.get()));
+        if let (Some(slider), Value::Object(own)) = (slider.as_object_mut(), own) {
+            slider.extend(own);
+        }
+        slider
+    })
+    .collect()
+}
+
+/// Couleur vive d'une teinte, écrite `#rrggbb`.
+fn tinted(hue: u32) -> String {
+    let channel = |shift: u32| {
+        let place = (hue + shift) % 360;
+        let distance = place.min(360 - place);
+        120_u32.saturating_sub(distance).min(60) * 255 / 60
+    };
+    format!(
+        "#{:02x}{:02x}{:02x}",
+        channel(0),
+        channel(240),
+        channel(120)
+    )
 }
 
 fn dimmer(id: &str, label: &str, value: u32) -> Value {
@@ -408,6 +455,9 @@ mod tests {
     fn boutons_et_curseurs_changent_la_carte() {
         Demo::on_action("salon-level=25".to_owned()).unwrap();
         assert_eq!(living()["groups"][0]["sliders"][0]["value"], 25);
+        Demo::on_action("salon-hue=240".to_owned()).unwrap();
+        assert_eq!(living()["groups"][0]["sliders"][1]["color"], "#0000ff");
+        assert_eq!([tinted(0), tinted(120)], ["#ff0000", "#00ff00"]);
         Demo::on_action("salon".to_owned()).unwrap();
         assert_eq!(living()["groups"][0]["sliders"][0]["on"], false);
         Demo::on_action("play".to_owned()).unwrap();

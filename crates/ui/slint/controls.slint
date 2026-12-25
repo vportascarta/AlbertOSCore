@@ -5,12 +5,26 @@ export struct IconAction { id: string, label: string, glyph: IconGlyph, on: bool
 export struct SliderItem {
     id: string, label: string, value: float, minimum: float, maximum: float, step: float, unit: string,
     has-icon: bool, glyph: IconGlyph, toggle: string, on: bool, tint: Tint,
+    // Couleur exacte de l'icône, et celle du dessin posé dessus.
+    has-paint: bool, paint: color, ink: color,
+    // Couleurs le long de la barre ; vide, elle se remplit de `tint`.
+    colors: [color],
+    tab-glyph: IconGlyph, tab-label: string,
 }
 
 export struct ControlGroup {
     title: string, detail: string, has-icon: bool, glyph: IconGlyph, on: bool, tint: Tint,
     value: string, unit: string, has-level: bool, level: float,
     buttons: [IconAction], sliders: [SliderItem],
+    // Curseurs qui partagent une place, un bouton amenant chacun.
+    tabs: [SliderItem],
+}
+
+// Curseur amené par son bouton. Un seul groupe à la fois quitte son premier : gardé
+// ici, le choix survit à la tuile, redessinée après chaque réglage.
+export global Tabs {
+    in-out property <string> group;
+    in-out property <int> index;
 }
 
 // Un doigt règle quelque chose : redessiner les tuiles lui arracherait le curseur.
@@ -24,6 +38,7 @@ export component TintSlider inherits Rectangle {
     in property <SliderItem> item;
     callback chosen(float);
     private property <color> tint: Look.tint(root.item.tint);
+    private property <bool> painted: root.item.colors.length > 1;
     private property <float> value: root.item.value;
     private property <float> before;
     private property <float> span: root.item.maximum - root.item.minimum;
@@ -48,7 +63,7 @@ export component TintSlider inherits Rectangle {
     height: 56px;
     horizontal-stretch: 1;
     accessible-role: slider;
-    accessible-label: root.item.label;
+    accessible-label: root.item.tab-label == "" ? root.item.label : root.item.label + ", " + root.item.tab-label;
     accessible-value: root.value;
     accessible-value-minimum: root.item.minimum;
     accessible-value-maximum: root.item.maximum;
@@ -71,7 +86,8 @@ export component TintSlider inherits Rectangle {
             overflow: elide;
         }
         Text {
-            text: root.reading;
+            // La couleur sous le doigt en dit plus que « 210 ».
+            text: root.painted && root.item.unit == "" ? "" : root.reading;
             color: KitThemeContext.current.text-primary;
             font-size: 17px;
             font-weight: 600;
@@ -82,13 +98,40 @@ export component TintSlider inherits Rectangle {
         y: 34px;
         height: 14px;
         border-radius: 7px;
-        background: KitThemeContext.current.border-subtle;
-        Rectangle {
+        background: root.painted ? transparent : KitThemeContext.current.border-subtle;
+        if !root.painted: Rectangle {
             x: 0px;
             width: knob.x + knob.width / 2;
             border-radius: 7px;
             background: root.tint;
             visible: root.part > 0;
+        }
+        // Le bouton va d'une demi-largeur à l'autre : au-delà, la couleur ne change plus.
+        if root.painted: Rectangle {
+            x: 0px;
+            width: knob.width;
+            border-radius: 7px;
+            background: root.item.colors[0];
+        }
+        if root.painted: Rectangle {
+            x: parent.width - self.width;
+            width: knob.width;
+            border-radius: 7px;
+            background: root.item.colors[root.item.colors.length - 1];
+        }
+        for color[index] in root.painted ? root.item.colors : []: Rectangle {
+            private property <length> step: (parent.width - knob.width) / (root.item.colors.length - 1);
+            x: knob.width / 2 + index * self.step;
+            // Un pixel de plus cache le joint avec la couleur suivante.
+            width: index < root.item.colors.length - 2 ? self.step + 1px : self.step;
+            visible: index < root.item.colors.length - 1;
+            background: @linear-gradient(90deg, color, root.item.colors[min(index + 1, root.item.colors.length - 1)]);
+        }
+        // Un blanc sur fond clair, ou un noir sur fond sombre, garde son bord.
+        if root.painted: Rectangle {
+            border-radius: 7px;
+            border-width: 1px;
+            border-color: KitThemeContext.current.control-border;
         }
     }
     knob := Rectangle {
@@ -97,9 +140,10 @@ export component TintSlider inherits Rectangle {
         width: 26px;
         height: 26px;
         border-radius: 13px;
-        background: KitThemeContext.current.surface;
-        border-width: touch.pressed ? 8px : 5px;
-        border-color: root.part > 0 ? root.tint : KitThemeContext.current.text-secondary;
+        // Un anneau laisse voir la couleur choisie.
+        background: root.painted ? transparent : KitThemeContext.current.surface;
+        border-width: root.painted ? (touch.pressed ? 5px : 4px) : touch.pressed ? 8px : 5px;
+        border-color: root.painted ? KitThemeContext.current.text-primary : root.part > 0 ? root.tint : KitThemeContext.current.text-secondary;
         animate border-width { duration: Look.reduce-motion ? 0ms : 120ms; easing: ease-out; }
     }
     if keys.has-focus: Rectangle {
@@ -161,12 +205,17 @@ component IconToggle inherits Rectangle {
     in property <Tint> tint;
     // Dans un groupe, le cadre et le fond sont ceux du groupe.
     in property <bool> grouped;
+    // Couleur exacte, à la place de `tint`.
+    in property <bool> has-paint;
+    in property <color> paint;
+    in property <color> ink;
     callback activated();
     height: root.grouped ? 48px : 52px;
     min-width: 0px;
     border-radius: KitThemeContext.current.shape.radius-control - (root.grouped ? 3px : 0px);
-    background: root.on ? Look.tint(root.tint) : root.grouped ? transparent : KitThemeContext.current.control-fill;
-    border-width: root.on || root.grouped ? 0px : 1px;
+    background: root.on ? (root.has-paint ? root.paint : Look.tint(root.tint)) : root.grouped ? transparent : KitThemeContext.current.control-fill;
+    // Une couleur exacte peut être celle du fond.
+    border-width: (root.on && !root.has-paint) || root.grouped ? 0px : 1px;
     border-color: KitThemeContext.current.control-border;
     accessible-role: button;
     accessible-label: root.label;
@@ -179,7 +228,7 @@ component IconToggle inherits Rectangle {
     KitIcon {
         control-size: ControlSize.comfortable;
         glyph: root.glyph;
-        ink: root.on ? Look.ink(root.tint) : KitThemeContext.current.text-primary;
+        ink: root.on ? (root.has-paint ? root.ink : Look.ink(root.tint)) : KitThemeContext.current.text-primary;
     }
     if keys.has-focus: Rectangle {
         border-radius: root.border-radius;
@@ -234,12 +283,57 @@ component Measure inherits HorizontalLayout {
     }
 }
 
+// Un seul bloc, sur une ligne : les boutons se partagent la largeur.
+component ButtonBar inherits Rectangle {
+    in property <string> label;
+    border-radius: KitThemeContext.current.shape.radius-control;
+    background: KitThemeContext.current.control-fill;
+    border-width: 1px;
+    border-color: KitThemeContext.current.control-border;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        @children
+    }
+}
+
+// Curseur, précédé de son icône.
+component SliderRow inherits HorizontalLayout {
+    in property <SliderItem> item;
+    callback pressed(string);
+    callback slid(string, float);
+    spacing: 12px;
+    if root.item.has-icon && root.item.toggle != "": VerticalLayout {
+        alignment: center;
+        IconToggle {
+            width: 52px;
+            on: root.item.on;
+            tint: root.item.tint;
+            has-paint: root.item.has-paint;
+            paint: root.item.paint;
+            ink: root.item.ink;
+            glyph: root.item.glyph;
+            label: root.item.on ? @tr("Éteindre {}", root.item.label) : @tr("Allumer {}", root.item.label);
+            activated => { root.pressed(root.item.toggle); }
+        }
+    }
+    // Même largeur qu'un bouton : les curseurs restent alignés.
+    if root.item.has-icon && root.item.toggle == "": VerticalLayout {
+        alignment: center;
+        StateIcon { glyph: root.item.glyph; }
+    }
+    TintSlider { item: root.item; chosen(value) => { root.slid(root.item.id, value); } }
+}
+
 // Un appareil. Un seul bouton prend la place de l'icône ; plusieurs font une ligne.
 component Device inherits VerticalLayout {
     in property <ControlGroup> group;
     callback pressed(string);
     callback slid(string, float);
     private property <bool> named: root.group.title != "" || root.group.detail != "" || root.group.value != "";
+    private property <int> tab: root.group.tabs.length > 0 && Tabs.group == root.group.tabs[0].id ? min(Tabs.index, root.group.tabs.length - 1) : 0;
     private property <bool> single: root.group.buttons.length == 1 && root.named;
     spacing: 8px;
     if root.named: HorizontalLayout {
@@ -283,48 +377,48 @@ component Device inherits VerticalLayout {
         }
         if root.group.value != "": Measure { value: root.group.value; unit: root.group.unit; }
     }
-    if root.group.buttons.length > 0 && !root.single: Rectangle {
-        border-radius: KitThemeContext.current.shape.radius-control;
-        background: KitThemeContext.current.control-fill;
-        border-width: 1px;
-        border-color: KitThemeContext.current.control-border;
-        accessible-role: groupbox;
-        accessible-label: root.group.title;
-        // Un seul bloc, sur une ligne : les boutons se partagent la largeur.
-        HorizontalLayout {
-            padding: 3px;
-            spacing: 2px;
-            for item in root.group.buttons: IconToggle {
-                preferred-width: 0px;
-                horizontal-stretch: 1;
-                grouped: true;
-                on: item.on;
-                tint: item.tint;
-                glyph: item.glyph;
-                label: item.label;
-                activated => { root.pressed(item.id); }
-            }
+    if root.group.buttons.length > 0 && !root.single: ButtonBar {
+        label: root.group.title;
+        for item in root.group.buttons: IconToggle {
+            preferred-width: 0px;
+            horizontal-stretch: 1;
+            grouped: true;
+            on: item.on;
+            tint: item.tint;
+            glyph: item.glyph;
+            label: item.label;
+            activated => { root.pressed(item.id); }
         }
     }
-    for item in root.group.sliders: HorizontalLayout {
-        spacing: 12px;
-        if item.has-icon && item.toggle != "": VerticalLayout {
-            alignment: center;
-            IconToggle {
-                width: 52px;
-                on: item.on;
-                tint: item.tint;
-                glyph: item.glyph;
-                label: item.on ? @tr("Éteindre {}", item.label) : @tr("Allumer {}", item.label);
-                activated => { root.pressed(item.toggle); }
+    for item in root.group.sliders: SliderRow {
+        item: item;
+        pressed(id) => { root.pressed(id); }
+        slid(id, value) => { root.slid(id, value); }
+    }
+    if root.group.tabs.length > 0: Rectangle {
+        height: 56px;
+        for item[index] in root.group.tabs: SliderRow {
+            width: parent.width;
+            visible: index == root.tab;
+            item: item;
+            pressed(id) => { root.pressed(id); }
+            slid(id, value) => { root.slid(id, value); }
+        }
+    }
+    if root.group.tabs.length > 0: ButtonBar {
+        label: root.group.tabs[0].label;
+        for item[index] in root.group.tabs: IconToggle {
+            preferred-width: 0px;
+            horizontal-stretch: 1;
+            grouped: true;
+            on: index == root.tab;
+            glyph: item.tab-glyph;
+            label: item.tab-label;
+            activated => {
+                Tabs.group = root.group.tabs[0].id;
+                Tabs.index = index;
             }
         }
-        // Même largeur qu'un bouton : les curseurs restent alignés.
-        if item.has-icon && item.toggle == "": VerticalLayout {
-            alignment: center;
-            StateIcon { glyph: item.glyph; }
-        }
-        TintSlider { item: item; chosen(value) => { root.slid(item.id, value); } }
     }
 }
 

@@ -901,6 +901,12 @@ msgstr "conversations not deleted"
 msgid "conversations précédentes illisibles"
 msgstr "previous conversations unreadable"
 
+msgid "couleur illisible : « {text} », attendu #rrggbb"
+msgstr "unreadable color: “{text}”, expected #rrggbb"
+
+msgid "couleurs d'un curseur : il en faut de 2 à {max}"
+msgstr "a slider needs 2 to {max} colors"
+
 msgid "curseur incohérent : valeur hors de min et max, ou pas invalide"
 msgstr "inconsistent slider: value outside min and max, or invalid step"
 

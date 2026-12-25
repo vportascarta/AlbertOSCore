@@ -71,6 +71,16 @@ const CONTROLS: &str = r#"[
     {"title":"Serrure","detail":"verrouillée","buttons":[{"id":"l2","icon":"lock","label":"Déverrouiller","on":true,"tint":"good"}]}]}
 ]"#;
 
+/// Lampe de couleur dont les trois curseurs partagent une place.
+const COLORS: &str = r##"[
+  {"type":"controls","title":"Salon","groups":[
+    {"sliders":[
+      {"id":"dim","label":"Plafonnier","value":60,"unit":"%","icon":"lightbulb","toggle":"t","on":true,"color":"#2060ff","tab":{"icon":"sun","label":"Intensité"}},
+      {"id":"hue","label":"Plafonnier","value":0,"max":360,"icon":"lightbulb","toggle":"t","on":true,"color":"#2060ff","colors":["#ff0000","#ffff00","#00ff00","#00ffff","#0000ff","#ff00ff","#ff0000"],"tab":{"icon":"palette","label":"Couleur"}},
+      {"id":"white","label":"Plafonnier","value":4000,"min":2000,"max":6500,"step":50,"unit":"K","icon":"lightbulb","toggle":"t","on":true,"color":"#2060ff","colors":["#ff890e","#ffd1a3","#fffefa"],"tab":{"icon":"thermometer-sun","label":"Blanc"}}]},
+    {"title":"Température","icon":"thermometer","value":"21,5","unit":"°C"}]}
+]"##;
+
 struct Bench {
     window: Rc<MinimalSoftwareWindow>,
     clock: Rc<Cell<Duration>>,
@@ -883,8 +893,54 @@ fn plein_ecran(bench: &Bench) {
     assert!((scale - 1.5).abs() < 0.01, "{scale}");
 }
 
+/// Lampe dont un bouton amène chaque réglage : intensité, couleur, blanc.
+fn couleurs(bench: &Bench) {
+    let tile = |hue: u32| Event::Tile {
+        module: "Maison".to_owned(),
+        source: "Maison".to_owned(),
+        widgets: widget::parse(&COLORS.replace("\"value\":0,", &format!("\"value\":{hue},")))
+            .unwrap(),
+    };
+    bench.apply(tile(0));
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    bench.ui.global::<Logic>().on_slide({
+        let (sent, view) = (Rc::clone(&sent), Rc::clone(&bench.view));
+        move |source, id, value| {
+            let action = view.borrow_mut().slide(&source, &id, value);
+            sent.borrow_mut().push(action);
+        }
+    });
+    // La carte seule : le visage, à gauche, bouge d'une image à l'autre.
+    let card = |name: &str| -> Vec<u8> {
+        let picture = bench.draw(name, 1280, 720);
+        let lines = picture.chunks(1280 * 3).take(260);
+        lines.flat_map(|line| line[372 * 3..].to_vec()).collect()
+    };
+    let first = card("couleurs");
+    // Le bouton de la palette amène l'arc-en-ciel ; son milieu est la teinte 180.
+    bench.tap(591.0, 152.0);
+    assert!(card("couleurs-teinte") != first);
+    bench.tap(623.0, 102.0);
+    assert_eq!(*sent.borrow(), ["hue=180"]);
+    let chosen = card("couleurs-choisie");
+    // La tuile que renvoie le module ne ramène pas à l'intensité.
+    bench.apply(tile(180));
+    assert!(card("couleurs-renvoyee") == chosen);
+    bench.tap(725.0, 152.0);
+    bench.apply(settings("clair"));
+    bench.draw("couleurs-blanc", 1280, 720);
+    bench.draw("couleurs-blanc", 800, 480);
+    bench.apply(settings("ocean"));
+    card("couleurs");
+    bench.tap(457.0, 152.0);
+    bench.apply(tile(0));
+    assert!(card("couleurs") == first);
+    assert_eq!(sent.borrow().len(), 1);
+}
+
 /// Boutons à icône et curseurs d'une tuile.
 fn reglables(bench: &Bench) {
+    couleurs(bench);
     let tile = |volume: u32| {
         let json = CONTROLS.replace("\"value\":35", &format!("\"value\":{volume}"));
         Event::Tile {

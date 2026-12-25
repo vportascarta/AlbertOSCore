@@ -10,7 +10,8 @@ use std::time::{Duration, Instant};
 use albertos_core::config::{Display, Rest};
 use albertos_core::icon;
 use albertos_core::widget::{
-    CANCEL, ChartKind, Group, Slider, Tint as CoreTint, Tone as CoreTone, Widget,
+    CANCEL, ChartKind, Color as CoreColor, Group, Slider, Tint as CoreTint, Tone as CoreTone,
+    Widget,
 };
 use albertos_core::{Event, Phase as CorePhase};
 use albertos_i18n::{self as i18n, Language, tr};
@@ -21,7 +22,9 @@ use albertos_ui::{
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use slint::{ComponentHandle, Image, Model, ModelRc, SharedPixelBuffer, SharedString, VecModel};
+use slint::{
+    Color, ComponentHandle, Image, Model, ModelRc, SharedPixelBuffer, SharedString, VecModel,
+};
 
 use crate::avatar::Avatar;
 use crate::history::{History, Item};
@@ -777,8 +780,32 @@ fn narrow(value: f64) -> f32 {
     value as f32
 }
 
+fn paint(color: CoreColor) -> Color {
+    Color::from_rgb_u8(color.red, color.green, color.blue)
+}
+
+/// Noir ou blanc, selon ce qui se lit le mieux sur `color`.
+fn ink(color: CoreColor) -> Color {
+    let linear = |channel: u8| (f64::from(channel) / 255.0).powf(2.2);
+    let luminance =
+        0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue);
+    // Au-delà, le noir contraste plus que le blanc.
+    if luminance > 0.18 {
+        Color::from_rgb_u8(0, 0, 0)
+    } else {
+        Color::from_rgb_u8(255, 255, 255)
+    }
+}
+
 fn slider(slider: Slider) -> SliderItem {
+    let tab = slider.tab.as_ref();
     SliderItem {
+        has_paint: slider.color.is_some(),
+        paint: slider.color.map_or_default(paint),
+        ink: slider.color.map_or_default(ink),
+        colors: model(slider.colors.into_iter().map(paint)),
+        tab_glyph: glyph(tab.map_or("", |tab| &tab.icon)),
+        tab_label: tab.map_or("", |tab| &tab.label).into(),
         id: slider.id.into(),
         label: slider.label.into(),
         value: narrow(slider.value),
@@ -825,6 +852,11 @@ fn capitalize(text: &str) -> String {
 }
 
 fn device(group: Group) -> ControlGroup {
+    let (tabs, sliders) = if group.is_tabbed() {
+        (group.sliders, Vec::new())
+    } else {
+        (Vec::new(), group.sliders)
+    };
     ControlGroup {
         title: group.title.into(),
         detail: capitalize(&group.detail).into(),
@@ -843,7 +875,8 @@ fn device(group: Group) -> ControlGroup {
             on: button.on,
             tint: convert_tint(button.tint),
         })),
-        sliders: model(group.sliders.into_iter().map(slider)),
+        sliders: model(sliders.into_iter().map(slider)),
+        tabs: model(tabs.into_iter().map(slider)),
     }
 }
 

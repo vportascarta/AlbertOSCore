@@ -901,6 +901,12 @@ msgstr "conversations non effacées"
 msgid "conversations précédentes illisibles"
 msgstr "conversations précédentes illisibles"
 
+msgid "couleur illisible : « {text} », attendu #rrggbb"
+msgstr "couleur illisible : « {text} », attendu #rrggbb"
+
+msgid "couleurs d'un curseur : il en faut de 2 à {max}"
+msgstr "couleurs d'un curseur : il en faut de 2 à {max}"
+
 msgid "curseur incohérent : valeur hors de min et max, ou pas invalide"
 msgstr "curseur incohérent : valeur hors de min et max, ou pas invalide"
 

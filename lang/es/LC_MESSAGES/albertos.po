@@ -901,6 +901,12 @@ msgstr "conversaciones no borradas"
 msgid "conversations précédentes illisibles"
 msgstr "conversaciones anteriores ilegibles"
 
+msgid "couleur illisible : « {text} », attendu #rrggbb"
+msgstr "color ilegible: «{text}», se esperaba #rrggbb"
+
+msgid "couleurs d'un curseur : il en faut de 2 à {max}"
+msgstr "los colores de un control deslizante deben ser de 2 a {max}"
+
 msgid "curseur incohérent : valeur hors de min et max, ou pas invalide"
 msgstr "control deslizante incoherente: valor fuera de min y max, o paso no válido"
 

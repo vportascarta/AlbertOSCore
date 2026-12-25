@@ -150,7 +150,7 @@ Si le fichier d'un module change, il s'arrête et redemande ton accord.
 
 **Home Assistant :** dans ton profil Home Assistant, page Sécurité, crée un jeton d'accès de longue durée. Colle-le dans le module avec l'adresse, puis choisis les entités visibles et commandables, par exemple `light.*, climate.salon`. **Entités affichées en permanence** choisit celles de la page de repos ; vide, elle montre les 40 premières, une carte par pièce de Home Assistant. Une entité masquée dans Home Assistant n'est ni affichée ni trouvée par l'assistant, et chaque capteur garde la précision d'affichage choisie là-bas. Les serrures, alarmes, garages et scènes demandent toujours un toucher à l'écran : l'assistant seul ne peut pas les actionner. Les scènes peuvent être libérées dans les réglages.
 
-Pour régler un appareil depuis sa carte, ajoute-le aux **entités commandables**, sous l'outil **Commander un appareil** : `light.*, fan.*, climate.*, media_player.*, cover.*`. Une lampe à intensité variable, un ventilateur à plusieurs vitesses, un thermostat ou un lecteur ont alors leur curseur et leurs boutons.
+Pour régler un appareil depuis sa carte, ajoute-le aux **entités commandables**, sous l'outil **Commander un appareil** : `light.*, fan.*, climate.*, media_player.*, cover.*`. Une lampe à intensité variable, un ventilateur à plusieurs vitesses, un thermostat ou un lecteur ont alors leur curseur et leurs boutons. Allumée, une lampe de couleur a aussi des boutons sous son curseur, pour passer de l'intensité à la couleur ou au blanc, chaud ou froid. L'assistant sait aussi le faire : « Mets le salon en bleu. »
 
 N'installe que des modules dont tu connais l'auteur : un module autorisé lit ses réglages et peut les envoyer aux adresses que tu lui as permises.
 

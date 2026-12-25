@@ -25,6 +25,8 @@ const MAX_ITEMS: usize = 200;
 pub const CANCEL: &str = "cancel";
 /// Boutons à icône par bloc : ils doivent rester assez larges pour un doigt.
 const MAX_BUTTONS: usize = 8;
+/// Couleurs le long d'un curseur : assez pour un arc-en-ciel.
+const MAX_COLORS: usize = 16;
 
 /// Importance d'une valeur ou d'un bouton.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +99,48 @@ pub enum Tint {
     Danger,
 }
 
+/// Couleur exacte, écrite `#rrggbb` : celle d'une lampe, d'une ligne de métro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct Color {
+    /// Rouge.
+    pub red: u8,
+    /// Vert.
+    pub green: u8,
+    /// Bleu.
+    pub blue: u8,
+}
+
+impl TryFrom<String> for Color {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        let digits = text
+            .strip_prefix('#')
+            .filter(|digits| digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit()));
+        let number = digits.and_then(|digits| u32::from_str_radix(digits, 16).ok());
+        let [_, red, green, blue] = number
+            .ok_or_else(|| tr!("couleur illisible : « {text} », attendu #rrggbb", text))?
+            .to_be_bytes();
+        Ok(Self { red, green, blue })
+    }
+}
+
+impl From<Color> for String {
+    fn from(color: Color) -> Self {
+        format!("#{:02x}{:02x}{:02x}", color.red, color.green, color.blue)
+    }
+}
+
+/// Bouton qui amène un curseur, quand un appareil n'en montre qu'un à la fois.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Tab {
+    /// Nom d'une [icône](crate::icon).
+    pub icon: String,
+    /// Ce que règle le curseur, pour qui ne voit pas l'icône.
+    pub label: String,
+}
+
 /// Bouton réduit à son icône.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Button {
@@ -147,6 +191,15 @@ pub struct Slider {
     /// Couleur de la barre.
     #[serde(default)]
     pub tint: Tint,
+    /// Couleur exacte de l'icône allumée, à la place de `tint`.
+    #[serde(default)]
+    pub color: Option<Color>,
+    /// Couleurs peintes le long de la barre, à écarts égaux, de `min` à `max`.
+    #[serde(default)]
+    pub colors: Vec<Color>,
+    /// Bouton qui amène ce curseur. Si tous ceux du groupe en ont un, un seul se montre.
+    #[serde(default)]
+    pub tab: Option<Tab>,
 }
 
 /// Appareil d'une carte de commandes. Sans bouton ni curseur, son état seulement.
@@ -185,6 +238,12 @@ pub struct Group {
 }
 
 impl Group {
+    /// Vrai si les curseurs se partagent une place, un bouton amenant chacun.
+    #[must_use]
+    pub fn is_tabbed(&self) -> bool {
+        self.sliders.len() > 1 && self.sliders.iter().all(|slider| slider.tab.is_some())
+    }
+
     fn check(&self) -> Result<(), Error> {
         if !self.sliders.iter().all(Slider::is_coherent) {
             return Err(Error::tool(tr!(
@@ -197,14 +256,24 @@ impl Group {
         {
             return Err(Error::tool(tr!("niveau hors de 0 à 100")));
         }
-        if self.buttons.len() > MAX_BUTTONS {
+        let mut painted = self.sliders.iter().map(|slider| slider.colors.len());
+        if painted.any(|count| count == 1 || count > MAX_COLORS) {
+            return Err(Error::tool(tr!(
+                "couleurs d'un curseur : il en faut de 2 à {max}",
+                max = MAX_COLORS
+            )));
+        }
+        let tabs = self.sliders.iter().filter_map(|slider| slider.tab.as_ref());
+        let longest = self.buttons.len().max(tabs.clone().count());
+        if longest > MAX_BUTTONS {
             return Err(Error::tool(tr!(
                 "trop de boutons sur une ligne : {buttons}, maximum {max}",
-                buttons = self.buttons.len(),
+                buttons = longest,
                 max = MAX_BUTTONS
             )));
         }
         let buttons = self.buttons.iter().map(|button| &button.icon);
+        let buttons = buttons.chain(tabs.map(|tab| &tab.icon));
         // Seul un bouton a besoin d'une icône.
         let sliders = self.sliders.iter().map(|slider| &slider.icon);
         let others = sliders.chain([&self.icon]).filter(|name| !name.is_empty());
@@ -475,6 +544,10 @@ mod tests {
             r#"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":101}]}]}]"#,
             r#"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":0,"step":0}]}]}]"#,
             r#"[{"type":"controls","groups":[{"buttons":[{"id":"a","label":"a","icon":"licorne"}]}]}]"#,
+            r##"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":0,"colors":["#ff0000"]}]}]}]"##,
+            r##"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":0,"color":"#f00"}]}]}]"##,
+            r##"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":0,"color":"#+12345"}]}]}]"##,
+            r#"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":0,"tab":{"icon":"licorne","label":"a"}}]}]}]"#,
         ] {
             assert!(parse(json).unwrap_err().is_tool(), "{json}");
         }
@@ -492,6 +565,22 @@ mod tests {
         assert_eq!(sliders[0].action(20.299_999), "t=20.3");
         assert_eq!(sliders[0].action(-4.0), "t=5");
         assert_eq!(sliders[0].action(99.0), "t=30");
+    }
+
+    #[test]
+    fn des_curseurs_partagent_une_place() {
+        let group = |second: &str| -> Group {
+            let json = r##"{"sliders":[
+                {"id":"a","label":"a","value":1,"color":"#FF8000","tab":{"icon":"sun","label":"a"}},
+                {"id":"b","label":"b","value":1,"colors":["#ff0000","#00ff00"]SECOND}]}"##;
+            serde_json::from_str(&json.replace("SECOND", second)).unwrap()
+        };
+        let tabbed = group(r#","tab":{"icon":"palette","label":"b"}"#);
+        tabbed.check().unwrap();
+        assert!(tabbed.is_tabbed());
+        assert_eq!(String::from(tabbed.sliders[0].color.unwrap()), "#ff8000");
+        // Sans bouton pour y revenir, un curseur caché serait perdu : tous se montrent.
+        assert!(!group("").is_tabbed());
     }
 
     #[test]

@@ -1,4 +1,11 @@
 {
+  "0.6.0": {
+    "fr": ["Les lampes de couleur se règlent depuis leur carte ou à la voix : intensité, couleur, blanc chaud ou froid.", "Tout module peut colorer un curseur et en réunir plusieurs au même endroit."],
+    "en": ["Color lights can be adjusted from their card or by voice: brightness, color, warm or cool white.", "Any module can color a slider and group several in one place."],
+    "es": ["Las luces de color se ajustan desde su tarjeta o con la voz: intensidad, color, blanco cálido o frío.", "Cualquier módulo puede colorear un control deslizante y reunir varios en un mismo lugar."],
+    "it": ["Le luci colorate si regolano dalla loro scheda o a voce: intensità, colore, bianco caldo o freddo.", "Ogni modulo può colorare un cursore e riunirne diversi nello stesso posto."],
+    "pt": ["As lâmpadas coloridas são ajustadas pelo cartão ou por voz: intensidade, cor, branco quente ou frio.", "Qualquer módulo pode colorir um controle deslizante e reunir vários no mesmo lugar."]
+  },
   "0.5.1": {
     "fr": ["Après un démarrage ou une coupure du réseau, la météo et la maison s’affichent peu après le retour de la connexion, au lieu d’attendre jusqu’à 15 minutes.", "Un appareil neuf démarre sans module : installe ceux que tu veux depuis la page d’administration. Les modules déjà installés restent en place."],
     "en": ["After a start or a network outage, the weather and home tiles come back soon after the connection does, instead of taking up to 15 minutes.", "A new device starts without modules: install the ones you want from the admin page. Modules already installed stay in place."],
