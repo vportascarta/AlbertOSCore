@@ -602,6 +602,12 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - La recherche de 3 h 30 a déjà lieu dans ce cas : il reste à montrer son résultat, aujourd’hui visible seulement dans Réglages > Mise à jour et dans l’administration.
   - Une seule notification par version, même après un redémarrage ; la toucher ouvre Réglages > Mise à jour. Rien ne s’installe sans un accord.
   - Sans son la nuit, et selon « Ne pas déranger ». Rien pour une version qui n’a pas tenu au dernier essai.
+- [ ] **Éteindre et redémarrer** (système complet seulement) : aujourd’hui, un appui court sur le bouton d’alimentation ne fait rien, et « Redémarrer » n’apparaît qu’après une mise à jour. Il reste à couper le courant, ce qui peut perdre les dernières secondes d’historique.
+  - **Bouton d’alimentation :** un appui court éteint proprement. Le noyau le signale déjà, mais rien ne l’écoute : ajouter `systemd-logind` (`HandlePowerKey=poweroff`) ou un petit service. L’appui long, qui coupe tout, reste géré par la machine.
+  - **Menu :** « Redémarrer » et « Éteindre » dans les réglages de l’écran et dans l’administration, page Appareil, avec une confirmation. Celle d’« Éteindre » dit qu’il faudra appuyer sur le bouton de l’appareil pour le rallumer, et que minuteurs et rappels ne sonneront pas d’ici là.
+  - **Commande :** `restart` existe dans `albertos-system` ; il manque `shutdown`. Les deux enregistrent d’abord l’historique, et sont refusés pendant l’installation d’une mise à jour.
+  - **Plus tard :** réservés à un administrateur dans la page de configuration (étape 15). Le bouton physique reste ouvert à tous.
+  - **Fini quand :** dans QEMU, `system_powerdown` et les deux boutons du menu arrêtent ou redémarrent sans perdre le dernier message ; puis essai du vrai bouton sur le PC réel.
 - [ ] **Canal bêta :** essayer une préversion (`0.9.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
   - **Choix du canal :** Stable, par défaut, ou Bêta, dans Réglages > Mise à jour et dans l’administration. L’écran prévient que des choses peuvent mal marcher.
   - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` d’`AlbertOSCore` refuse d’annoncer une préversion sur le canal stable.
