@@ -1,4 +1,11 @@
 {
+  "0.7.0": {
+    "fr": ["Le module Maison commande plus d’appareils : position et inclinaison des volets, oscillation des ventilateurs, humidité, aspirateurs, nombres, listes, mises à jour et alarmes sans code."],
+    "en": ["The Home module controls more devices: blind position and tilt, fan oscillation, humidity, vacuums, numbers, lists, updates and alarms without a code."],
+    "es": ["El módulo Casa controla más aparatos: posición e inclinación de persianas, oscilación de ventiladores, humedad, aspiradoras, números, listas, actualizaciones y alarmas sin código."],
+    "it": ["Il modulo Casa comanda più apparecchi: posizione e inclinazione delle tapparelle, oscillazione dei ventilatori, umidità, aspirapolvere, numeri, elenchi, aggiornamenti e allarmi senza codice."],
+    "pt": ["O módulo Casa controla mais aparelhos: posição e inclinação de persianas, oscilação de ventiladores, umidade, aspiradores, números, listas, atualizações e alarmes sem código."]
+  },
   "0.6.0": {
     "fr": ["Les lampes de couleur se règlent depuis leur carte ou à la voix : intensité, couleur, blanc chaud ou froid.", "Tout module peut colorer un curseur et en réunir plusieurs au même endroit."],
     "en": ["Color lights can be adjusted from their card or by voice: brightness, color, warm or cool white.", "Any module can color a slider and group several in one place."],

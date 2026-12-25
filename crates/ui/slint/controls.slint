@@ -299,6 +299,23 @@ component ButtonBar inherits Rectangle {
     }
 }
 
+// Boutons d'un appareil.
+component Buttons inherits ButtonBar {
+    in property <ControlGroup> group;
+    callback pressed(string);
+    label: root.group.title;
+    for item in root.group.buttons: IconToggle {
+        preferred-width: 0px;
+        horizontal-stretch: 1;
+        grouped: true;
+        on: item.on;
+        tint: item.tint;
+        glyph: item.glyph;
+        label: item.label;
+        activated => { root.pressed(item.id); }
+    }
+}
+
 // Curseur, précédé de son icône.
 component SliderRow inherits HorizontalLayout {
     in property <SliderItem> item;
@@ -377,18 +394,9 @@ component Device inherits VerticalLayout {
         }
         if root.group.value != "": Measure { value: root.group.value; unit: root.group.unit; }
     }
-    if root.group.buttons.length > 0 && !root.single: ButtonBar {
-        label: root.group.title;
-        for item in root.group.buttons: IconToggle {
-            preferred-width: 0px;
-            horizontal-stretch: 1;
-            grouped: true;
-            on: item.on;
-            tint: item.tint;
-            glyph: item.glyph;
-            label: item.label;
-            activated => { root.pressed(item.id); }
-        }
+    if root.group.buttons.length > 0 && root.named && !root.single: Buttons {
+        group: root.group;
+        pressed(id) => { root.pressed(id); }
     }
     for item in root.group.sliders: SliderRow {
         item: item;
@@ -419,6 +427,11 @@ component Device inherits VerticalLayout {
                 Tabs.index = index;
             }
         }
+    }
+    // Sans nom au-dessus, les boutons suivent le curseur, qui dit de quel appareil il s'agit.
+    if root.group.buttons.length > 0 && !root.named: Buttons {
+        group: root.group;
+        pressed(id) => { root.pressed(id); }
     }
 }
 

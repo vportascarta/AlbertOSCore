@@ -65,7 +65,8 @@ const CONTROLS: &str = r#"[
      "buttons":[{"id":"off","icon":"power","label":"Éteindre"},{"id":"heat","icon":"flame","label":"Chauffage","on":true,"tint":"heat"},{"id":"cool","icon":"snowflake","label":"Climatisation","tint":"cool"}],
      "sliders":[{"id":"temp","label":"Consigne","value":21.5,"min":7,"max":30,"step":0.5,"unit":"°","icon":"thermometer","tint":"heat"}]},
     {"sliders":[{"id":"night","label":"Veilleuse au-dessus du lit","value":0,"unit":"%","icon":"lightbulb-off","toggle":"u","tint":"light"},
-      {"id":"fan","label":"Ventilateur","value":2,"max":3,"unit":"/ 3","icon":"fan","toggle":"v","on":true}]},
+      {"id":"fan","label":"Ventilateur","value":2,"max":3,"unit":"/ 3","icon":"fan","toggle":"v","on":true}],
+     "buttons":[{"id":"swing","icon":"move-horizontal","label":"Oscillation","on":true},{"id":"way","icon":"rotate-cw","label":"Changer le sens"}]},
     {"title":"Humidité","icon":"droplets","on":true,"tint":"cool","value":"41","unit":"%","level":41},
     {"title":"Fenêtre","detail":"ouverte","icon":"door-open","on":true,"tint":"warning"},
     {"title":"Serrure","detail":"verrouillée","buttons":[{"id":"l2","icon":"lock","label":"Déverrouiller","on":true,"tint":"good"}]}]}

@@ -409,6 +409,28 @@ async fn home_assistant_at(
         { "entity_id": "light.salon", "state": "off", "attributes": { "friendly_name": "Lampe salon" } },
         { "entity_id": "lock.entree", "state": "locked", "attributes": { "friendly_name": "Porte" } },
         { "entity_id": "sensor.secret", "state": "42", "attributes": {} },
+        // Un appareil de chaque sorte : l'hôte refuse une carte mal formée.
+        { "entity_id": "light.couleur", "state": "on", "attributes": { "brightness": 200,
+            "supported_color_modes": ["color_temp", "hs"], "hs_color": [30, 90],
+            "rgb_color": [255, 140, 25], "color_temp_kelvin": null } },
+        { "entity_id": "cover.store", "state": "open", "attributes": { "device_class": "blind",
+            "supported_features": 143, "current_position": 40, "current_tilt_position": 70 } },
+        { "entity_id": "fan.salon", "state": "on", "attributes": { "supported_features": 7,
+            "percentage": 50, "percentage_step": 25, "oscillating": true } },
+        { "entity_id": "humidifier.cave", "state": "on", "attributes": { "humidity": 45,
+            "current_humidity": 52, "min_humidity": 30, "max_humidity": 80 } },
+        { "entity_id": "climate.salon", "state": "heat_cool", "attributes": {
+            "supported_features": 2, "min_temp": 7, "max_temp": 30, "target_temp_low": 19,
+            "target_temp_high": 24, "hvac_modes": ["off", "heat_cool"] } },
+        { "entity_id": "media_player.tele", "state": "playing", "attributes": {
+            "supported_features": 316_857, "repeat": "one", "shuffle": true } },
+        { "entity_id": "vacuum.robot", "state": "docked", "attributes": { "supported_features": 9756 } },
+        { "entity_id": "input_number.delai", "state": "2.5", "attributes": { "min": 0, "max": 10, "step": 0.5 } },
+        { "entity_id": "select.mode", "state": "Éco", "attributes": { "options": ["Éco", "Confort"] } },
+        { "entity_id": "update.routeur", "state": "on", "attributes": { "supported_features": 1,
+            "installed_version": "1.2", "latest_version": "1.3" } },
+        { "entity_id": "alarm_control_panel.maison", "state": "armed_home", "attributes": {
+            "supported_features": 55, "code_format": null } },
     ]);
     tokio::spawn(async move {
         loop {
@@ -502,6 +524,39 @@ fn buttons(widgets: &[Widget]) -> Vec<String> {
     actions.flatten().map(|action| action.id.clone()).collect()
 }
 
+/// Une liste s'ouvre sur une carte de choix, et une mise à jour attend un accord.
+async fn liste_et_mise_a_jour(bench: &mut Bench, services: &mut mpsc::UnboundedReceiver<Value>) {
+    let modules = bench.modules.clone();
+    modules.action("Maison", "choose:select.mode");
+    let opened = async {
+        while let Some(event) = bench.events.recv().await {
+            if let Event::Tile { widgets, .. } = event
+                && buttons(&widgets).contains(&"pick:select.mode=Confort".to_owned())
+            {
+                return;
+            }
+        }
+    };
+    timeout(Duration::from_secs(5), opened).await.unwrap();
+    modules.action("Maison", "pick:select.mode=Confort");
+    let served = timeout(Duration::from_secs(5), services.recv());
+    let served = served.await.unwrap().unwrap();
+    assert!(served.as_str().unwrap().contains("/select/select_option "));
+    let install = json!({ "entity_id": "update.routeur", "action": "install" });
+    assert_eq!(
+        buttons(
+            &modules
+                .call("home-assistant__control", &install)
+                .await
+                .unwrap()
+                .widgets
+        )
+        .len(),
+        2
+    );
+    services.try_recv().unwrap_err();
+}
+
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "demande les modules compilés"]
 async fn maison() {
@@ -509,7 +564,12 @@ async fn maison() {
     let settings = [
         ("url", format!("http://{host}")),
         ("token", "jeton".to_owned()),
-        ("controllable", "light.*, lock.*".to_owned()),
+        (
+            "controllable",
+            "light.*, lock.*, cover.*, fan.*, humidifier.*, climate.*, media_player.*, vacuum.*, \
+             input_number.*, select.*, update.*, alarm_control_panel.*"
+                .to_owned(),
+        ),
         // Vide : la tuile montre quand même les appareils permis.
         ("tiles", String::new()),
     ];
@@ -568,6 +628,8 @@ async fn maison() {
         .unwrap();
     assert!(served.unwrap().as_str().unwrap().contains("/lock/unlock "));
 
+    liste_et_mise_a_jour(&mut bench, &mut services).await;
+
     // Un changement en direct met la tuile à jour.
     push.send(json!({ "entity_id": "light.salon", "state": "on",
         "attributes": { "friendly_name": "Lampe salon" } }))
@@ -576,10 +638,13 @@ async fn maison() {
     let wait = async {
         while let Some(event) = bench.events.recv().await {
             if let Event::Tile { widgets, .. } = event
+                // La demande d'accord, le salon, puis les autres appareils.
                 && let [
+                    Widget::Actions { .. },
                     Widget::Controls { title, groups, .. },
-                    Widget::Controls { .. },
+                    Widget::Controls { groups: others, .. },
                 ] = widgets.as_slice()
+                && others.len() == 12
                 && title == "Salon"
                 && groups[0].detail == "allumé"
                 && groups[0].buttons[0].on
