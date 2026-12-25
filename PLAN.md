@@ -246,7 +246,7 @@ world module {
 - **Permissions :** un module ne voit que sa configuration (jetons compris) et les hôtes approuvés à l’installation. Il reste chargé entre les appels pour garder ses connexions.
 - **Limites :** plafonds de mémoire et de temps par appel.
 - **Ajout :** un `.wasm` déposé dans `/data/modules`, rechargé à chaud ; l’ancienne version reste en cas d’échec.
-- **Versions :** WASI 0.2 (`wasm32-wasip2`) au début ; le contrat WIT n’évolue que par nouvelle version, et l’ancienne reste acceptée un temps (étape 12).
+- **Versions :** WASI 0.2 (`wasm32-wasip2`) au début ; le contrat WIT n’évolue que par nouvelle version, et l’ancienne restera acceptée un temps à partir de la v1 (étape 12).
 
 ## Sécurité
 
@@ -390,24 +390,28 @@ flowchart TD
 
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
-| 12. Contrat à interfaces versionnées | Un module continue de marcher, et l'ancien contrat cohabite un temps avec le nouveau | |
+| 12. Contrat à interfaces versionnées | Une version par capacité, encore en 0.X ; la cohabitation des contrats vient avec la v1 | |
 | 13. Mélangeur et volumes | Volumes séparés, sons qui se superposent | |
 | 14. Pages de widgets | Plusieurs pages de repos | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
-| 16. Modules par personne, contrat 1.0 figé | Accès, réglages et données de chacun | 12, 15 |
+| 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
 | 17. Voix locale | openWakeWord, faster-whisper et Piper dans l'appareil | |
 | 18. Musique | Lecteur Sendspin | 13 |
 | 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
 
-L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17, et la 18 après la 13, peuvent être avancées : elles ne touchent pas aux profils.
+L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17, et la 18 après la 13, peuvent être avancées : elles ne touchent pas aux profils.
 
 ### 12. Contrat à interfaces versionnées
 
 **Problème :** les fonctions du contrat 0.2 sont posées directement dans le `world`. Elles n'ont donc aucune version dans le fichier compilé, et Wasmtime ne peut pas rapprocher deux versions compatibles. Il ne le fait que pour des interfaces nommées, comme `albertos:module/http@1.2.0`.
 
 - **Forme :** une interface par capacité fournie (`log`, `http`, `websocket`, `notifications`, `context`) et une interface `guest` pour ce que le module écrit.
-- **Version :** `1.0.0-rc.1` pendant les étapes 12 à 16. Une préversion n'est compatible qu'avec elle-même, ce qui permet encore de tout changer ; elle ne profite donc pas de la dépréciation progressive et ne sort que sur le [canal bêta](#à-ajouter).
+- **Version :** le contrat reste en `0.X.Y` (décidé le 24 décembre 2026) ; cette étape donne la `0.3.0`. Y monte pour un ajout compatible, X pour un changement cassant. Wasmtime suit la même règle : il rapproche 0.3.0 et 0.3.1, jamais 0.3 et 0.4.
+- **Avant la v1 :** un changement cassant est permis, sans cohabitation. L'hôte n'accepte que le contrat courant et refuse un module d'un ancien contrat avec une phrase claire, qui demande sa nouvelle version ; ses réglages restent en place. Les nouveautés l'annoncent, et les modules recompilés entrent au magasin en même temps.
+- **Passage à la v1 :** ta décision, au plus tôt après l'étape 16. La dépréciation progressive commence là.
 - **`context`** : `supports(nom)` dit si l'hôte connaît un widget ou une capacité, `current-user()` dit pour qui le module travaille (étape 16).
+
+**À partir de la v1 :**
 
 | Changement | Permis dans 1.x ? |
 | --- | --- |
@@ -416,7 +420,7 @@ L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou 
 | Nouvelle fonction à écrire par le module | Oui, dans une interface facultative à part, que l'hôte cherche sans l'exiger |
 | Champ ajouté à un `record`, signature ou sens modifiés | Non : version 2, à côté de la 1 |
 
-**Dépréciation progressive :** un changement cassant ne coupe jamais un module d'un coup. L'ancien contrat et le nouveau marchent ensemble un bout de temps, sur le même appareil.
+**Dépréciation progressive, à partir de la v1 :** un changement cassant ne coupe jamais un module d'un coup. L'ancien contrat et le nouveau marchent ensemble un bout de temps, sur le même appareil.
 
 | Phase | Ancien contrat | Ce que voit la personne |
 | --- | --- | --- |
@@ -427,12 +431,12 @@ L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou 
 - **Durée :** au moins six mois entre les phases 1 et 3, dont trois en phase 2. Le retrait est annoncé dans les nouveautés, avec la version où il aura lieu.
 - **Dans l'hôte :** un dossier `wit/` et un `bindgen!` par contrat encore accepté, et un trait interne `Guest` avec un adaptateur pour chacun. Le reste du core ne connaît que `Guest` ; retirer un contrat revient à effacer son adaptateur.
 - **Mise à jour d'un module :** il garde son identifiant, ses réglages, ses hôtes approuvés et la place de ses widgets en changeant de contrat.
-- **Garde-fous dans les tests :** le contrat publié est copié dans `wit/publie/`, dans `AlbertOSCore`, et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée y est gardé et relancé à chaque test : c'est la vraie preuve.
-- **Dans `AlbertOSModules` :** il garde une copie du seul contrat le plus récent, celui que ses modules visent. Le contrôle de `scripts/verifier.sh`, qui exige une copie identique, est à adapter aux dossiers par version.
-- **Version minimale :** le champ `albertos` de `describe`, en place depuis la 0.8.0, refuse un module trop récent pour l'appareil. La dépréciation règle l'autre sens : un module trop ancien. Le magasin garde la dernière version de chaque module et dit sous quelle version d'AlbertOS elle marche.
-- **Contrat 0.2 :** premier à suivre cette règle. Il cohabite avec la 1.0 par son propre adaptateur, et les modules déjà installés continuent de marcher après la mise à jour. Un module 0.2 est traité comme `global` (étape 16). Le délai part de la sortie de la 1.0.0 figée. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) passent au nouveau contrat, comme `demo` et `essai` (`crates/test`).
+- **Garde-fous dans les tests, avec la v1 :** le contrat publié est copié dans `wit/publie/`, dans `AlbertOSCore`, et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée y est gardé et relancé à chaque test : c'est la vraie preuve.
+- **Dans `AlbertOSModules` :** il garde une copie du seul contrat le plus récent, celui que ses modules visent. Le contrôle de `scripts/verifier.sh`, qui exige une copie identique, convient jusqu'à la v1 ; il sera ensuite à adapter aux dossiers par version.
+- **Version minimale :** le champ `albertos` de `describe`, en place depuis la 0.8.0, refuse un module trop récent pour l'appareil. L'autre sens, un module trop ancien, est refusé avant la v1 et suit la dépréciation ensuite. Le magasin garde la dernière version de chaque module et dit sous quelle version d'AlbertOS elle marche.
+- **Contrat 0.2 :** remplacé par la 0.3.0, sans cohabitation. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) y passent, comme `demo` et `essai` (`crates/test`). Sur le PC réel, les modules installés seront à mettre à jour juste après l'appareil.
 
-**Fini quand :** un module 0.2 déjà compilé et un module du nouveau contrat tournent ensemble dans le même hôte, un module fait pour 1.0 tourne dans un hôte 1.1 d'essai, et un changement cassant fait échouer `cargo test`.
+**Fini quand :** tous les modules tournent avec la 0.3.0, un module fait pour 0.3.0 tourne dans un hôte 0.3.1 d'essai, et un module 0.2 est refusé avec la bonne phrase.
 
 ### 13. Mélangeur et volumes
 
@@ -497,7 +501,7 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 
 **Fini quand :** l'accueil, la mise à jour d'un appareil existant et le retour à l'ancienne version sont essayés dans QEMU, puis la mise à jour sur le PC réel.
 
-### 16. Modules par personne, contrat 1.0 figé
+### 16. Modules par personne
 
 `describe` déclare une portée, obligatoire :
 
@@ -518,7 +522,7 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 - **Coût :** le code compilé est partagé, seule la mémoire de travail se multiplie. À mesurer avec un module Python, le plus lourd, et quatre personnes.
 - **Preuve :** le module calendrier, prévu mais jamais écrit, naît dans `AlbertOSModules` et devient le premier module `user`.
 
-**Fini quand :** deux personnes ont chacune leur agenda sans voir celui de l'autre, y compris dans les outils, les notifications et le journal. Le contrat passe alors à `1.0.0`.
+**Fini quand :** deux personnes ont chacune leur agenda sans voir celui de l'autre, y compris dans les outils, les notifications et le journal. Le contrat peut alors passer en v1, si tu le décides.
 
 ### 17. Voix locale
 
@@ -608,14 +612,20 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - **Commande :** `restart` existe dans `albertos-system` ; il manque `shutdown`. Les deux enregistrent d’abord l’historique, et sont refusés pendant l’installation d’une mise à jour.
   - **Plus tard :** réservés à un administrateur dans la page de configuration (étape 15). Le bouton physique reste ouvert à tous.
   - **Fini quand :** dans QEMU, `system_powerdown` et les deux boutons du menu arrêtent ou redémarrent sans perdre le dernier message ; puis essai du vrai bouton sur le PC réel.
-- [ ] **Canal bêta :** essayer une préversion (`0.9.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
+- [ ] **Taille de l’affichage :** sur l’écran de 15 pouces en 1080p du PC réel, l’interface est trop grosse. `app/zoom.rs` ne connaît que les pixels : il agrandit 1,5 fois tout écran 1080p, qu’il soit au mur ou sur un bureau.
+  - **Réglage :** Compacte, Petite, Normale (celle d’aujourd’hui, par défaut) ou Grande, dans les réglages de l’écran et dans l’administration, page Appareil. En 1080p : 1, 1,25, 1,5 ou 1,75 fois. Ailleurs, la même proportion de l’agrandissement automatique.
+  - **Effet immédiat,** gardé dans `display.scale`. L’accueil le propose aussi.
+  - **Limites :** jamais moins de 1 fois, ni moins de 800 × 480 pixels logiques. Sur un petit écran, les choix sans effet n’apparaissent pas. Les cibles restent à 48 px logiques, soit environ 9 mm sur ce PC en Compacte.
+  - **Place gagnée :** elle sert aux colonnes de cartes, comme en 1440p.
+  - **Fini quand :** `rendu.rs` dessine chaque taille en 1080p et en 800 × 480 sans texte coupé, puis essai sur le PC réel.
+- [ ] **Canal bêta :** essayer une préversion (`0.10.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
   - **Choix du canal :** Stable, par défaut, ou Bêta, dans Réglages > Mise à jour et dans l’administration. L’écran prévient que des choses peuvent mal marcher.
   - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` d’`AlbertOSCore` refuse d’annoncer une préversion sur le canal stable.
-  - **Ce qu’un appareil bêta reçoit :** la plus récente des deux annonces. Il passe donc seul de `0.9.0-beta.2` à `0.9.0`.
+  - **Ce qu’un appareil bêta reçoit :** la plus récente des deux annonces. Il passe donc seul de `0.10.0-beta.2` à `0.10.0`.
   - **Quitter le canal :** RAUC refuse de reculer, donc l’appareil garde sa bêta jusqu’à la prochaine version stable plus récente. L’écran le dit.
-  - **À corriger d’abord :** `sort -V` classe `0.9.0-beta.1` après `0.9.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. Dans `AlbertOSWebsite`, `serveur/nginx.conf` et le tri des versions du site sont à revoir aussi.
+  - **À corriger d’abord :** `sort -V` classe `0.10.0-beta.1` après `0.10.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. Dans `AlbertOSWebsite`, `serveur/nginx.conf` et le tri des versions du site sont à revoir aussi.
   - **Sécurité :** même signature et même retour automatique à l’ancienne version que pour une version stable.
-  - **Contrat des modules :** les `1.0.0-rc` de l’étape 12 ne sortent que sur ce canal ; il faut donc le faire avant de les publier.
+  - **Contrat des modules :** un changement cassant du contrat (étape 12) s’essaie d’abord sur ce canal, avec ses modules recompilés.
   - **Fini quand :** dans QEMU, un appareil bêta passe d’une version stable qui a déjà ce choix à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale. Le PC réel reste sur Stable, sauf choix contraire.
 - [ ] **Magasin de modules depuis l’appareil :** la page du site existe depuis la 0.8.0. Il reste à parcourir, installer et mettre à jour un module depuis l’administration, sans passer par un fichier `.wasm`, en lisant `modules.json` et son empreinte.
 - [ ] **Publier le code :** le site annonce qu’il arrive bientôt. Trois dépôts à mettre en ligne ; les liens de l’un à l’autre (`../AlbertOSWebsite/…`) ne marchent que sur un poste et sont à remplacer.
