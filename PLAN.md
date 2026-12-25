@@ -21,19 +21,21 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
+**Version 0.7.0** dans le dépôt (24 décembre 2026) ; dernière version étiquetée : 0.5.1. Le projet est en bêta. Le détail de chaque version est dans `serveur/site/nouveautes.json`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+
 | Étape | État |
 | --- | --- |
 | 1. Wyoming sur tes services | Fait : client vérifié contre la bibliothèque officielle |
 | 2. Interface adaptable | Refaite : page de repos, conversation en bulles, paramètres par catégories, dix thèmes et visage ; dessinée à trois tailles par `crates/app/tests/rendu.rs` |
 | 3. Assistant du core | Fait : quatre interfaces, adaptateurs compatible OpenAI et Claude, repli |
 | 4. Modules WASM | Fait : contrat WIT, réseau limité, rechargement à chaud, module météo |
-| 5. Home Assistant | Fait : entités permises, commandes, confirmations, cartes par pièce |
+| 5. Home Assistant | Fait : entités permises, commandes, confirmations, cartes par pièce, couleur des lampes, commandes des cartes de Mushroom |
 | 6. Voix | Faite : bouton, fin de parole, interruption |
 | 7. Image x86\_64 | Faite : accueil au doigt avec et sans câble, `/data` chiffré et rouvert par la puce, disque illisible sans elle, retour à l’usine |
-| 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, suivi des conversations, journal des modules |
+| 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, page Matériel, suivi des conversations, journal des modules |
 | 9. Image Raspberry Pi | À faire, avec le matériel |
 | 10. A/B et RAUC | Fait sur x86\_64 : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
-| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; à faire : publication par la CI, veille d’un moniteur HDMI |
+| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; versions publiées par `scripts/publier.sh`, avec un site en cinq langues ; à faire : publication par la CI, veille d’un moniteur HDMI |
 
 **Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Maison et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
 
@@ -350,7 +352,7 @@ flowchart TD
 
 ## Suite proposée : étapes 12 à 19
 
-24 décembre 2026 · **proposition, rien n'est commencé.** Les versions citées ont été vérifiées ce jour-là.
+24 décembre 2026 · **proposition à approuver.** Seul le volume général de l'étape 13 est déjà fait (0.4.0). Les versions citées ont été vérifiées ce jour-là.
 
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
@@ -382,11 +384,13 @@ L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou 
 
 - **Version 2, un jour :** `wit/v1` et `wit/v2` côte à côte, un `bindgen!` chacun, et un trait interne `Guest` avec un adaptateur par version majeure. Une version majeure publiée n'est jamais retirée.
 - **Garde-fous dans les tests :** le contrat publié est copié dans `wit/publie/` et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée est gardé dans le dépôt et relancé à chaque test : c'est la vraie preuve.
-- **Contrat 0.2 :** abandonné, puisque rien n'est en production. Un ancien module est refusé avec une phrase claire ; Météo, Maison, `demo`, `essai` et les trois exemples sont recompilés.
+- **Contrat 0.2 :** abandonné, le projet étant encore en bêta. Une mise à jour de l'appareil ne remplace pas les modules installés : un ancien module est donc refusé avec une phrase claire, qui dit de réinstaller sa nouvelle version, et les nouveautés l'annoncent. Météo, Maison, `demo`, `essai` et les trois exemples sont recompilés.
 
 **Fini quand :** un module fait pour 1.0 tourne dans un hôte 1.1 d'essai, et un changement cassant fait échouer `cargo test`.
 
 ### 13. Mélangeur et volumes
+
+**Déjà fait (0.4.0) :** un volume général et la sensibilité du micro, réglés à l'accueil, dans Réglages > Son et dans l'administration. Il reste les volumes séparés et le mélange.
 
 **Problème :** chaque son lance son propre `aplay`. Sur l'appareil, un haut-parleur choisi (`plughw`) n'accepte qu'un programme à la fois : une notification pendant la musique échouerait.
 
@@ -394,7 +398,7 @@ L'étape 12 passe en premier et la 16 fige le contrat : la portée « maison ou 
 - **`cpal` remplace `aplay`** : Sendspin doit savoir à quel instant un son sort, ce qu'un tube vers `aplay` ne dit pas. Il faudra les en-têtes d'ALSA pour compiler : la décision « rien d'ALSA pour compiler » tombe.
 - **Baisse automatique :** la musique descend quand Albert écoute ou parle, et remonte ensuite.
 - **Minuteurs :** jamais sous 20 %, même si les notifications sont coupées.
-- **Où régler :** curseurs dans Réglages > Son et dans le volet, avec un son d'essai ; l'accueil ; la page de configuration ; et la voix (« baisse la musique »), par un outil `set_volume` du core.
+- **Où régler :** les curseurs des trois voies s'ajoutent à Réglages > Son et à la page de configuration ; le volume général va aussi dans le volet ; et la voix (« baisse la musique »), par un outil `set_volume` du core.
 
 **Fini quand :** une notification et une phrase se superposent à un son long, sur un vrai haut-parleur USB choisi à la main.
 
@@ -529,7 +533,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Matériel :** les étapes 13, 17, 18 et 19 demandent le micro, le haut-parleur et le mini PC.
 - **Fuite entre personnes :** c'est le risque principal des étapes 15 et 16. Chaque liste (outils, widgets, notifications, historique, journal) a un test avec deux personnes.
 - **Écho :** la musique gêne le mot de réveil. La baisse automatique n'agit qu'après lui. Le mélangeur connaît le son joué, ce qui permettra d'ajouter une annulation d'écho si l'essai le demande.
-- **Place pour construire :** 25 Go libres sur ce poste ; une construction complète de l'image en demande 21, sans les nouveaux moteurs.
+- **Place pour construire :** 85 Go libres sur ce poste le 24 décembre 2026 ; une construction complète de l'image en demande 21, sans les nouveaux moteurs.
 
 ### À décider pour la suite
 
@@ -544,6 +548,15 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Version de Rust dans Buildroot :** réglé avec la 2026.11 (Rust 1.99). À revérifier quand Wasmtime ou Slint monte de version.
 - **Rotation :** `SLINT_KMS_ROTATION` tourne l’image seulement ; le tactile demande une règle udev.
 - **CI :** un build Buildroot complet est lourd, un runner auto-hébergé avec cache aide.
+
+## À ajouter
+
+- [ ] **Notification de mise à jour :** quand une version est disponible et que « Installer la nuit » est désactivé, prévenir à l’écran.
+  - La recherche de 3 h 30 a déjà lieu dans ce cas : il reste à montrer son résultat, aujourd’hui visible seulement dans Réglages > Mise à jour et dans l’administration.
+  - Une seule notification par version, même après un redémarrage ; la toucher ouvre Réglages > Mise à jour. Rien ne s’installe sans un accord.
+  - Sans son la nuit, et selon « Ne pas déranger ». Rien pour une version qui n’a pas tenu au dernier essai.
+- [ ] **Magasin de modules** sur le site : trouver, installer et mettre à jour un module sans passer par un fichier `.wasm`. À concevoir.
+- [ ] **Publier le code :** le site annonce qu’il arrive bientôt.
 
 ## À corriger
 
