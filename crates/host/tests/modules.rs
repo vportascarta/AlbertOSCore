@@ -394,7 +394,13 @@ async fn live(stream: TcpStream, states: Value, mut pushed: mpsc::Receiver<Value
 
 /// Faux Home Assistant : états, services et direct sur un même port.
 async fn home_assistant() -> (String, mpsc::UnboundedReceiver<Value>, mpsc::Sender<Value>) {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    home_assistant_at("127.0.0.1:0").await
+}
+
+async fn home_assistant_at(
+    address: &str,
+) -> (String, mpsc::UnboundedReceiver<Value>, mpsc::Sender<Value>) {
+    let listener = TcpListener::bind(address).await.unwrap();
     let host = listener.local_addr().unwrap().to_string();
     let (served, services) = mpsc::unbounded_channel();
     let (push, pushed) = mpsc::channel::<Value>(4);
@@ -437,6 +443,55 @@ async fn home_assistant() -> (String, mpsc::UnboundedReceiver<Value>, mpsc::Send
         }
     });
     (host, services, push)
+}
+
+/// Au démarrage de l'appareil, les modules partent avant le réseau.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn la_tuile_revient_vite_quand_le_reseau_arrive() {
+    // Un port libre, où rien n'écoute encore.
+    let free = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let host = free.local_addr().unwrap().to_string();
+    drop(free);
+    let url = format!("http://{host}");
+    let settings = [
+        ("url", url.as_str()),
+        ("token", "jeton"),
+        ("controllable", "light.*"),
+    ];
+    let mut bench = Bench::with("home-assistant", &config("home-assistant", &[], &settings));
+    bench.until(State::Running).await;
+    let failed = async {
+        let is_failed = |journal: &Journal| {
+            let entries = journal.since(0);
+            entries
+                .iter()
+                .any(|entry| entry.kind == Kind::Tile && entry.failed)
+        };
+        while !is_failed(&bench.journal) {
+            sleep(Duration::from_millis(20)).await;
+        }
+    };
+    timeout(Duration::from_secs(5), failed).await.unwrap();
+    while let Ok(event) = bench.events.try_recv() {
+        assert!(
+            !matches!(event, Event::Tile { .. }),
+            "tuile sans réseau : {event:?}"
+        );
+    }
+
+    let _server = home_assistant_at(&host).await;
+    let tile = async {
+        loop {
+            if let Some(Event::Tile { widgets, .. }) = bench.events.recv().await
+                && !widgets.is_empty()
+            {
+                return;
+            }
+        }
+    };
+    // Bien avant la minute que ce module demande entre deux tuiles.
+    timeout(Duration::from_secs(10), tile).await.unwrap();
 }
 
 fn buttons(widgets: &[Widget]) -> Vec<String> {

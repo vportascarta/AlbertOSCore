@@ -16,6 +16,10 @@ use crate::network::Incoming;
 const MIN_REFRESH: Duration = Duration::from_millis(500);
 /// Période de rafraîchissement la plus courte qu'un module peut demander.
 const MIN_PERIOD: u64 = 10;
+/// Premier nouvel essai après une tuile en échec ; l'attente double ensuite.
+const FIRST_RETRY: Duration = Duration::from_secs(2);
+/// Attente la plus longue entre deux essais.
+const MAX_RETRY: Duration = Duration::from_mins(1);
 /// Demandes en attente ; elles viennent d'une seule personne à la fois.
 const QUEUE: usize = 16;
 
@@ -88,6 +92,7 @@ pub(crate) async fn spawn(
         events,
         due: Instant::now(),
         refreshed: None,
+        failures: 0,
     };
     tokio::spawn(worker.run(running, queue));
     Ok(handle)
@@ -100,6 +105,8 @@ struct Worker {
     /// Prochain rafraîchissement.
     due: Instant,
     refreshed: Option<Instant>,
+    /// Tuiles en échec d'affilée.
+    failures: u32,
 }
 
 impl Worker {
@@ -177,9 +184,19 @@ impl Worker {
     async fn refresh(&mut self, instance: &mut Instance) -> Result<(), Failure> {
         self.due = Instant::now() + self.period;
         let result = instance.refresh().await;
-        self.refreshed = Some(Instant::now());
-        let widgets =
-            widget::parse(&result?).map_err(|error| Failure::Refused(error.to_string()))?;
+        let now = Instant::now();
+        self.refreshed = Some(now);
+        let widgets = result.and_then(|tile| {
+            widget::parse(&tile).map_err(|error| Failure::Refused(error.to_string()))
+        });
+        if widgets.is_err() {
+            // Au démarrage, le réseau arrive souvent après les modules.
+            self.due = now + retry_delay(self.failures, self.period);
+            self.failures = self.failures.saturating_add(1);
+        } else {
+            self.failures = 0;
+        }
+        let widgets = widgets?;
         self.emit(Event::Tile {
             module: self.program.id.clone(),
             source: self.program.name.clone(),
@@ -237,11 +254,34 @@ impl Worker {
     }
 }
 
+/// Attente avant de redemander une tuile, quand `failures` échecs précédaient celui-ci.
+fn retry_delay(failures: u32, period: Duration) -> Duration {
+    FIRST_RETRY
+        .saturating_mul(2_u32.saturating_pow(failures))
+        .min(MAX_RETRY)
+        .min(period)
+}
+
 fn refuse(request: Request) {
     if let Request::Call { reply, .. } = request {
         // La demande a pu être interrompue entre-temps.
         drop(reply.send(Err(Error::tool(tr!(
             "le module redémarre, réessaie bientôt"
         )))));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn les_essais_s_espacent_sans_depasser_la_periode() {
+        let delays = |period| {
+            [0, 1, 2, 4, 5, u32::MAX]
+                .map(|failures| retry_delay(failures, Duration::from_secs(period)).as_secs())
+        };
+        assert_eq!(delays(900), [2, 4, 8, 32, 60, 60]);
+        assert_eq!(delays(10), [2, 4, 8, 10, 10, 10]);
     }
 }
