@@ -4,8 +4,8 @@
     scripts/essayer-appareil.py
 
 Redémarrage et arrêt par l'administration et par le bouton, sans perdre la conversation en
-cours ; magasin de modules ; veille du moniteur et réveil sans action ; canal bêta, d'une
-version stable à une bêta, puis à la finale. Les versions d'essai sont signées comme les
+cours ; veille du moniteur et réveil sans action ; canal bêta, d'une
+version stable à une bêta, puis à la finale. Les modules ont leur essai : essayer-modules.py. Les versions d'essai sont signées comme les
 vraies : elles restent dans un dossier temporaire et disparaissent à la fin.
 
 La machine s'ouvre dans une fenêtre ; n'y touche pas. Compte douze minutes, surtout
@@ -16,7 +16,6 @@ import http.server
 import importlib.util
 import os
 import pathlib
-import shutil
 import sqlite3
 import subprocess
 import sys
@@ -33,7 +32,6 @@ modele.loader.exec_module(image)
 RACINE, IMAGES, attendre = image.RACINE, image.IMAGES, image.attendre
 OUTILS = RACINE / "output/x86_64/host/bin"
 CLES = pathlib.Path(os.environ.get("ALBERTOS_KEYS", pathlib.Path.home() / ".config/albertos/ota"))
-MAGASIN = pathlib.Path(os.environ.get("ALBERTOS_SITE", RACINE.parent / "AlbertOSWebsite")) / "magasin"
 CIBLE = "albertos-x86_64"
 debut = time.monotonic()
 
@@ -156,8 +154,6 @@ def main():
         for version in (beta, finale):
             dire(f"Prépare la {version}")
             fabriquer(version, dossier)
-        for fichier in [*MAGASIN.glob("*.wasm"), MAGASIN / "modules.json"]:
-            shutil.copy(fichier, service)
         (service / f"{CIBLE}.version").write_text(actuelle)
         (service / f"{CIBLE}-beta.version").write_text(beta)
         muet = type("Muet", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *_: None})
@@ -181,13 +177,6 @@ def main():
             verifier(m.montre("essai-accueil.png") == "repos", "la page de repos n'est pas dessinée")
             dire("Redémarre depuis l'administration")
             verifier(m.api("GET", "/api/device")["brightness"] is None, "QEMU n'a pas de luminosité à régler")
-
-            offerts = {offre["id"]: offre for offre in m.api("GET", "/api/store")}
-            verifier(offerts["albertos.meteo"]["supported"], "le magasin refuse un module qui convient")
-            m.api("POST", "/api/store/albertos.meteo")
-            attendre("le module n'arrive pas", lambda: any(
-                (x["manifest"] or {}).get("id") == "albertos.meteo" for x in m.api("GET", "/api/modules")), 40)
-            dire("Module installé depuis le magasin")
 
             verifier(m.chercher() is None, "un appareil stable voit une bêta")
             m.regler(lambda r: r["update"].update(beta=True))

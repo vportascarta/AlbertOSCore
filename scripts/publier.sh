@@ -1,12 +1,12 @@
 #!/bin/sh
 # Publie la version construite : scripts/publier.sh x86_64 DESTINATION
 #
-# Le site part avec elle, depuis le dépôt AlbertOSWebsite ; pour lui seul, lance son
-# scripts/publier.sh.
+# Le site part avec elle, depuis son dépôt (scripts/voisin.sh) ; pour lui seul, lance le
+# scripts/publier.sh de ce dépôt-là.
 #
 # DESTINATION est le dossier servi, ici ou par SSH. Sans elle, celle du fichier
 # ~/.config/albertos/publication, hors du dépôt :
-#   scripts/publier.sh x86_64 ../AlbertOSWebsite/serveur/versions
+#   scripts/publier.sh x86_64 /tmp/versions
 #   scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
 #
 # Une version d'essai, comme 0.11.0-beta.1, n'est annoncée que sur le canal bêta : un

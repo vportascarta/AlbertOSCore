@@ -8,7 +8,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 | Brique | Choix |
 | --- | --- |
-| Projet | Trois dépôts git côte à côte, branche `master`, sur [GitHub](https://github.com/vportascarta) : `AlbertOSCore` et `AlbertOSModules` publics, `AlbertOSWebsite` privé |
+| Projet | Trois dépôts git côte à côte, branche `master`, sur [GitHub](https://github.com/vportascarta) : `AlbertOSCore` et `AlbertOSModules` publics, celui du site privé |
 | Langage | Rust, édition 2024, Pragmatic Rust Guidelines de Microsoft |
 | Interface | Slint avec slint-kit et SlintPlot, affichage direct KMS, à partir de 800×480 |
 | Assistant | Ollama par défaut, fournisseurs interchangeables, pilotés par le core |
@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.11.0-beta.1** dans le dépôt, pas encore publiée (26 décembre 2026) ; dernière version publiée : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.11.0-beta.1** dans le dépôt, pas encore publiée (26 décembre 2026) ; dernière version publiée : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -60,11 +60,11 @@ scripts/run-qemu.sh --neuf
 
 - `scripts/demo.sh` ouvre l’application ; `--sans-son` évite le vrai micro et le vrai haut-parleur.
 - `scripts/demo.sh verifier` joue 20 demandes, 6 gestes et une tâche programmée de bout en bout : chaque widget, plusieurs outils, échecs, confirmation, voix. À relancer après un changement du core ou de l’interface.
-- `scripts/demo.sh film` et `scripts/demo.sh plaquettes` refont la vidéo et le PDF dans `output/demo`, avec la vraie interface. Les versions à montrer sont dans `docs/` et, pour la vidéo, dans `AlbertOSWebsite/site`.
+- `scripts/demo.sh film` et `scripts/demo.sh plaquettes` refont la vidéo et le PDF dans `output/demo`, avec la vraie interface. Les versions à montrer sont dans `docs/` et, pour la vidéo, dans le dépôt du site.
 
 ### Documentation
 
-Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans `AlbertOSWebsite/guide` ; modules dans `AlbertOSModules/docs`, écrit pour être donné à Claude. Celui du core couvre la construction, les clés et la publication. Dans le dépôt des modules, `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets. Un module peut vivre hors du dépôt et dans un autre langage : le programme embarque le contrat et le banc d’essai ; `AlbertOSModules/scripts/nouveau-projet.sh` part d’un exemple en Rust, JavaScript ou Python, et `scripts/essayer-exemples.sh` les essaie. Le contrat 0.2 nomme `configure` l’ancienne fonction `init`, qui faisait planter l’outil Python.
+Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans le dépôt du site ; modules dans `AlbertOSModules/docs`, écrit pour être donné à Claude. Celui du core couvre la construction, les clés et la publication. Dans le dépôt des modules, `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets. Un module peut vivre hors du dépôt et dans un autre langage : le programme embarque le contrat et le banc d’essai ; `AlbertOSModules/scripts/nouveau-projet.sh` part d’un exemple en Rust, JavaScript ou Python, et `scripts/essayer-exemples.sh` les essaie. Le contrat 0.2 nomme `configure` l’ancienne fonction `init`, qui faisait planter l’outil Python.
 
 ### Décisions prises en route
 
@@ -74,7 +74,7 @@ Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans `AlbertOSWebs
 - **Rendu logiciel sur x86\_64** (`SLINT_BACKEND=linuxkms-software`) : aucun pilote OpenGL dans l’image. La variante `device-gpu` servira au Pi.
 - **Claude par son SDK Rust officiel**, encore en bêta.
 - **Aucun module dans l’image** (24 décembre 2026) : copiés au premier démarrage seulement, ils n’étaient jamais mis à jour. Un appareil neuf démarre sans module et on les installe par un fichier `.wasm`, pris dans le magasin du site.
-- **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOSCore`, `AlbertOSModules` et `AlbertOSWebsite`, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement du contrat demande deux commits, le core d’abord.
+- **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOSCore`, `AlbertOSModules` et celui du site, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement du contrat demande deux commits, le core d’abord.
 - **Version et nouveautés par module :** chaque changement monte la version du module ; `scripts/version.py` le contrôle et en tire le journal. Un module dit la première version d’AlbertOS où il marche (`albertos`), et un appareil plus ancien le refuse depuis la 0.8.0.
 - **Identifiant de module** (24 décembre 2026) : chaque module déclare le sien, `auteur.module`, comme `albertos.meteo`. À l'installation, il dit quel module mettre à jour, quel que soit le nom du fichier. Un ancien `meteo` sans identifiant devient ainsi `albertos.meteo` sans perdre ses réglages. L'identifiant ne prouve pas l'auteur : chaque fichier attend toujours un accord. Un module se retire depuis sa carte, avec ses réglages.
 - **Magasin de modules :** une page du site, avec version, nouveautés, adresses jointes et empreinte. La page Modules de l’administration le lit aussi, pour installer et mettre à jour sans fichier.
@@ -181,7 +181,7 @@ AlbertOSModules/   les modules, chacun avec sa version
   outils/        contrôles communs à tous les modules
   scripts/       nouveau-module.sh, nouveau-projet.sh, essayer-module.sh, version.py, verifier.sh, publier.py
   wit/           copie du contrat
-AlbertOSWebsite/   ce qui est en ligne
+Dépôt du site      ce qui est en ligne
   site/          pages, vidéo, nouveautes.json
   guide/         guide d’utilisation, en cinq langues
   magasin/       modules offerts et modules.json, écrits par AlbertOSModules
@@ -189,13 +189,13 @@ AlbertOSWebsite/   ce qui est en ligne
   scripts/       verifier.py, publier.sh
 ```
 
-**Entre les dépôts :** les scripts se cherchent à côté, sous ces noms ; `ALBERTOS_MODULES` et `ALBERTOS_SITE` disent un autre endroit au core.
+**Entre les dépôts :** les scripts se cherchent à côté (`scripts/voisin.sh`) ; `ALBERTOS_MODULES` et `ALBERTOS_SITE` disent un autre endroit au core.
 
 | Changement | Où, dans l’ordre |
 | --- | --- |
 | Contrat ou hôte | `AlbertOSCore`, puis copie de `wit/module.wit` dans `AlbertOSModules`, dont `scripts/verifier.sh` essaie les modules dans le vrai hôte |
-| Module | `AlbertOSModules` ; sa publication le range dans `AlbertOSWebsite/magasin` |
-| Version d’AlbertOS | `AlbertOSCore`, avec ses nouveautés et le guide dans `AlbertOSWebsite` |
+| Module | `AlbertOSModules` ; sa publication le range dans le magasin, dans le dépôt du site |
+| Version d’AlbertOS | `AlbertOSCore`, avec ses nouveautés et le guide dans le dépôt du site |
 
 - **Fils d’exécution :** Slint garde le fil principal, tokio et Wasmtime tournent à côté ; retour à l’écran par `slint::invoke_from_event_loop`.
 - **État :** des fichiers sur `/data` (configuration, jetons, dernier rapport de chaque module) ; SQLite pour l’historique, les traces et le journal, avec recherche par mots (sans égard aux accents) et par jour.
@@ -350,7 +350,7 @@ flowchart TD
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
 - **Adresse par défaut :** ajoutée à l’image à la construction, depuis un fichier hors du dépôt ; la page d’administration la change.
 - **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.
-- **Serveur :** dans `AlbertOSWebsite`, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. Le site présente aussi AlbertOS, les nouveautés et le guide d’utilisation, en cinq langues.
+- **Serveur :** dans le dépôt du site, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. Le site présente aussi AlbertOS, les nouveautés et le guide d’utilisation, en cinq langues.
 - **Dossier publié :** `albertos-x86_64.version` contient la version, et `albertos-x86_64-beta.version` la bêta en cours, s’il y en a une ; `albertos-x86_64-<version>.raucb` est à côté. `modules.json` décrit les modules du magasin.
 - **Première installation :** une clé Ventoy avec Rescuezilla et l’image, sans ligne de commande, ou `dd` depuis un Linux d’essai. Le premier chemin est essayé de bout en bout dans QEMU (26 décembre 2026) : Rescuezilla lit l’image sur la clé où il a démarré.
 
@@ -628,7 +628,7 @@ Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scrip
 
 Fait en dehors des versions :
 
-- [x] **Publier le code** (26 décembre 2026) **:** [AlbertOSCore](https://github.com/vportascarta/AlbertOSCore) et [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) sont publics ; `AlbertOSWebsite` reste privé. Le guide se lit sur le site ; les README publics en donnent l’adresse, et rien d’autre du serveur.
+- [x] **Publier le code** (26 décembre 2026) **:** [AlbertOSCore](https://github.com/vportascarta/AlbertOSCore) et [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) sont publics ; le dépôt du site reste privé. Chaque dépôt a son skill de publication, et les deux publics ne donnent ni le nom ni les chemins de celui du site, hors des scripts. Le guide se lit sur le site ; les README publics en donnent l’adresse, et rien d’autre du serveur.
 
 ## À corriger
 

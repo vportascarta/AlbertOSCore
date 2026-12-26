@@ -496,7 +496,9 @@ export function modules(root) {
     toggle(["update", "modules"], t("Mettre à jour la nuit"), t("Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord.")),
     trouble ? h("div", { class: "wa-stack wa-gap-s" }, h("p", { class: "about" }, trouble), h("div", {}, h("wa-button", { appearance: "outlined", onclick: visit }, start("rotate-right"), t("Réessayer"))))
       : offered === null ? h("wa-spinner", {})
-        : offered.length ? offered.map((item) => offer(item, install)) : h("p", { class: "about" }, t("Le magasin est vide."))));
+        : offered.length ? offered.map((item) => offer(item, install)) : h("p", { class: "about" }, t("Le magasin est vide.")),
+    h("p", { class: "about" }, t("Le code de ces modules est public, avec un guide pour écrire le tien."), " ",
+      h("a", { href: "https://github.com/vportascarta/AlbertOSModules", target: "_blank", rel: "noopener noreferrer" }, t("Dépôt des modules sur GitHub")))));
   const draw = () => { drawShop(); drawList(); };
   const drawList = () => list.replaceChildren(...(installed.length ? installed.map((module) => moduleCard(module, remove, erase)) : [h("div", { class: "empty" },
     icon("puzzle-piece"), h("h2", { class: "wa-heading-m" }, t("Aucun module")),

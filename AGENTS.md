@@ -8,14 +8,17 @@ quand une décision ou l'état d'avancement change.
 ## Documentation
 
 AlbertOS a trois dépôts, dans le même dossier : celui-ci, `AlbertOSModules` (les modules et
-leur guide) et `AlbertOSWebsite` (le site, le guide d'utilisation et le magasin). Les scripts
-se cherchent là ; `ALBERTOS_MODULES` et `ALBERTOS_SITE` disent un autre endroit. Chacun a
-son `AGENTS.md` : lis-le avant d'y toucher.
+leur guide) et celui du site (le guide d'utilisation et le magasin), qui est privé.
+`scripts/voisin.sh` dit où ils sont ; `ALBERTOS_MODULES` et `ALBERTOS_SITE` donnent un autre
+endroit. Chacun a son `AGENTS.md` : lis-le avant d'y toucher.
+
+Dans les fichiers d'ici, parle du « dépôt du site », sans son nom ni ses chemins : seuls les
+scripts en ont besoin.
 
 Mets à jour le guide que ton changement concerne, et commite dans chaque dépôt touché :
 
 - **Développer AlbertOS :** `docs/core.md`, ici.
-- **S'en servir :** `../AlbertOSWebsite/guide/`, dans les cinq langues.
+- **S'en servir :** le guide d'utilisation, dans le dépôt du site, dans les cinq langues.
 - **Écrire un module :** `../AlbertOSModules/docs/modules.md`. `wit/module.wit` y a une copie, à
   reprendre après chaque changement.
 
@@ -35,8 +38,8 @@ L'app et l'OS partagent un seul numéro, `version` dans `[workspace.package]` de
 - **Corrections seulement :** le correctif monte (0.2.3 → 0.2.4).
 - **Ni l'un ni l'autre** (documentation, plan, tests, outils de développement) : rien ne change.
 
-Ajoute la version à `../AlbertOSWebsite/site/nouveautes.json`, dans les cinq langues, avec ce qui
-change pour l'utilisateur.
+Ajoute la version à `nouveautes.json`, dans le dépôt du site, dans les cinq langues, avec ce
+qui change pour l'utilisateur.
 
 `scripts/version.sh 0.4.0` change le numéro partout, efface les compilations de
 l'ancienne version, que Cargo garderait, et vérifie `nouveautes.json`. Chaque module et
@@ -45,7 +48,7 @@ le contrat WIT ont leur propre version.
 ## Skills
 
 Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).
-Lis `publier-version` avant de publier ou de refaire la vidéo et les images, `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
+Lis `publier-version` avant de publier une version ou de refaire la vidéo et les images (les modules et le site ont chacun leur skill, dans leur dépôt), `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
 d'administration (`crates/admin/web`), et `better-motion` et
 `better-accessibility` avant d'ajouter une animation. Ceux de Jakub Krehel visent
 le web : reprends les principes, pas les recettes CSS.

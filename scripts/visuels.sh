@@ -4,7 +4,7 @@
 #   scripts/visuels.sh images    plaquettes et images, sans refaire la vidéo
 #   scripts/visuels.sh film      la vidéo seulement
 #
-# La vidéo et les images du site vont dans le dépôt AlbertOSWebsite, à commiter aussi.
+# La vidéo et les images du site vont dans son dépôt, à commiter aussi.
 # Demande ffmpeg, Node et Chromium. Regarde le résultat avant de commiter. Si une légende
 # de la vidéo a changé, le script finit en disant laquelle traduire.
 set -eu

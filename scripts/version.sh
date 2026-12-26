@@ -3,8 +3,8 @@
 #
 # Une version d'essai porte un suffixe, 0.4.0-beta.1, et partage les nouveautés de la 0.4.0.
 #
-# La règle est dans AGENTS.md, « Versions ». Vérifie aussi que le site, dans le dépôt
-# AlbertOSWebsite, dira ce qui change.
+# La règle est dans AGENTS.md, « Versions ». Vérifie aussi que le site, dans son
+# dépôt, dira ce qui change.
 set -eu
 nouvelle=${1:-}
 echo "$nouvelle" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' || { sed -n 's/^# //p' "$0" >&2; exit 1; }

@@ -328,6 +328,9 @@ msgstr "Démarrage et panne"
 msgid "Démarre"
 msgstr "Démarre"
 
+msgid "Dépôt des modules sur GitHub"
+msgstr "Dépôt des modules sur GitHub"
+
 msgid "Désactivé"
 msgstr "Désactivé"
 
@@ -477,6 +480,9 @@ msgstr "Langue"
 
 msgid "Langue de l’appareil"
 msgstr "Langue de l’appareil"
+
+msgid "Le code de ces modules est public, avec un guide pour écrire le tien."
+msgstr "Le code de ces modules est public, avec un guide pour écrire le tien."
 
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord."
 msgstr "Le fichier de ce module a changé. La nouvelle version attend ton accord."
