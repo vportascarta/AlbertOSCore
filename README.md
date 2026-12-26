@@ -65,8 +65,9 @@ Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide 
 | --- | --- |
 | `AlbertOSCore` | Celui-ci : le programme, l'image et le contrat des modules |
 | [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) | Les modules, leur guide et un exemple par langage |
+| https://albertos.nivtech.app | Le site, le guide d'utilisation et le magasin de modules |
 
-Garde-les dans le même dossier, sous ces noms : leurs scripts se cherchent là.
+Garde les deux dépôts dans le même dossier, sous ces noms : leurs scripts se cherchent là.
 
 ## Contribuer
 
