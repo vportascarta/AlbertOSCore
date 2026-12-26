@@ -193,6 +193,9 @@ msgstr "These settings can also be changed on the device, in Settings."
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "This device doesn’t update itself."
 
+msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis ouvre Réglages > Affichage sur l’appareil."
+msgstr "This screen’s brightness cannot be set from here. On a monitor, turn on “DDC/CI” in its own menu, then open Settings > Display on the device."
+
 msgid "Chaque jour, entre deux heures"
 msgstr "Every day, between two times"
 

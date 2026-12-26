@@ -193,6 +193,9 @@ msgstr "Estos ajustes también se cambian en el dispositivo, en Ajustes."
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Este dispositivo no se actualiza por sí mismo."
 
+msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis ouvre Réglages > Affichage sur l’appareil."
+msgstr "El brillo de esta pantalla no se puede ajustar desde aquí. En un monitor, activa «DDC/CI» en su propio menú y abre Ajustes > Visualización en el dispositivo."
+
 msgid "Chaque jour, entre deux heures"
 msgstr "Cada día, entre dos horas"
 

@@ -542,9 +542,9 @@ impl Backend for Control {
         store::list(&config.update.url, &config.language).await
     }
 
-    async fn install_from_store(&self, key: &str) -> Result<Installed, Error> {
-        let content = store::fetch(&self.config().update.url, key).await?;
-        self.inner.modules.install(key, &content).await
+    async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {
+        let content = store::fetch(&self.config().update.url, id).await?;
+        self.inner.modules.install_expected(id, &content).await
     }
 
     fn uninstall(&self, id: &str) -> Result<(), Error> {

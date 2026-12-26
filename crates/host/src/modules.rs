@@ -265,6 +265,25 @@ impl Modules {
     /// Échoue si le module ne se décrit pas, si son nom est invalide ou si l'écriture
     /// échoue. Rien n'est alors changé.
     pub async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error> {
+        self.put(name, content, None).await
+    }
+
+    /// Même chose pour un module qui doit porter l'identifiant `id`, comme l'annonce le
+    /// magasin.
+    ///
+    /// # Errors
+    ///
+    /// Échoue aussi si le fichier contient un autre module.
+    pub async fn install_expected(&self, id: &str, content: &[u8]) -> Result<Installed, Error> {
+        self.put(id, content, Some(id)).await
+    }
+
+    async fn put(
+        &self,
+        name: &str,
+        content: &[u8],
+        expected: Option<&str>,
+    ) -> Result<Installed, Error> {
         if !content.starts_with(b"\0asm") {
             return Err(Error::tool(tr!(
                 "ce fichier n'est pas un module WebAssembly"
@@ -272,6 +291,14 @@ impl Modules {
         }
         let language = lock(&self.inner.wanted).1.clone();
         let read = self.read(name, content.to_vec(), &language).await?;
+        if let Some(expected) = expected
+            && read.manifest.id != expected
+        {
+            return Err(Error::tool(tr!(
+                "ce fichier contient un autre module que {expected}",
+                expected
+            )));
+        }
         let id = {
             let slots = lock(&self.inner.slots);
             let known = slots.iter().map(|(id, slot)| {

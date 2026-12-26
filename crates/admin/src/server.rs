@@ -189,7 +189,7 @@ pub async fn serve(
                 .layer(DefaultBodyLimit::max(MAX_MODULE)),
         )
         .route("/api/store", get(store))
-        .route("/api/store/{key}", post(install_from_store))
+        .route("/api/store/{id}", post(install_from_store))
         .route("/api/reminders", get(reminders))
         .route("/api/reminders/{id}", delete(cancel).post(run_now))
         .route("/api/journal", get(journal).delete(clear_journal))
@@ -485,8 +485,8 @@ async fn store(State(admin): Shared) -> Response {
     }
 }
 
-async fn install_from_store(State(admin): Shared, Path(key): Path<String>) -> Response {
-    match admin.backend.install_from_store(&key).await {
+async fn install_from_store(State(admin): Shared, Path(id): Path<String>) -> Response {
+    match admin.backend.install_from_store(&id).await {
         Ok(installed) => Json(installed).into_response(),
         Err(error) => refused(&error),
     }

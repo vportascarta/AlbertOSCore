@@ -5,9 +5,7 @@ use serde::Serialize;
 /// Module que l'on peut installer d'ici.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Offered {
-    /// Nom qui le désigne dans le magasin.
-    pub key: String,
-    /// Identifiant déclaré par le module, comme `albertos.meteo`.
+    /// Identifiant déclaré par le module, comme `albertos.meteo` ; lui seul le désigne.
     pub id: String,
     /// Nom affiché, dans la langue de l'appareil.
     pub name: String,

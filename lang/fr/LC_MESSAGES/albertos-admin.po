@@ -193,6 +193,9 @@ msgstr "Ces réglages se changent aussi sur l’appareil, dans Réglages."
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Cet appareil ne se met pas à jour lui-même."
 
+msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis ouvre Réglages > Affichage sur l’appareil."
+msgstr "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis ouvre Réglages > Affichage sur l’appareil."
+
 msgid "Chaque jour, entre deux heures"
 msgstr "Chaque jour, entre deux heures"
 

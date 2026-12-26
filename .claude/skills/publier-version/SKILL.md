@@ -71,6 +71,8 @@ git -C ../AlbertOSWebsite status --short
 
 `scripts/essayer-image.py`, environ cinq minutes. Il part de la version publiée, la met à jour par un serveur local et coupe le courant. Avant lui, `scripts/essayer-chargeur.py`, quelques secondes, vérifie qu'une coupure n'abîme jamais `grub.cfg`. Regarde aussi `output/essai-neuf.png` et `output/essai-mise-a-jour.png`.
 
+`scripts/essayer-appareil.py`, environ douze minutes, essaie l'arrêt, la veille d'un moniteur, le magasin et le canal bêta. À lancer si l'un d'eux a changé.
+
 ## 7. Publier
 
 Une version publiée ne se reprend pas : un appareil refuse de reculer, et ceux qui installent la nuit la prendront seuls. **Si la personne n'a pas demandé clairement de publier, demande-lui maintenant**, avec le numéro et les nouveautés.

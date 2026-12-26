@@ -70,19 +70,25 @@ class Appareil:
         shutil.copy(OVMF / "OVMF_VARS_4M.fd", dossier / "vars.fd")
         self.port, self.code = port_libre(), None
         self.serie = dossier / "serie.log"
-        self.qemu = subprocess.Popen([
-            "nice", "-n10", "qemu-system-x86_64", "-enable-kvm", "-machine", "q35", "-cpu", "host", "-smp", "2", "-m", "2G",
-            "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE_4M.fd",
-            "-drive", f"if=pflash,format=raw,file={dossier}/vars.fd",
-            "-drive", f"if=virtio,format=raw,file={self.disque}",
-            "-display", ECRAN, "-device", "virtio-vga,xres=1280,yres=720", "-device", "i6300esb",
-            "-serial", f"file:{self.serie}", "-qmp", f"unix:{dossier}/qmp,server,nowait",
-            "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{self.port}-:8080", "-device", "virtio-net-pci,netdev=n",
-        ])
+        self.qemu = None
+        self.lancer()
         contexte = ssl.create_default_context()
         contexte.check_hostname, contexte.verify_mode = False, ssl.CERT_NONE
         self.web = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()), urllib.request.HTTPSHandler(context=contexte))
+
+    def lancer(self):
+        """Met la machine en marche, avec le disque qu'elle a déjà."""
+        self.qemu = subprocess.Popen([
+            "nice", "-n10", "qemu-system-x86_64", "-enable-kvm", "-machine", "q35", "-cpu", "host", "-smp", "2", "-m", "2G",
+            "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE_4M.fd",
+            "-drive", f"if=pflash,format=raw,file={self.dossier}/vars.fd",
+            "-drive", f"if=virtio,format=raw,file={self.disque}",
+            "-display", ECRAN, "-device", "virtio-vga,xres=1280,yres=720", "-device", "i6300esb",
+            "-serial", f"file:{self.serie}", "-qmp", f"unix:{self.dossier}/qmp,server,nowait",
+            "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{self.port}-:8080", "-device", "virtio-net-pci,netdev=n",
+            "-device", "virtio-tablet-pci", "-device", "virtio-keyboard-pci",
+        ])
 
     def __enter__(self):
         return self

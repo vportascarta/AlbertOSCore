@@ -865,6 +865,9 @@ msgstr "canale non dichiarato: {channel}"
 msgid "carte vide : donne « body » ou « columns » et « rows »"
 msgstr "scheda vuota: dai «body», oppure «columns» e «rows»"
 
+msgid "ce fichier contient un autre module que {expected}"
+msgstr "questo file contiene un modulo diverso da {expected}"
+
 msgid "ce fichier n'est pas un module WebAssembly"
 msgstr "questo file non è un modulo WebAssembly"
 

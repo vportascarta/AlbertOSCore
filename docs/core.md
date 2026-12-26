@@ -224,7 +224,7 @@ Avec Claude, demande simplement de publier : le skill `publier-version` suit ces
 1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. Le numéro est celui de `Cargo.toml` ; `scripts/version.sh` le change, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md). Une version d'essai, `0.11.0-beta.1`, suit les mêmes étapes : `scripts/publier.sh` ne l'annonce qu'aux appareils du canal bêta.
 2. Si l'interface a changé, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`. Celles du site vont dans `AlbertOSWebsite` : commite là aussi.
 3. Construis **sans** `ALBERTOS_SSH_KEY` : `scripts/build.sh x86_64`.
-4. Essaie l'image dans QEMU, neuve puis comme mise à jour de la version publiée : `scripts/essayer-image.py`.
+4. Essaie l'image dans QEMU, neuve puis comme mise à jour de la version publiée : `scripts/essayer-image.py`. Après un changement de l'arrêt, de la veille, du magasin ou des mises à jour, lance aussi `scripts/essayer-appareil.py`, environ douze minutes. Les machines s'ouvrent dans une fenêtre ; `ALBERTOS_ECRAN=none` les cache.
 5. Publie. Le script contrôle la signature, compresse l'image de disque en `albertos-x86_64-VERSION.img.zip`, puis copie les fichiers et le site d'`AlbertOSWebsite` avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
 
    ```sh

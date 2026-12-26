@@ -604,7 +604,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 - [ ] **Publier le code :** le site annonce qu’il arrive bientôt. Trois dépôts à mettre en ligne ; les liens de l’un à l’autre (`../AlbertOSWebsite/…`) ne marchent que sur un poste et sont à remplacer.
 
-Fait dans la 0.10.0, à essayer sur le PC réel :
+Fait dans la 0.10.0, essayé dans QEMU par `scripts/essayer-appareil.py`, à essayer sur le PC réel :
 
 - [x] **Réveil sans action :** toucher, clic, mouvement, molette ou touche réveillent l’écran sans rien commander. Les gestes restent ignorés une demi-seconde, deux secondes pour un moniteur, et tant que le doigt n’est pas levé.
 - [x] **Veille d’un moniteur :** le signal vidéo s’arrête (`DPMS`) quand l’écran s’éteint. Un écran intégré garde son rétroéclairage coupé, qui se rallume plus vite. Demande un troisième correctif à `i-slint-backend-linuxkms`.
@@ -613,7 +613,7 @@ Fait dans la 0.10.0, à essayer sur le PC réel :
 - [x] **Luminosité :** `display.brightness`, dans Réglages > Affichage et dans l’administration, en système complet. Un écran intégré se règle par `/sys/class/backlight`, un moniteur par DDC/CI, avec l’`i2ctransfer` de BusyBox. Les messages sont essayés sur un vrai moniteur DisplayPort (26 décembre 2026), pas encore depuis l’image.
 - [x] **Notification de mise à jour :** `update::announce`, entre 8 h et 22 h, une fois par version même après un redémarrage ; elle ouvre Réglages > Mise à jour. Rien pour une version qui n’a pas tenu, ni si « Installer la nuit » est activé.
 - [x] **Canal bêta :** `update.beta`, à l’écran et dans l’administration. Une préversion, `0.11.0-beta.1`, partage les nouveautés de sa version finale et s’annonce dans `albertos-x86_64-beta.version`, que seul un appareil bêta lit ; il prend la plus récente des deux annonces. L’appareil ne recule jamais. `devance`, dans `albertos-system`, suit l’ordre de RAUC (`scripts/essayer-versions.sh`). Avant la première bêta, le `nginx.conf` du serveur doit être remplacé par celui du dépôt.
-- [x] **Magasin de modules dans l’administration :** page Modules, lu dans `modules.json` à l’adresse des versions (`app/store.rs`). L’empreinte du fichier est vérifiée et le module attend un accord. En HTTP, elle ne prouve pas l’auteur.
+- [x] **Magasin de modules dans l’administration :** page Modules, lu dans `modules.json` à l’adresse des versions (`app/store.rs`). Un module y est désigné par son identifiant seul (`albertos.meteo`), qui range aussi `modules.json` ; un fichier qui contient un autre module est refusé. L’empreinte du fichier est vérifiée et le module attend un accord. En HTTP, elle ne prouve pas l’auteur.
 
 ## À corriger
 

@@ -88,12 +88,12 @@ pub trait Backend: Send + Sync {
     /// Échoue si aucune adresse n'est réglée ou si le magasin est illisible.
     async fn store(&self) -> Result<Vec<Offered>, Error>;
 
-    /// Télécharge le module `key` du magasin et l'installe, sans l'approuver.
+    /// Télécharge le module d'identifiant `id` du magasin et l'installe, sans l'approuver.
     ///
     /// # Errors
     ///
     /// Échoue si le fichier n'est pas celui qui est annoncé, ou s'il est refusé.
-    async fn install_from_store(&self, key: &str) -> Result<Installed, Error>;
+    async fn install_from_store(&self, id: &str) -> Result<Installed, Error>;
 
     /// Retire le module `id` avec ses réglages, ses secrets et ses permissions.
     ///

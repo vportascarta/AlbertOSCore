@@ -23,10 +23,10 @@ const WHOLE: Duration = Duration::from_mins(3);
 
 type Texts = BTreeMap<String, String>;
 
-/// Fiche d'un module dans `modules.json`, écrite par `AlbertOSModules`.
+/// Fiche d'un module dans `modules.json`, écrite par `AlbertOSModules` et rangée par
+/// identifiant.
 #[derive(Debug, Clone, Deserialize)]
 struct Sheet {
-    #[serde(default)]
     id: String,
     #[serde(rename = "nom")]
     name: Texts,
@@ -53,10 +53,10 @@ pub async fn list(base: &str, language: &str) -> Result<Vec<Offered>, Error> {
     let sheets = catalogue(base).await?;
     Ok(sheets
         .into_iter()
-        .map(|(key, sheet)| Offered {
+        .map(|(id, sheet)| Offered {
             name: choose(&sheet.name, language)
                 .cloned()
-                .unwrap_or_else(|| key.clone()),
+                .unwrap_or_else(|| id.clone()),
             description: choose(&sheet.description, language)
                 .cloned()
                 .unwrap_or_default(),
@@ -67,8 +67,7 @@ pub async fn list(base: &str, language: &str) -> Result<Vec<Offered>, Error> {
                 .cloned()
                 .unwrap_or_default(),
             supported: albertos_host::supports(&sheet.minimum),
-            key,
-            id: sheet.id,
+            id,
             version: sheet.version,
             minimum: sheet.minimum,
             size: sheet.size,
@@ -76,15 +75,15 @@ pub async fn list(base: &str, language: &str) -> Result<Vec<Offered>, Error> {
         .collect())
 }
 
-/// Télécharge le module `key` ; rend le contenu dont l'empreinte est celle du catalogue.
+/// Télécharge le module d'identifiant `id` ; rend le contenu dont l'empreinte est celle du catalogue.
 ///
 /// # Errors
 ///
 /// Échoue si le module n'est plus offert ou si le fichier n'est pas celui annoncé.
-pub async fn fetch(base: &str, key: &str) -> Result<Vec<u8>, Error> {
+pub async fn fetch(base: &str, id: &str) -> Result<Vec<u8>, Error> {
     let mut sheets = catalogue(base).await?;
     let sheet = sheets
-        .remove(key)
+        .remove(id)
         .ok_or_else(|| Error::config(tr!("Ce module n’est plus dans le magasin")))?;
     let plain = |byte: u8| byte.is_ascii_alphanumeric() || b".-_".contains(&byte);
     // Un nom, jamais un chemin ni une autre adresse.
@@ -107,7 +106,11 @@ pub async fn fetch(base: &str, key: &str) -> Result<Vec<u8>, Error> {
 
 async fn catalogue(base: &str) -> Result<BTreeMap<String, Sheet>, Error> {
     let content = download(base, "modules.json", MAX_CATALOGUE).await?;
-    serde_json::from_slice(&content).map_err(|error| unreadable().with_source(error))
+    let mut sheets: BTreeMap<String, Sheet> =
+        serde_json::from_slice(&content).map_err(|error| unreadable().with_source(error))?;
+    // Rangé sous un autre identifiant que le sien, un module passerait pour un autre.
+    sheets.retain(|id, sheet| *id == sheet.id);
+    Ok(sheets)
 }
 
 async fn download(base: &str, file: &str, most: usize) -> Result<Vec<u8>, Error> {
@@ -187,9 +190,9 @@ mod tests {
         format!("http://{address}/")
     }
 
-    fn sheet(file: &str, sha256: &str, minimum: &str) -> String {
+    fn sheet(id: &str, file: &str, sha256: &str, minimum: &str) -> String {
         format!(
-            r#"{{"id":"a.b","nom":{{"fr":"Météo","en":"Weather"}},"description":{{"fr":"Le temps"}},
+            r#""{id}":{{"id":"{id}","nom":{{"fr":"Météo","en":"Weather"}},"description":{{"fr":"Le temps"}},
                 "version":"0.2.0","albertos":"{minimum}","fichier":"{file}","octets":3,"sha256":"{sha256}",
                 "nouveautes":{{"0.2.0":{{"fr":["Neige"],"en":["Snow"]}},"0.1.0":{{"fr":["Début"]}}}}}}"#
         )
@@ -200,13 +203,16 @@ mod tests {
 
     #[tokio::test]
     async fn lit_le_magasin_et_verifie_le_fichier() {
-        let catalogue = format!(
-            r#"{{"meteo":{},"abime":{},"futur":{},"ailleurs":{}}}"#,
-            sheet("meteo-0.2.0.wasm", ABC, "0.1.0"),
-            sheet("abime.wasm", ABC, ""),
-            sheet("meteo-0.2.0.wasm", ABC, "999.0.0"),
-            sheet("../secret", ABC, ""),
-        );
+        // La fiche d'un module, rangée sous un nom emprunté.
+        let borrowed = sheet("a.meteo", "meteo-0.2.0.wasm", ABC, "");
+        let sheets = [
+            sheet("a.meteo", "meteo-0.2.0.wasm", ABC, "0.1.0"),
+            sheet("a.abime", "abime.wasm", ABC, ""),
+            sheet("a.futur", "meteo-0.2.0.wasm", ABC, "999.0.0"),
+            sheet("a.ailleurs", "../secret", ABC, ""),
+            borrowed.replacen("a.meteo", "a.faux", 1),
+        ];
+        let catalogue = format!("{{{}}}", sheets.join(","));
         let base = site(vec![
             ("modules.json", catalogue.into_bytes()),
             ("meteo-0.2.0.wasm", b"abc".to_vec()),
@@ -214,17 +220,17 @@ mod tests {
         ])
         .await;
         let offered = list(&base, "en-US").await.unwrap();
-        let find = |key: &str| offered.iter().find(|module| module.key == key).unwrap();
-        let meteo = find("meteo");
+        let find = |id: &str| offered.iter().find(|module| module.id == id).unwrap();
+        let meteo = find("a.meteo");
         // Sans traduction, le français.
         assert_eq!(
             (meteo.name.as_str(), meteo.description.as_str()),
             ("Weather", "Le temps")
         );
         assert_eq!(meteo.notes, ["Snow"]);
-        assert!(meteo.supported && !find("futur").supported);
-        assert_eq!(fetch(&base, "meteo").await.unwrap(), b"abc");
-        for refused in ["abime", "ailleurs", "absent"] {
+        assert!(meteo.supported && !find("a.futur").supported);
+        assert_eq!(fetch(&base, "a.meteo").await.unwrap(), b"abc");
+        for refused in ["a.abime", "a.ailleurs", "a.absent", "a.faux"] {
             fetch(&base, refused).await.unwrap_err();
         }
     }

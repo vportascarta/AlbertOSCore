@@ -391,10 +391,10 @@ const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte
 
 /** Un module du magasin : à installer, à mettre à jour, ou déjà là. */
 function offer(item, install) {
-  const known = installed.find(({ id, manifest }) => (manifest?.id || id) === item.id || id === item.key);
+  const known = installed.find(({ manifest }) => manifest?.id === item.id);
   const current = known?.manifest?.version ?? "";
   const newer = known && compare(item.version, current) > 0;
-  const about = [t("Version {version}", item), megabytes.format(item.size / 1e6), known && !newer && t("Installé")].filter(Boolean).join(" · ");
+  const about = [item.id, t("Version {version}", item), megabytes.format(item.size / 1e6), known && !newer && t("Installé")].filter(Boolean).join(" · ");
   return h("div", { class: "option wa-stack wa-gap-s" },
     h("div", { class: "wa-split" },
       h("div", {}, h("strong", {}, item.name), h("p", { class: "about" }, item.description), h("p", { class: "about" }, about)),
@@ -445,7 +445,7 @@ export function modules(root) {
   let offered = null, trouble = "";
   const install = async (item, trigger) => {
     trigger.loading = true;
-    try { await added(await api("POST", `/api/store/${encodeURIComponent(item.key)}`)); } catch (error) { trigger.loading = false; say(error.message, true); }
+    try { await added(await api("POST", `/api/store/${encodeURIComponent(item.id)}`)); } catch (error) { trigger.loading = false; say(error.message, true); }
   };
   const visit = async () => {
     offered = null;
@@ -522,6 +522,7 @@ export function display(root) {
       group(t("Apparence"), null, choice(t("Thème"), draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
         choice(t("Taille de l’affichage"), String(draft.display.scale), [["0", t("Automatique")], ...Array.from({ length: 21 }, (_, step) => [String(100 + 5 * step), `${100 + 5 * step} %`])], (percent) => set(["display", "scale"], Number(percent))),
         brightness !== null && light(),
+        os && offered !== null && brightness === null && h("p", { class: "about" }, t("Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis ouvre Réglages > Affichage sur l’appareil.")),
         toggle(["display", "reduce_motion"], t("Réduire les animations"), t("Le visage change d’expression sans bouger."))),
       group(t("Conversation"), null,
         choice(t("Après une réponse, écouter de nouveau"), draft.follow_up, [["question", t("Si l’assistant pose une question")], ["always", t("Toujours, jusqu’à un silence")], ["off", t("Jamais")]], (mode) => set(["follow_up"], mode)),

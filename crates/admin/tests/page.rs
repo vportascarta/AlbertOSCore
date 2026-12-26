@@ -98,14 +98,14 @@ impl Backend for Fake {
 
     async fn store(&self) -> Result<Vec<Offered>, Error> {
         Ok(vec![Offered {
-            key: "meteo".to_owned(),
+            id: "albertos.meteo".to_owned(),
             version: "0.2.0".to_owned(),
             ..Offered::default()
         }])
     }
 
-    async fn install_from_store(&self, key: &str) -> Result<Installed, Error> {
-        if key != "meteo" {
+    async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {
+        if id != "albertos.meteo" {
             return Err(Error::config("Absent"));
         }
         Ok(Installed {
@@ -300,12 +300,12 @@ async fn entree_lecture_et_enregistrement() {
     }
     let offered: Value = get("/api/store").await.json().await.unwrap();
     assert_eq!(offered[0]["version"], "0.2.0");
-    let install = |key: &str| http.post(url(&format!("/api/store/{key}")));
-    let refused = install("meteo").send().await.unwrap();
+    let install = |id: &str| http.post(url(&format!("/api/store/{id}")));
+    let refused = install("albertos.meteo").send().await.unwrap();
     assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
-    for (key, expected) in [("meteo", 200), ("autre", 400)] {
-        let reply = install(key).header("cookie", cookie).send().await.unwrap();
-        assert_eq!(reply.status(), expected, "{key}");
+    for (id, expected) in [("albertos.meteo", 200), ("autre", 400)] {
+        let reply = install(id).header("cookie", cookie).send().await.unwrap();
+        assert_eq!(reply.status(), expected, "{id}");
     }
     let clear = http.delete(url("/api/journal")).header("cookie", cookie);
     assert_eq!(clear.send().await.unwrap().status(), StatusCode::OK);
