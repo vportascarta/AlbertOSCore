@@ -59,15 +59,14 @@ Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide 
 | [Plan](PLAN.md) | Décisions et avancement |
 | [Plaquettes](docs/plaquettes.pdf) | Le présenter |
 
-## Trois dépôts, côte à côte
+## Deux dépôts, côte à côte
 
 | Dépôt | Contient |
 | --- | --- |
 | `AlbertOSCore` | Celui-ci : le programme, l'image et le contrat des modules |
 | [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) | Les modules, leur guide et un exemple par langage |
-| `AlbertOSWebsite`, privé | Le site, le guide d'utilisation et le magasin de modules |
 
-Garde les deux premiers dans le même dossier, sous ces noms : leurs scripts se cherchent là. Le troisième ne sert qu'à publier ; construire, essayer et écrire un module s'en passent.
+Garde-les dans le même dossier, sous ces noms : leurs scripts se cherchent là.
 
 ## Contribuer
 
