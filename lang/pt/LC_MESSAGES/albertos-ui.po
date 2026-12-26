@@ -97,8 +97,8 @@ msgstr "O que fica visível na página inicial. Um widget oculto continua dispon
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "Este dispositivo mantém a versão beta até a próxima versão estável mais recente: ele nunca volta atrás."
 
-msgid "Cet appareil lit le contrat {}. Une nouvelle version garde les réglages du module et attend ton accord."
-msgstr "Este dispositivo lê o contrato {}. Uma nova versão mantém as configurações do módulo e aguarda sua autorização."
+msgid "Cet appareil lit l’API {}. Une nouvelle version garde les réglages du module et attend ton accord."
+msgstr "Este dispositivo lê a API {}. Uma nova versão mantém as configurações do módulo e aguarda sua autorização."
 
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Este dispositivo não se atualiza sozinho."

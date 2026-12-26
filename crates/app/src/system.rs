@@ -51,7 +51,7 @@ pub fn version() -> String {
 pub fn about() -> Vec<Facts> {
     let mut software = vec![
         (tr!("Version"), version()),
-        (tr!("Contrat des modules"), Contract::current().name),
+        (tr!("API des modules"), Contract::current().name),
     ];
     if mode() == Mode::App {
         // Le reste décrirait l'ordinateur, pas AlbertOS.

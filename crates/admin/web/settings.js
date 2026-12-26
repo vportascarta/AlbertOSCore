@@ -350,9 +350,9 @@ function storage(id, name, used, erase) {
 function contractLine(contract) {
   if (!contract) return null;
   const { name, support } = contract;
-  return support === "supported" ? h("p", { class: "about" }, t("Contrat {name}, pris en charge.", { name }))
+  return support === "supported" ? h("p", { class: "about" }, t("API {name}, prise en charge.", { name }))
     : h("p", { class: "about" }, h("wa-badge", { variant: "danger", appearance: "filled" }, t("Non pris en charge")), " ",
-      support === "outdated" ? t("Contrat {name} : installe une nouvelle version de ce module.", { name }) : t("Contrat {name} : mets d’abord AlbertOS à jour.", { name }));
+      support === "outdated" ? t("API {name} : installe une nouvelle version de ce module.", { name }) : t("API {name} : mets d’abord AlbertOS à jour.", { name }));
 }
 
 // Ce qui est déplié, par module : la page se redessine sans le refermer.

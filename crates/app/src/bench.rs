@@ -28,7 +28,7 @@ use crate::view::View;
 /// Aide de la commande.
 fn usage() -> &'static str {
     tr!("\
-albertos module contrat     écrit le contrat module.wit, à copier dans ton projet
+albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet
 albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
 
   --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)

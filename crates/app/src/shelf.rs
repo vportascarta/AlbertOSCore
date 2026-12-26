@@ -234,16 +234,13 @@ fn waits(settings: &Settings, digest: &str) -> bool {
 fn described(contract: &Contract) -> String {
     let contract_name = &contract.name;
     match contract.support {
-        Support::Supported => tr!(
-            "Contrat {contract}, pris en charge",
-            contract = contract_name
-        ),
+        Support::Supported => tr!("API {contract}, prise en charge", contract = contract_name),
         Support::Outdated => tr!(
-            "Contrat {contract}, non pris en charge : mets ce module à jour",
+            "API {contract}, non prise en charge : mets ce module à jour",
             contract = contract_name
         ),
         Support::TooNew => tr!(
-            "Contrat {contract}, non pris en charge : mets AlbertOS à jour",
+            "API {contract}, non prise en charge : mets AlbertOS à jour",
             contract = contract_name
         ),
     }

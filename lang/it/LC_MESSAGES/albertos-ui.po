@@ -97,8 +97,8 @@ msgstr "Ciò che resta visibile nella pagina iniziale. Un widget nascosto resta 
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "Questo dispositivo conserva la versione beta fino alla prossima versione stabile più recente: non torna mai indietro."
 
-msgid "Cet appareil lit le contrat {}. Une nouvelle version garde les réglages du module et attend ton accord."
-msgstr "Questo dispositivo legge il contratto {}. Una nuova versione mantiene le impostazioni del modulo e attende la tua autorizzazione."
+msgid "Cet appareil lit l’API {}. Une nouvelle version garde les réglages du module et attend ton accord."
+msgstr "Questo dispositivo legge l'API {}. Una nuova versione mantiene le impostazioni del modulo e attende la tua autorizzazione."
 
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Questo dispositivo non si aggiorna da solo."

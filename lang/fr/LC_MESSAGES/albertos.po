@@ -28,6 +28,18 @@ msgstr "== Outil {tool} {arguments}"
 msgid "== {title} : {widgets}"
 msgstr "== {title} : {widgets}"
 
+msgid "API des modules"
+msgstr "API des modules"
+
+msgid "API {contract}, non prise en charge : mets AlbertOS à jour"
+msgstr "API {contract}, non prise en charge : mets AlbertOS à jour"
+
+msgid "API {contract}, non prise en charge : mets ce module à jour"
+msgstr "API {contract}, non prise en charge : mets ce module à jour"
+
+msgid "API {contract}, prise en charge"
+msgstr "API {contract}, prise en charge"
+
 msgid "Abricot"
 msgstr "Abricot"
 
@@ -243,18 +255,6 @@ msgstr "Connexion impossible. Vérifie le mot de passe, puis réessaie."
 
 msgid "Construction"
 msgstr "Construction"
-
-msgid "Contrat des modules"
-msgstr "Contrat des modules"
-
-msgid "Contrat {contract}, non pris en charge : mets AlbertOS à jour"
-msgstr "Contrat {contract}, non pris en charge : mets AlbertOS à jour"
-
-msgid "Contrat {contract}, non pris en charge : mets ce module à jour"
-msgstr "Contrat {contract}, non pris en charge : mets ce module à jour"
-
-msgid "Contrat {contract}, pris en charge"
-msgstr "Contrat {contract}, pris en charge"
 
 msgid "Conversation illisible"
 msgstr "Conversation illisible"
@@ -856,8 +856,8 @@ msgstr "affichage indisponible"
 msgid "affichage interrompu"
 msgstr "affichage interrompu"
 
-msgid "albertos module contrat     écrit le contrat module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
-msgstr "albertos module contrat     écrit le contrat module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
+msgid "albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
+msgstr "albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
 
 msgid "aléa indisponible"
 msgstr "aléa indisponible"
@@ -934,11 +934,11 @@ msgstr "ce module n’a pas demandé de base de données, ou n’est pas approuv
 msgid "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
 msgstr "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
 
-msgid "ce module suit le contrat {version}, trop récent : mets d’abord AlbertOS à jour"
-msgstr "ce module suit le contrat {version}, trop récent : mets d’abord AlbertOS à jour"
+msgid "ce module suit l’API {version}, trop récente : mets d’abord AlbertOS à jour"
+msgstr "ce module suit l’API {version}, trop récente : mets d’abord AlbertOS à jour"
 
-msgid "ce module suit l’ancien contrat {version} : installe sa nouvelle version, ses réglages restent"
-msgstr "ce module suit l’ancien contrat {version} : installe sa nouvelle version, ses réglages restent"
+msgid "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
+msgstr "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
 
 msgid "cette heure est déjà passée"
 msgstr "cette heure est déjà passée"
@@ -1198,8 +1198,8 @@ msgstr "le micro s'est arrêté"
 msgid "le module a planté"
 msgstr "le module a planté"
 
-msgid "le module demande une fonction hors du contrat"
-msgstr "le module demande une fonction hors du contrat"
+msgid "le module demande une fonction hors de l’API"
+msgstr "le module demande une fonction hors de l’API"
 
 msgid "le module met trop de temps à répondre"
 msgstr "le module met trop de temps à répondre"

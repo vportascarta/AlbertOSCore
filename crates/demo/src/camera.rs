@@ -277,7 +277,7 @@ fn pretend(ui: &MainWindow, section: Section) {
             state.set_modules(ModelRc::from([ModuleRow {
                 name: "Météo".into(),
                 about: "Version 0.2.0 · En marche".into(),
-                contract: "Contrat v1.beta1, pris en charge".into(),
+                contract: "API v1.beta1, prise en charge".into(),
                 supported: true,
                 ..ModuleRow::default()
             }]));

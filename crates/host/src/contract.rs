@@ -89,11 +89,11 @@ impl Contract {
         match self.support {
             Support::Supported => Ok(()),
             Support::Outdated => Err(Error::tool(tr!(
-                "ce module suit l’ancien contrat {version} : installe sa nouvelle version, ses réglages restent",
+                "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent",
                 version = self.name
             ))),
             Support::TooNew => Err(Error::tool(tr!(
-                "ce module suit le contrat {version}, trop récent : mets d’abord AlbertOS à jour",
+                "ce module suit l’API {version}, trop récente : mets d’abord AlbertOS à jour",
                 version = self.name
             ))),
         }
@@ -144,9 +144,9 @@ mod tests {
             assert_eq!((found.name.as_str(), found.support), (name, support));
         }
         let message = |contract: Contract| contract.check().unwrap_err().to_string();
-        assert!(message(of("describe").unwrap()).contains("ancien contrat 0.2"));
-        assert!(message(Contract::new("")).contains("ancien contrat 0.2"));
-        assert!(message(guest("1.0.0-beta.2")).contains("contrat v1.beta2, trop récent"));
+        assert!(message(of("describe").unwrap()).contains("ancienne API 0.2"));
+        assert!(message(Contract::new("")).contains("ancienne API 0.2"));
+        assert!(message(guest("1.0.0-beta.2")).contains("API v1.beta2, trop récente"));
         let other = of("wasi:cli/run@0.2.0").unwrap_err().to_string();
         assert!(other.contains("pas un module"), "{other}");
     }

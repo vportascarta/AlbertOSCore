@@ -560,7 +560,7 @@ impl Runtime {
             let detail = std::error::Error::source(&error).map(ToString::to_string);
             match detail {
                 Some(detail) if detail.contains("not found in the linker") => {
-                    Error::tool(tr!("le module demande une fonction hors du contrat"))
+                    Error::tool(tr!("le module demande une fonction hors de l’API"))
                         .with_source(detail)
                 }
                 _ => error,

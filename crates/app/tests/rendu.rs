@@ -1151,7 +1151,7 @@ fn modules_a_mettre_a_jour(state: &State<'_>) {
         ModuleRow {
             name: "Home Assistant".into(),
             about: "Version 0.3.0 · Attend ton accord".into(),
-            contract: "Contrat v1.beta1, pris en charge".into(),
+            contract: "API v1.beta1, prise en charge".into(),
             supported: true,
             asks: "• joindre l’adresse saisie dans ses réglages\n• garder des données sur l’appareil, 10 Mo au plus".into(),
             ..ModuleRow::default()
@@ -1159,10 +1159,10 @@ fn modules_a_mettre_a_jour(state: &State<'_>) {
         ModuleRow {
             name: "Météo".into(),
             about: "En panne".into(),
-            contract: "Contrat 0.2, non pris en charge : mets ce module à jour".into(),
+            contract: "API 0.2, non prise en charge : mets ce module à jour".into(),
             next: "0.2.0".into(),
             signed: true,
-            notes: "• Le module suit le contrat v1.beta1. Tes réglages restent.".into(),
+            notes: "• Le module suit l’API v1.beta1. Tes réglages restent.".into(),
             ..ModuleRow::default()
         },
     ]));

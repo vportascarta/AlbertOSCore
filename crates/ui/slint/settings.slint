@@ -585,7 +585,7 @@ component ModuleBox inherits Group {
 
 component ModulesPage inherits VerticalLayout {
     spacing: 20px;
-    Note { text: @tr("Cet appareil lit le contrat {}. Une nouvelle version garde les réglages du module et attend ton accord.", State.module-contract); }
+    Note { text: @tr("Cet appareil lit l’API {}. Une nouvelle version garde les réglages du module et attend ton accord.", State.module-contract); }
     if State.modules.length == 0: Note { text: @tr("Aucun module installé. Ajoute-les depuis la page d’administration."); }
     for module in State.modules: ModuleBox { module: module; }
     if State.modules-message != "": Note { text: State.modules-message; color: KitThemeContext.current.danger; }

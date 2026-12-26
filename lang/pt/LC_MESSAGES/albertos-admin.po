@@ -7,6 +7,15 @@ msgstr ""
 msgid ", en pause"
 msgstr ", em pausa"
 
+msgid "API {name} : installe une nouvelle version de ce module."
+msgstr "API {name}: instale uma nova versão deste módulo."
+
+msgid "API {name} : mets d’abord AlbertOS à jour."
+msgstr "API {name}: atualize primeiro o AlbertOS."
+
+msgid "API {name}, prise en charge."
+msgstr "API {name}, suportada."
+
 msgid "Abricot"
 msgstr "Damasco"
 
@@ -243,15 +252,6 @@ msgstr "Instruções adicionais"
 
 msgid "Contient"
 msgstr "Contém"
-
-msgid "Contrat {name} : installe une nouvelle version de ce module."
-msgstr "Contrato {name}: instale uma nova versão deste módulo."
-
-msgid "Contrat {name} : mets d’abord AlbertOS à jour."
-msgstr "Contrato {name}: atualize primeiro o AlbertOS."
-
-msgid "Contrat {name}, pris en charge."
-msgstr "Contrato {name}, suportado."
 
 msgid "Conversation"
 msgstr "Conversa"
