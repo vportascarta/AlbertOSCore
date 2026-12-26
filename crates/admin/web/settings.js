@@ -408,7 +408,7 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, next
   return h("wa-card", {}, h("div", { class: "wa-stack" },
     h("div", { class: "wa-stack wa-gap-2xs" },
       h("div", { class: "wa-split" },
-        h("h2", { class: "wa-heading-m" }, manifest?.name ?? id),
+        h("h2", { class: "wa-heading-m" }, manifest?.name ?? next?.name ?? id),
         badge),
       h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.id, manifest?.version && t("Version {version}", { version: manifest.version })].filter(Boolean).join(" · ")),
       contractLine(contract)),
@@ -425,8 +425,7 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, next
 const compare = (one, other) => one.localeCompare(other, "en", { numeric: true });
 const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
 
-// Un module d'un ancien contrat ne se décrit plus : son nom d'installation le désigne.
-const isSame = ({ id, manifest }, item) => (manifest?.id || id) === item.id;
+const isSame = ({ identity }, item) => identity === item.id;
 const isNewer = (known, item) => compare(item.version, known.manifest?.version ?? "") > 0;
 
 /** Un module du magasin : à installer, à mettre à jour, ou déjà là. */

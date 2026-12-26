@@ -3,9 +3,9 @@
 
     scripts/essayer-modules.py [--nuit] [--precedente IMAGE.img|IMAGE.img.zip]
 
-1. Un appareil de la version précédente, avec un module de l'ancien contrat, passe à la
-   nouvelle : il dit quel module n'est plus pris en charge, le met à jour depuis le magasin
-   et garde ses réglages.
+1. Un appareil de la version précédente, avec un module de l'ancien contrat installé sous son
+   seul nom, avant les identifiants, passe à la nouvelle : il dit quel module n'est plus pris
+   en charge, reconnaît sa mise à jour au magasin et garde ses réglages.
 2. Un appareil neuf met à jour seul, la nuit, un module signé ; il laisse en place celui
    dont la fiche a été changée après signature.
 
@@ -21,13 +21,13 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-import urllib.request
 
 ICI = pathlib.Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
@@ -38,6 +38,8 @@ image, dire, verifier, attendre = appareil.image, appareil.dire, appareil.verifi
 RACINE, IMAGES, CIBLE = image.RACINE, image.IMAGES, appareil.CIBLE
 MODULES = pathlib.Path(os.environ.get("ALBERTOS_MODULES", RACINE.parent / "AlbertOSModules"))
 METEO = "albertos.meteo"
+# Dernière Météo du contrat 0.2, étiquetée dans AlbertOSModules.
+ANCIENNE = "meteo-v0.1.1"
 
 
 def fiche(fichier):
@@ -47,13 +49,17 @@ def fiche(fichier):
     return faite | {"nouveautes": {}, "fichier": f"meteo-{faite['version']}.wasm"}
 
 
-def publiee(adresse, service):
-    """La Météo que propose aujourd'hui le magasin en ligne ; rend sa fiche."""
-    lire = lambda nom: urllib.request.urlopen(f"{adresse}/{nom}", timeout=30).read()
-    faite = json.loads(lire("modules.json"))[METEO]
-    (service / faite["fichier"]).write_bytes(lire(faite["fichier"]))
-    (service / "modules.json").write_text(json.dumps({METEO: faite}))
-    return faite
+def compiler_ancienne(dossier):
+    """La Météo de l'ancien contrat, d'après son étiquette."""
+    copie = dossier / ANCIENNE
+    copie.mkdir()
+    archive = subprocess.run(["git", "-C", MODULES, "archive", ANCIENNE, "modules", "wit"], check=True, capture_output=True).stdout
+    subprocess.run(["tar", "-x", "-C", copie], input=archive, check=True)
+    subprocess.run(["cargo", "build", "--quiet", "--release", "--target", "wasm32-wasip2", "-p", "meteo", "--manifest-path", copie / "modules/Cargo.toml"], check=True)
+    fichier = dossier / f"{ANCIENNE}.wasm"
+    shutil.copy(copie / "modules/target/wasm32-wasip2/release/meteo.wasm", fichier)
+    shutil.rmtree(copie)
+    return fichier
 
 
 def compiler(dossier, version=None):
@@ -91,6 +97,21 @@ class Magasin:
 
 class Machine(appareil.Machine):
     heure = None
+    # Sous quel nom Météo est installée ici.
+    nom = METEO
+
+    def deposer(self, fichier, nom):
+        """Écrit un module sur le disque de la machine éteinte, sous un simple nom."""
+        debuts = subprocess.run([image.SFDISK, "-l", "-o", "Start", self.disque], capture_output=True, text=True, check=True).stdout.split()
+        donnees = f"{self.disque}?offset={int(debuts[-1]) * 512}"
+
+        def debugfs(*ordres):
+            return "".join(subprocess.run([image.DEBUGFS, "-w", "-R", ordre, donnees], capture_output=True, text=True).stdout for ordre in ordres)
+        proprietaire = re.search(r"User:\s+(\d+)", debugfs("stat /albertos/config.toml"))[1]
+        if "Inode:" not in debugfs("stat /albertos/modules"):
+            debugfs("mkdir /albertos/modules", *(f"sif /albertos/modules {champ} {proprietaire}" for champ in ("uid", "gid")))
+        debugfs(f"write {fichier} /albertos/modules/{nom}.wasm")
+        verifier("Inode:" in debugfs(f"stat /albertos/modules/{nom}.wasm"), "le module n'est pas écrit sur le disque")
 
     def lancer(self):
         if not self.heure:
@@ -108,7 +129,7 @@ class Machine(appareil.Machine):
             subprocess.Popen = vrai
 
     def module(self):
-        return next((m for m in self.api("GET", "/api/modules") if m["id"] == METEO), None)
+        return next((m for m in self.api("GET", "/api/modules") if m["id"] == self.nom), None)
 
     def en_marche(self, version=None):
         module = self.module()
@@ -119,14 +140,14 @@ class Machine(appareil.Machine):
         module = attendre("le module n'est pas décrit", lambda: (self.module() or {}).get("manifest") and self.module(), 40)
 
         def accord(r):
-            ancien = r["modules"].get(METEO)
-            r["modules"][METEO] = (ancien or {"settings": {"city": "Québec"}, "tools": {}, "channels": {}}) | {
+            ancien = r["modules"].get(self.nom)
+            r["modules"][self.nom] = (ancien or {"settings": {"city": "Québec"}, "tools": {}, "channels": {}}) | {
                 "enabled": True, "approved": module["digest"], "hosts": [h["host"] for h in module["manifest"]["hosts"]]}
         self.regler(accord)
         return attendre("le module ne démarre pas", self.en_marche, 40)
 
 
-def ancien_contrat(ancienne, adresse, dossier, faite, fichier):
+def ancien_contrat(ancienne, vieux, dossier, faite, fichier):
     """Première partie : la mise à jour du système laisse derrière elle un module de l'ancien contrat."""
     version = (IMAGES / f"{CIBLE}.version").read_text().strip()
     service = dossier / "service-1"
@@ -137,22 +158,27 @@ def ancien_contrat(ancienne, adresse, dossier, faite, fichier):
         (service / f"{CIBLE}-beta.version").write_text(version)
         (service / f"{CIBLE}.version").unlink()
         (service / f"{CIBLE}.version").write_text("0.0.1")
-    if publiee(adresse, service).get("contrat") == faite["contrat"]:
-        return dire("Le magasin en ligne suit déjà ce contrat : rien à dire d'un ancien module")
     site = Magasin(service)
     machine = dossier / "vieille"
     machine.mkdir()
     with Machine(ancienne, machine) as m:
-        dire(f"Appareil en {m.demarrer()['version']}")
+        m.version = m.demarrer()["version"]
+        dire(f"Appareil en {m.version}")
 
         def premiers(r):
             r["welcomed"] = True
             r["language"] = "fr"
             r["update"] |= {"url": site.adresse, "nightly": False, "beta": True}
         m.regler(premiers)
-        m.api("POST", f"/api/store/{METEO}")
+        m.api("POST", "/api/device/shutdown")
+        verifier(m.eteinte(60), "l'appareil ne s'éteint pas")
+        m.nom = "meteo"
+        m.deposer(vieux, m.nom)
+        precedente = m.version
+        m.lancer()
+        m.revenir(precedente)
         avant = m.autoriser()
-        dire(f"Météo {avant['manifest']['version']} marche, avec l'ancien contrat")
+        dire(f"Météo {avant['manifest']['version']} marche sous le nom « {m.nom} », avec l'ancien contrat")
         verifier(m.chercher() == version, "la nouvelle version n'est pas trouvée")
         m.api("POST", "/api/device/install")
         attendre("la mise à jour ne finit pas", lambda: m.etape("ready"), 240)
@@ -160,18 +186,18 @@ def ancien_contrat(ancienne, adresse, dossier, faite, fichier):
         m.revenir(version)
         module = attendre("le contrat n'est pas lu", lambda: (m.module() or {}).get("contract") and m.module(), 40)
         verifier(module["contract"]["support"] == "outdated", f"contrat : {module['contract']}")
-        rappel = attendre("rien ne prévient", lambda: [r for r in m.api("GET", "/api/reminders") if r["key"] == f"albertos/contract/{METEO}"], 20)
+        rappel = attendre("rien ne prévient", lambda: [r for r in m.api("GET", "/api/reminders") if r["key"] == f"albertos/contract/{m.nom}"], 20)
         dire(f"Prévient : « {rappel[0]['title']} »")
         m.photo("essai-contrat.png")
-        offert = m.api("GET", "/api/store")[0]
-        verifier(offert["contract"]["support"] == "outdated", "une fiche de l'ancien contrat passe pour bonne")
+        verifier(module["identity"] == METEO, f"mise à jour non reconnue : {module['identity']}")
 
         site.offrir(faite, fichier)
         verifier(m.api("GET", "/api/store")[0]["signed"], "la vraie signature n'est pas reconnue")
         m.api("POST", f"/api/store/{METEO}")
         attendre("la nouvelle version n'attend pas un accord", lambda: m.module()["state"] == "waiting", 30)
         m.autoriser()
-        reglages = m.api("GET", "/api/config")["modules"][METEO]
+        reglages = m.api("GET", "/api/config")["modules"][m.nom]
+        verifier(len(m.api("GET", "/api/modules")) == 1, "la mise à jour s'est installée à côté de l'ancien")
         verifier(reglages["settings"].get("city") == "Québec", f"les réglages sont perdus : {reglages['settings']}")
         attendre("l'avertissement reste", lambda: not [r for r in m.api("GET", "/api/reminders") if r["key"].startswith("albertos/contract/")], 20)
         dire("Module remplacé, accepté, réglages gardés, avertissement retiré")
@@ -238,8 +264,8 @@ def main():
     donnee = choix.precedente
     reglage = pathlib.Path.home() / ".config/albertos/update-url"
     adresse = reglage.read_text().strip() if reglage.exists() else ""
-    if not adresse:
-        sys.exit("Aucune adresse dans ~/.config/albertos/update-url : le module de l'ancien contrat vient du magasin en ligne")
+    if not donnee and not adresse:
+        sys.exit("Donne --precedente : aucune adresse dans ~/.config/albertos/update-url")
     with tempfile.TemporaryDirectory(prefix="essai-", dir=RACINE / "output") as dossier:
         dossier = pathlib.Path(dossier)
         dire("Compile et signe deux versions de Météo")
@@ -249,7 +275,7 @@ def main():
         la = compiler(dossier, f"{majeur}.{mineur}.{correctif + 1}")
         suivante = fiche(la)
         if not choix.nuit:
-            ancien_contrat(image.precedente(donnee, adresse, dossier), adresse, dossier, faite, ici)
+            ancien_contrat(image.precedente(donnee, adresse, dossier), compiler_ancienne(dossier), dossier, faite, ici)
         la_nuit(dossier, [(faite, ici), (suivante, la)])
     dire("RÉUSSI")
 

@@ -65,6 +65,8 @@ pub enum State {
 pub struct Status {
     /// Nom du fichier sans extension, qui désigne aussi ses réglages.
     pub id: String,
+    /// Identifiant qui le désigne dans le magasin, même s'il est d'avant les identifiants.
+    pub identity: String,
     /// Situation actuelle.
     pub state: State,
     /// Raison du dernier échec. Une version précédente peut tourner malgré tout.
@@ -234,6 +236,12 @@ impl Modules {
             .iter()
             .map(|(id, slot)| Status {
                 id: id.clone(),
+                identity: identity(
+                    id,
+                    slot.loaded
+                        .as_ref()
+                        .map_or("", |loaded| &loaded.manifest.id),
+                ),
                 state: if slot.error.is_some() {
                     State::Failed
                 } else if slot.handle.is_some() {
@@ -893,6 +901,19 @@ fn prefix(id: &str) -> String {
     id.replace('.', "_")
 }
 
+/// Identifiant d'un module installé sous `id` et qui déclare `own`, vide s'il n'en déclare
+/// pas ou ne se lit plus. Installé avant que les modules se nomment, il porte le nom seul :
+/// il n'y avait alors que ceux d'`AlbertOS`.
+fn identity(id: &str, own: &str) -> String {
+    if !own.is_empty() {
+        own.to_owned()
+    } else if id.contains('.') {
+        id.to_owned()
+    } else {
+        format!("{FIRST_VENDOR}.{id}")
+    }
+}
+
 /// Module que remplace un fichier nommé `name` et d'identifiant `declared`, ou son nom s'il
 /// est nouveau. `known` donne chaque module installé et l'identifiant qu'il déclare.
 fn destination<'a>(
@@ -903,17 +924,12 @@ fn destination<'a>(
     if declared.is_empty() {
         return name.to_owned();
     }
-    // Installé avant que les modules se nomment, il porte le nom seul et n'en déclare pas.
-    let old = declared
-        .split_once('.')
-        .filter(|(vendor, _)| *vendor == FIRST_VENDOR)
-        .map(|(_, module)| module);
     let mut before = None;
     for (id, own) in known {
         if own == declared || id == declared {
             return id.to_owned();
         }
-        if own.is_empty() && Some(id) == old {
+        if identity(id, own) == declared {
             before = Some(id.to_owned());
         }
     }

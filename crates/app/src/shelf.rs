@@ -155,7 +155,7 @@ fn rows(
     busy: &BTreeSet<String>,
 ) -> Vec<ModuleRow> {
     let row = |status: Status| {
-        let own = own_id(&status);
+        let own = &status.identity;
         let version = status.manifest.as_ref().map_or("", |found| &found.version);
         let next = next(&status, offers);
         let settings = settings.get(&status.id);
@@ -211,20 +211,12 @@ fn rows(
     installed.into_iter().map(row).collect()
 }
 
-/// Identifiant du module dans le magasin. Celui d'un ancien contrat ne se décrit plus : son
-/// nom d'installation le désigne.
-fn own_id(status: &Status) -> &str {
-    let own = status.manifest.as_ref().map(|manifest| &manifest.id);
-    own.filter(|id| !id.is_empty()).unwrap_or(&status.id)
-}
-
 /// Version plus récente de ce module, que cet appareil sait lire.
 #[must_use]
 pub fn next<'a>(status: &Status, offers: &'a [Offered]) -> Option<&'a Offered> {
-    let own = own_id(status);
     let version = status.manifest.as_ref().map_or("", |found| &found.version);
     offers.iter().find(|offer| {
-        offer.id == *own
+        offer.id == status.identity
             && offer.contract.support == Support::Supported
             && numbers(&offer.version) > numbers(version)
     })
@@ -356,6 +348,7 @@ mod tests {
         let readable = contract.support == Support::Supported;
         Status {
             id: id.to_owned(),
+            identity: id.to_owned(),
             state: if readable {
                 Condition::Waiting
             } else {
@@ -412,6 +405,11 @@ mod tests {
         // Un module d'un ancien contrat ne dit plus rien : le magasin donne son nom.
         let old = status("a.bus", "", "", "0.2.0");
         let found = next(old, offer("a.bus", "0.10.0", &current));
+        assert_eq!(found, ("0.10.0".to_owned(), "Bus de ville".to_owned()));
+        // Installé sous son seul nom, avant les identifiants.
+        let mut older = status("bus", "", "", "0.2.0");
+        older.identity = "albertos.bus".to_owned();
+        let found = next(older, offer("albertos.bus", "0.10.0", &current));
         assert_eq!(found, ("0.10.0".to_owned(), "Bus de ville".to_owned()));
     }
 

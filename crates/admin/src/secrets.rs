@@ -213,6 +213,7 @@ mod tests {
             manifest: Some(serde_json::from_value(manifest).unwrap()),
             used: 0,
             contract: None,
+            identity: String::new(),
             digest: String::new(),
         }];
         let sent = hide(&config, &status).unwrap();
