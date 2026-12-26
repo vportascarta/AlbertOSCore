@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.11.0-beta.1** dans le dépôt, pas encore publiée (26 décembre 2026) ; dernière version publiée : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.11.0-beta.1** publiée sur le canal bêta (26 décembre 2026) ; dernière version stable : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -442,10 +442,10 @@ L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la 
 - **Mise à jour d'un module :** il garde son identifiant, ses réglages, ses hôtes approuvés et la place de ses widgets en changeant de contrat.
 - **Garde-fous dans les tests, avec la v1 :** le contrat publié est copié dans `wit/publie/`, dans `AlbertOSCore`, et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée y est gardé et relancé à chaque test : c'est la vraie preuve.
 - **Dans `AlbertOSModules` :** il garde une copie du seul contrat le plus récent, celui que ses modules visent. Le contrôle de `scripts/verifier.sh`, qui exige une copie identique, convient jusqu'à la v1 ; il sera ensuite à adapter aux dossiers par version.
-- **Magasin :** il garde la dernière version de chaque module et dit quel contrat elle suit. **À régler avant la version stable 0.11.0 :** pendant la bêta, les appareils restés en 0.10 ne peuvent plus installer les modules passés à la v1.beta1 ; ceux qu'ils ont continuent de marcher.
+- **Magasin :** il garde la dernière version de chaque module et dit quel contrat elle suit. Pendant la bêta, les appareils restés en 0.10 ne peuvent donc plus installer de module depuis le magasin ; ceux qu'ils ont continuent de marcher. La 0.11.0 stable réglera cela.
 - **Contrat 0.2 :** remplacé par la v1.beta1, sans cohabitation. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) y passent, comme `demo` et `essai` (`crates/test`). Sur le PC réel, les modules installés seront à mettre à jour juste après l'appareil.
 
-**Reste :** publier la bêta et les modules signés (la clé est créée depuis le 26 décembre 2026), puis `current-user()` avec l'étape 16.
+**Publié le 26 décembre 2026 :** la bêta, Météo 0.2.0 et Home Assistant 0.3.0, signés. **Reste :** l'essayer sur le PC réel, sortir la 0.11.0 stable, puis `current-user()` avec l'étape 16.
 
 ### 13. Mélangeur et volumes
 
