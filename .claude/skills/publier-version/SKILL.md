@@ -23,7 +23,7 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 
 | Changement | À faire en plus |
 | --- | --- |
-| Ce que l'on voit à l'écran | La vidéo et les images, étape 3 |
+| Ce que l'on voit à l'écran | Pour une version stable, la vidéo et les images, étape 3 |
 | `wit/module.wit` | `publier-module` pour chaque module, avant l'étape 6 |
 | Ce que fait la personne | Le guide, par `publier-site` |
 
@@ -33,9 +33,15 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 2. Ajoute la version à `nouveautes.json`, dans le dépôt du site, en fr, en, es, it et pt ; sans elles, il refusera de publier. Dis ce qui change pour la personne, pas dans le code.
 3. `scripts/version.sh X.Y.Z` change le numéro partout.
 
-## 3. Vidéo et images, si l'interface a changé
+## 3. Vidéo et images, pour une version stable
 
-**À refaire** quand ce que l'on voit a changé : disposition, couleurs, visage, widgets, réglages, ou une fonction que le film devrait montrer. **Pas pour** une correction invisible ou un écran que ni le film ni les plaquettes ne montrent. Dans le doute, compare d'abord : `scripts/demo.sh plaquettes`, puis les images d'`output/demo/images/` avec celles de `docs/images/`.
+**Jamais pour une bêta :** passe à l'étape 4. Pour une version stable, compare avec la dernière version stable, car les bêtas n'ont rien refait :
+
+```sh
+git diff --stat "$(git describe --tags --abbrev=0 --exclude '*-*')" -- crates/ui crates/admin/web crates/demo
+```
+
+**À refaire** quand ce que l'on voit a changé depuis : disposition, couleurs, visage, widgets, réglages, ou une fonction que le film devrait montrer. **Pas pour** une correction invisible ou un écran que ni le film ni les plaquettes ne montrent. Dans le doute, compare d'abord : `scripts/demo.sh plaquettes`, puis les images d'`output/demo/images/` avec celles de `docs/images/`.
 
 1. Une nouvelle fonction qui mérite d'être vue : ajoute sa scène et sa légende dans `crates/demo/src/film.rs`, et sa page dans `docs/plaquettes/plaquettes.html`.
 2. `scripts/demo.sh verifier` : la démonstration doit passer.

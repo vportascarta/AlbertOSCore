@@ -234,7 +234,7 @@ Construis ensuite avec la même variable. Une image d'essai refuse tes vraies mi
 Avec Claude, demande simplement de publier : le skill `publier-version` suit ces étapes.
 
 1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. Le numéro est celui de `Cargo.toml` ; `scripts/version.sh` le change, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md). Une version d'essai, `0.11.0-beta.1`, suit les mêmes étapes, mais ne s'annonce qu'aux appareils du canal bêta.
-2. Si l'interface a changé, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`. Celles du site restent dans `output/visuels`, où son dépôt les prend.
+2. Pour une version stable seulement, si l'interface a changé depuis la dernière stable, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`. Celles du site restent dans `output/visuels`, où son dépôt les prend.
 3. Construis **sans** `ALBERTOS_SSH_KEY` : `scripts/build.sh x86_64`.
 4. Essaie l'image dans QEMU, neuve puis comme mise à jour de la version publiée : `scripts/essayer-image.py`. Après un changement de l'arrêt, de la veille ou des mises à jour, lance aussi `scripts/essayer-appareil.py`, environ douze minutes ; après un changement de l'API, du magasin ou de la signature des modules, `scripts/essayer-modules.py`, environ cinq. Les machines s'ouvrent dans une fenêtre ; `ALBERTOS_ECRAN=none` les cache.
 5. Prépare les fichiers à servir :
