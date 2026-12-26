@@ -606,12 +606,6 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - La recherche de 3 h 30 a déjà lieu dans ce cas : il reste à montrer son résultat, aujourd’hui visible seulement dans Réglages > Mise à jour et dans l’administration.
   - Une seule notification par version, même après un redémarrage ; la toucher ouvre Réglages > Mise à jour. Rien ne s’installe sans un accord.
   - Sans son la nuit, et selon « Ne pas déranger ». Rien pour une version qui n’a pas tenu au dernier essai.
-- [ ] **Éteindre et redémarrer** (système complet seulement) : aujourd’hui, un appui court sur le bouton d’alimentation ne fait rien, et « Redémarrer » n’apparaît qu’après une mise à jour. Il reste à couper le courant, ce qui peut perdre les dernières secondes d’historique.
-  - **Bouton d’alimentation :** un appui court éteint proprement. Le noyau le signale déjà, mais rien ne l’écoute : ajouter `systemd-logind` (`HandlePowerKey=poweroff`) ou un petit service. L’appui long, qui coupe tout, reste géré par la machine.
-  - **Menu :** « Redémarrer » et « Éteindre » dans **Réglages > À propos**, à côté du retour à l’usine, et dans l’administration, page Appareil, avec une confirmation. Celle d’« Éteindre » dit qu’il faudra appuyer sur le bouton de l’appareil pour le rallumer, et que minuteurs et rappels ne sonneront pas d’ici là.
-  - **Commande :** `restart` existe dans `albertos-system` ; il manque `shutdown`. Les deux enregistrent d’abord l’historique, et sont refusés pendant l’installation d’une mise à jour.
-  - **Plus tard :** réservés à un administrateur dans la page de configuration (étape 15). Le bouton physique reste ouvert à tous.
-  - **Fini quand :** dans QEMU, `system_powerdown` et les deux boutons du menu arrêtent ou redémarrent sans perdre le dernier message ; puis essai du vrai bouton sur le PC réel.
 - [ ] **Taille de l’affichage :** sur l’écran de 15 pouces en 1080p du PC réel, l’interface est trop grosse. `app/zoom.rs` ne connaît que les pixels : il agrandit 1,5 fois tout écran 1080p, qu’il soit au mur ou sur un bureau.
   - **Réglage :** un pourcentage, comme le zoom d’une page web : de 100 à 200 % par pas de 5 %, ou Automatique (celui d’aujourd’hui, par défaut). Dans les réglages de l’écran, l’accueil et l’administration, page Appareil. Effet immédiat, gardé dans `display.scale`.
   - **Colonnes :** elles suivent seulement la place, environ 370 px logiques par carte (`main.slint`). La limite de quatre disparaît. En 1080p : 4 à 100 %, 3 à 125 %, 2 à 150 %. En 4K : 9, 7 et 5, et toujours 4 à 200 %, l’automatique.
@@ -634,6 +628,7 @@ Fait dans la 0.10.0, à essayer sur le PC réel :
 
 - [x] **Réveil sans action :** toucher, clic, mouvement, molette ou touche réveillent l’écran sans rien commander. Les gestes restent ignorés une demi-seconde, deux secondes pour un moniteur, et tant que le doigt n’est pas levé.
 - [x] **Veille d’un moniteur :** le signal vidéo s’arrête (`DPMS`) quand l’écran s’éteint. Un écran intégré garde son rétroéclairage coupé, qui se rallume plus vite. Demande un troisième correctif à `i-slint-backend-linuxkms`.
+- [x] **Éteindre et redémarrer :** `systemd-logind` écoute le bouton et ignore le couvercle ; « Redémarrer » et « Éteindre » sont dans Réglages > À propos et dans l’administration, avec confirmation. Quand systemd arrête l’interface (`SIGTERM`), elle enregistre la conversation et le journal. Refusé pendant l’installation d’une mise à jour. Plus tard, réservé à un administrateur (étape 15), sauf le bouton.
 
 ## À corriger
 

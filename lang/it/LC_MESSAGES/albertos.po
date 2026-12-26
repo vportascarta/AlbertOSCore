@@ -742,6 +742,9 @@ msgstr "Una password Wi-Fi ha da 8 a 63 caratteri, senza accenti."
 msgid "Un réglage contient un caractère interdit"
 msgstr "Un'impostazione contiene un carattere vietato"
 
+msgid "Une mise à jour s’installe. Attends qu’elle soit finie."
+msgstr "È in corso l’installazione di un aggiornamento. Attendi che finisca."
+
 msgid "Valeur"
 msgstr "Valore"
 
@@ -801,6 +804,9 @@ msgstr "argomenti che non sono JSON: {arguments}"
 
 msgid "arrivé, pas encore écarté"
 msgstr "arrivato, non ancora ignorato"
+
+msgid "arrêt non surveillé"
+msgstr "arresto non sorvegliato"
 
 msgid "aucun minuteur ni rappel ne convient"
 msgstr "nessun timer né promemoria corrisponde"

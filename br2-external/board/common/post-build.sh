@@ -56,7 +56,7 @@ activer() { # cible unité...
 activer timers.target albertos-health.timer albertos-health.timer
 activer local-fs.target albertos-data.service albertos-data.service
 activer sysinit.target albertos-firewall.service albertos-firewall.service
-for demande in check install restart nightly wifi-scan wifi-join clock ssh screen reset; do
+for demande in check install restart shutdown nightly wifi-scan wifi-join clock ssh screen reset; do
     activer paths.target "albertos-request@$demande.path" albertos-request@.path
 done
 # albertos-data crée la partition ; systemd ne doit pas le faire de son côté.

@@ -742,6 +742,9 @@ msgstr "Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent."
 msgid "Un réglage contient un caractère interdit"
 msgstr "Un réglage contient un caractère interdit"
 
+msgid "Une mise à jour s’installe. Attends qu’elle soit finie."
+msgstr "Une mise à jour s’installe. Attends qu’elle soit finie."
+
 msgid "Valeur"
 msgstr "Valeur"
 
@@ -801,6 +804,9 @@ msgstr "arguments qui ne sont pas du JSON : {arguments}"
 
 msgid "arrivé, pas encore écarté"
 msgstr "arrivé, pas encore écarté"
+
+msgid "arrêt non surveillé"
+msgstr "arrêt non surveillé"
 
 msgid "aucun minuteur ni rappel ne convient"
 msgstr "aucun minuteur ni rappel ne convient"

@@ -55,6 +55,9 @@ msgstr "AlbertOS is responding again."
 msgid "AlbertOS tourne ici comme un programme : le réseau, l’heure et les mises à jour se règlent dans le système de l’ordinateur."
 msgstr "AlbertOS runs here as a program: the network, the time and updates are set in the computer’s own system."
 
+msgid "Alimentation"
+msgstr "Power"
+
 msgid "Améthyste"
 msgstr "Amethyst"
 
@@ -676,6 +679,12 @@ msgstr "Check for updates"
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Restart to use it. If it doesn’t hold up, the device goes back to the current version by itself."
 
+msgid "Redémarrer"
+msgstr "Restart"
+
+msgid "Redémarrer l’appareil ? Il revient en moins d’une minute."
+msgstr "Restart the device? It comes back in less than a minute."
+
 msgid "Redémarrer maintenant"
 msgstr "Restart now"
 
@@ -1034,6 +1043,12 @@ msgstr "Screen"
 
 msgid "État"
 msgstr "State"
+
+msgid "Éteindre"
+msgstr "Shut down"
+
+msgid "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
+msgstr "Shut down the device? To turn it back on, press its button. Until then, timers and reminders will not ring."
 
 msgid "Éteindre l’écran"
 msgstr "Turn off the screen"

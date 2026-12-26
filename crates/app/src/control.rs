@@ -39,6 +39,7 @@ struct Inner {
     audio: Alsa,
     journal: Journal,
     identity: Identity,
+    database: Database,
     history: History,
     reminders: Reminders,
     /// Widgets proposés par chaque module, pour choisir ceux de la page de repos.
@@ -128,7 +129,8 @@ impl Control {
                 audio,
                 journal,
                 identity: Identity::open(folder)?,
-                history: History::new(database),
+                history: History::new(database.clone()),
+                database,
                 reminders,
                 widgets: Mutex::default(),
                 events,
@@ -415,6 +417,13 @@ impl Control {
             .flat_map(|offer| &offer.widgets)
             .map(|widget| widget.key.clone())
             .collect()
+    }
+
+    /// Écrit tout de suite ce qui attendait encore, avant un arrêt.
+    pub fn close(&self) {
+        if let Err(error) = self.inner.database.flush() {
+            tracing::warn!(%error, "{}", tr!("journal non enregistré"));
+        }
     }
 
     /// Signale un échec à l'écran.

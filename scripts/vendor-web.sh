@@ -12,7 +12,7 @@ esbuild=0.28.2
 composants="badge button callout card details icon input option page select spinner switch tab-group textarea"
 icones="arrow-down arrow-left arrow-up ban bars bolt brain check chevron-left chevron-right circle-check
     circle-exclamation comments cubes desktop download ear-listen eraser globe hand-pointer keyboard
-    list-ul lock microphone pause play plug plug-circle-xmark puzzle-piece rotate-right table-cells-large
+    list-ul lock microphone pause play plug plug-circle-xmark power-off puzzle-piece rotate-right table-cells-large
     terminal trash upload volume-high wrench xmark"
 
 racine=$(cd "$(dirname "$0")/.." && pwd)

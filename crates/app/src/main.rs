@@ -26,6 +26,7 @@ use albertos_ui::{Grip, Logic, MainWindow, State};
 use anyhow::Context;
 use mimalloc::MiMalloc;
 use slint::ComponentHandle;
+use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::mpsc;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt;
@@ -61,7 +62,7 @@ fn main() -> anyhow::Result<()> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
-    let _context = runtime.enter();
+    let context = runtime.enter();
     let folder = data_folder();
     let (events, received) = mpsc::unbounded_channel();
     let control = Control::new(&folder, events)
@@ -91,6 +92,7 @@ fn main() -> anyhow::Result<()> {
     show_time(&window);
     clock.start(slint::TimerMode::Repeated, Duration::from_secs(1), {
         let (window, control) = (window.as_weak(), control.clone());
+        let view = Rc::clone(&view);
         // Prêt au premier battement : la boucle d'affichage tourne alors pour vrai.
         let notifier = Notifier::from_env();
         let mut state = READY;
@@ -110,17 +112,42 @@ fn main() -> anyhow::Result<()> {
         }
     });
 
+    runtime.spawn(quit_on_signal());
     runtime.spawn(control.session().clone().run(queue));
     runtime.spawn(control.clone().background());
     let modules = control.modules().clone();
     runtime.spawn(async move { modules.watch().await });
+    let page = control.clone();
     runtime.spawn(async move {
-        if let Err(error) = control.serve_admin().await {
+        if let Err(error) = page.serve_admin().await {
             tracing::error!(%error, "{}", tr!("administration indisponible"));
         }
     });
-    window.run().context(tr!("affichage interrompu"))?;
-    Ok(())
+    let shown = window.run().context(tr!("affichage interrompu"));
+    view.borrow_mut().close();
+    control.close();
+    drop(context);
+    // Un module ou un son en cours ne retarde pas l'arrêt de l'appareil.
+    runtime.shutdown_background();
+    shown
+}
+
+/// Ferme l'affichage quand le système arrête le programme : `main` enregistre alors ce qui
+/// attendait.
+async fn quit_on_signal() {
+    let stop = async {
+        let mut asked = signal(SignalKind::terminate())?;
+        tokio::select! {
+            _ = asked.recv() => Ok(()),
+            interrupted = tokio::signal::ctrl_c() => interrupted,
+        }
+    };
+    let stopped: std::io::Result<()> = stop.await;
+    match stopped {
+        // L'affichage a pu se fermer de lui-même entre-temps.
+        Ok(()) => drop(slint::quit_event_loop()),
+        Err(error) => tracing::warn!(%error, "{}", tr!("arrêt non surveillé")),
+    }
 }
 
 /// Langue du système, vide si elle n'est pas réglée.

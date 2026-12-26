@@ -514,11 +514,14 @@ export function device(root) {
   const state = h("div", { class: "wa-stack wa-gap-s", role: "status" });
   const facts = h("div", { class: "wa-stack wa-gap-l" });
   let shown = "";
-  const ask = (request, name, label, variant) => h("wa-button", {
+  const ask = (request, name, label, variant, question) => h("wa-button", {
     variant, appearance: variant === "brand" ? "accent" : "outlined",
     onclick: async (event) => {
-      event.currentTarget.loading = true;
+      if (question && !confirm(question)) return;
+      const button = event.currentTarget;
+      button.loading = true;
       try { await api("POST", `/api/device/${request}`); await read(); } catch (error) { say(error.message, true); }
+      button.loading = false;
       shown = "";
     },
   }, start(name), label);
@@ -567,7 +570,10 @@ export function device(root) {
     secret(["admin", "code"], t("Code"), t("Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas.")));
   root.append(...(os
     ? [heading(t("Appareil"), t("Mises à jour, accès, réseau et système.")), group(t("Mise à jour"), null, state, settings)]
-    : [heading(t("Application"), t("AlbertOS tourne ici comme un programme : le réseau, l’heure et les mises à jour se règlent dans le système de l’ordinateur."))]), access, system, facts);
+    : [heading(t("Application"), t("AlbertOS tourne ici comme un programme : le réseau, l’heure et les mises à jour se règlent dans le système de l’ordinateur."))]), access, system,
+    ...(os ? [group(t("Alimentation"), null, h("div", { class: "wa-cluster" },
+      ask("restart", "rotate-right", t("Redémarrer"), null, t("Redémarrer l’appareil ? Il revient en moins d’une minute.")),
+      ask("shutdown", "power-off", t("Éteindre"), null, t("Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."))))] : []), facts);
   let failed = false;
   return every(2000, () => read().then(() => { failed = false; }, (error) => {
     // Pendant un redémarrage l'appareil ne répond pas : le dire une seule fois.

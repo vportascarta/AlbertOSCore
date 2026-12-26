@@ -89,6 +89,12 @@ pub struct View {
     stirred: Option<(f32, f32, Duration)>,
 }
 
+fn save(history: &History, thread: Vec<Item>) {
+    if let Err(error) = history.save(thread) {
+        tracing::warn!(%error, "{}", tr!("conversation perdue"));
+    }
+}
+
 impl std::fmt::Debug for View {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("View")
@@ -360,15 +366,18 @@ impl View {
     /// Garde la conversation finie, si la personne le veut.
     fn store(&mut self) {
         let thread = std::mem::take(&mut self.thread);
-        let Some(history) = self.history.clone().filter(|_| self.display.history) else {
-            return;
-        };
-        // Une carte mémoire peut mettre du temps : l'écran n'attend pas.
-        std::thread::spawn(move || {
-            if let Err(error) = history.save(thread) {
-                tracing::warn!(%error, "{}", tr!("conversation perdue"));
-            }
-        });
+        if let Some(history) = self.history.clone().filter(|_| self.display.history) {
+            // Une carte mémoire peut mettre du temps : l'écran n'attend pas.
+            std::thread::spawn(move || save(&history, thread));
+        }
+    }
+
+    /// Garde la conversation en cours avant que le programme ne s'arrête.
+    pub fn close(&mut self) {
+        let thread = std::mem::take(&mut self.thread);
+        if let Some(history) = self.history.as_ref().filter(|_| self.display.history) {
+            save(history, thread);
+        }
     }
 
     /// Entre dans le mode qui déplace les widgets, ou en sort.

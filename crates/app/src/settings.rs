@@ -99,6 +99,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
     logic.on_check_update(ask(Request::Check));
     logic.on_install_update(ask(Request::Install));
     logic.on_restart(ask(Request::Restart));
+    logic.on_shut_down(ask(Request::Shutdown));
     logic.on_factory_reset({
         let control = control.clone();
         // Seulement d'ici : une session volée dans un navigateur ne doit pas pouvoir

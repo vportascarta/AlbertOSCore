@@ -3,7 +3,8 @@
 # systemd lance « albertos-system DEMANDE » quand un fichier de ce nom apparaît dans
 # /run/albertos/requests. L'interface n'a aucun droit : tout son contenu est revérifié.
 #
-#   check install restart nightly   mises à jour ; RAUC vérifie signature et version
+#   check install nightly           mises à jour ; RAUC vérifie signature et version
+#   restart shutdown                redémarrage et arrêt
 #   wifi-scan wifi-join             réseaux, par iwd
 #   clock ssh reset                 heure, accès de dépannage, retour à l'usine
 #   screen                          rétroéclairage, éteint pendant « ne pas déranger »
@@ -109,7 +110,9 @@ installer() {
     fi
     dire installing
     # RAUC revérifie la signature, les clés révoquées et la version minimale.
-    rauc install "$source" || { echouer "La mise à jour a été refusée."; return; }
+    # Un appui sur le bouton d'alimentation attend la fin de l'écriture.
+    systemd-inhibit --what=handle-power-key:shutdown --who=AlbertOS --why="mise à jour" \
+        rauc install "$source" || { echouer "La mise à jour a été refusée."; return; }
     rm -f "$bundle"
     # Notée d'avance : si elle ne tient pas, elle ne sera pas réinstallée chaque nuit.
     echo "$publiee" > /data/ota/refusee
@@ -176,6 +179,12 @@ seul() {
     exec 9> "$run/verrou"
     flock 9
     "$@"
+}
+
+# L'interface enregistre ses conversations quand systemd l'arrête.
+arreter() { # reboot|poweroff
+    [ "$(etape)" != installing ] || { echo "Refusé : une mise à jour s'installe." >&2; return; }
+    systemctl "$1"
 }
 
 # --- Wi-Fi ------------------------------------------------------------------
@@ -293,7 +302,8 @@ case $demande in
     check) seul chercher ;;
     install) seul installer ;;
     nightly) seul nuit ;;
-    restart) systemctl reboot ;;
+    restart) arreter reboot ;;
+    shutdown) arreter poweroff ;;
     usb) seul brancher "${2:-}" ;;
     usb-off) debrancher ;;
     wifi-scan) explorer ;;

@@ -75,6 +75,8 @@ pub enum Request {
     Install,
     /// Redémarrer l'appareil.
     Restart,
+    /// L'éteindre, jusqu'à ce qu'on appuie sur son bouton.
+    Shutdown,
 }
 
 /// Widget qu'un module propose.

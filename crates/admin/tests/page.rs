@@ -67,7 +67,9 @@ impl Backend for Fake {
     fn request(&self, request: Request) -> Result<(), Error> {
         match request {
             Request::Check => Ok(()),
-            Request::Install | Request::Restart => Err(Error::config("Rien à installer")),
+            Request::Install | Request::Restart | Request::Shutdown => {
+                Err(Error::config("Rien à installer"))
+            }
         }
     }
 

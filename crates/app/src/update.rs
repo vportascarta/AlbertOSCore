@@ -29,13 +29,21 @@ pub fn status(helper: &Helper) -> Status {
 ///
 /// # Errors
 ///
-/// Échoue si le service n'existe pas sur cet appareil.
+/// Échoue si le service n'existe pas sur cet appareil, ou s'il écrit une mise à jour
+/// qu'un arrêt couperait.
 pub fn send(helper: &Helper, request: Request) -> Result<(), Error> {
     let name = match request {
         Request::Check => "check",
         Request::Install => "install",
         Request::Restart => "restart",
+        Request::Shutdown => "shutdown",
     };
+    let stops = matches!(request, Request::Restart | Request::Shutdown);
+    if stops && status(helper).step == Step::Installing {
+        return Err(Error::config(tr!(
+            "Une mise à jour s’installe. Attends qu’elle soit finie."
+        )));
+    }
     helper.ask(name, &[])
 }
 
@@ -120,6 +128,11 @@ mod tests {
         assert_eq!(status.step, Step::Downloading);
         assert_eq!(status.version, "1.2.0");
         assert!((status.progress - 0.4).abs() < 0.001);
+        send(&helper, Request::Restart).unwrap();
+        // Couper le courant pendant l'écriture laisserait une version à moitié installée.
+        fs::write(folder.path().join("update"), "step=installing\n").unwrap();
+        send(&helper, Request::Shutdown).unwrap_err();
+        assert!(!folder.path().join("requests/shutdown").exists());
     }
 
     #[test]

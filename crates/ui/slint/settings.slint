@@ -510,6 +510,61 @@ component UpdatePage inherits VerticalLayout {
     }
 }
 
+// Ce que l'on s'apprête à demander à l'appareil.
+enum PowerChoice { none, restart, shut-down }
+
+component PowerGroup inherits Group {
+    private property <PowerChoice> choice;
+    title: @tr("Alimentation");
+    if root.choice == PowerChoice.none: HorizontalLayout {
+        alignment: start;
+        spacing: 12px;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            leading-icon: LucideIcons.rotate-cw();
+            text: @tr("Redémarrer");
+            activated => { root.choice = PowerChoice.restart; }
+        }
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            leading-icon: LucideIcons.power();
+            text: @tr("Éteindre");
+            activated => { root.choice = PowerChoice.shut-down; }
+        }
+    }
+    if root.choice != PowerChoice.none: Text {
+        text: root.choice == PowerChoice.restart ? @tr("Redémarrer l’appareil ? Il revient en moins d’une minute.")
+            : @tr("Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas.");
+        color: KitThemeContext.current.text-primary;
+        font-size: 17px;
+        wrap: word-wrap;
+    }
+    // « Annuler » prend la place du premier bouton : un double toucher n'arrête rien.
+    if root.choice != PowerChoice.none: HorizontalLayout {
+        alignment: start;
+        spacing: 12px;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            text: @tr("Annuler");
+            activated => { root.choice = PowerChoice.none; }
+        }
+        // Loin des deux premiers boutons, pour la même raison.
+        Rectangle { width: 120px; }
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
+            text: root.choice == PowerChoice.restart ? @tr("Redémarrer") : @tr("Éteindre");
+            activated => {
+                if root.choice == PowerChoice.restart { Logic.restart(); } else { Logic.shut-down(); }
+                root.choice = PowerChoice.none;
+            }
+        }
+    }
+}
+
 component AboutPage inherits VerticalLayout {
     private property <bool> resetting;
     spacing: 20px;
@@ -533,6 +588,7 @@ component AboutPage inherits VerticalLayout {
         }
     }
     Facts { groups: State.about; }
+    if State.os: PowerGroup { }
     if State.os: Group {
         title: @tr("Réinitialisation");
         if !root.resetting: Note { text: @tr("Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."); }
