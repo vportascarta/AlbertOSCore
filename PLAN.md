@@ -8,7 +8,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 | Brique | Choix |
 | --- | --- |
-| Projet | Trois dépôts git côte à côte : `AlbertOSCore`, `AlbertOSModules` et `AlbertOSWebsite`, branche `master` |
+| Projet | Trois dépôts git côte à côte, branche `master`, sur [GitHub](https://github.com/vportascarta) : `AlbertOSCore` et `AlbertOSModules` publics, `AlbertOSWebsite` privé |
 | Langage | Rust, édition 2024, Pragmatic Rust Guidelines de Microsoft |
 | Interface | Slint avec slint-kit et SlintPlot, affichage direct KMS, à partir de 800×480 |
 | Assistant | Ollama par défaut, fournisseurs interchangeables, pilotés par le core |
@@ -286,7 +286,7 @@ Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont 
 - **Tâches programmées :** une demande faite en arrière-plan à intervalle ou à heure fixe. Le modèle répond « RIEN » s’il n’y a rien à signaler ; sinon, une seule notification par tâche, mise à jour ou retirée au passage suivant. Une tâche ne peut pas en créer d’autres.
 - **Page de repos :** Réglages > Widgets > Déplacer les widgets, puis glisser. La disposition est gardée ; un nouveau widget va au bout de la colonne la plus courte.
 - **Conversation :** le micro se rouvre si l’assistant pose une question (réglable : toujours ou jamais). Une minute sans rien faire ramène à la page de repos. L’historique se relit, se cherche et s’efface, une conversation ou toutes ; il ne garde ni photo ni bouton.
-- **Paramètres :** Widgets, Conversation, Notifications, Son, Thèmes, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
+- **Paramètres :** Widgets, Conversation, Notifications, Son, Thèmes, Affichage, Langue, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
 - **Tactile :** cibles d’au moins 48 px logiques.
 - **Essais :** 800×480, 1280×720 et 1920×1080, et une page en 1440p et 4K.
 - **Colonnes de cartes :** une en 800×480, deux en 720p et 1080p, trois en 1440p, quatre en 4K, en taille automatique. L’interface grandit avec l’écran (`app/zoom.rs`) : 1,5 fois en 1080p et 1440p, 2 fois en 4K.
@@ -351,7 +351,8 @@ flowchart TD
 - **Adresse par défaut :** ajoutée à l’image à la construction, depuis un fichier hors du dépôt ; la page d’administration la change.
 - **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.
 - **Serveur :** dans `AlbertOSWebsite`, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. Le site présente aussi AlbertOS, les nouveautés et le guide d’utilisation, en cinq langues.
-- **Dossier publié :** `albertos-x86_64.version` contient la version, `albertos-x86_64-<version>.raucb` est à côté.
+- **Dossier publié :** `albertos-x86_64.version` contient la version, et `albertos-x86_64-beta.version` la bêta en cours, s’il y en a une ; `albertos-x86_64-<version>.raucb` est à côté. `modules.json` décrit les modules du magasin.
+- **Première installation :** une clé Ventoy avec Rescuezilla et l’image, sans ligne de commande, ou `dd` depuis un Linux d’essai. Le premier chemin est essayé de bout en bout dans QEMU (26 décembre 2026) : Rescuezilla lit l’image sur la clé où il a démarré.
 
 ## Façon de travailler
 
@@ -408,6 +409,7 @@ L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la 
 - **Forme :** une interface par capacité fournie (`log`, `http`, `websocket`, `notifications`, `context`) et une interface `guest` pour ce que le module écrit.
 - **Version :** le contrat reste en `0.X.Y` (décidé le 24 décembre 2026) ; cette étape donne la `0.3.0`. Y monte pour un ajout compatible, X pour un changement cassant. Wasmtime suit la même règle : il rapproche 0.3.0 et 0.3.1, jamais 0.3 et 0.4.
 - **Avant la v1 :** un changement cassant est permis, sans cohabitation. L'hôte n'accepte que le contrat courant et refuse un module d'un ancien contrat avec une phrase claire, qui demande sa nouvelle version ; ses réglages restent en place. Les nouveautés l'annoncent, et les modules recompilés entrent au magasin en même temps.
+- **Essai :** cette étape sort d’abord sur le canal bêta (`0.11.0-beta.1`), avec ses modules recompilés.
 - **Passage à la v1 :** ta décision, au plus tôt après l'étape 16. La dépréciation progressive commence là.
 - **`context`** : `supports(nom)` dit si l'hôte connaît un widget ou une capacité, `current-user()` dit pour qui le module travaille (étape 16).
 
@@ -602,7 +604,9 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À ajouter
 
-- [x] **Publier le code** (26 décembre 2026) **:** [AlbertOSCore](https://github.com/vportascarta/AlbertOSCore) et [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) sont publics ; `AlbertOSWebsite` reste privé. Le guide se lit sur le site ; les README publics en donnent l’adresse, et rien d’autre du serveur.
+- [ ] **Essayer la 0.10.0 sur le PC réel :** veille et réveil d’un moniteur, luminosité de l’écran intégré et d’un moniteur, bouton d’alimentation, taille de l’affichage sur l’écran de 15 pouces.
+- [ ] **Refaire la vidéo et les images :** elles montrent les réglages d’avant la page Affichage (`scripts/visuels.sh`). La position du menu a changé dans `film.rs`, sans que le film ait été rejoué.
+- [ ] **Publication par la CI :** voir l’étape 11 et les [risques](#risques).
 
 Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scripts/essayer-appareil.py`, à essayer sur le PC réel :
 
@@ -612,8 +616,12 @@ Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scrip
 - [x] **Taille de l’affichage :** `display.scale`, de 100 à 200 % par pas de 5, ou automatique ; dans Réglages > Affichage, à l’accueil et dans l’administration. Jamais moins de 800 × 480 pixels logiques. Les colonnes suivent la place, sans maximum : 4 en 1080p et 9 en 4K à 100 %. Chaque nombre de colonnes garde sa disposition (`display.other_layouts`).
 - [x] **Luminosité :** `display.brightness`, dans Réglages > Affichage et dans l’administration, en système complet. Un écran intégré se règle par `/sys/class/backlight`, un moniteur par DDC/CI, avec l’`i2ctransfer` de BusyBox. Les messages sont essayés sur un vrai moniteur DisplayPort (26 décembre 2026), pas encore depuis l’image.
 - [x] **Notification de mise à jour :** `update::announce`, entre 8 h et 22 h, une fois par version même après un redémarrage ; elle ouvre Réglages > Mise à jour. Rien pour une version qui n’a pas tenu, ni si « Installer la nuit » est activé.
-- [x] **Canal bêta :** `update.beta`, à l’écran et dans l’administration. Une préversion, `0.11.0-beta.1`, partage les nouveautés de sa version finale et s’annonce dans `albertos-x86_64-beta.version`, que seul un appareil bêta lit ; il prend la plus récente des deux annonces. L’appareil ne recule jamais. `devance`, dans `albertos-system`, suit l’ordre de RAUC (`scripts/essayer-versions.sh`). Le serveur accepte ces fichiers depuis le 26 décembre 2026.
+- [x] **Canal bêta :** `update.beta`, à l’écran et dans l’administration. Une préversion, `0.11.0-beta.1`, partage les nouveautés de sa version finale et s’annonce dans `albertos-x86_64-beta.version`, que seul un appareil bêta lit ; il prend la plus récente des deux annonces. L’appareil ne recule jamais. Le site ne montre une bêta que si elle est plus récente que la version stable. Le PC réel reste sur Stable, sauf choix contraire. `devance`, dans `albertos-system`, suit l’ordre de RAUC (`scripts/essayer-versions.sh`). Le serveur accepte ces fichiers depuis le 26 décembre 2026.
 - [x] **Magasin de modules dans l’administration :** page Modules, lu dans `modules.json` à l’adresse des versions (`app/store.rs`). Un module y est désigné par son identifiant seul (`albertos.meteo`), qui range aussi `modules.json` ; un fichier qui contient un autre module est refusé. L’empreinte du fichier est vérifiée et le module attend un accord. En HTTP, elle ne prouve pas l’auteur.
+
+Fait en dehors des versions :
+
+- [x] **Publier le code** (26 décembre 2026) **:** [AlbertOSCore](https://github.com/vportascarta/AlbertOSCore) et [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) sont publics ; `AlbertOSWebsite` reste privé. Le guide se lit sur le site ; les README publics en donnent l’adresse, et rien d’autre du serveur.
 
 ## À corriger
 
