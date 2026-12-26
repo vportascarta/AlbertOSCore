@@ -359,6 +359,8 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
   const { settings = [], tools = [], hosts: asked = [], channels = [] } = manifest ?? {};
   const body = stack();
   const badge = h("wa-badge", { appearance: "filled" });
+  // D'un module qu'il ne lit pas, l'appareil ne sait rien de plus que le contrat.
+  const unread = contract && contract.support !== "supported";
   // Repliées au départ ; un choix redessine la carte, sans refermer ce qui est ouvert.
   const opened = new Set();
   const section = (key, summary, build) => {
@@ -374,6 +376,7 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
     const [variant, text] = enabled && state === "waiting" ? ["brand", t("À enregistrer")] : STATES[state];
     badge.variant = variant;
     badge.textContent = text;
+    if (unread) return [];
     const approve = () => { entry.enabled = true; set([...at, "approved"], digest); draw(); };
     if (!enabled) return [
       entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), used ? t("Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
@@ -404,7 +407,7 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
         badge),
       h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.id, manifest?.version && t("Version {version}", { version: manifest.version })].filter(Boolean).join(" · ")),
       contractLine(contract)),
-    error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
+    error && !unread && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
     body,
     h("div", { class: "wa-cluster wa-gap-xs" },
       h("wa-button", { size: "s", appearance: "plain", href: `#/journal?source=${encodeURIComponent(id)}` }, start("list-ul"), t("Voir ses échanges")),
