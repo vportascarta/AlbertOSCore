@@ -11,6 +11,7 @@ use wasmtime::component::Component;
 use crate::instance::{Failure, Instance, MAX_MEMORY, Notifier, Runtime};
 use crate::manifest::Manifest;
 use crate::network::Incoming;
+use crate::storage::Drawer;
 
 /// Écart minimal entre deux tuiles : regroupe une rafale de changements d'état.
 const MIN_REFRESH: Duration = Duration::from_millis(500);
@@ -45,6 +46,8 @@ pub(crate) struct Program {
     pub(crate) settings: String,
     pub(crate) recorder: Recorder,
     pub(crate) notifier: Notifier,
+    /// Base du module, s'il en a demandé une.
+    pub(crate) drawer: Option<Drawer>,
 }
 
 type Running = (Instance, mpsc::Receiver<Incoming>);
@@ -57,7 +60,7 @@ impl Program {
             self.hosts.clone(),
             MAX_MEMORY,
             self.recorder.clone(),
-            Some(self.notifier.clone()),
+            Some((self.notifier.clone(), self.drawer.clone())),
         );
         let (mut instance, inbox) = start.await?;
         instance.configure(&self.settings).await?;
@@ -71,6 +74,7 @@ pub(crate) struct Handle {
     pub(crate) name: String,
     pub(crate) manifest: Manifest,
     pub(crate) requests: mpsc::Sender<Request>,
+    pub(crate) drawer: Option<Drawer>,
 }
 
 /// Lance `program` ; rend la main une fois le module initialisé.
@@ -85,6 +89,7 @@ pub(crate) async fn spawn(
         name: program.name.clone(),
         manifest: manifest.clone(),
         requests,
+        drawer: program.drawer.clone(),
     };
     let worker = Worker {
         period: Duration::from_secs(manifest.refresh_seconds.max(MIN_PERIOD)),

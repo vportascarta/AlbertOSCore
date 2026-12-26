@@ -254,12 +254,12 @@ fn elapsed(left: u64, length: u64) -> f32 {
     (1.0 - left as f32 / length as f32).clamp(0.0, 1.0)
 }
 
-/// Ouvre Réglages > Mise à jour, où l'installation attend un accord.
-fn open_update(window: &MainWindow) {
+/// Ouvre la page de réglages où la mise à jour attend un accord.
+fn open(window: &MainWindow, section: Section) {
     let state = window.global::<State>();
     state.set_shade(false);
-    state.set_section(Section::Update);
-    window.global::<Logic>().invoke_opened(Section::Update);
+    state.set_section(section);
+    window.global::<Logic>().invoke_opened(section);
     state.set_page(Page::Settings);
 }
 
@@ -281,7 +281,10 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
                 NoticeAction::Run => Action::RunNow,
                 NoticeAction::Open => {
                     if let Some(window) = weak.upgrade() {
-                        open_update(&window);
+                        let all = control.alarms().list();
+                        let module = all.iter().any(|item| item.id == id && update::is_module(item));
+                        let section = if module { Section::Modules } else { Section::Update };
+                        open(&window, section);
                     }
                     Action::Dismiss
                 }

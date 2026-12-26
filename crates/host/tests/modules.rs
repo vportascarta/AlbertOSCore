@@ -224,6 +224,10 @@ async fn reseau_limite_aux_hotes_approuves() {
             let count = stream.read(&mut buffer).await.unwrap();
             let reply: &[u8] = if buffer[..count].starts_with(b"GET /ok") {
                 b"HTTP/1.1 200 OK\r\ncontent-length: 5\r\nconnection: close\r\n\r\nsalut"
+            } else if buffer[..count].starts_with(b"GET /image") {
+                b"HTTP/1.1 200 OK\r\ncontent-type: image/png\r\ncontent-length: 4\r\nconnection: close\r\n\r\n\x89P\x00\xff"
+            } else if buffer[..count].ends_with(b"\x89P\x00\xff") {
+                b"HTTP/1.1 201 Created\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
             } else {
                 b"HTTP/1.1 302 Found\r\nlocation: /ok\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
             };
@@ -252,6 +256,16 @@ async fn reseau_limite_aux_hotes_approuves() {
             .unwrap_err()
             .starts_with("HTTP 302")
     );
+    // Une image arrive et repart sans qu'un octet change ; un refus se lit au statut.
+    let image = bench.call("octets", get("/image")).await.unwrap();
+    assert_eq!(
+        image,
+        r#"200 Some(("content-type", "image/png")) [137, 80, 0, 255] 201"#
+    );
+    let moved = bench.call("octets", get("/ailleurs")).await.unwrap();
+    assert!(moved.starts_with("302"), "{moved}");
+    let refused = bench.call("octets", json!("http://exemple.ca/")).await;
+    assert!(refused.unwrap_err().contains("non approuvé"));
     for url in [
         "http://127.0.0.1:1/",
         "http://exemple.ca/",
@@ -496,4 +510,168 @@ async fn l_identifiant_relie_les_versions() {
     assert!(bench.modules.specs().iter().any(|spec| spec.name == tool));
     let counted = bench.modules.call(tool, &json!({})).await.unwrap();
     assert_eq!(counted.summary, "1");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn une_nouvelle_version_semblable_remplace_l_ancienne() {
+    let settings = config("essai", &[], &[]);
+    let bench = Bench::new(&settings);
+    bench.until(State::Running).await;
+    let old = bench.modules.status()[0].digest.clone();
+    // Même module, autre fichier : une section personnalisée vide, nommée « v ».
+    let mut content = std::fs::read(albertos_test::module("essai")).unwrap();
+    content.extend([0, 2, 1, b'v']);
+    let new = bench.modules.renew("essai", &content).await.unwrap();
+    assert_eq!(new, Some(digest(&content)));
+    let mut accepted = settings.clone();
+    accepted.modules.get_mut("essai").unwrap().approved = digest(&content);
+    bench.modules.set_config(&accepted);
+    for _ in 0..200 {
+        let status = &bench.modules.status()[0];
+        if status.digest != old && status.state == State::Running {
+            break;
+        }
+        sleep(Duration::from_millis(50)).await;
+    }
+    let status = &bench.modules.status()[0];
+    assert_eq!(
+        (status.state, &status.digest),
+        (State::Running, &digest(&content))
+    );
+    // Un module différent, ou qui demande plus, ne remplace rien.
+    let other = std::fs::read(albertos_test::module("demo")).unwrap();
+    assert_eq!(bench.modules.renew("essai", &other).await.unwrap(), None);
+    assert_eq!(bench.modules.status()[0].digest, digest(&content));
+    bench.modules.renew("essai", b"abime").await.unwrap_err();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn un_module_garde_ses_donnees_a_lui() {
+    let mut settings = config("essai", &[], &[]);
+    settings.modules.get_mut("essai").unwrap().storage = 1;
+    let bench = Bench::new(&settings);
+    bench.until(State::Running).await;
+    let sql = async |text: &str| bench.call("sql", json!(text)).await;
+    assert_eq!(bench.modules.status()[0].used, 0);
+    sql("CREATE TABLE t (x)").await.unwrap();
+    bench.call("lot", json!("")).await.unwrap();
+    // Un lot fautif ne laisse rien.
+    let refused = bench.call("lot", json!("faute")).await.unwrap_err();
+    assert!(refused.contains("absente"), "{refused}");
+    let count = sql("SELECT count(*) FROM t").await.unwrap();
+    assert!(count.contains("Integer(1)"), "{count}");
+    let refused = sql("ATTACH 'history.db' AS h").await.unwrap_err();
+    assert!(refused.contains("Forbidden"), "{refused}");
+    let mut full = String::new();
+    for _ in 0..20 {
+        let add = sql("INSERT INTO t VALUES (randomblob(100000))").await;
+        full = add.err().unwrap_or(full);
+    }
+    assert!(full.contains("Full"), "{full}");
+    // Le journal montre l'instruction, jamais la valeur.
+    let journal = bench.journal.since(0);
+    let entries: Vec<_> = journal
+        .iter()
+        .filter(|entry| entry.kind == Kind::Database)
+        .collect();
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry.detail.contains("INSERT INTO t VALUES (?)"))
+    );
+    assert!(!format!("{journal:?}").contains("jeton-1234"));
+    for (name, known) in [("database", true), ("chart", true), ("hologram", false)] {
+        let answer = bench.call("connait", json!(name)).await.unwrap();
+        assert_eq!(answer, known.to_string(), "{name}");
+    }
+
+    // Une relance retrouve tout ; effacer remet à neuf, et le module repart.
+    bench.call("panique", json!({})).await.unwrap_err();
+    let again = async || {
+        for _ in 0..100 {
+            let answer = sql("SELECT count(*) > 0 FROM t").await;
+            if !answer
+                .as_ref()
+                .is_err_and(|error| error.contains("redémarre"))
+            {
+                return answer;
+            }
+            sleep(Duration::from_millis(50)).await;
+        }
+        Err("jamais relancé".to_owned())
+    };
+    assert!(again().await.unwrap().contains("Integer(1)"));
+    assert!(bench.modules.status()[0].used > 0);
+    bench.modules.erase("essai").unwrap();
+    bench.until(State::Running).await;
+    let gone = sql("SELECT * FROM t").await.unwrap_err();
+    assert!(gone.contains("no such table"), "{gone}");
+    bench.modules.erase("absent").unwrap_err();
+
+    // Retiré, il ne laisse aucun fichier.
+    let folder = bench.folder.path().join("essai");
+    assert!(folder.join("data.db").exists());
+    bench.modules.remove("essai").unwrap();
+    assert!(!folder.join("data.db").exists());
+}
+
+/// Tant que le contrat est en bêta, un module n'entre que dans l'hôte de la même bêta.
+#[tokio::test]
+#[ignore = "demande les modules compilés"]
+async fn une_beta_du_contrat_ne_va_qu_avec_elle_meme() {
+    use wasmtime::component::types::ComponentItem;
+    use wasmtime::component::{Component, Linker, ResourceTable};
+    use wasmtime::{Engine, Store};
+    use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
+
+    struct Later(WasiCtx, ResourceTable);
+    impl WasiView for Later {
+        fn ctx(&mut self) -> WasiCtxView<'_> {
+            WasiCtxView {
+                ctx: &mut self.0,
+                table: &mut self.1,
+            }
+        }
+    }
+
+    let engine = Engine::default();
+    let component = Component::from_file(&engine, albertos_test::module("essai")).unwrap();
+    for (offered, accepted) in [
+        ("1.0.0-beta.1", true),
+        ("1.0.0-beta.2", false),
+        ("1.0.0", false),
+    ] {
+        let mut linker = Linker::<Later>::new(&engine);
+        wasmtime_wasi::p2::add_to_linker_async(&mut linker).unwrap();
+        for (name, item) in component.component_type().imports(&engine) {
+            let (Some(interface), ComponentItem::ComponentInstance(instance)) =
+                (name.strip_suffix("@1.0.0-beta.1"), item.ty)
+            else {
+                continue;
+            };
+            let mut place = linker.instance(&format!("{interface}@{offered}")).unwrap();
+            for (function, item) in instance.exports(&engine) {
+                if matches!(item.ty, ComponentItem::ComponentFunc(_)) {
+                    place
+                        .func_new(function, |_store, _kind, _params, _results| Ok(()))
+                        .unwrap();
+                }
+            }
+        }
+        let table = ResourceTable::new();
+        let mut store = Store::new(&engine, Later(WasiCtxBuilder::new().build(), table));
+        let started = linker.instantiate_async(&mut store, &component).await;
+        assert_eq!(started.is_ok(), accepted, "{offered}");
+        if let Ok(instance) = started {
+            // L'hôte cherche aussi ce que le module écrit, sous son propre numéro.
+            let guest = format!("albertos:module/guest@{offered}");
+            assert!(
+                instance
+                    .get_export_index(&mut store, None, &guest)
+                    .is_some()
+            );
+        }
+    }
 }

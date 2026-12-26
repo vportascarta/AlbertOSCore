@@ -188,6 +188,7 @@ pub async fn serve(
                 .delete(uninstall)
                 .layer(DefaultBodyLimit::max(MAX_MODULE)),
         )
+        .route("/api/modules/{id}/data", delete(erase))
         .route("/api/store", get(store))
         .route("/api/store/{id}", post(install_from_store))
         .route("/api/reminders", get(reminders))
@@ -475,6 +476,16 @@ async fn install(State(admin): Shared, Path(name): Path<String>, content: Bytes)
     match admin.backend.install(&name, &content).await {
         Ok(installed) => Json(installed).into_response(),
         Err(error) => refused(&error),
+    }
+}
+
+/// Attend la fin de ce que le module écrit : hors des fils de tokio.
+async fn erase(State(admin): Shared, Path(id): Path<String>) -> Response {
+    let done = tokio::task::spawn_blocking(move || admin.backend.erase(&id));
+    match done.await {
+        Ok(Ok(())) => Json(json!({})).into_response(),
+        Ok(Err(error)) => refused(&error),
+        Err(error) => failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
     }
 }
 

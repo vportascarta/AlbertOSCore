@@ -7,8 +7,9 @@ use std::time::Duration;
 use albertos::view::View;
 use albertos::{notices, past, settings};
 use albertos_core::Event;
+use albertos_host::Contract;
 use albertos_ui::{
-    Fact, FactGroup, Grip, Logic, MainWindow, Section, State, UpdateInfo, UpdateStep,
+    Fact, FactGroup, Grip, Logic, MainWindow, ModuleRow, Section, State, UpdateInfo, UpdateStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -268,6 +269,18 @@ fn pretend(ui: &MainWindow, section: Section) {
             state.set_sound_output(1);
             state.set_sound_inputs(list(&["Choix du système", "Micro de table USB"]));
             state.set_sound_input(1);
+        }
+        Section::Modules => {
+            state.set_module_contract(Contract::current().name.into());
+            state.set_modules_configured(true);
+            state.set_modules_nightly(true);
+            state.set_modules(ModelRc::from([ModuleRow {
+                name: "Météo".into(),
+                about: "Version 0.2.0 · En marche".into(),
+                contract: "Contrat v1.beta1, pris en charge".into(),
+                supported: true,
+                ..ModuleRow::default()
+            }]));
         }
         Section::Network => state.set_network(groups(&[
             (

@@ -1,9 +1,9 @@
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
-use albertos_core::Error;
 use albertos_core::journal::{Kind, Recorder};
 use albertos_core::reminder::{Post, Reminders};
+use albertos_core::{Error, widget};
 use albertos_i18n::tr;
 use tokio::sync::mpsc;
 use tokio::time::timeout;
@@ -11,12 +11,15 @@ use wasmtime::component::{Component, HasSelf, Linker, ResourceTable};
 use wasmtime::{Config, Engine, ResourceLimiter, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
-use crate::bindings::{Module, ModuleImports};
+use crate::bindings::Module;
+use crate::bindings::albertos::module::{context, database, http, log, notifications, websocket};
+use crate::contract::Contract;
 use crate::manifest::Topic;
 use crate::modules::Wanted;
 use crate::network::{Incoming, Network};
+use crate::storage::{self, Drawer};
 
-pub(crate) use crate::bindings::Reply;
+pub(crate) use crate::bindings::exports::albertos::module::guest::Reply;
 
 /// Mémoire d'un module en marche, tous blocs confondus.
 pub(crate) const MAX_MEMORY: usize = 512 * 1024 * 1024;
@@ -30,6 +33,15 @@ const TICK: Duration = Duration::from_millis(20);
 const MAX_LOG: usize = 1_000;
 /// Longueur de l'identifiant d'une notification.
 const MAX_ID: usize = 200;
+/// Interfaces offertes aux modules, pour `context.supports`.
+const INTERFACES: [&str; 6] = [
+    "log",
+    "http",
+    "websocket",
+    "notifications",
+    "database",
+    "context",
+];
 
 /// Compte toute la mémoire d'un module : la limite de Wasmtime vaut pour chaque bloc,
 /// et un module peut en ouvrir des milliers.
@@ -88,6 +100,8 @@ struct Host {
     network: Network,
     /// Absent pendant `describe` : rien n'est encore approuvé.
     notifier: Option<Notifier>,
+    /// Absent aussi si le module n'a pas demandé de base.
+    drawer: Option<Drawer>,
 }
 
 impl WasiView for Host {
@@ -99,17 +113,15 @@ impl WasiView for Host {
     }
 }
 
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "le contrat rend toutes les fonctions asynchrones"
-)]
-impl ModuleImports for Host {
-    async fn log(&mut self, message: String) {
+impl log::Host for Host {
+    async fn write(&mut self, message: String) {
         let message: String = message.chars().take(MAX_LOG).collect();
         tracing::info!(module = %self.name, message, "module");
         self.recorder.record(Kind::Log, &message, "", false, None);
     }
+}
 
+impl notifications::Host for Host {
     async fn notify(
         &mut self,
         channel: String,
@@ -139,8 +151,10 @@ impl ModuleImports for Host {
             None => Err(tr!("module non approuvé").to_owned()),
         }
     }
+}
 
-    async fn http_request(
+impl http::Host for Host {
+    async fn request(
         &mut self,
         method: String,
         url: String,
@@ -167,7 +181,47 @@ impl ModuleImports for Host {
         result
     }
 
-    async fn ws_connect(&mut self, url: String) -> Result<u32, String> {
+    async fn fetch(
+        &mut self,
+        method: String,
+        url: String,
+        headers: Vec<(String, String)>,
+        body: Option<Vec<u8>>,
+    ) -> Result<http::Response, String> {
+        let start = Instant::now();
+        let sent = body.as_ref().map_or(0, Vec::len);
+        let result = self.network.fetch(&method, &url, headers, body).await;
+        // Des octets ne se lisent pas : leur nombre suffit au journal.
+        let answer = match &result {
+            Ok(answer) => tr!(
+                "{sent} octets envoyés, {received} reçus, HTTP {status}",
+                sent,
+                received = answer.body.len(),
+                status = answer.status
+            ),
+            Err(error) => error.clone(),
+        };
+        self.recorder.record(
+            Kind::Http,
+            &format!("{method} {url}"),
+            &answer,
+            result.is_err(),
+            Some(start.elapsed()),
+        );
+        result.map(|answer| http::Response {
+            status: answer.status,
+            headers: answer.headers,
+            body: answer.body,
+        })
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "le contrat rend toutes les fonctions asynchrones"
+)]
+impl websocket::Host for Host {
+    async fn connect(&mut self, url: String) -> Result<u32, String> {
         let start = Instant::now();
         let result = self.network.connect(&url).await;
         let detail = match &result {
@@ -184,7 +238,7 @@ impl ModuleImports for Host {
         result
     }
 
-    async fn ws_send(&mut self, socket: u32, message: String) -> Result<(), String> {
+    async fn send(&mut self, socket: u32, message: String) -> Result<(), String> {
         let summary = tr!("envoi sur la connexion {socket}", socket);
         let detail = message.clone();
         let result = self.network.send(socket, message);
@@ -192,6 +246,138 @@ impl ModuleImports for Host {
         self.recorder
             .record(Kind::Socket, &summary, &detail, failed, None);
         result
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "le contrat rend toutes les fonctions asynchrones"
+)]
+impl context::Host for Host {
+    async fn supports(&mut self, name: String) -> bool {
+        INTERFACES.contains(&name.as_str()) || widget::KINDS.contains(&name.as_str())
+    }
+}
+
+impl database::Host for Host {
+    async fn execute(
+        &mut self,
+        sql: String,
+        params: Vec<database::Value>,
+    ) -> Result<database::Answer, database::Error> {
+        let shown = sql.clone();
+        let work = move |drawer: Drawer| {
+            drawer.execute(&sql, params.into_iter().map(Into::into).collect())
+        };
+        self.ask_database(&shown, work, |answer| {
+            tr!(
+                "{rows} lignes rendues, {changed} changées",
+                rows = answer.rows.len(),
+                changed = answer.changed
+            )
+        })
+        .await
+        .map(Into::into)
+    }
+
+    async fn batch(&mut self, statements: Vec<database::Statement>) -> Result<(), database::Error> {
+        let shown = statements
+            .iter()
+            .map(|statement| statement.sql.as_str())
+            .collect::<Vec<_>>()
+            .join(";\n");
+        let statements = statements
+            .into_iter()
+            .map(|statement| {
+                let params = statement.params.into_iter().map(Into::into).collect();
+                (statement.sql, params)
+            })
+            .collect();
+        let work = move |drawer: Drawer| drawer.batch(statements);
+        self.ask_database(&shown, work, |()| String::new()).await
+    }
+}
+
+impl Host {
+    /// Travaille dans la base du module, hors des fils de tokio : l'écriture va jusqu'au
+    /// disque. Le journal garde l'instruction, jamais ses valeurs : ce peut être un jeton.
+    async fn ask_database<T: Send + 'static>(
+        &mut self,
+        sql: &str,
+        work: impl FnOnce(Drawer) -> Result<T, storage::Failure> + Send + 'static,
+        show: impl FnOnce(&T) -> String,
+    ) -> Result<T, database::Error> {
+        let start = Instant::now();
+        let result = match self.drawer.clone() {
+            Some(drawer) => tokio::task::spawn_blocking(move || work(drawer))
+                .await
+                .unwrap_or_else(|error| Err(storage::Failure::Sql(error.to_string()))),
+            None => Err(storage::Failure::Forbidden(
+                tr!("ce module n’a pas demandé de base de données, ou n’est pas approuvé")
+                    .to_owned(),
+            )),
+        };
+        let answer = match &result {
+            Ok(value) => show(value),
+            Err(failure) => failure.to_string(),
+        };
+        let shown: String = sql.chars().take(MAX_LOG).collect();
+        self.recorder.record(
+            Kind::Database,
+            tr!("base de données"),
+            &format!("→ {shown}\n← {answer}"),
+            result.is_err(),
+            Some(start.elapsed()),
+        );
+        result.map_err(Into::into)
+    }
+}
+
+impl From<database::Value> for rusqlite::types::Value {
+    fn from(value: database::Value) -> Self {
+        match value {
+            database::Value::Null => Self::Null,
+            database::Value::Integer(number) => Self::Integer(number),
+            database::Value::Real(number) => Self::Real(number),
+            database::Value::Text(text) => Self::Text(text),
+            database::Value::Blob(bytes) => Self::Blob(bytes),
+        }
+    }
+}
+
+impl From<rusqlite::types::Value> for database::Value {
+    fn from(value: rusqlite::types::Value) -> Self {
+        use rusqlite::types::Value;
+        match value {
+            Value::Null => Self::Null,
+            Value::Integer(number) => Self::Integer(number),
+            Value::Real(number) => Self::Real(number),
+            Value::Text(text) => Self::Text(text),
+            Value::Blob(bytes) => Self::Blob(bytes),
+        }
+    }
+}
+
+impl From<storage::Answer> for database::Answer {
+    fn from(answer: storage::Answer) -> Self {
+        let row = |row: Vec<rusqlite::types::Value>| row.into_iter().map(Into::into).collect();
+        Self {
+            columns: answer.columns,
+            rows: answer.rows.into_iter().map(row).collect(),
+            changed: answer.changed,
+            inserted: answer.inserted,
+        }
+    }
+}
+
+impl From<storage::Failure> for database::Error {
+    fn from(failure: storage::Failure) -> Self {
+        match failure {
+            storage::Failure::Full => Self::Full,
+            storage::Failure::TooMuch(reason) => Self::TooMuch(reason),
+            storage::Failure::Forbidden(reason) => Self::Forbidden(reason),
+            storage::Failure::Sql(reason) => Self::Sql(reason),
+        }
     }
 }
 
@@ -330,6 +516,12 @@ impl Runtime {
             })
     }
 
+    /// Contrat que suit un module, d'après ce qu'il exporte.
+    pub(crate) fn contract(&self, component: &Component) -> Result<Contract, Error> {
+        let kind = component.component_type();
+        Contract::of(kind.exports(&self.engine).map(|(name, _)| name))
+    }
+
     /// Crée une instance neuve, qui ne joint que `hosts`.
     pub(crate) async fn start(
         &self,
@@ -338,8 +530,11 @@ impl Runtime {
         hosts: Vec<String>,
         memory: usize,
         recorder: Recorder,
-        notifier: Option<Notifier>,
+        access: Option<(Notifier, Option<Drawer>)>,
     ) -> Result<(Instance, mpsc::Receiver<Incoming>), Error> {
+        self.contract(component)?.check()?;
+        let (notifier, drawer) =
+            access.map_or((None, None), |(notifier, drawer)| (Some(notifier), drawer));
         let (network, inbox) = Network::new(hosts).map_err(|error| {
             Error::tool(tr!("réseau du module indisponible")).with_source(error)
         })?;
@@ -352,6 +547,7 @@ impl Runtime {
             limits: Budget { left: memory },
             network,
             notifier,
+            drawer,
         };
         let mut store = Store::new(&self.engine, host);
         store.limiter(|host| &mut host.limits);
@@ -360,14 +556,9 @@ impl Runtime {
         let start = Module::instantiate_async(&mut store, component, &self.linker);
         let limit = self.limits.call;
         let module = guard(limit, start).await.map_err(|error| {
-            // Une fonction absente vient presque toujours d'un ancien contrat, une de trop
-            // des options de l'outil qui a produit le composant.
+            // Une fonction de trop vient des options de l'outil qui a produit le composant.
             let detail = std::error::Error::source(&error).map(ToString::to_string);
             match detail {
-                Some(detail) if detail.contains("no export") => {
-                    Error::tool("le module suit un autre contrat : recompile-le avec l'actuel")
-                        .with_source(detail)
-                }
                 Some(detail) if detail.contains("not found in the linker") => {
                     Error::tool(tr!("le module demande une fonction hors du contrat"))
                         .with_source(detail)
@@ -413,12 +604,21 @@ impl From<Failure> for Error {
 
 impl Instance {
     pub(crate) async fn describe(&mut self) -> Result<String, Error> {
-        guard(self.limit, self.module.call_describe(&mut self.store)).await
+        guard(
+            self.limit,
+            self.module
+                .albertos_module_guest()
+                .call_describe(&mut self.store),
+        )
+        .await
     }
 
     pub(crate) async fn configure(&mut self, config: &str) -> Result<(), Failure> {
         let start = Instant::now();
-        let call = self.module.call_configure(&mut self.store, config);
+        let call = self
+            .module
+            .albertos_module_guest()
+            .call_configure(&mut self.store, config);
         let result = flatten(guard(self.limit, call).await);
         self.note(
             Kind::Lifecycle,
@@ -433,7 +633,10 @@ impl Instance {
 
     pub(crate) async fn call(&mut self, tool: &str, args: &str) -> Result<Reply, Failure> {
         let start = Instant::now();
-        let call = self.module.call_call(&mut self.store, tool, args);
+        let call = self
+            .module
+            .albertos_module_guest()
+            .call_call(&mut self.store, tool, args);
         let result = flatten(guard(self.limit, call).await);
         let summary = tr!("outil {tool}", tool);
         self.note(Kind::Tool, &summary, args, start, &result, |reply| {
@@ -444,7 +647,10 @@ impl Instance {
 
     pub(crate) async fn refresh(&mut self) -> Result<String, Failure> {
         let start = Instant::now();
-        let call = self.module.call_refresh(&mut self.store);
+        let call = self
+            .module
+            .albertos_module_guest()
+            .call_refresh(&mut self.store);
         let result = flatten(guard(self.limit, call).await);
         self.note(Kind::Tile, "tuile", "", start, &result, Clone::clone);
         result
@@ -452,7 +658,10 @@ impl Instance {
 
     pub(crate) async fn action(&mut self, id: &str) -> Result<(), Failure> {
         let start = Instant::now();
-        let call = self.module.call_on_action(&mut self.store, id);
+        let call = self
+            .module
+            .albertos_module_guest()
+            .call_on_action(&mut self.store, id);
         let result = flatten(guard(self.limit, call).await);
         let summary = tr!("bouton {id}", id);
         self.note(Kind::Action, &summary, "", start, &result, |()| {
@@ -466,7 +675,11 @@ impl Instance {
         let start = Instant::now();
         let (summary, sent, result) = match &event {
             Incoming::Message(socket, text, _room) => {
-                let call = self.module.call_on_message(&mut self.store, *socket, text);
+                let call = self.module.albertos_module_guest().call_on_message(
+                    &mut self.store,
+                    *socket,
+                    text,
+                );
                 let result = guard(self.limit, call).await.map_err(Failure::Crash);
                 (
                     tr!("reçu sur la connexion {socket}", socket),
@@ -476,7 +689,10 @@ impl Instance {
             }
             Incoming::Closed(socket) => {
                 self.store.data_mut().network.forget(*socket);
-                let call = self.module.call_on_close(&mut self.store, *socket);
+                let call = self
+                    .module
+                    .albertos_module_guest()
+                    .call_on_close(&mut self.store, *socket);
                 let result = guard(self.limit, call).await.map_err(Failure::Crash);
                 (
                     tr!("connexion {socket} fermée", socket),

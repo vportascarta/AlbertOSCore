@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
-use albertos_core::config::{Config, Module as Settings, ToolMode};
+use albertos_core::config::{Channel, Config, Module as Settings, ToolMode};
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::provider::ToolSpec;
-use albertos_core::reminder::Reminders;
+use albertos_core::reminder::{Post, Reminders};
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::widget::{Action, Tone, Widget};
 use albertos_core::{Error, Event};
@@ -20,8 +20,10 @@ use tokio::sync::{Notify, mpsc, oneshot};
 use url::Url;
 use wasmtime::component::Component;
 
+use crate::contract::{Contract, Support};
 use crate::instance::{Limits, MAX_UNKNOWN, Notifier, Runtime};
 use crate::manifest::{Manifest, SettingKind, is_identifier, is_module_id};
+use crate::storage::Vault;
 use crate::worker::{Handle, Program, Request, spawn};
 
 /// Période de surveillance du dossier : un module déposé apparaît aussitôt, ou presque.
@@ -67,10 +69,14 @@ pub struct Status {
     pub state: State,
     /// Raison du dernier échec. Une version précédente peut tourner malgré tout.
     pub error: Option<String>,
+    /// Contrat que suit le fichier, et ce que cet appareil peut en faire.
+    pub contract: Option<Contract>,
     /// Description, si le fichier est lisible.
     pub manifest: Option<Manifest>,
     /// Empreinte du fichier, à approuver.
     pub digest: String,
+    /// Place prise par les données que le module garde, en octets.
+    pub used: u64,
 }
 
 /// Module qu'on vient d'installer.
@@ -90,6 +96,24 @@ struct Asked {
     arguments: Value,
     since: Instant,
 }
+
+/// Fichier refusé, avec le contrat qu'il suivait s'il a pu être lu.
+struct Unread {
+    contract: Option<Contract>,
+    error: Error,
+}
+
+impl Unread {
+    fn unknown(error: Error) -> Box<Self> {
+        Box::new(Self {
+            contract: None,
+            error,
+        })
+    }
+}
+
+/// Canal des notifications d'AlbertOS sur les contrats.
+const CONTRACTS: &str = "contract";
 
 /// Fichier compilé et ce qu'il dit de lui-même.
 #[derive(Clone)]
@@ -112,6 +136,8 @@ struct Slot {
     loaded: Option<Loaded>,
     handle: Option<Handle>,
     error: Option<String>,
+    /// Contrat du dernier fichier lu, même refusé.
+    contract: Option<Contract>,
 }
 
 /// Réglages voulus pour chaque module, et langue.
@@ -127,6 +153,7 @@ struct Inner {
     changed: Notify,
     asked: Mutex<Vec<Asked>>,
     reminders: Reminders,
+    vault: Vault,
 }
 
 /// Ensemble des modules installés.
@@ -163,9 +190,11 @@ impl Modules {
         journal: &Journal,
         reminders: Reminders,
     ) -> Result<Self, Error> {
+        let folder = folder.into();
         Ok(Self {
             inner: Arc::new(Inner {
-                folder: folder.into(),
+                vault: Vault::new(&folder),
+                folder,
                 runtime: Runtime::new(limits)?,
                 events,
                 journal: journal.clone(),
@@ -215,7 +244,9 @@ impl Modules {
                     State::Loading
                 },
                 error: slot.error.clone(),
+                contract: slot.contract.clone(),
                 manifest: slot.loaded.as_ref().map(|loaded| loaded.manifest.clone()),
+                used: self.inner.vault.used(id),
                 digest: slot
                     .loaded
                     .as_ref()
@@ -290,7 +321,8 @@ impl Modules {
             )));
         }
         let language = lock(&self.inner.wanted).1.clone();
-        let read = self.read(name, content.to_vec(), &language).await?;
+        let read = self.read(name, content.to_vec(), &language).await;
+        let read = read.map_err(|unread| unread.error)?;
         if let Some(expected) = expected
             && read.manifest.id != expected
         {
@@ -311,19 +343,69 @@ impl Modules {
             return Err(Error::tool(bad_name()));
         }
         let updated = lock(&self.inner.slots).contains_key(&id);
+        self.write(&id, content).await?;
+        Ok(Installed { id, updated })
+    }
+
+    /// Remplace le module `id` par une nouvelle version, seulement si elle porte le même
+    /// identifiant et ne demande rien de plus. Rend son empreinte, à autoriser, ou rien si
+    /// la personne doit d'abord lire ce qu'elle demande ; l'ancienne reste alors en place.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le module n'est pas lisible ou si l'écriture échoue.
+    pub async fn renew(&self, id: &str, content: &[u8]) -> Result<Option<String>, Error> {
+        let language = lock(&self.inner.wanted).1.clone();
+        let read = self.read(id, content.to_vec(), &language).await;
+        let new = read.map_err(|unread| unread.error)?;
+        let alike = lock(&self.inner.slots).get(id).is_some_and(|slot| {
+            slot.loaded.as_ref().is_some_and(|old| {
+                let (new, old) = (&new.manifest, &old.manifest);
+                new.id == old.id && new.asks_no_more_than(old)
+            })
+        });
+        if !alike {
+            return Ok(None);
+        }
+        self.write(id, content).await?;
+        Ok(Some(new.digest))
+    }
+
+    async fn write(&self, id: &str, content: &[u8]) -> Result<(), Error> {
         let folder = &self.inner.folder;
         // Écrit à côté puis renomme : la surveillance ne voit jamais un fichier partiel.
         let temporary = folder.join(format!("{id}.tmp"));
         let write = async {
             tokio::fs::create_dir_all(folder).await?;
             tokio::fs::write(&temporary, content).await?;
-            tokio::fs::rename(&temporary, self.file(&id)).await
+            tokio::fs::rename(&temporary, self.file(id)).await
         };
         write
             .await
             .map_err(|error| Error::tool(tr!("module non enregistré")).with_source(error))?;
         self.inner.changed.notify_one();
-        Ok(Installed { id, updated })
+        Ok(())
+    }
+
+    /// Efface les données que garde le module `id`, puis le relance. Ses réglages restent.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si ce module n'est pas installé ou si ses données ne s'effacent pas.
+    pub fn erase(&self, id: &str) -> Result<(), Error> {
+        let handle = {
+            let mut slots = lock(&self.inner.slots);
+            let Some(slot) = slots.get_mut(id) else {
+                return Err(Error::tool(tr!("ce module n'est plus installé")));
+            };
+            // Sans réglages connus, le prochain passage le relance.
+            slot.settings = None;
+            slot.handle.take()
+        };
+        self.clear(id, handle);
+        let erased = self.inner.vault.erase(id);
+        self.inner.changed.notify_one();
+        erased
     }
 
     /// Arrête le module `id` et efface son fichier ; ses réglages sont à l'appelant.
@@ -344,6 +426,8 @@ impl Modules {
         }
         let slot = lock(&self.inner.slots).remove(id);
         self.clear(id, slot.and_then(|slot| slot.handle));
+        // Arrêté, il ne peut plus rien y écrire.
+        self.inner.vault.erase(id)?;
         self.inner.changed.notify_one();
         Ok(())
     }
@@ -472,25 +556,74 @@ impl Modules {
         let bytes = tokio::fs::read(self.file(id))
             .await
             .map_err(|error| Error::tool(tr!("fichier de module illisible")).with_source(error))?;
-        self.read(id, bytes, language).await
+        let read = self.read(id, bytes, language).await;
+        let contract = match &read {
+            Ok(_) => Some(Contract::current()),
+            Err(unread) => unread.contract.clone(),
+        };
+        self.tell_contract(id, contract.as_ref());
+        if let Some(slot) = lock(&self.inner.slots).get_mut(id) {
+            slot.contract = contract;
+        }
+        read.map_err(|unread| unread.error)
     }
 
-    /// Compile un module et lui demande de se décrire, sans aucune permission.
-    async fn read(&self, id: &str, bytes: Vec<u8>, language: &str) -> Result<Loaded, Error> {
+    /// Compile et décrit un fichier ; un échec dit aussi quel contrat il suivait.
+    async fn read(&self, id: &str, bytes: Vec<u8>, language: &str) -> Result<Loaded, Box<Unread>> {
         let runtime = &self.inner.runtime;
         let digest = digest(&bytes);
-        let component = runtime.compile(bytes).await?;
-        let recorder = self.inner.journal.recorder(id, []);
-        let (mut instance, _inbox) = runtime
-            .start(id, &component, Vec::new(), MAX_UNKNOWN, recorder, None)
-            .await?;
-        let described = instance.describe().await?;
+        let component = runtime.compile(bytes).await.map_err(Unread::unknown)?;
+        let contract = runtime.contract(&component).map_err(Unread::unknown)?;
+        let describe = async {
+            let recorder = self.inner.journal.recorder(id, []);
+            let (mut instance, _inbox) = runtime
+                .start(id, &component, Vec::new(), MAX_UNKNOWN, recorder, None)
+                .await?;
+            let described = instance.describe().await?;
+            Ok((Manifest::parse(&described, language)?, described))
+        };
+        let (manifest, described) = describe.await.map_err(|error| {
+            Box::new(Unread {
+                contract: Some(contract),
+                error,
+            })
+        })?;
         Ok(Loaded {
             component,
-            manifest: Manifest::parse(&described, language)?,
             described,
+            manifest,
             digest,
         })
+    }
+
+    /// Prévient une fois quand un module autorisé ne suit plus le contrat de cet appareil :
+    /// après une mise à jour, il quitterait sinon l'écran sans rien dire.
+    fn tell_contract(&self, id: &str, contract: Option<&Contract>) {
+        let wanted = lock(&self.inner.wanted)
+            .0
+            .get(id)
+            .is_some_and(|settings| settings.enabled);
+        let told = match contract.map(|contract| (contract, contract.check())) {
+            Some((contract, Err(error))) if wanted => {
+                let post = Post {
+                    module: "albertos".to_owned(),
+                    source: "AlbertOS".to_owned(),
+                    channel: CONTRACTS.to_owned(),
+                    topic: String::new(),
+                    id: id.to_owned(),
+                    title: match contract.support {
+                        Support::TooNew => tr!("Mets AlbertOS à jour pour ce module : {id}", id),
+                        _ => tr!("Module à mettre à jour : {id}", id),
+                    },
+                    body: error.message().to_owned(),
+                };
+                self.inner.reminders.post(post, &Channel::default())
+            }
+            _ => self.inner.reminders.withdraw("albertos", CONTRACTS, id),
+        };
+        if let Err(error) = told {
+            tracing::warn!(module = id, %error, "{}", tr!("notification perdue"));
+        }
     }
 
     async fn launch(
@@ -552,6 +685,9 @@ impl Modules {
                 topics: manifest.channels.clone(),
                 wanted: Arc::clone(&self.inner.wanted),
             },
+            drawer: manifest
+                .database
+                .then(|| self.inner.vault.drawer(id, settings.storage)),
             name: self.display_name(id, manifest),
             component: component.clone(),
             hosts,
@@ -739,6 +875,9 @@ impl Modules {
     /// Retire la tuile d'un module arrêté.
     fn clear(&self, id: &str, handle: Option<Handle>) {
         if let Some(handle) = handle {
+            if let Some(drawer) = &handle.drawer {
+                drawer.close();
+            }
             // L'interface a pu se fermer entre-temps.
             drop(self.inner.events.send(Event::Tile {
                 module: id.to_owned(),

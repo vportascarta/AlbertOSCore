@@ -151,6 +151,9 @@ msgstr "Other allowed hosts"
 msgid "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
 msgstr "Warnings and errors since startup, most recent first. Many are harmless."
 
+msgid "Base de données"
+msgstr "Database"
+
 msgid "Bouton"
 msgstr "Button"
 
@@ -238,6 +241,15 @@ msgstr "Extra instructions"
 msgid "Contient"
 msgstr "Contains"
 
+msgid "Contrat {name} : installe une nouvelle version de ce module."
+msgstr "Contract {name}: install a new version of this module."
+
+msgid "Contrat {name} : mets d’abord AlbertOS à jour."
+msgstr "Contract {name}: update AlbertOS first."
+
+msgid "Contrat {name}, pris en charge."
+msgstr "Contract {name}, supported."
+
 msgid "Conversation"
 msgstr "Conversation"
 
@@ -274,11 +286,11 @@ msgstr "Date and time"
 msgid "De"
 msgstr "From"
 
+msgid "De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter."
+msgstr "From 1 to 1000. A limit below the space already used keeps the data, and refuses to add more."
+
 msgid "Demande : "
 msgstr "Request: "
-
-msgid "Demande AlbertOS {minimum} ou plus récent."
-msgstr "Needs AlbertOS {minimum} or newer."
 
 msgid "Demande non comprise"
 msgstr "Request not understood"
@@ -297,6 +309,12 @@ msgstr "Ask on the screen"
 
 msgid "Dernier message reçu"
 msgstr "Last message received"
+
+msgid "Données"
+msgstr "Data"
+
+msgid "Données effacées. Le module redémarre."
+msgstr "Data erased. The module is restarting."
 
 msgid "Dont {cached} Mo de fichiers gardés, rendus au besoin."
 msgstr "Including {cached} MB of cached files, released when needed."
@@ -318,6 +336,12 @@ msgstr "Delete"
 
 msgid "Effacer conversations et journal"
 msgstr "Delete conversations and log"
+
+msgid "Effacer les données de {name} ? Ses réglages restent. Impossible de revenir en arrière."
+msgstr "Erase the data of {name}? Its settings stay. This cannot be undone."
+
+msgid "Effacer ses données"
+msgstr "Erase its data"
 
 msgid "Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."
 msgstr "Delete all conversations, and the whole module log with them? This can’t be undone."
@@ -457,6 +481,9 @@ msgstr "Device language"
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord."
 msgstr "This module’s file has changed. The new version is waiting for your approval."
 
+msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
+msgstr "This module’s file has changed. The new version is waiting for your approval. It will get your settings and the data already kept: accept only if you know where this file comes from."
+
 msgid "Le magasin est vide."
 msgstr "The store is empty."
 
@@ -541,6 +568,9 @@ msgstr "Pause"
 msgid "Mettre à jour"
 msgstr "Update"
 
+msgid "Mettre à jour la nuit"
+msgstr "Update at night"
+
 msgid "Micro"
 msgstr "Microphone"
 
@@ -607,6 +637,12 @@ msgstr "Do not disturb"
 msgid "Ne rien montrer"
 msgstr "Show nothing"
 
+msgid "Non pris en charge"
+msgstr "Not supported"
+
+msgid "Non signé"
+msgstr "Not signed"
+
 msgid "Notification"
 msgstr "Notification"
 
@@ -648,6 +684,9 @@ msgstr "Allow it to use tools"
 
 msgid "Pilote"
 msgstr "Driver"
+
+msgid "Place accordée, en Mo"
+msgstr "Allotted space, in MB"
 
 msgid "Plein jour"
 msgstr "Daylight"
@@ -733,8 +772,11 @@ msgstr "Remove this module"
 msgid "Retirer les filtres"
 msgstr "Clear filters"
 
-msgid "Retirer {name} ? Ses réglages, ses secrets et ses permissions seront effacés. Impossible de revenir en arrière."
-msgstr "Remove {name}? Its settings, secrets and permissions will be deleted. This can’t be undone."
+msgid "Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière."
+msgstr "Remove {name}? Its settings, secrets, permissions and data will be erased. This cannot be undone."
+
+msgid "Rien de gardé pour l’instant."
+msgstr "Nothing kept for now."
 
 msgid "Rien de plus ancien ne correspond."
 msgstr "Nothing older matches."
@@ -802,8 +844,14 @@ msgstr "Service"
 msgid "Services"
 msgstr "Services"
 
+msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgstr "Only modules signed by AlbertOS, and if the new version asks for nothing more. The others wait for your approval."
+
 msgid "Si l’assistant pose une question"
 msgstr "If the assistant asks a question"
+
+msgid "Signé par AlbertOS"
+msgstr "Signed by AlbertOS"
 
 msgid "Sonde {name}"
 msgstr "Sensor {name}"
@@ -1047,6 +1095,9 @@ msgid_plural "{n} étapes"
 msgstr[0] "{n} step"
 msgstr[1] "{n} steps"
 
+msgid "{spent} utilisés. Seul ce module lit ces données."
+msgstr "{spent} used. Only this module reads this data."
+
 msgid "{used} Mo sur {total} Mo"
 msgstr "{used} MB of {total} MB"
 
@@ -1094,6 +1145,9 @@ msgstr "Shut down the device? To turn it back on, press its button. Until then, 
 
 msgid "Éteindre l’écran"
 msgstr "Turn off the screen"
+
+msgid "à garder des données sur l’appareil, {storage} Mo au plus"
+msgstr "to keep data on the device, {storage} MB at most"
 
 msgid "à joindre l’adresse que tu saisiras"
 msgstr "to reach the address you will enter"

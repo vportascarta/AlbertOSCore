@@ -507,6 +507,11 @@ impl Widget {
     }
 }
 
+/// Sortes de widgets que l'écran sait dessiner, comme elles s'écrivent en JSON.
+pub const KINDS: [&str; 8] = [
+    "kpi", "chart", "table", "timeline", "text", "actions", "controls", "image",
+];
+
 /// Lit et valide un tableau JSON de widgets ; une chaîne vide n'en donne aucun.
 ///
 /// # Errors

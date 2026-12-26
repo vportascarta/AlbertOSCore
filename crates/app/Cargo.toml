@@ -34,6 +34,8 @@ getrandom = { workspace = true }
 jiff = { workspace = true }
 qrcodegen = { workspace = true }
 reqwest = { workspace = true, features = ["rustls"] }
+rustls-pki-types = { workspace = true }
+rustls-webpki = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 mimalloc = { workspace = true }

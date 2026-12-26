@@ -60,6 +60,8 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 
 **Sans demande :** `core/reminder.rs` garde minuteurs, rappels, tâches et notifications dans SQLite et surveille les échéances. `core/background.rs` les fait sonner et mène les tâches avec `Assistant::check`, muet à l'écran et sans mémoire de la conversation. Un outil peut s'exclure de ces tâches avec `ToolProvider::in_background`. **Notifications des modules :** `Notifier` (`host/instance.rs`) vérifie le canal, `Reminders::post` applique le choix de la personne et reconnaît ce qui a déjà été vu, et `Assistant::analyze` traite le texte comme une donnée étrangère, sans outils par défaut. Les sons sont dans `crates/core/sounds`, en WAV non compressé.
 
+**Modules :** l'hôte garde pour chacun `modules/ID/settings.toml`, ses réglages, et `modules/ID/data.db`, sa base privée (`host/storage.rs`, qui filtre chaque instruction et limite la place, le temps et les écritures). `host/contract.rs` lit le contrat inscrit dans le fichier et dit s'il est pris en charge. `app/shelf.rs` montre les versions du magasin et les accords ; `Control::update_modules` installe la nuit celles qui sont signées et ne demandent rien de plus.
+
 **Droits :** le programme tourne sans privilège. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
 
 **Deux modes :** `system::mode()` rend `Mode::Os` si `/etc/albertos-version` existe, donc dans l'image, et `Mode::App` sinon. L'écran le lit dans `State.os`, la page web dans `mode` de `/api/device`. Tout ce qui règle le système (réseau, horloge, SSH, mises à jour, retour à l'usine) n'est offert qu'en `Os`. `ALBERTOS_MODE=os` ou `app` force le mode pour un essai ; en `os` sur un PC, les demandes au système échouent, faute du service qui les traite.
@@ -70,6 +72,7 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 | Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis la liste `PROVIDERS` de `settings.js` |
 | Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `crates/test/examples/demo`, et `docs/modules.md` d'`AlbertOSModules`. Icônes : `scripts/icones.py` |
 | Une capacité pour les modules | `wit/module.wit` et `host/`. Le contrat ne change que par une nouvelle version, à copier dans `AlbertOSModules/wit` |
+| Une permission de module | `host/manifest.rs` : ajoute-la aussi à `asks_no_more_than`, sinon une mise à jour de la nuit l'obtiendrait sans accord |
 | Une action système | `albertos-system`, la liste des demandes de `post-build.sh`, `app` |
 
 ## Traduire
@@ -176,12 +179,13 @@ La première construction prend plus d'une heure et télécharge 3 Go ; les suiv
 
 ## Clés de signature
 
-RAUC n'installe que ce que tu as signé. Il y a deux clés :
+L'appareil n'a qu'une autorité de confiance, inscrite dans l'image. Elle délivre une clé pour le système, que vérifie RAUC, et une pour les modules, que vérifie `crates/app/src/signature.rs` :
 
 | Fichier | Rôle | Où le garder |
 | --- | --- | --- |
 | `ca.key.pem` | **Autorité.** Crée et révoque les clés de signature. Protégée par un mot de passe | Hors ligne : clé USB dans un tiroir, plus une copie |
 | `ota.key.pem` | **Signature.** Sert à chaque construction, sans mot de passe | Sur la machine qui construit, nulle part ailleurs |
+| `modules.key.pem`, `modules.cert.pem` | **Modules.** Signe les fiches du magasin. Son certificat a un usage à part : RAUC le refuse | Sur la machine qui publie les modules |
 | `ca.cert.pem`, `crl.pem` | Autorité publique et liste des clés révoquées, inscrites dans chaque image | Avec la clé de signature |
 | `index.txt`, `serial`, `crlnumber`, `delivrees/` | Registre des clés délivrées. Sans lui, impossible de révoquer | Avec l'autorité |
 
@@ -194,6 +198,14 @@ scripts/gen-keys.sh
 1. Choisis un mot de passe long et note-le dans ton gestionnaire de mots de passe.
 2. Sauvegarde tout le dossier `~/.config/albertos/ota` sur deux supports chiffrés.
 3. Retire ensuite `ca.key.pem` de la machine qui construit.
+
+**Pour les modules,** remets `ca.key.pem` et le registre le temps d'une commande, puis refais la sauvegarde :
+
+```sh
+scripts/gen-keys.sh modules
+```
+
+`scripts/publier.py` d'`AlbertOSModules` signe alors chaque fiche : identifiant, version, contrat et empreinte du fichier. Sans cette clé, les modules se publient non signés et ne se mettent pas à jour seuls.
 
 Rien de tout cela ne va dans Git. Une image ne contient aucune clé privée.
 
@@ -259,6 +271,8 @@ La publication automatique par une CI reste à faire. La clé de signature ne de
 Un appareil apprend la révocation en installant cette version. D'ici là, il accepte encore ce que signe la clé volée : fais installer la mise à jour sans attendre, par USB au besoin.
 
 **Clé de signature perdue :** même procédure.
+
+**Clé des modules volée ou perdue :** même procédure avec `scripts/gen-keys.sh renouveler-modules`, puis publie de nouveau les modules, chacun avec un numéro plus grand. Les appareils à jour ne croient plus l'ancienne.
 
 **Autorité perdue, clé de signature intacte :** les mises à jour continuent, mais tu ne peux plus rien révoquer. [Change d'autorité](#changer-dautorité) sans attendre.
 

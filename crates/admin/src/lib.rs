@@ -81,6 +81,13 @@ pub trait Backend: Send + Sync {
     /// Échoue si le module est refusé ou si l'écriture échoue.
     async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error>;
 
+    /// Efface les données que garde le module `id` ; ses réglages restent.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'est pas installé ou si ses données ne s'effacent pas.
+    fn erase(&self, id: &str) -> Result<(), Error>;
+
     /// Modules offerts par le magasin, lus sur le site des versions.
     ///
     /// # Errors

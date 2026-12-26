@@ -27,7 +27,7 @@ use tokio::sync::mpsc;
 use crate::audio::{Alsa, Direction, devices};
 use crate::helper::Helper;
 use crate::history::{History, Item};
-use crate::{hardware, layout, screen, ssh, store, system, update};
+use crate::{hardware, layout, screen, shelf, ssh, store, system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -80,7 +80,7 @@ impl Control {
             set_aside(folder);
             // Le récepteur vit aussi longtemps que l'interface.
             drop(events.send(Event::Failure(error.message().to_owned())));
-            Config::default()
+            Config::recover(folder)
         });
         set_language(Language::from_code(&config.language));
         if config.admin.code.is_empty() {
@@ -333,6 +333,88 @@ impl Control {
         Ok(())
     }
 
+    /// Accepte la nouvelle version du module `id`, si c'est bien celle d'empreinte `digest`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le fichier a changé entre-temps ou si l'écriture échoue.
+    pub fn accept_module(&self, id: &str, digest: &str) -> Result<(), Error> {
+        let status = self.inner.modules.status();
+        let status = status.iter().find(|status| status.id == id);
+        let mut done = Err(Error::config(tr!("Ce module n’est plus installé")));
+        self.change(|config| {
+            if let (Some(status), Some(settings)) = (status, config.modules.get_mut(id)) {
+                done = shelf::accept(settings, status, digest);
+            }
+        })?;
+        done?;
+        self.inner.modules.set_config(&self.config());
+        Ok(())
+    }
+
+    /// Met à jour les modules signés par AlbertOS, si la personne le veut et si la nouvelle
+    /// version ne demande rien de plus. Les autres attendent dans Réglages > Modules.
+    pub async fn update_modules(&self) {
+        let config = self.config();
+        if !config.update.modules || config.update.url.is_empty() {
+            return;
+        }
+        let offers = match store::list(&config.update.url, &config.language).await {
+            Ok(offers) => offers,
+            Err(error) => {
+                tracing::warn!(%error, "{}", tr!("mise à jour des modules impossible"));
+                return;
+            }
+        };
+        for status in self.inner.modules.status() {
+            let allowed = config
+                .modules
+                .get(&status.id)
+                .is_some_and(|settings| settings.enabled && settings.approved == status.digest);
+            let next = shelf::next(&status, &offers).filter(|offer| allowed && offer.signed);
+            let Some(offer) = next else { continue };
+            match self.renew(&config.update.url, &status, offer).await {
+                Ok(true) => {
+                    tracing::info!(
+                        module = status.id,
+                        version = offer.version,
+                        "{}",
+                        tr!("module mis à jour")
+                    );
+                }
+                Ok(false) => {
+                    tracing::info!(
+                        module = status.id,
+                        version = offer.version,
+                        "{}",
+                        tr!("la nouvelle version du module attend un accord")
+                    );
+                }
+                Err(error) => {
+                    tracing::warn!(module = status.id, %error, "{}", tr!("mise à jour des modules impossible"));
+                }
+            }
+        }
+    }
+
+    async fn renew(&self, base: &str, old: &Status, offer: &Offered) -> Result<bool, Error> {
+        let content = store::fetch_signed(base, &offer.id, &offer.version).await?;
+        let Some(digest) = self.inner.modules.renew(&old.id, &content).await? else {
+            return Ok(false);
+        };
+        self.change(|config| {
+            // La personne a pu le désactiver ou en changer pendant le téléchargement.
+            if let Some(settings) = config.modules.get_mut(&old.id)
+                && settings.enabled
+                && settings.approved == old.digest
+            {
+                settings.approved = digest;
+            }
+        })?;
+        self.inner.modules.set_config(&self.config());
+        Ok(true)
+    }
+
     /// Change la langue de l'écran, de la voix, des réponses et des modules.
     ///
     /// # Errors
@@ -535,6 +617,10 @@ impl Backend for Control {
 
     async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error> {
         self.inner.modules.install(name, content).await
+    }
+
+    fn erase(&self, id: &str) -> Result<(), Error> {
+        self.inner.modules.erase(id)
     }
 
     async fn store(&self) -> Result<Vec<Offered>, Error> {

@@ -10,6 +10,9 @@ msgstr "+ 1 min"
 msgid "Accents"
 msgstr "Accents"
 
+msgid "Accepter cette version"
+msgstr "Accept this version"
+
 msgid "Administration"
 msgstr "Administration"
 
@@ -55,6 +58,9 @@ msgstr "Stop"
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "At least 6 letters or digits. It protects the administration page, where everything else is set up."
 
+msgid "Aucun module installé. Ajoute-les depuis la page d’administration."
+msgstr "No module installed. Add them from the admin page."
+
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."
 msgstr "No module shows a widget yet. Allow a module on the administration page."
 
@@ -91,6 +97,9 @@ msgstr "What stays visible on the home page. A hidden widget remains available i
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "This device keeps its beta version until the next newer stable version: it never goes back."
 
+msgid "Cet appareil lit le contrat {}. Une nouvelle version garde les réglages du module et attend ton accord."
+msgstr "This device reads contract {}. A new version keeps the module’s settings and waits for your approval."
+
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "This device doesn’t update itself."
 
@@ -105,6 +114,9 @@ msgstr "This screen is too small for another display size."
 
 msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
 msgstr "This screen’s brightness cannot be set from here. On a monitor, turn on “DDC/CI” in its own menu, then come back to this page."
+
+msgid "Cette nouvelle version demande à :"
+msgstr "This new version asks to:"
 
 msgid "Changer"
 msgstr "Change"
@@ -265,6 +277,9 @@ msgstr "History"
 msgid "Il reste à me régler"
 msgstr "I still need setting up"
 
+msgid "Indique l’adresse des mises à jour dans la page d’administration, page Appareil."
+msgstr "Enter the update address in the admin page, on the Device page."
+
 msgid "Indique où trouver les versions dans la page d’administration, page Appareil, ou branche une clé USB qui en contient une."
 msgstr "Enter where to find versions on the administration page, under Device, or plug in a USB drive that holds one."
 
@@ -358,6 +373,12 @@ msgstr "Caps lock"
 msgid "Masquer {}"
 msgstr "Hide {}"
 
+msgid "Mettre à jour"
+msgstr "Update"
+
+msgid "Mettre à jour la nuit"
+msgstr "Update at night"
+
 msgid "Micro"
 msgstr "Microphone"
 
@@ -376,6 +397,9 @@ msgstr "Timers and reminders"
 msgid "Mise à jour"
 msgstr "Update"
 
+msgid "Modules"
+msgstr "Modules"
+
 msgid "Mois"
 msgstr "Month"
 
@@ -390,6 +414,9 @@ msgstr "Do not disturb"
 
 msgid "Ne rien montrer"
 msgstr "Show nothing"
+
+msgid "Non signée : installe-la seulement si tu connais son auteur."
+msgstr "Not signed: install it only if you know its author."
 
 msgid "Notification : {}"
 msgstr "Notification: {}"
@@ -517,8 +544,14 @@ msgstr "Microphone sensitivity"
 msgid "Service en ligne utilisé"
 msgstr "Online service in use"
 
+msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgstr "Only modules signed by AlbertOS, and if the new version asks for nothing more. The others wait for your approval."
+
 msgid "Si l’assistant pose une question"
 msgstr "If the assistant asks a question"
+
+msgid "Signée par AlbertOS."
+msgstr "Signed by AlbertOS."
 
 msgid "Son"
 msgstr "Sound"
@@ -577,6 +610,9 @@ msgstr "Did you hear yourself? All set."
 msgid "Téléchargement de la version {}"
 msgstr "Downloading version {}"
 
+msgid "Téléchargement…"
+msgstr "Downloading…"
+
 msgid "Un mot, un jour ou une date"
 msgstr "A word, a day or a date"
 
@@ -606,6 +642,9 @@ msgstr "Version {} available"
 
 msgid "Version {} installée"
 msgstr "Version {} installed"
+
+msgid "Versions et accords"
+msgstr "Versions and approvals"
 
 msgid "Voici ce que j’ai entendu."
 msgstr "Here is what I heard."

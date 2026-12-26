@@ -88,6 +88,9 @@ msgstr "Asistente"
 msgid "Atlantique"
 msgstr "Atlántico"
 
+msgid "Attend ton accord"
+msgstr "Espera tu autorización"
+
 msgid "Attention : résumé vide, le modèle ne saura pas quoi répondre."
 msgstr "Atención: resumen vacío, el modelo no sabrá qué responder."
 
@@ -150,6 +153,12 @@ msgstr "Este código no es correcto"
 
 msgid "Ce module n’est plus dans le magasin"
 msgstr "Este módulo ya no está en la tienda"
+
+msgid "Ce module n’est plus installé"
+msgstr "Este módulo ya no está instalado"
+
+msgid "Ce module vient de changer : relis ce qu’il demande"
+msgstr "Este módulo acaba de cambiar: vuelve a leer lo que pide"
 
 msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 msgstr "Lo que hay que recordar, breve: «Sacar la basura»"
@@ -235,6 +244,18 @@ msgstr "No se ha podido conectar. Comprueba la contraseña y vuelve a intentarlo
 msgid "Construction"
 msgstr "Compilación"
 
+msgid "Contrat des modules"
+msgstr "Contrato de los módulos"
+
+msgid "Contrat {contract}, non pris en charge : mets AlbertOS à jour"
+msgstr "Contrato {contract}, no compatible: actualiza AlbertOS"
+
+msgid "Contrat {contract}, non pris en charge : mets ce module à jour"
+msgstr "Contrato {contract}, no compatible: actualiza este módulo"
+
+msgid "Contrat {contract}, pris en charge"
+msgstr "Contrato {contract}, compatible"
+
 msgid "Conversation illisible"
 msgstr "Conversación ilegible"
 
@@ -285,6 +306,12 @@ msgstr "Detectado"
 
 msgid "Emplacement"
 msgstr "Ranura"
+
+msgid "En marche"
+msgstr "En marcha"
+
+msgid "En panne"
+msgstr "Averiado"
 
 msgid "En pause"
 msgstr "En pausa"
@@ -487,6 +514,9 @@ msgstr "El servicio de voz no responde correctamente"
 msgid "Le téléchargement a échoué."
 msgstr "La descarga ha fallado."
 
+msgid "Lecture en cours"
+msgstr "Leyendo"
+
 msgid "Lignes du tableau"
 msgstr "Filas de la tabla"
 
@@ -504,6 +534,9 @@ msgstr "No se puede acceder a la tienda de módulos"
 
 msgid "Manqué, prévu {due}"
 msgstr "Perdido, previsto {due}"
+
+msgid "Mets AlbertOS à jour pour ce module : {id}"
+msgstr "Actualiza AlbertOS para este módulo: {id}"
 
 msgid "Micro intégré"
 msgstr "Micrófono integrado"
@@ -528,6 +561,9 @@ msgstr "Modo"
 
 msgid "Modifie un minuteur, un rappel ou une tâche programmée : l'annuler ou arrêter sa sonnerie, le mettre en pause, le reprendre, lui ajouter du temps."
 msgstr "Modifica un temporizador, un recordatorio o una tarea programada: cancelarlo o parar su timbre, ponerlo en pausa, reanudarlo, añadirle tiempo."
+
+msgid "Module à mettre à jour : {id}"
+msgstr "Módulo por actualizar: {id}"
 
 msgid "Modèle"
 msgstr "Modelo"
@@ -778,6 +814,9 @@ msgstr "Valor"
 msgid "Version"
 msgstr "Versión"
 
+msgid "Version {version}"
+msgstr "Versión {version}"
+
 msgid "Voix"
 msgstr "Voz"
 
@@ -850,6 +889,9 @@ msgstr "hoy"
 msgid "avril"
 msgstr "abril"
 
+msgid "base de données"
+msgstr "base de datos"
+
 msgid "boucle d'événements indisponible"
 msgstr "bucle de eventos no disponible"
 
@@ -871,14 +913,23 @@ msgstr "este archivo contiene un módulo distinto de {expected}"
 msgid "ce fichier n'est pas un module WebAssembly"
 msgstr "este archivo no es un módulo WebAssembly"
 
+msgid "ce fichier n’est pas un module d’AlbertOS"
+msgstr "este archivo no es un módulo de AlbertOS"
+
 msgid "ce minuteur est terminé"
 msgstr "este temporizador ha terminado"
 
-msgid "ce module demande AlbertOS {minimum} ou plus récent, et cet appareil a la {current}"
-msgstr "este módulo necesita AlbertOS {minimum} o posterior, y este dispositivo tiene la {current}"
-
 msgid "ce module n'est plus installé"
 msgstr "este módulo ya no está instalado"
+
+msgid "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
+msgstr "este módulo no ha pedido una base de datos o no está autorizado"
+
+msgid "ce module suit le contrat {version}, trop récent : mets d’abord AlbertOS à jour"
+msgstr "este módulo sigue el contrato {version}, demasiado reciente: actualiza primero AlbertOS"
+
+msgid "ce module suit l’ancien contrat {version} : installe sa nouvelle version, ses réglages restent"
+msgstr "este módulo sigue el antiguo contrato {version}: instala su nueva versión, sus ajustes se conservan"
 
 msgid "cette heure est déjà passée"
 msgstr "esa hora ya ha pasado"
@@ -967,6 +1018,9 @@ msgstr "descripción del módulo ilegible"
 msgid "dimanche"
 msgstr "domingo"
 
+msgid "données du module non effacées"
+msgstr "no se han borrado los datos del módulo"
+
 msgid "dossier de données {folder}"
 msgstr "carpeta de datos {folder}"
 
@@ -1027,6 +1081,9 @@ msgstr "formato de audio: {name} no válido"
 msgid "février"
 msgstr "febrero"
 
+msgid "garder des données sur l’appareil, {storage} Mo au plus"
+msgstr "guardar datos en el dispositivo, {storage} MB como máximo"
+
 msgid "geste sans son"
 msgstr "gesto sin sonido"
 
@@ -1069,11 +1126,26 @@ msgstr "hay varios, da «id»:\n{list}"
 msgid "image illisible"
 msgstr "imagen ilegible"
 
+msgid "instruction non permise à un module"
+msgstr "instrucción no permitida a un módulo"
+
+msgid "instruction trop longue à exécuter"
+msgstr "la instrucción tarda demasiado"
+
 msgid "janvier"
 msgstr "enero"
 
 msgid "jeudi"
 msgstr "jueves"
+
+msgid "joindre l’adresse saisie dans ses réglages"
+msgstr "conectarse a la dirección escrita en sus ajustes"
+
+msgid "joindre une adresse que tu n’as pas permise : {hosts}"
+msgstr "conectarse a una dirección que no has permitido: {hosts}"
+
+msgid "joindre {hosts}"
+msgstr "conectarse a {hosts}"
 
 msgid "jour illisible : {name}"
 msgstr "día ilegible: {name}"
@@ -1095,6 +1167,12 @@ msgstr "junio"
 
 msgid "l'outil a échoué : {message}"
 msgstr "la herramienta ha fallado: {message}"
+
+msgid "la nouvelle version du module attend un accord"
+msgstr "la nueva versión del módulo espera una autorización"
+
+msgid "la place accordée au module est pleine"
+msgstr "el espacio asignado al módulo está lleno"
 
 msgid "langue de l'écran inchangée"
 msgstr "idioma de la pantalla sin cambios"
@@ -1162,6 +1240,9 @@ msgstr "temporizador"
 msgid "minuteur « {title} »"
 msgstr "temporizador «{title}»"
 
+msgid "mise à jour des modules impossible"
+msgstr "no se pudieron actualizar los módulos"
+
 msgid "module arrêté"
 msgstr "módulo detenido"
 
@@ -1173,6 +1254,9 @@ msgstr "módulo con error"
 
 msgid "module introuvable : {file}"
 msgstr "módulo no encontrado: {file}"
+
+msgid "module mis à jour"
+msgstr "módulo actualizado"
 
 msgid "module non approuvé"
 msgstr "módulo no aprobado"
@@ -1231,6 +1315,9 @@ msgstr "noviembre"
 msgid "octobre"
 msgstr "octubre"
 
+msgid "offrir ces outils à l’assistant : {tools}"
+msgstr "ofrecer al asistente estas herramientas: {tools}"
+
 msgid "option inconnue : {other}\n\n{usage}"
 msgstr "opción desconocida: {other}\n\n{usage}"
 
@@ -1282,14 +1369,26 @@ msgstr "quedan {left}"
 msgid "reçu sur la connexion {socket}"
 msgstr "recibido por la conexión {socket}"
 
+msgid "rien de particulier"
+msgstr "nada en particular"
+
 msgid "réglage inutilisable"
 msgstr "ajuste inutilizable"
 
 msgid "réglage non déclaré par le module : {key}"
 msgstr "ajuste no declarado por el módulo: {key}"
 
+msgid "réglages du module mis de côté"
+msgstr "ajustes del módulo apartados"
+
+msgid "réglages du module non enregistrés"
+msgstr "ajustes del módulo no guardados"
+
 msgid "réponse"
 msgstr "respuesta"
+
+msgid "réponse trop longue : ajoute LIMIT à la requête"
+msgstr "respuesta demasiado larga: añade LIMIT a la consulta"
 
 msgid "réponse trop volumineuse"
 msgstr "respuesta demasiado grande"
@@ -1384,6 +1483,9 @@ msgstr "tarea no retirada"
 msgid "tâche « {title} » ({body})"
 msgstr "tarea «{title}» ({body})"
 
+msgid "t’envoyer des notifications : {names}"
+msgstr "enviarte notificaciones: {names}"
+
 msgid "un autre module installé porte presque le même nom : retire-le d'abord"
 msgstr "otro módulo instalado tiene casi el mismo nombre: elimínalo primero"
 
@@ -1396,11 +1498,11 @@ msgstr "una notificación tiene un título"
 msgid "une tâche se répète au plus toutes les {min} minutes"
 msgstr "una tarea se repite como mucho cada {min} minutos"
 
+msgid "valeur trop longue : {max} octets au plus"
+msgstr "valor demasiado largo: {max} bytes como máximo"
+
 msgid "vendredi"
 msgstr "viernes"
-
-msgid "version d'AlbertOS mal écrite : {minimum} (attendu : 0.8.0)"
-msgstr "versión de AlbertOS mal escrita: {minimum} (se esperaba: 0.8.0)"
 
 msgid "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
 msgstr "widget incoherente: distinto número de etiquetas y valores, o de columnas y celdas"
@@ -1456,6 +1558,9 @@ msgstr "{key}: {other}"
 msgid "{key} : {text}"
 msgstr "{key}: {text}"
 
+msgid "{max} instructions au plus par lot"
+msgstr "{max} instrucciones como máximo por lote"
+
 msgid "{megabytes} Mo"
 msgstr "{megabytes} MB"
 
@@ -1510,6 +1615,12 @@ msgstr "{path} es ilegible"
 msgid "{path} est invalide, ligne {line}"
 msgstr "{path} no es válido, línea {line}"
 
+msgid "{rows} lignes rendues, {changed} changées"
+msgstr "{rows} filas devueltas, {changed} modificadas"
+
+msgid "{sent} octets envoyés, {received} reçus, HTTP {status}"
+msgstr "{sent} bytes enviados, {received} recibidos, HTTP {status}"
+
 msgid "{signal} sur 4"
 msgstr "{signal} de 4"
 
@@ -1541,6 +1652,9 @@ msgid "{when} · {n} demande"
 msgid_plural "{when} · {n} demandes"
 msgstr[0] "{when} · {n} petición"
 msgstr[1] "{when} · {n} peticiones"
+
+msgid "À autoriser dans la page d’administration"
+msgstr "Por autorizar en la página de administración"
 
 msgid "ÉCHEC : {content}"
 msgstr "FALLO: {content}"

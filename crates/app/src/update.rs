@@ -50,13 +50,21 @@ pub fn send(helper: &Helper, request: Request) -> Result<(), Error> {
 
 /// Début de la clé des notifications de mise à jour ; la version suit.
 const NOTICES: &str = "albertos/update/";
+/// Début de la clé de celles sur les contrats des modules, posées par `albertos-host`.
+const MODULES: &str = "albertos/contract/";
 /// Heures où une notification peut sonner.
 const DAY: std::ops::Range<i8> = 8..22;
 
-/// Vrai si `item` annonce une mise à jour.
+/// Vrai si `item` annonce une mise à jour d'AlbertOS ou d'un module.
 #[must_use]
 pub fn is_notice(item: &Reminder) -> bool {
-    item.key.starts_with(NOTICES)
+    item.key.starts_with(NOTICES) || is_module(item)
+}
+
+/// Vrai si `item` dit qu'un module ne suit pas le contrat de cet appareil.
+#[must_use]
+pub fn is_module(item: &Reminder) -> bool {
+    item.key.starts_with(MODULES)
 }
 
 /// Annonce une fois la version trouvée la nuit, et retire l'annonce d'une version dépassée.
@@ -246,6 +254,7 @@ mod tests {
             url: url.to_owned(),
             nightly: true,
             beta: url.is_empty(),
+            ..Update::default()
         };
         save(folder.path(), &of("https://exemple.ca/albertos/")).unwrap();
         let written = fs::read_to_string(folder.path().join("update.conf")).unwrap();

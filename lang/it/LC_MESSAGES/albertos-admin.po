@@ -151,6 +151,9 @@ msgstr "Altri host consentiti"
 msgid "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
 msgstr "Avvisi ed errori dall’avvio, i più recenti per primi. Molti sono innocui."
 
+msgid "Base de données"
+msgstr "Database"
+
 msgid "Bouton"
 msgstr "Pulsante"
 
@@ -238,6 +241,15 @@ msgstr "Istruzioni aggiuntive"
 msgid "Contient"
 msgstr "Contiene"
 
+msgid "Contrat {name} : installe une nouvelle version de ce module."
+msgstr "Contratto {name}: installa una nuova versione di questo modulo."
+
+msgid "Contrat {name} : mets d’abord AlbertOS à jour."
+msgstr "Contratto {name}: aggiorna prima AlbertOS."
+
+msgid "Contrat {name}, pris en charge."
+msgstr "Contratto {name}, supportato."
+
 msgid "Conversation"
 msgstr "Conversazione"
 
@@ -274,11 +286,11 @@ msgstr "Data e ora"
 msgid "De"
 msgstr "Dalle"
 
+msgid "De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter."
+msgstr "Da 1 a 1000. Un limite inferiore allo spazio già usato conserva i dati e rifiuta di aggiungerne."
+
 msgid "Demande : "
 msgstr "Richiesta: "
-
-msgid "Demande AlbertOS {minimum} ou plus récent."
-msgstr "Richiede AlbertOS {minimum} o successivo."
 
 msgid "Demande non comprise"
 msgstr "Richiesta non capita"
@@ -297,6 +309,12 @@ msgstr "Chiedi sullo schermo"
 
 msgid "Dernier message reçu"
 msgstr "Ultimo messaggio ricevuto"
+
+msgid "Données"
+msgstr "Dati"
+
+msgid "Données effacées. Le module redémarre."
+msgstr "Dati cancellati. Il modulo si riavvia."
 
 msgid "Dont {cached} Mo de fichiers gardés, rendus au besoin."
 msgstr "Di cui {cached} MB di file in cache, liberati se serve."
@@ -318,6 +336,12 @@ msgstr "Elimina"
 
 msgid "Effacer conversations et journal"
 msgstr "Elimina conversazioni e registro"
+
+msgid "Effacer les données de {name} ? Ses réglages restent. Impossible de revenir en arrière."
+msgstr "Cancellare i dati di {name}? Le impostazioni restano. Non si può annullare."
+
+msgid "Effacer ses données"
+msgstr "Cancella i suoi dati"
 
 msgid "Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."
 msgstr "Eliminare tutte le conversazioni, e con esse tutto il registro dei moduli? Non si può annullare."
@@ -457,6 +481,9 @@ msgstr "Lingua del dispositivo"
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord."
 msgstr "Il file di questo modulo è cambiato. La nuova versione attende il tuo consenso."
 
+msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
+msgstr "Il file di questo modulo è cambiato. La nuova versione attende la tua autorizzazione. Ritroverà le tue impostazioni e i dati già conservati: accetta solo se sai da dove viene questo file."
+
 msgid "Le magasin est vide."
 msgstr "Il negozio è vuoto."
 
@@ -541,6 +568,9 @@ msgstr "Metti in pausa"
 msgid "Mettre à jour"
 msgstr "Aggiorna"
 
+msgid "Mettre à jour la nuit"
+msgstr "Aggiorna di notte"
+
 msgid "Micro"
 msgstr "Microfono"
 
@@ -607,6 +637,12 @@ msgstr "Non disturbare"
 msgid "Ne rien montrer"
 msgstr "Non mostrare nulla"
 
+msgid "Non pris en charge"
+msgstr "Non supportato"
+
+msgid "Non signé"
+msgstr "Non firmato"
+
 msgid "Notification"
 msgstr "Notifica"
 
@@ -648,6 +684,9 @@ msgstr "Consenti di usare gli strumenti"
 
 msgid "Pilote"
 msgstr "Driver"
+
+msgid "Place accordée, en Mo"
+msgstr "Spazio assegnato, in MB"
 
 msgid "Plein jour"
 msgstr "Pieno giorno"
@@ -733,8 +772,11 @@ msgstr "Rimuovi questo modulo"
 msgid "Retirer les filtres"
 msgstr "Rimuovi i filtri"
 
-msgid "Retirer {name} ? Ses réglages, ses secrets et ses permissions seront effacés. Impossible de revenir en arrière."
-msgstr "Rimuovere {name}? Le sue impostazioni, i suoi segreti e i suoi permessi verranno eliminati. Non si può annullare."
+msgid "Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière."
+msgstr "Rimuovere {name}? Le sue impostazioni, i segreti, i permessi e i dati saranno cancellati. Non si può annullare."
+
+msgid "Rien de gardé pour l’instant."
+msgstr "Niente conservato per ora."
 
 msgid "Rien de plus ancien ne correspond."
 msgstr "Nulla di più vecchio corrisponde."
@@ -802,8 +844,14 @@ msgstr "Servizio"
 msgid "Services"
 msgstr "Servizi"
 
+msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgstr "Solo i moduli firmati da AlbertOS, e se la nuova versione non chiede nulla di più. Gli altri attendono la tua autorizzazione."
+
 msgid "Si l’assistant pose une question"
 msgstr "Se l’assistente fa una domanda"
+
+msgid "Signé par AlbertOS"
+msgstr "Firmato da AlbertOS"
 
 msgid "Sonde {name}"
 msgstr "Sensore {name}"
@@ -1047,6 +1095,9 @@ msgid_plural "{n} étapes"
 msgstr[0] "{n} passaggio"
 msgstr[1] "{n} passaggi"
 
+msgid "{spent} utilisés. Seul ce module lit ces données."
+msgstr "{spent} usati. Solo questo modulo legge questi dati."
+
 msgid "{used} Mo sur {total} Mo"
 msgstr "{used} MB su {total} MB"
 
@@ -1094,6 +1145,9 @@ msgstr "Spegnere il dispositivo? Per riaccenderlo, premi il suo pulsante. Fino a
 
 msgid "Éteindre l’écran"
 msgstr "Spegni lo schermo"
+
+msgid "à garder des données sur l’appareil, {storage} Mo au plus"
+msgstr "conservare dati sul dispositivo, al massimo {storage} MB"
 
 msgid "à joindre l’adresse que tu saisiras"
 msgstr "di raggiungere l’indirizzo che inserirai"

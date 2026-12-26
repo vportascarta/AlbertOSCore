@@ -170,10 +170,6 @@ pub struct Manifest {
     /// Version du module.
     #[serde(default)]
     pub version: String,
-    /// Première version d'AlbertOS où le module marche, comme `0.8.0` ; vide si toutes
-    /// conviennent.
-    #[serde(default, rename = "albertos")]
-    pub minimum: String,
     /// Phrase de présentation.
     #[serde(default)]
     pub description: String,
@@ -188,6 +184,9 @@ pub struct Manifest {
     pub refresh_seconds: u64,
     #[serde(default)]
     pub(crate) tools: Vec<Tool>,
+    /// Vrai si le module garde des données dans sa base privée.
+    #[serde(default)]
+    pub database: bool,
     /// Sortes de notifications que le module peut envoyer.
     #[serde(default)]
     pub channels: Vec<Topic>,
@@ -214,7 +213,6 @@ impl Manifest {
                 id = format_args!("{:?}", manifest.id)
             )));
         }
-        require(&manifest.minimum, env!("CARGO_PKG_VERSION"))?;
         for tool in &manifest.tools {
             if !is_identifier(&tool.name) || !tool.parameters.is_object() {
                 return Err(Error::tool(tr!(
@@ -237,46 +235,44 @@ impl Manifest {
         Ok(manifest)
     }
 
+    /// Vrai si cette version ne demande rien que `old` ne demandait déjà : ni adresse, ni
+    /// base, ni sorte de notification, ni outil, et aucun outil plus libre qu'avant.
+    #[must_use]
+    pub fn asks_no_more_than(&self, old: &Self) -> bool {
+        let is_url = |setting: &&Setting| setting.kind == SettingKind::Url;
+        let hosts = self
+            .hosts
+            .iter()
+            .all(|access| old.hosts.iter().any(|known| known.host == access.host));
+        let addresses = self.settings.iter().filter(is_url).all(|setting| {
+            let mut known = old.settings.iter().filter(is_url);
+            known.any(|known| known.key == setting.key)
+        });
+        let channels = self.channels.iter().all(|channel| {
+            let mut known = old.channels.iter();
+            known.any(|known| known.name == channel.name)
+        });
+        let tools = self.tools.iter().all(|tool| {
+            old.tools.iter().any(|known| {
+                known.name == tool.name && known.mode == tool.mode && known.acts == tool.acts
+            })
+        });
+        let database = old.database || !self.database;
+        hosts && addresses && channels && tools && database
+    }
+
+    /// Titres des outils, tels que la personne les lit.
+    pub fn titles(&self) -> impl Iterator<Item = &str> {
+        self.tools.iter().map(|tool| match tool.title.as_str() {
+            "" => tool.name.as_str(),
+            title => title,
+        })
+    }
+
     /// Noms des outils offerts au modèle.
     pub fn tools(&self) -> impl Iterator<Item = &str> {
         self.tools.iter().map(|tool| tool.name.as_str())
     }
-}
-
-/// Vrai si cette version d'AlbertOS suffit à un module qui demande au moins `minimum`.
-#[must_use]
-pub fn supports(minimum: &str) -> bool {
-    require(minimum, env!("CARGO_PKG_VERSION")).is_ok()
-}
-
-/// Refuse un module qui demande une version d'AlbertOS plus récente que `current`.
-fn require(minimum: &str, current: &str) -> Result<(), Error> {
-    if minimum.is_empty() {
-        return Ok(());
-    }
-    let wanted = numbers(minimum).ok_or_else(|| {
-        Error::tool(tr!(
-            "version d'AlbertOS mal écrite : {minimum} (attendu : 0.8.0)",
-            minimum
-        ))
-    })?;
-    if numbers(current).is_some_and(|current| current < wanted) {
-        return Err(Error::tool(tr!(
-            "ce module demande AlbertOS {minimum} ou plus récent, et cet appareil a la {current}",
-            minimum,
-            current
-        )));
-    }
-    Ok(())
-}
-
-/// Une version d'essai a déjà ce qu'annonce la version finale : son suffixe ne compte pas.
-fn numbers(version: &str) -> Option<[u32; 3]> {
-    let version = version
-        .split_once('-')
-        .map_or(version, |(number, _)| number);
-    let parts: Option<Vec<u32>> = version.split('.').map(|part| part.parse().ok()).collect();
-    parts?.try_into().ok()
 }
 
 /// Remplace chaque texte donné en plusieurs langues par celui de `language`, sinon par le
@@ -376,21 +372,38 @@ mod tests {
             r#"{"name":"A","tools":[{"name":"a","description":"","parameters":1}]}"#,
             r#"{"name":"A","channels":[{"name":"mes événements"}]}"#,
             r#"{"name":"A","id":"meteo"}"#,
-            r#"{"name":"A","albertos":"9999.0.0"}"#,
-            r#"{"name":"A","albertos":"0.8"}"#,
         ] {
             assert!(Manifest::parse(json, "fr").unwrap_err().is_tool(), "{json}");
         }
     }
 
     #[test]
-    fn compare_la_version_demandee() {
-        for accepted in ["", "0.8.0", "0.7.12", "0.10.0"] {
-            require(accepted, "0.10.0").unwrap();
+    fn remarque_tout_ce_qu_une_version_demande_de_plus() {
+        let read = |more: &str| {
+            let json = format!(r#"{{"name":"A","version":"2"{more}}}"#);
+            Manifest::parse(&json, "fr").unwrap()
+        };
+        let full = r#","database":true,"hosts":[{"host":"a.ca"}],
+            "settings":[{"key":"url","label":"U","kind":"url"},{"key":"ville","label":"V"}],
+            "channels":[{"name":"c"}],
+            "tools":[{"name":"t","description":"","parameters":{},"mode":"ask"}]"#;
+        let old = read(full);
+        assert!(old.asks_no_more_than(&old));
+        // Demander moins, ou un réglage de plus, ne change rien aux permissions.
+        assert!(read("").asks_no_more_than(&old));
+        assert!(read(r#","settings":[{"key":"pays","label":"P"}]"#).asks_no_more_than(&old));
+        for more in [
+            r#","hosts":[{"host":"b.ca"}]"#,
+            r#","settings":[{"key":"autre","label":"U","kind":"url"}]"#,
+            r#","settings":[{"key":"ville","label":"V","kind":"url"}]"#,
+            r#","channels":[{"name":"d"}]"#,
+            r#","tools":[{"name":"u","description":"","parameters":{}}]"#,
+            r#","tools":[{"name":"t","description":"","parameters":{}}]"#,
+            r#","tools":[{"name":"t","description":"","parameters":{},"mode":"ask","acts":true}]"#,
+        ] {
+            assert!(!read(more).asks_no_more_than(&old), "{more}");
         }
-        for refused in ["0.10.1", "0.11.0", "1.0.0", "dix"] {
-            require(refused, "0.10.0").unwrap_err();
-        }
+        assert!(!read(r#","database":true"#).asks_no_more_than(&read("")));
     }
 
     #[test]

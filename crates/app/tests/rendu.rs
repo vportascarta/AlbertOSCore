@@ -20,9 +20,9 @@ use albertos_core::database::Search;
 use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
-    Card, Channel, EntryKind, Fact, FactGroup, Grip, Keys, Logic, MainWindow, NoticeAction, Page,
-    RestMode as RestChoice, Section, SoundStep, State, Typing, UpdateInfo, UpdateStep, WelcomeStep,
-    WifiNetwork, WifiStep,
+    Card, Channel, EntryKind, Fact, FactGroup, Grip, Keys, Logic, MainWindow, ModuleRow,
+    NoticeAction, Page, RestMode as RestChoice, Section, SoundStep, State, Typing, UpdateInfo,
+    UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -338,6 +338,7 @@ fn langues(bench: &Bench) {
             Section::Language,
             Section::Network,
             Section::Time,
+            Section::Modules,
             Section::Update,
             Section::About,
         ] {
@@ -1130,6 +1131,43 @@ fn calme(bench: &Bench) {
     }
 }
 
+fn survol(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    // La zone claire d'un réglage survolé.
+    state.set_section(Section::Notices);
+    bench.draw("survol", 800, 480);
+    let position = slint::LogicalPosition::new(500.0, 250.0);
+    bench
+        .window
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    bench.draw("survol", 800, 480);
+    bench.window.dispatch_event(WindowEvent::PointerExited);
+}
+
+fn modules_a_mettre_a_jour(state: &State<'_>) {
+    state.set_module_contract("v1.beta1".into());
+    state.set_modules_configured(true);
+    state.set_modules(ModelRc::from([
+        ModuleRow {
+            name: "Home Assistant".into(),
+            about: "Version 0.3.0 · Attend ton accord".into(),
+            contract: "Contrat v1.beta1, pris en charge".into(),
+            supported: true,
+            asks: "• joindre l’adresse saisie dans ses réglages\n• garder des données sur l’appareil, 10 Mo au plus".into(),
+            ..ModuleRow::default()
+        },
+        ModuleRow {
+            name: "Météo".into(),
+            about: "En panne".into(),
+            contract: "Contrat 0.2, non pris en charge : mets ce module à jour".into(),
+            next: "0.2.0".into(),
+            signed: true,
+            notes: "• Le module suit le contrat v1.beta1. Tes réglages restent.".into(),
+            ..ModuleRow::default()
+        },
+    ]));
+}
+
 fn son_et_canaux(state: &State<'_>) {
     let texts = |list: &[&str]| {
         let list: Vec<slint::SharedString> = list.iter().map(|text| (*text).into()).collect();
@@ -1213,6 +1251,7 @@ fn parametres(bench: &Bench) {
         configured: true,
         ..UpdateInfo::default()
     });
+    modules_a_mettre_a_jour(&state);
     state.set_page(Page::Settings);
     son_et_canaux(&state);
     let mut seen: Vec<Vec<u8>> = Vec::new();
@@ -1225,6 +1264,7 @@ fn parametres(bench: &Bench) {
         ("affichage", Section::Screen),
         ("reseau", Section::Network),
         ("heure", Section::Time),
+        ("modules", Section::Modules),
         ("maj", Section::Update),
         ("apropos", Section::About),
     ] {
@@ -1237,15 +1277,7 @@ fn parametres(bench: &Bench) {
         );
         seen.push(picture);
     }
-    // La zone claire d'un réglage survolé.
-    state.set_section(Section::Notices);
-    bench.draw("survol", 800, 480);
-    let position = slint::LogicalPosition::new(500.0, 250.0);
-    bench
-        .window
-        .dispatch_event(WindowEvent::PointerMoved { position });
-    bench.draw("survol", 800, 480);
-    bench.window.dispatch_event(WindowEvent::PointerExited);
+    survol(bench);
     state.set_page(Page::Home);
     let mut themes: Vec<Vec<u8>> = Vec::new();
     for theme in [

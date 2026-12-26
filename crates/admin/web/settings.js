@@ -71,11 +71,14 @@ function forgotten(sent, kept) {
   return Object.keys(sent).some((key) => forgotten(sent[key], kept[key]));
 }
 
+// Place accordée au départ à la base d'un module, en mégaoctets.
+const STORAGE = 10;
 /** Donne à chaque module installé une entrée complète, pour que l'approuver enregistre ce qui est affiché. */
 function complete(config) {
   for (const { id, manifest } of installed) {
     const entry = (config.modules[id] ??= { enabled: false, approved: "", hosts: (manifest?.hosts ?? []).map(({ host }) => host), settings: {}, tools: {}, channels: {} });
     entry.channels ??= {};
+    entry.storage ??= STORAGE;
     for (const setting of manifest?.settings ?? []) {
       entry.settings[setting.key] ??= setting.kind === "secret" ? { set: false } : setting.default;
     }
@@ -91,6 +94,7 @@ function set(path, value) {
   notify(dirty());
 }
 
+const SPACE = { read: (value) => String(value ?? STORAGE), write: (text) => Math.round(Math.min(1000, Math.max(1, Number(text) || STORAGE))) };
 const PERCENT = { read: (value) => String(value ?? ""), write: (text) => Math.round(Math.min(100, Math.max(0, Number(text) || 0))) };
 const LIST = { read: (value) => (value ?? []).join(", "), write: (text) => text.split(",").map((item) => item.trim()).filter(Boolean) };
 const TEXT = { read: (value) => value ?? "", write: (text) => text };
@@ -331,7 +335,26 @@ function channel(id, item, draw) {
     }, t("Permettre d’utiliser les outils")));
 }
 
-function moduleCard({ id, state, error, manifest, digest }, remove) {
+/** Données gardées par un module : place accordée, place prise, et de quoi tout effacer. */
+function storage(id, name, used, erase) {
+  const spent = megabytes.format(used / 1e6);
+  return h("div", { class: "wa-stack wa-gap-s" },
+    h("h3", { class: "wa-heading-s" }, t("Données")),
+    field(["modules", id, "storage"], t("Place accordée, en Mo"), { type: "number", min: "1", max: "1000", step: "1", hint: t("De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter.") }, SPACE),
+    h("p", { class: "about" }, used ? t("{spent} utilisés. Seul ce module lit ces données.", { spent }) : t("Rien de gardé pour l’instant.")),
+    used > 0 && h("div", {}, h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: (event) => erase(id, name, event.currentTarget) }, start("eraser"), t("Effacer ses données"))));
+}
+
+/** Contrat d'un module : dit s'il est pris en charge, et sinon quoi mettre à jour. */
+function contractLine(contract) {
+  if (!contract) return null;
+  const { name, support } = contract;
+  return support === "supported" ? h("p", { class: "about" }, t("Contrat {name}, pris en charge.", { name }))
+    : h("p", { class: "about" }, h("wa-badge", { variant: "danger", appearance: "filled" }, t("Non pris en charge")), " ",
+      support === "outdated" ? t("Contrat {name} : installe une nouvelle version de ce module.", { name }) : t("Contrat {name} : mets d’abord AlbertOS à jour.", { name }));
+}
+
+function moduleCard({ id, state, error, manifest, digest, used, contract }, remove, erase) {
   const at = ["modules", id];
   const { settings = [], tools = [], hosts: asked = [], channels = [] } = manifest ?? {};
   const body = stack();
@@ -353,11 +376,12 @@ function moduleCard({ id, state, error, manifest, digest }, remove) {
     badge.textContent = text;
     const approve = () => { entry.enabled = true; set([...at, "approved"], digest); draw(); };
     if (!enabled) return [
-      entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
+      entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), used ? t("Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
       h("h3", { class: "wa-heading-s" }, t("Ce module demande")),
       h("ul", { class: "asks" },
         h("li", {}, icon("globe"), asked.length ? t("à joindre {hosts}", { hosts: asked.map(({ host, why }) => (why ? `${host} (${why.toLowerCase()})` : host)).join(", ") }) : t("aucune adresse fixe")),
         settings.some(({ kind }) => kind === "url") && h("li", {}, icon("globe"), t("à joindre l’adresse que tu saisiras")),
+        manifest?.database && h("li", {}, icon("cubes"), t("à garder des données sur l’appareil, {storage} Mo au plus", { storage: entry.storage })),
         channels.length > 0 && h("li", {}, icon("comments"), t("à t’envoyer des notifications : {names}", { names: channels.map((item) => item.title || item.name).join(", ") })),
         h("li", {}, icon("wrench"), tools.length ? tn(tools.length, "à offrir {n} outil à l’assistant : {names}", "à offrir {n} outils à l’assistant : {names}", { names: tools.map((item) => item.title || item.name).join(", ") }) : t("aucun outil"))),
       manifest && h("div", {}, h("wa-button", { variant: "brand", onclick: approve }, start("check"), entry.approved && entry.enabled ? t("Accepter cette version") : t("Autoriser ce module"))),
@@ -366,6 +390,7 @@ function moduleCard({ id, state, error, manifest, digest }, remove) {
       h("wa-switch", { checked: true, hint: t("Il peut joindre les adresses permises et offrir ses outils à l’assistant."), onchange: () => { set([...at, "enabled"], false); draw(); } }, t("Autoriser ce module")),
       settings.filter((item) => !tools.some(({ name }) => name === item.tool)).map((item) => setting(id, item, settings, draw)),
       hosts(id, asked),
+      manifest?.database && storage(id, manifest.name, used, erase),
       channels.length > 0 && section("channels", tn(channels.length, "{n} sorte de notification", "{n} sortes de notifications"),
         () => h("div", { class: "wa-stack" }, channels.map((item) => channel(id, item, draw)))),
       tools.length > 0 && section("tools", tn(tools.length, "{n} outil offert à l’assistant", "{n} outils offerts à l’assistant"),
@@ -377,7 +402,8 @@ function moduleCard({ id, state, error, manifest, digest }, remove) {
       h("div", { class: "wa-split" },
         h("h2", { class: "wa-heading-m" }, manifest?.name ?? id),
         badge),
-      h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.id, manifest?.version && t("Version {version}", { version: manifest.version })].filter(Boolean).join(" · "))),
+      h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.id, manifest?.version && t("Version {version}", { version: manifest.version })].filter(Boolean).join(" · ")),
+      contractLine(contract)),
     error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
     body,
     h("div", { class: "wa-cluster wa-gap-xs" },
@@ -391,16 +417,17 @@ const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte
 
 /** Un module du magasin : à installer, à mettre à jour, ou déjà là. */
 function offer(item, install) {
-  const known = installed.find(({ manifest }) => manifest?.id === item.id);
+  // Un module d'un ancien contrat ne se décrit plus : son nom d'installation le désigne.
+  const known = installed.find(({ id, manifest }) => (manifest?.id || id) === item.id);
   const current = known?.manifest?.version ?? "";
   const newer = known && compare(item.version, current) > 0;
   const about = [item.id, t("Version {version}", item), megabytes.format(item.size / 1e6), known && !newer && t("Installé")].filter(Boolean).join(" · ");
   return h("div", { class: "option wa-stack wa-gap-s" },
     h("div", { class: "wa-split" },
-      h("div", {}, h("strong", {}, item.name), h("p", { class: "about" }, item.description), h("p", { class: "about" }, about)),
-      item.supported && (!known || newer) && h("wa-button", { variant: newer ? "brand" : "neutral", appearance: newer ? "accent" : "outlined", onclick: (event) => install(item, event.currentTarget) },
+      h("div", {}, h("strong", {}, item.name), " ", item.signed ? h("wa-badge", { variant: "success", appearance: "filled" }, t("Signé par AlbertOS")) : h("wa-badge", { variant: "neutral", appearance: "outlined" }, t("Non signé")), h("p", { class: "about" }, item.description), h("p", { class: "about" }, about)),
+      item.contract.support === "supported" && (!known || newer) && h("wa-button", { variant: newer ? "brand" : "neutral", appearance: newer ? "accent" : "outlined", onclick: (event) => install(item, event.currentTarget) },
         start("download"), newer ? t("Mettre à jour") : t("Installer"))),
-    !item.supported && h("p", { class: "about" }, t("Demande AlbertOS {minimum} ou plus récent.", item)),
+    contractLine(item.contract),
     newer && item.notes.length > 0 && h("ul", {}, item.notes.map((note) => h("li", {}, note))));
 }
 
@@ -428,7 +455,7 @@ export function modules(root) {
   const button = h("wa-button", { appearance: "outlined", onclick: () => file.click() }, start("upload"), t("Installer un module"));
   const list = stack();
   const remove = async (id, name, trigger) => {
-    if (!confirm(t("Retirer {name} ? Ses réglages, ses secrets et ses permissions seront effacés. Impossible de revenir en arrière.", { name }))) return;
+    if (!confirm(t("Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière.", { name }))) return;
     trigger.loading = true;
     try {
       await api("DELETE", `/api/modules/${encodeURIComponent(id)}`);
@@ -439,6 +466,16 @@ export function modules(root) {
       draw();
       button.focus();
       say(t("Module retiré."));
+    } catch (error) { trigger.loading = false; say(error.message, true); }
+  };
+  const erase = async (id, name, trigger) => {
+    if (!confirm(t("Effacer les données de {name} ? Ses réglages restent. Impossible de revenir en arrière.", { name }))) return;
+    trigger.loading = true;
+    try {
+      await api("DELETE", `/api/modules/${encodeURIComponent(id)}/data`);
+      installed = await api("GET", "/api/modules");
+      draw();
+      say(t("Données effacées. Le module redémarre."));
     } catch (error) { trigger.loading = false; say(error.message, true); }
   };
   const shop = h("div", { class: "wa-stack" });
@@ -456,21 +493,24 @@ export function modules(root) {
   };
   const drawShop = () => shop.replaceChildren(group(t("Magasin de modules"), t("Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."),
     !os && field(["update", "url"], t("Adresse des versions"), { type: "url", placeholder: t("https://exemple.ca/albertos") }),
+    toggle(["update", "modules"], t("Mettre à jour la nuit"), t("Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord.")),
     trouble ? h("div", { class: "wa-stack wa-gap-s" }, h("p", { class: "about" }, trouble), h("div", {}, h("wa-button", { appearance: "outlined", onclick: visit }, start("rotate-right"), t("Réessayer"))))
       : offered === null ? h("wa-spinner", {})
         : offered.length ? offered.map((item) => offer(item, install)) : h("p", { class: "about" }, t("Le magasin est vide."))));
   const draw = () => { drawShop(); drawList(); };
-  const drawList = () => list.replaceChildren(...(installed.length ? installed.map((module) => moduleCard(module, remove)) : [h("div", { class: "empty" },
+  const drawList = () => list.replaceChildren(...(installed.length ? installed.map((module) => moduleCard(module, remove, erase)) : [h("div", { class: "empty" },
     icon("puzzle-piece"), h("h2", { class: "wa-heading-m" }, t("Aucun module")),
     h("p", {}, t("Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm.")))]));
   drawList();
   visit();
   root.append(heading(t("Modules"), t("Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets."), button, file), list, shop);
   // Un module en cours de lecture change d'état sans action de la personne.
+  // La place prise bouge sans cesse : elle ne suffit pas à tout redessiner.
+  const glance = (list) => JSON.stringify(list.map(({ used, ...rest }) => rest));
   const timer = setInterval(async () => {
     if (document.hidden || dirty() || root.contains(document.activeElement)) return;
     const next = await api("GET", "/api/modules").catch(() => null);
-    if (next && JSON.stringify(next) !== JSON.stringify(installed)) { installed = next; await refresh(); draw(); }
+    if (next && glance(next) !== glance(installed)) { installed = next; await refresh(); draw(); }
   }, 3000);
   return () => clearInterval(timer);
 }

@@ -9,7 +9,7 @@ import { TintSlider } from "controls.slint";
 import { SizePicker } from "display.slint";
 import { SoundPicker } from "sound.slint";
 import { Look } from "look.slint";
-import { Channel, FactGroup, FollowUp, Logic, Page, RestMode, Section, State, ThemeChoice, UpdateStep } from "state.slint";
+import { Channel, FactGroup, FollowUp, Logic, ModuleRow, Page, RestMode, Section, State, ThemeChoice, UpdateStep } from "state.slint";
 
 component Title inherits Text {
     color: KitThemeContext.current.text-primary;
@@ -543,6 +543,74 @@ component UpdatePage inherits VerticalLayout {
     }
 }
 
+component ModuleBox inherits Group {
+    in property <ModuleRow> module;
+    VerticalLayout {
+        spacing: 2px;
+        Text { text: root.module.name; color: KitThemeContext.current.text-primary; font-size: 19px; font-weight: 600; wrap: word-wrap; }
+        Note { text: root.module.about; }
+        if root.module.contract != "": Note {
+            text: root.module.contract;
+            color: root.module.supported ? KitThemeContext.current.text-secondary : KitThemeContext.current.danger;
+        }
+    }
+    if root.module.error != "": Note { text: root.module.error; color: KitThemeContext.current.danger; }
+    if root.module.asks != "": Text { text: @tr("Cette nouvelle version demande à :"); color: KitThemeContext.current.text-primary; font-size: 17px; wrap: word-wrap; }
+    if root.module.asks != "": Note { text: root.module.asks; }
+    if root.module.asks != "": HorizontalLayout {
+        alignment: start;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
+            leading-icon: LucideIcons.check();
+            text: @tr("Accepter cette version");
+            activated => { Logic.accept-module(root.module.id, root.module.digest); }
+        }
+    }
+    if root.module.next != "": Text { text: @tr("Version {} disponible", root.module.next); color: KitThemeContext.current.text-primary; font-size: 17px; wrap: word-wrap; }
+    if root.module.next != "": Note { text: root.module.signed ? @tr("Signée par AlbertOS.") : @tr("Non signée : installe-la seulement si tu connais son auteur."); }
+    if root.module.next != "" && root.module.notes != "": Note { text: root.module.notes; }
+    if root.module.next != "": HorizontalLayout {
+        alignment: start;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: root.module.asks != "" ? ButtonIntent.secondary : ButtonIntent.primary;
+            disabled: root.module.busy;
+            leading-icon: LucideIcons.download();
+            text: root.module.busy ? @tr("Téléchargement…") : @tr("Mettre à jour");
+            activated => { Logic.update-module(root.module.store); }
+        }
+    }
+}
+
+component ModulesPage inherits VerticalLayout {
+    spacing: 20px;
+    Note { text: @tr("Cet appareil lit le contrat {}. Une nouvelle version garde les réglages du module et attend ton accord.", State.module-contract); }
+    if State.modules.length == 0: Note { text: @tr("Aucun module installé. Ajoute-les depuis la page d’administration."); }
+    for module in State.modules: ModuleBox { module: module; }
+    if State.modules-message != "": Note { text: State.modules-message; color: KitThemeContext.current.danger; }
+    if !State.modules-configured: Note { text: @tr("Indique l’adresse des mises à jour dans la page d’administration, page Appareil."); }
+    HorizontalLayout {
+        alignment: start;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            disabled: State.modules-searching || !State.modules-configured;
+            leading-icon: LucideIcons.refresh-cw();
+            text: State.modules-searching ? @tr("Recherche en cours…") : @tr("Rechercher une mise à jour");
+            activated => { Logic.check-modules(); }
+        }
+    }
+    Group {
+        SettingSwitch {
+            checked: State.modules-nightly;
+            label: @tr("Mettre à jour la nuit");
+            description: @tr("Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord.");
+            activated => { Logic.nightly-modules(!State.modules-nightly); }
+        }
+    }
+}
+
 // Ce que l'on s'apprête à demander à l'appareil.
 enum PowerChoice { none, restart, shut-down }
 
@@ -692,6 +760,7 @@ export component SettingsPage inherits HorizontalLayout {
                 NavItem { section: Section.language; glyph: LucideIcons.globe(); title: @tr("Langue"); about: @tr("Écran, voix et réponses"); }
                 if State.os: NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: @tr("Réseau"); about: @tr("Connexion et adresses"); }
                 NavItem { section: Section.time; glyph: LucideIcons.clock(); title: State.os ? @tr("Date et heure") : @tr("Fuseau horaire"); about: State.zone-name; }
+                NavItem { section: Section.modules; glyph: LucideIcons.blocks(); title: @tr("Modules"); about: @tr("Versions et accords"); }
                 if State.os: NavItem { section: Section.update; glyph: LucideIcons.download(); title: @tr("Mise à jour"); about: @tr("Version {}", State.update.current); }
                 NavItem { section: Section.about; glyph: LucideIcons.info(); title: @tr("À propos"); about: State.os ? @tr("Code et système") : @tr("Code et version"); }
             }
@@ -719,6 +788,7 @@ export component SettingsPage inherits HorizontalLayout {
                         : section == Section.language ? @tr("Langue")
                         : section == Section.network ? @tr("Réseau")
                         : section == Section.time ? (State.os ? @tr("Date et heure") : @tr("Fuseau horaire"))
+                        : section == Section.modules ? @tr("Modules")
                     : section == Section.update ? @tr("Mise à jour") : @tr("À propos");
                 }
                 if section == Section.widgets: WidgetsPage { }
@@ -730,6 +800,7 @@ export component SettingsPage inherits HorizontalLayout {
                 if section == Section.language: LanguagePage { }
                 if section == Section.network: NetworkPage { }
                 if section == Section.time: TimePage { }
+                if section == Section.modules: ModulesPage { }
             if section == Section.update: UpdatePage { }
                 if section == Section.about: AboutPage { }
             }

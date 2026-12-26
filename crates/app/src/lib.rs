@@ -15,6 +15,8 @@ pub mod notify;
 pub mod past;
 pub mod screen;
 pub mod settings;
+pub mod shelf;
+pub mod signature;
 pub mod sound;
 pub mod ssh;
 pub mod store;

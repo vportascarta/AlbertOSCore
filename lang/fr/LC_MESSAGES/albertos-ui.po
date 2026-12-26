@@ -10,6 +10,9 @@ msgstr "+ 1 min"
 msgid "Accents"
 msgstr "Accents"
 
+msgid "Accepter cette version"
+msgstr "Accepter cette version"
+
 msgid "Administration"
 msgstr "Administration"
 
@@ -55,6 +58,9 @@ msgstr "Arrêter"
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 
+msgid "Aucun module installé. Ajoute-les depuis la page d’administration."
+msgstr "Aucun module installé. Ajoute-les depuis la page d’administration."
+
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."
 msgstr "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."
 
@@ -91,6 +97,9 @@ msgstr "Ce qui reste affiché sur la page de repos. Un widget masqué reste disp
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 
+msgid "Cet appareil lit le contrat {}. Une nouvelle version garde les réglages du module et attend ton accord."
+msgstr "Cet appareil lit le contrat {}. Une nouvelle version garde les réglages du module et attend ton accord."
+
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Cet appareil ne se met pas à jour lui-même."
 
@@ -105,6 +114,9 @@ msgstr "Cet écran est trop petit pour une autre taille d’affichage."
 
 msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
 msgstr "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
+
+msgid "Cette nouvelle version demande à :"
+msgstr "Cette nouvelle version demande à :"
 
 msgid "Changer"
 msgstr "Changer"
@@ -265,6 +277,9 @@ msgstr "Historique"
 msgid "Il reste à me régler"
 msgstr "Il reste à me régler"
 
+msgid "Indique l’adresse des mises à jour dans la page d’administration, page Appareil."
+msgstr "Indique l’adresse des mises à jour dans la page d’administration, page Appareil."
+
 msgid "Indique où trouver les versions dans la page d’administration, page Appareil, ou branche une clé USB qui en contient une."
 msgstr "Indique où trouver les versions dans la page d’administration, page Appareil, ou branche une clé USB qui en contient une."
 
@@ -358,6 +373,12 @@ msgstr "Majuscules verrouillées"
 msgid "Masquer {}"
 msgstr "Masquer {}"
 
+msgid "Mettre à jour"
+msgstr "Mettre à jour"
+
+msgid "Mettre à jour la nuit"
+msgstr "Mettre à jour la nuit"
+
 msgid "Micro"
 msgstr "Micro"
 
@@ -376,6 +397,9 @@ msgstr "Minuteurs et rappels"
 msgid "Mise à jour"
 msgstr "Mise à jour"
 
+msgid "Modules"
+msgstr "Modules"
+
 msgid "Mois"
 msgstr "Mois"
 
@@ -390,6 +414,9 @@ msgstr "Ne pas déranger"
 
 msgid "Ne rien montrer"
 msgstr "Ne rien montrer"
+
+msgid "Non signée : installe-la seulement si tu connais son auteur."
+msgstr "Non signée : installe-la seulement si tu connais son auteur."
 
 msgid "Notification : {}"
 msgstr "Notification : {}"
@@ -517,8 +544,14 @@ msgstr "Sensibilité du micro"
 msgid "Service en ligne utilisé"
 msgstr "Service en ligne utilisé"
 
+msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgstr "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+
 msgid "Si l’assistant pose une question"
 msgstr "Si l’assistant pose une question"
+
+msgid "Signée par AlbertOS."
+msgstr "Signée par AlbertOS."
 
 msgid "Son"
 msgstr "Son"
@@ -577,6 +610,9 @@ msgstr "Tu t’es entendu ? Tout est prêt."
 msgid "Téléchargement de la version {}"
 msgstr "Téléchargement de la version {}"
 
+msgid "Téléchargement…"
+msgstr "Téléchargement…"
+
 msgid "Un mot, un jour ou une date"
 msgstr "Un mot, un jour ou une date"
 
@@ -606,6 +642,9 @@ msgstr "Version {} disponible"
 
 msgid "Version {} installée"
 msgstr "Version {} installée"
+
+msgid "Versions et accords"
+msgstr "Versions et accords"
 
 msgid "Voici ce que j’ai entendu."
 msgstr "Voici ce que j’ai entendu."

@@ -1,7 +1,6 @@
 //! Banc d'essai d'un module : le vrai hôte et la vraie interface, sans appareil.
 
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
@@ -229,7 +228,7 @@ async fn play(
             .tools()
             .map(|tool| (tool.to_owned(), ToolMode::Free))
             .collect(),
-        channels: BTreeMap::new(),
+        ..Module::default()
     };
     modules.set_config(&Config {
         modules: [(id.to_owned(), module)].into(),

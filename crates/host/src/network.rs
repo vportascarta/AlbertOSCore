@@ -32,6 +32,14 @@ pub(crate) enum Incoming {
     Closed(u32),
 }
 
+/// Réponse à une requête, telle que le serveur l'a donnée.
+#[derive(Debug)]
+pub(crate) struct Fetched {
+    pub(crate) status: u16,
+    pub(crate) headers: Vec<(String, String)>,
+    pub(crate) body: Vec<u8>,
+}
+
 /// Accès réseau d'un module, limité aux hôtes approuvés.
 #[derive(Debug)]
 pub(crate) struct Network {
@@ -82,6 +90,7 @@ impl Network {
         }
     }
 
+    /// Fait une requête de texte ; un statut autre que 2xx est une erreur.
     pub(crate) async fn request(
         &self,
         method: &str,
@@ -89,6 +98,29 @@ impl Network {
         headers: Vec<(String, String)>,
         body: Option<String>,
     ) -> Result<String, String> {
+        let body = body.map(String::into_bytes);
+        let answer = self.fetch(method, url, headers, body).await?;
+        let text = String::from_utf8_lossy(&answer.body).into_owned();
+        if (200..300).contains(&answer.status) {
+            Ok(text)
+        } else {
+            let detail: String = text.chars().take(300).collect();
+            Err(tr!(
+                "HTTP {status} : {detail}",
+                status = answer.status,
+                detail
+            ))
+        }
+    }
+
+    /// Fait une requête et rend la réponse telle quelle, quel que soit son statut.
+    pub(crate) async fn fetch(
+        &self,
+        method: &str,
+        url: &str,
+        headers: Vec<(String, String)>,
+        body: Option<Vec<u8>>,
+    ) -> Result<Fetched, String> {
         let url = self.check(url, ["http", "https"])?;
         let method = Method::from_bytes(method.as_bytes()).map_err(|error| error.to_string())?;
         let mut request = self.http.request(method, url);
@@ -107,29 +139,31 @@ impl Network {
             .send()
             .await
             .map_err(|error| error.without_url().to_string())?;
-        let status = response.status();
-        let mut content = Vec::new();
+        let status = response.status().as_u16();
+        let headers = response
+            .headers()
+            .iter()
+            .map(|(name, value)| {
+                let value = String::from_utf8_lossy(value.as_bytes()).into_owned();
+                (name.as_str().to_owned(), value)
+            })
+            .collect();
+        let mut body = Vec::new();
         while let Some(chunk) = response
             .chunk()
             .await
             .map_err(|error| error.without_url().to_string())?
         {
-            if content.len() + chunk.len() > MAX_BODY {
+            if body.len() + chunk.len() > MAX_BODY {
                 return Err(tr!("réponse trop volumineuse").to_owned());
             }
-            content.extend_from_slice(&chunk);
+            body.extend_from_slice(&chunk);
         }
-        let text = String::from_utf8_lossy(&content).into_owned();
-        if status.is_success() {
-            Ok(text)
-        } else {
-            let detail: String = text.chars().take(300).collect();
-            Err(tr!(
-                "HTTP {status} : {detail}",
-                status = status.as_u16(),
-                detail
-            ))
-        }
+        Ok(Fetched {
+            status,
+            headers,
+            body,
+        })
     }
 
     pub(crate) async fn connect(&mut self, url: &str) -> Result<u32, String> {

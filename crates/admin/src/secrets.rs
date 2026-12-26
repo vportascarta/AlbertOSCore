@@ -211,6 +211,8 @@ mod tests {
             state: albertos_host::State::Running,
             error: None,
             manifest: Some(serde_json::from_value(manifest).unwrap()),
+            used: 0,
+            contract: None,
             digest: String::new(),
         }];
         let sent = hide(&config, &status).unwrap();

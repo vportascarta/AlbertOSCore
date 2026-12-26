@@ -9,6 +9,7 @@ use std::path::Path;
 
 use albertos_admin::device::{Fact, Facts, Mode};
 use albertos_core::config::data_folder;
+use albertos_host::Contract;
 use albertos_i18n::tr;
 
 fn read(path: impl AsRef<Path>) -> Option<String> {
@@ -48,7 +49,10 @@ pub fn version() -> String {
 /// Version, matériel et état général.
 #[must_use]
 pub fn about() -> Vec<Facts> {
-    let mut software = vec![(tr!("Version"), version())];
+    let mut software = vec![
+        (tr!("Version"), version()),
+        (tr!("Contrat des modules"), Contract::current().name),
+    ];
     if mode() == Mode::App {
         // Le reste décrirait l'ordinateur, pas AlbertOS.
         software.push((tr!("Mode"), tr!("Application").to_owned()));

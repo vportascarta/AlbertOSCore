@@ -1,6 +1,10 @@
-//! Configuration, un fichier TOML dans le dossier de données.
+//! Configuration : un fichier TOML dans le dossier de données, et un par module, dans le
+//! dossier du module, `modules/ID/settings.toml`.
 //!
-//! Le fichier contient des clés et des jetons : il est écrit avec des droits
+//! Ces fichiers sont lus au démarrage et réécrits à chaque changement. Un module ne voit pas
+//! le sien : il pourrait s'approuver lui-même.
+//!
+//! Chaque fichier contient des clés et des jetons : il est écrit avec des droits
 //! réservés à son propriétaire, et remplacé d'un seul coup pour survivre à une
 //! coupure de courant.
 
@@ -12,6 +16,7 @@ use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use albertos_i18n::tr;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
 
@@ -19,6 +24,10 @@ use crate::reminder::Kind;
 use crate::{Error, clock};
 
 const FILE: &str = "config.toml";
+/// Dossier des modules ; chacun y a le sien, à son nom.
+const MODULES: &str = "modules";
+/// Réglages d'un module, dans son dossier.
+const SETTINGS: &str = "settings.toml";
 
 /// Valeur secrète : jamais montrée par `Debug`.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -205,6 +214,8 @@ pub struct Update {
     pub url: String,
     /// Installe une nouvelle version la nuit, sans demander.
     pub nightly: bool,
+    /// Met à jour la nuit les modules signés, si rien de nouveau n'est demandé.
+    pub modules: bool,
     /// Reçoit aussi les versions d'essai, comme `0.11.0-beta.1`.
     pub beta: bool,
 }
@@ -230,7 +241,7 @@ impl Default for Admin {
 }
 
 /// Autorisations et réglages d'un module.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Module {
     /// Un module n'est lancé qu'une fois approuvé.
@@ -245,6 +256,27 @@ pub struct Module {
     pub tools: BTreeMap<String, ToolMode>,
     /// Réglage choisi pour un canal de notification ; sinon, celui que le module propose.
     pub channels: BTreeMap<String, Channel>,
+    /// Place accordée à sa base de données, en mégaoctets.
+    pub storage: u32,
+}
+
+impl Module {
+    /// Place accordée au départ, en mégaoctets.
+    pub const STORAGE: u32 = 10;
+}
+
+impl Default for Module {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            hosts: Vec::new(),
+            settings: BTreeMap::new(),
+            approved: String::new(),
+            tools: BTreeMap::new(),
+            channels: BTreeMap::new(),
+            storage: Self::STORAGE,
+        }
+    }
 }
 
 /// Ce que devient une notification d'un module.
@@ -514,17 +546,19 @@ impl Config {
                 );
             }
         };
-        // Le message de `toml` cite la ligne fautive, qui peut contenir une clé.
-        toml::from_str(&text).map_err(|error: toml::de::Error| {
-            let line = error
-                .span()
-                .map_or(0, |span| text[..span.start].matches('\n').count() + 1);
-            Error::config(tr!(
-                "{path} est invalide, ligne {line}",
-                path = path.display(),
-                line
-            ))
-        })
+        let mut config: Self = parse(&path, &text)?;
+        config.modules.extend(read_modules(&folder.join(MODULES)));
+        Ok(config)
+    }
+
+    /// Configuration de départ, avec les réglages des modules encore lisibles : ils ont leur
+    /// propre fichier, qu'une configuration abîmée n'atteint pas.
+    #[must_use]
+    pub fn recover(folder: &Path) -> Self {
+        Self {
+            modules: read_modules(&folder.join(MODULES)),
+            ..Self::default()
+        }
     }
 
     /// Enregistre la configuration dans `folder`.
@@ -533,11 +567,29 @@ impl Config {
     ///
     /// Échoue si le dossier n'est pas accessible en écriture.
     pub fn save(&self, folder: &Path) -> Result<(), Error> {
-        let text = toml::to_string_pretty(self).map_err(|error| {
+        let failed = |error: toml::ser::Error| {
             Error::config(tr!("configuration impossible à écrire")).with_source(error)
-        })?;
-        write_private(&folder.join(FILE), text.as_bytes())
-            .map_err(|error| Error::config(tr!("configuration non enregistrée")).with_source(error))
+        };
+        let lost = |error: std::io::Error| {
+            Error::config(tr!("configuration non enregistrée")).with_source(error)
+        };
+        save_modules(&folder.join(MODULES), &self.modules)?;
+        let path = folder.join(FILE);
+        let mut table = toml::Table::try_from(self).map_err(failed)?;
+        // Les réglages d'avant la 0.11 restent où ils étaient : une version précédente
+        // d'AlbertOS, si l'appareil y revient, ne lit que là.
+        let mut before = fs::read_to_string(&path)
+            .ok()
+            .and_then(|text| toml::from_str::<toml::Table>(&text).ok())
+            .and_then(|mut table| match table.remove("modules") {
+                Some(toml::Value::Table(modules)) => Some(modules),
+                _ => None,
+            })
+            .unwrap_or_default();
+        before.retain(|id, _| self.modules.contains_key(id));
+        table.insert("modules".to_owned(), toml::Value::Table(before));
+        let text = toml::to_string_pretty(&table).map_err(failed)?;
+        write_private(&path, text.as_bytes()).map_err(lost)
     }
 
     /// Indique si la voix ou le texte part vers un service en ligne.
@@ -566,6 +618,78 @@ pub fn data_folder() -> PathBuf {
         },
         PathBuf::from,
     )
+}
+
+fn parse<T: DeserializeOwned>(path: &Path, text: &str) -> Result<T, Error> {
+    // Le message de `toml` cite la ligne fautive, qui peut contenir une clé.
+    toml::from_str(text).map_err(|error: toml::de::Error| {
+        let line = error
+            .span()
+            .map_or(0, |span| text[..span.start].matches('\n').count() + 1);
+        Error::config(tr!(
+            "{path} est invalide, ligne {line}",
+            path = path.display(),
+            line
+        ))
+    })
+}
+
+/// Vrai si `id` peut nommer un dossier : ni barre, ni « .. ».
+fn is_folder_name(id: &str) -> bool {
+    (1..=64).contains(&id.len())
+        && !id.starts_with('.')
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
+}
+
+/// Réglages de chaque module, lus dans son dossier. Un fichier illisible est mis de côté et
+/// n'arrête que son module, qui attend de nouveau un accord.
+fn read_modules(folder: &Path) -> BTreeMap<String, Module> {
+    let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+    entries
+        .filter_map(|entry| {
+            let id = entry.file_name().into_string().ok()?;
+            let path = entry.path().join(SETTINGS);
+            let text = fs::read_to_string(&path).ok()?;
+            let module = parse(&path, &text).unwrap_or_else(|error| {
+                tracing::error!(module = id, %error, "{}", tr!("réglages du module mis de côté"));
+                drop(fs::rename(&path, path.with_extension("invalide.toml")));
+                Module::default()
+            });
+            Some((id, module))
+        })
+        .collect()
+}
+
+/// Écrit les réglages de chaque module dans son dossier, et retire ceux des modules partis.
+fn save_modules(folder: &Path, modules: &BTreeMap<String, Module>) -> Result<(), Error> {
+    let failed = || Error::config(tr!("réglages du module non enregistrés"));
+    for (id, module) in modules {
+        if !is_folder_name(id) {
+            return Err(failed().with_source(id.clone()));
+        }
+        let path = folder.join(id).join(SETTINGS);
+        let text = toml::to_string_pretty(module).map_err(|error| failed().with_source(error))?;
+        // Récrire un fichier identique userait la carte mémoire pour rien.
+        if fs::read_to_string(&path).is_ok_and(|known| known == text) {
+            continue;
+        }
+        write_private(&path, text.as_bytes()).map_err(|error| failed().with_source(error))?;
+    }
+    for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+        let gone = entry
+            .file_name()
+            .to_str()
+            .is_some_and(|id| !modules.contains_key(id));
+        let path = entry.path().join(SETTINGS);
+        if gone && path.is_file() {
+            fs::remove_file(&path).map_err(|error| failed().with_source(error))?;
+            // Reste le dossier s'il contient encore des données.
+            drop(fs::remove_dir(entry.path()));
+        }
+    }
+    Ok(())
 }
 
 /// Écrit un fichier réservé à son propriétaire, d'un seul coup.
@@ -694,6 +818,7 @@ mod tests {
                         tools: false,
                     },
                 )]),
+                storage: 25,
             },
         );
         config.save(folder.path()).unwrap();
@@ -706,6 +831,59 @@ mod tests {
                 .unwrap()
                 .permissions();
             assert_eq!(mode.mode() & 0o777, 0o600);
+        }
+    }
+
+    #[test]
+    fn chaque_module_a_son_fichier() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        let of = |id: &str| root.join(MODULES).join(id).join(SETTINGS);
+        // Une configuration d'avant la 0.11, sans place accordée.
+        let old = "[modules.\"a.meteo\"]\nenabled = true\n[modules.\"a.meteo\".settings]\nville = \"Laval\"\n[modules.vieux]\nenabled = true\n";
+        fs::write(root.join(FILE), old).unwrap();
+        let mut config = Config::load(root).unwrap();
+        assert_eq!(config.modules["a.meteo"].storage, Module::STORAGE);
+        let meteo = |config: &mut Config, city: &str| {
+            let module = config.modules.get_mut("a.meteo").unwrap();
+            module
+                .settings
+                .insert("ville".to_owned(), Secret::new(city));
+        };
+        meteo(&mut config, "Québec");
+        config
+            .modules
+            .insert("b.neuf".to_owned(), Module::default());
+        config.save(root).unwrap();
+        assert!(of("a.meteo").exists() && of("b.neuf").exists());
+        assert_eq!(Config::load(root).unwrap(), config);
+        // Une version précédente d'AlbertOS retrouve ce qu'elle avait écrit, et rien d'autre.
+        let kept: toml::Table =
+            toml::from_str(&fs::read_to_string(root.join(FILE)).unwrap()).unwrap();
+        let kept = kept["modules"].as_table().unwrap();
+        assert_eq!(kept["a.meteo"]["settings"]["ville"].as_str(), Some("Laval"));
+        assert_eq!(kept.len(), 2);
+
+        // Retiré, un module ne laisse ses secrets nulle part.
+        config.modules.remove("a.meteo");
+        config.save(root).unwrap();
+        assert!(!of("a.meteo").exists());
+        assert!(
+            !fs::read_to_string(root.join(FILE))
+                .unwrap()
+                .contains("Laval")
+        );
+        // Un fichier abîmé n'arrête que son module, qui redemande un accord.
+        fs::write(of("vieux"), "enabled = tru").unwrap();
+        let config = Config::load(root).unwrap();
+        assert_eq!(config.modules["vieux"], Module::default());
+        assert!(config.modules.contains_key("b.neuf"));
+        assert!(of("vieux").with_extension("invalide.toml").exists());
+        // Un nom ne sort jamais du dossier.
+        for id in ["../ailleurs", "/etc", "..", "a/b", ""] {
+            let mut config = Config::default();
+            config.modules.insert(id.to_owned(), Module::default());
+            config.save(root).unwrap_err();
         }
     }
 

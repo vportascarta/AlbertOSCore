@@ -7,7 +7,8 @@ mod bindings {
 
 use std::cell::{Cell, RefCell};
 
-use bindings::{Guest, Reply};
+use bindings::albertos::module::{context, database, http, notifications, websocket};
+use bindings::exports::albertos::module::guest::{Guest, Reply};
 
 thread_local! {
     static CONFIG: RefCell<String> = const { RefCell::new(String::new()) };
@@ -25,11 +26,12 @@ impl Guest for Essai {
     fn describe() -> String {
         let tools = [
             "compte", "config", "http", "ws", "boucle", "memoire", "panique", "fichier", "notifie",
+            "sql", "lot", "connait", "octets",
         ]
         .map(tool)
         .join(",");
         format!(
-            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
+            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"database":true,"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
         )
     }
 
@@ -48,11 +50,11 @@ impl Guest for Essai {
                 CALLS.get().to_string()
             }
             "config" => CONFIG.with_borrow(Clone::clone),
-            "http" => bindings::http_request("GET", args.trim_matches('"'), &[], None)?,
+            "http" => http::request("GET", args.trim_matches('"'), &[], None)?,
             "ws" => {
                 let url = args.trim_matches('"');
-                let socket = bindings::ws_connect(url)?;
-                bindings::ws_send(socket, "bonjour")?;
+                let socket = websocket::connect(url)?;
+                websocket::send(socket, "bonjour")?;
                 socket.to_string()
             }
             "boucle" => loop {
@@ -63,9 +65,39 @@ impl Guest for Essai {
                 std::hint::black_box(&hog).len().to_string()
             }
             "notifie" => {
-                bindings::notify(args.trim_matches('"'), "1", "Titre", "Texte")?;
+                notifications::notify(args.trim_matches('"'), "1", "Titre", "Texte")?;
                 String::new()
             }
+            "sql" => {
+                let answer = database::execute(args.trim_matches('"'), &[]);
+                let answer = answer.map_err(|error| format!("{error:?}"))?;
+                format!("{:?} {}", answer.rows, answer.changed)
+            }
+            // Garde un texte à côté d'une instruction fautive, si on le demande.
+            "lot" => {
+                let secret = database::Value::Text("jeton-1234".to_owned());
+                let mut statements = vec![database::Statement {
+                    sql: "INSERT INTO t VALUES (?)".to_owned(),
+                    params: vec![secret],
+                }];
+                if args.contains("faute") {
+                    statements.push(database::Statement {
+                        sql: "INSERT INTO absente VALUES (1)".to_owned(),
+                        params: vec![],
+                    });
+                }
+                database::batch(&statements).map_err(|error| format!("{error:?}"))?;
+                String::new()
+            }
+            // Reçoit des octets, puis les renvoie tels quels.
+            "octets" => {
+                let url = args.trim_matches('"');
+                let got = http::fetch("GET", url, &[], None)?;
+                let kind = got.headers.iter().find(|(name, _)| name == "content-type");
+                let sent = http::fetch("POST", url, &[], Some(&got.body))?;
+                format!("{} {kind:?} {:?} {}", got.status, got.body, sent.status)
+            }
+            "connait" => context::supports(args.trim_matches('"')).to_string(),
             "panique" => panic!("volontaire"),
             "fichier" => std::fs::read_to_string("/etc/passwd").map_err(|e| e.to_string())?,
             _ => return Err("inconnu".to_owned()),
@@ -83,7 +115,7 @@ impl Guest for Essai {
             Some(rest.split_once('"')?.0.to_owned())
         });
         if let Some(source) = source.filter(|source| !source.is_empty()) {
-            HEARD.set(bindings::http_request("GET", &source, &[], None)?);
+            HEARD.set(http::request("GET", &source, &[], None)?);
         }
         let heard = HEARD.with_borrow(Clone::clone);
         Ok(format!(r#"[{{"type":"text","body":"tuile {heard}"}}]"#))

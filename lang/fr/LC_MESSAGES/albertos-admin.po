@@ -151,6 +151,9 @@ msgstr "Autres hôtes permis"
 msgid "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
 msgstr "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
 
+msgid "Base de données"
+msgstr "Base de données"
+
 msgid "Bouton"
 msgstr "Bouton"
 
@@ -238,6 +241,15 @@ msgstr "Consignes supplémentaires"
 msgid "Contient"
 msgstr "Contient"
 
+msgid "Contrat {name} : installe une nouvelle version de ce module."
+msgstr "Contrat {name} : installe une nouvelle version de ce module."
+
+msgid "Contrat {name} : mets d’abord AlbertOS à jour."
+msgstr "Contrat {name} : mets d’abord AlbertOS à jour."
+
+msgid "Contrat {name}, pris en charge."
+msgstr "Contrat {name}, pris en charge."
+
 msgid "Conversation"
 msgstr "Conversation"
 
@@ -274,11 +286,11 @@ msgstr "Date et heure"
 msgid "De"
 msgstr "De"
 
+msgid "De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter."
+msgstr "De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter."
+
 msgid "Demande : "
 msgstr "Demande : "
-
-msgid "Demande AlbertOS {minimum} ou plus récent."
-msgstr "Demande AlbertOS {minimum} ou plus récent."
 
 msgid "Demande non comprise"
 msgstr "Demande non comprise"
@@ -297,6 +309,12 @@ msgstr "Demander à l’écran"
 
 msgid "Dernier message reçu"
 msgstr "Dernier message reçu"
+
+msgid "Données"
+msgstr "Données"
+
+msgid "Données effacées. Le module redémarre."
+msgstr "Données effacées. Le module redémarre."
 
 msgid "Dont {cached} Mo de fichiers gardés, rendus au besoin."
 msgstr "Dont {cached} Mo de fichiers gardés, rendus au besoin."
@@ -318,6 +336,12 @@ msgstr "Effacer"
 
 msgid "Effacer conversations et journal"
 msgstr "Effacer conversations et journal"
+
+msgid "Effacer les données de {name} ? Ses réglages restent. Impossible de revenir en arrière."
+msgstr "Effacer les données de {name} ? Ses réglages restent. Impossible de revenir en arrière."
+
+msgid "Effacer ses données"
+msgstr "Effacer ses données"
 
 msgid "Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."
 msgstr "Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."
@@ -457,6 +481,9 @@ msgstr "Langue de l’appareil"
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord."
 msgstr "Le fichier de ce module a changé. La nouvelle version attend ton accord."
 
+msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
+msgstr "Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
+
 msgid "Le magasin est vide."
 msgstr "Le magasin est vide."
 
@@ -541,6 +568,9 @@ msgstr "Mettre en pause"
 msgid "Mettre à jour"
 msgstr "Mettre à jour"
 
+msgid "Mettre à jour la nuit"
+msgstr "Mettre à jour la nuit"
+
 msgid "Micro"
 msgstr "Micro"
 
@@ -607,6 +637,12 @@ msgstr "Ne pas déranger"
 msgid "Ne rien montrer"
 msgstr "Ne rien montrer"
 
+msgid "Non pris en charge"
+msgstr "Non pris en charge"
+
+msgid "Non signé"
+msgstr "Non signé"
+
 msgid "Notification"
 msgstr "Notification"
 
@@ -648,6 +684,9 @@ msgstr "Permettre d’utiliser les outils"
 
 msgid "Pilote"
 msgstr "Pilote"
+
+msgid "Place accordée, en Mo"
+msgstr "Place accordée, en Mo"
 
 msgid "Plein jour"
 msgstr "Plein jour"
@@ -733,8 +772,11 @@ msgstr "Retirer ce module"
 msgid "Retirer les filtres"
 msgstr "Retirer les filtres"
 
-msgid "Retirer {name} ? Ses réglages, ses secrets et ses permissions seront effacés. Impossible de revenir en arrière."
-msgstr "Retirer {name} ? Ses réglages, ses secrets et ses permissions seront effacés. Impossible de revenir en arrière."
+msgid "Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière."
+msgstr "Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière."
+
+msgid "Rien de gardé pour l’instant."
+msgstr "Rien de gardé pour l’instant."
 
 msgid "Rien de plus ancien ne correspond."
 msgstr "Rien de plus ancien ne correspond."
@@ -802,8 +844,14 @@ msgstr "Service"
 msgid "Services"
 msgstr "Services"
 
+msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgstr "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+
 msgid "Si l’assistant pose une question"
 msgstr "Si l’assistant pose une question"
+
+msgid "Signé par AlbertOS"
+msgstr "Signé par AlbertOS"
 
 msgid "Sonde {name}"
 msgstr "Sonde {name}"
@@ -1047,6 +1095,9 @@ msgid_plural "{n} étapes"
 msgstr[0] "{n} étape"
 msgstr[1] "{n} étapes"
 
+msgid "{spent} utilisés. Seul ce module lit ces données."
+msgstr "{spent} utilisés. Seul ce module lit ces données."
+
 msgid "{used} Mo sur {total} Mo"
 msgstr "{used} Mo sur {total} Mo"
 
@@ -1094,6 +1145,9 @@ msgstr "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ic
 
 msgid "Éteindre l’écran"
 msgstr "Éteindre l’écran"
+
+msgid "à garder des données sur l’appareil, {storage} Mo au plus"
+msgstr "à garder des données sur l’appareil, {storage} Mo au plus"
 
 msgid "à joindre l’adresse que tu saisiras"
 msgstr "à joindre l’adresse que tu saisiras"

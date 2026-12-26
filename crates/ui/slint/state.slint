@@ -4,7 +4,7 @@ import { Card } from "cards.slint";
 export enum Page { home, talk, settings, welcome, history }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
-export enum Section { widgets, talk, notices, sound, themes, screen, language, network, time, update, about }
+export enum Section { widgets, talk, notices, sound, themes, screen, language, network, time, modules, update, about }
 export enum WelcomeStep { language, code, wifi, sound, finish }
 export enum RestMode { off, schedule, always }
 
@@ -68,6 +68,28 @@ export struct WidgetGroup { module: string, source: string, shown: bool, widgets
 export struct ThemeChoice { id: string, name: string, canvas: color, surface: color, accent: color, text: color }
 export struct Fact { label: string, value: string }
 export struct FactGroup { title: string, facts: [Fact] }
+
+// Un module installé. Les listes sont des lignes prêtes à afficher.
+export struct ModuleRow {
+    id: string,
+    // Son identifiant dans le magasin.
+    store: string,
+    // Empreinte du fichier montré : l'accord ne vaut que pour lui.
+    digest: string,
+    name: string,
+    about: string,
+    contract: string,
+    supported: bool,
+    error: string,
+    // Version plus récente au magasin, et ce qu'elle change ; vide sinon.
+    next: string,
+    notes: string,
+    // Vrai si AlbertOS a signé cette version plus récente.
+    signed: bool,
+    // Ce que demande une version qui attend un accord ; vide sinon.
+    asks: string,
+    busy: bool,
+}
 
 export enum UpdateStep { unavailable, idle, checking, latest, available, downloading, installing, ready, failed }
 export struct UpdateInfo {
@@ -197,6 +219,13 @@ export global State {
     // Année, mois, jour, heure et minute, prêts à afficher.
     in property <[string]> clock-parts;
     in property <UpdateInfo> update;
+    in property <[ModuleRow]> modules;
+    in property <string> module-contract;
+    in property <bool> modules-searching;
+    // Vrai si l'adresse du magasin est connue.
+    in property <bool> modules-configured;
+    in property <string> modules-message;
+    in property <bool> modules-nightly;
 }
 
 export global Logic {
@@ -254,6 +283,10 @@ export global Logic {
     callback reduce-motion(on: bool);
     callback check-update();
     callback install-update();
+    callback check-modules();
+    callback nightly-modules(on: bool);
+    callback update-module(store: string);
+    callback accept-module(id: string, digest: string);
     callback restart();
     callback shut-down();
     callback factory-reset();

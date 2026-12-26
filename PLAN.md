@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.10.0** dans le dépôt (26 décembre 2026) ; dernière version publiée : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.11.0-beta.1** dans le dépôt, pas encore publiée (26 décembre 2026) ; dernière version publiée : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -256,7 +256,7 @@ world module {
 | Code d’accès | Choisi à l’accueil, 6 signes au moins ; essais comptés par appareil du réseau, attente de 30 s à 15 min après 5 échecs |
 | Sessions | 1 h sans visite, 12 h au plus ; changer le code les ferme toutes |
 | Secrets | Jamais réaffichés ; effacés si leur adresse ou les hôtes du module changent |
-| Modules | Accord lié à l’empreinte du fichier ; hôtes déclarés avec leur raison ou saisis à la main, tout le reste est bloqué ; 512 Mo au plus, 64 Mo avant l’accord |
+| Modules | Accord lié à l’empreinte du fichier ; hôtes déclarés avec leur raison ou saisis à la main, tout le reste est bloqué ; base de données à lui seul ; mise à jour sans accord seulement si elle est signée et ne demande rien de plus ; 512 Mo au plus, 64 Mo avant l’accord |
 | Outils | Libre, sur accord à l’écran, ou désactivé, au choix pour chacun ; ils peuvent avoir leurs propres réglages |
 | Home Assistant | Serrures, alarmes, ouvertures inconnues, scènes, scripts et boutons demandent un toucher ; les scènes peuvent être libérées |
 | Mises à jour | Signées, seulement vers l’avant, par le réseau ou une clé USB ; une clé de signature volée se révoque (`scripts/gen-keys.sh renouveler`) |
@@ -265,7 +265,7 @@ world module {
 | SSH | Fermé par défaut, par clé seulement, ouvert dans l’administration. Il donne root : qui prend l’administration peut l’ouvrir |
 
 - **Sans Secure Boot :** il faudrait signer GRUB et le noyau, inscrire nos clés dans chaque machine et revoir RAUC. Sans lui, quelqu’un qui a l’appareil en main peut le démarrer sur son propre système et demander la clé à la puce.
-- **Clés :** l’autorité (`ca.key.pem`) ne sert qu’à créer et révoquer ; elle est protégée par un mot de passe et se range hors de la machine qui construit.
+- **Clés :** l’autorité (`ca.key.pem`) ne sert qu’à créer et révoquer, la clé du système et celle des modules ; elle est protégée par un mot de passe et se range hors de la machine qui construit.
 
 ## Interface
 
@@ -391,7 +391,7 @@ flowchart TD
 
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
-| 12. Contrat à interfaces versionnées | Une version par capacité, encore en 0.X ; la cohabitation des contrats vient avec la v1 | |
+| 12. Contrat à interfaces versionnées | **Fait (0.11.0-beta.1)** : contrat v1.beta1 ; la cohabitation des contrats vient avec la v1 | |
 | 13. Mélangeur et volumes | Volumes séparés, sons qui se superposent | |
 | 14. Pages de widgets | Plusieurs pages de repos | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
@@ -407,7 +407,14 @@ L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la 
 **Problème :** les fonctions du contrat 0.2 sont posées directement dans le `world`. Elles n'ont donc aucune version dans le fichier compilé, et Wasmtime ne peut pas rapprocher deux versions compatibles. Il ne le fait que pour des interfaces nommées, comme `albertos:module/http@1.2.0`.
 
 - **Forme :** une interface par capacité fournie (`log`, `http`, `websocket`, `notifications`, `context`) et une interface `guest` pour ce que le module écrit.
-- **Version :** le contrat reste en `0.X.Y` (décidé le 24 décembre 2026) ; cette étape donne la `0.3.0`. Y monte pour un ajout compatible, X pour un changement cassant. Wasmtime suit la même règle : il rapproche 0.3.0 et 0.3.1, jamais 0.3 et 0.4.
+- **Version :** le contrat s'appelle **v1.beta1**, `1.0.0-beta.1` dans le fichier (décidé le 26 décembre 2026, à la place de 0.3.0). Une bêta ne marche qu'avec elle-même ; à partir de la v1, Wasmtime rapproche toutes les 1.x.
+- **Base privée :** chaque module a son fichier SQLite, avec tout le SQL utile : `execute` et `batch`. Il ne voit que le sien. Une liste d'autorisations refuse le reste (`ATTACH`, `VACUUM`, tables temporaires) ; la place est limitée, 10 Mo au départ, comme la durée et les écritures d'une instruction.
+- **Octets par HTTP :** `fetch` envoie et reçoit des images ou des fichiers ; `request` reste pour le texte.
+- **Réglages :** un `settings.toml` par module, dans son dossier. La section `modules` de `config.toml` reste écrite, figée, pour un retour à la version précédente.
+- **Le contrat remplace la version minimale :** un module ne déclare plus `albertos`. La fiche du magasin garde ce numéro, tiré du contrat, pour les appareils d'avant la 0.11.0.
+- **Contrat montré partout :** carte du module, magasin, Réglages > Modules, et une notification quand un module autorisé n'est plus pris en charge.
+- **Signature :** la clé des modules vient de la même autorité que celle du système, avec un usage à part. L'appareil met à jour seul, la nuit et si on le veut, les modules signés dont la nouvelle version ne demande rien de plus. Un module non signé s'installe à la main.
+- **Dossiers indépendants :** chaque module d'`AlbertOSModules` est un projet à part, dans le langage de son choix.
 - **Avant la v1 :** un changement cassant est permis, sans cohabitation. L'hôte n'accepte que le contrat courant et refuse un module d'un ancien contrat avec une phrase claire, qui demande sa nouvelle version ; ses réglages restent en place. Les nouveautés l'annoncent, et les modules recompilés entrent au magasin en même temps.
 - **Essai :** cette étape sort d’abord sur le canal bêta (`0.11.0-beta.1`), avec ses modules recompilés.
 - **Passage à la v1 :** ta décision, au plus tôt après l'étape 16. La dépréciation progressive commence là.
@@ -435,10 +442,10 @@ L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la 
 - **Mise à jour d'un module :** il garde son identifiant, ses réglages, ses hôtes approuvés et la place de ses widgets en changeant de contrat.
 - **Garde-fous dans les tests, avec la v1 :** le contrat publié est copié dans `wit/publie/`, dans `AlbertOSCore`, et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée y est gardé et relancé à chaque test : c'est la vraie preuve.
 - **Dans `AlbertOSModules` :** il garde une copie du seul contrat le plus récent, celui que ses modules visent. Le contrôle de `scripts/verifier.sh`, qui exige une copie identique, convient jusqu'à la v1 ; il sera ensuite à adapter aux dossiers par version.
-- **Version minimale :** le champ `albertos` de `describe`, en place depuis la 0.8.0, refuse un module trop récent pour l'appareil. L'autre sens, un module trop ancien, est refusé avant la v1 et suit la dépréciation ensuite. Le magasin garde la dernière version de chaque module et dit sous quelle version d'AlbertOS elle marche.
-- **Contrat 0.2 :** remplacé par la 0.3.0, sans cohabitation. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) y passent, comme `demo` et `essai` (`crates/test`). Sur le PC réel, les modules installés seront à mettre à jour juste après l'appareil.
+- **Magasin :** il garde la dernière version de chaque module et dit quel contrat elle suit. **À régler avant la version stable 0.11.0 :** pendant la bêta, les appareils restés en 0.10 ne peuvent plus installer les modules passés à la v1.beta1 ; ceux qu'ils ont continuent de marcher.
+- **Contrat 0.2 :** remplacé par la v1.beta1, sans cohabitation. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) y passent, comme `demo` et `essai` (`crates/test`). Sur le PC réel, les modules installés seront à mettre à jour juste après l'appareil.
 
-**Fini quand :** tous les modules tournent avec la 0.3.0, un module fait pour 0.3.0 tourne dans un hôte 0.3.1 d'essai, et un module 0.2 est refusé avec la bonne phrase.
+**Reste :** publier la bêta, créer la clé des modules avec l'autorité, puis `current-user()` avec l'étape 16.
 
 ### 13. Mélangeur et volumes
 

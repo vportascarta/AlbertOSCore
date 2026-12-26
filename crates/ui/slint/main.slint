@@ -6,7 +6,7 @@ import { Card, CardAction, CardKind, Step, Tone } from "cards.slint";
 import { ControlGroup, Grip, IconAction, SliderItem } from "controls.slint";
 import { HomePage } from "home.slint";
 import { SettingsPage } from "settings.slint";
-import { Channel, Entry, EntryKind, Fact, FactGroup, FollowUp, Logic, Notice, NoticeAction, NoticeKind, Page, PastTalk, RestMode, Section, SoundStep, State, ThemeChoice, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
+import { Channel, Entry, EntryKind, Fact, FactGroup, FollowUp, Logic, ModuleRow, Notice, NoticeAction, NoticeKind, Page, PastTalk, RestMode, Section, SoundStep, State, ThemeChoice, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
 import { TalkPage } from "talk.slint";
 import { VoicePanel } from "voice.slint";
 import { EntryPanel, Typing } from "entry.slint";
@@ -15,7 +15,7 @@ import { WelcomePage } from "welcome.slint";
 import { HistoryPage } from "history.slint";
 import { Banner, Shade } from "notices.slint";
 
-export { Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, ControlGroup, Entry, EntryKind, Fact, FactGroup, FollowUp, Grip, IconAction, Logic, Look, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, RestMode, Section, SliderItem, SoundStep, State, Step, ThemeChoice, Tint, Tone, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
+export { Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, ControlGroup, Entry, EntryKind, Fact, FactGroup, FollowUp, Grip, IconAction, Logic, Look, ModuleRow, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, RestMode, Section, SliderItem, SoundStep, State, Step, ThemeChoice, Tint, Tone, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
 
 export component MainWindow inherits Window {
     private property <bool> compact: root.width < 1000px;

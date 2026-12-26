@@ -99,7 +99,7 @@ fn main() -> anyhow::Result<()> {
         // Prêt au premier battement : la boucle d'affichage tourne alors pour vrai.
         let notifier = Notifier::from_env();
         let mut state = READY;
-        let mut night = None;
+        let (mut night, mut modules_night) = (None, None);
         let mut beats = 0;
         move || {
             if let Some(window) = window.upgrade() {
@@ -107,6 +107,11 @@ fn main() -> anyhow::Result<()> {
                 view.borrow_mut().set_rest(control.config().notify.rest);
                 view.borrow_mut().tick(&window);
                 settings::refresh(&window, &control);
+                // Avant la recherche de version, qui peut redémarrer l'appareil.
+                if is_time(&mut modules_night, 3, 10) {
+                    let control = control.clone();
+                    tokio::spawn(async move { control.update_modules().await });
+                }
                 if mode == Mode::Os {
                     look_at_night(&mut night);
                     beats = (beats + 1) % 60;
@@ -310,14 +315,22 @@ fn chime(control: &Control, sound: Sound) {
     }
 }
 
+/// Vrai une fois par jour, à cette heure de la maison.
+fn is_time(last: &mut Option<i8>, hour: i8, minute: i8) -> bool {
+    let now = clock::now();
+    let due = now.hour() == hour && now.minute() == minute && *last != Some(now.day());
+    if due {
+        *last = Some(now.day());
+    }
+    due
+}
+
 /// Demande la recherche de la nuit, une fois par jour, à l'heure de la maison.
 fn look_at_night(last: &mut Option<i8>) {
-    let now = clock::now();
-    if now.hour() == 3 && now.minute() == 30 && *last != Some(now.day()) {
-        *last = Some(now.day());
-        if let Err(error) = Helper::default().ask("nightly", &[]) {
-            tracing::warn!(%error, "{}", tr!("recherche de la nuit impossible"));
-        }
+    if is_time(last, 3, 30)
+        && let Err(error) = Helper::default().ask("nightly", &[])
+    {
+        tracing::warn!(%error, "{}", tr!("recherche de la nuit impossible"));
     }
 }
 

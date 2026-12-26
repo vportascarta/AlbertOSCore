@@ -41,6 +41,7 @@ AlbertOS repose sur le travail de ces projets. Leurs licences restent les leurs 
 | [QR Code generator](https://github.com/nayuki/QR-Code-generator) | Code QR de l'accueil | MIT |
 | [mimalloc](https://github.com/microsoft/mimalloc) | Mémoire | MIT |
 | [tracing](https://github.com/tokio-rs/tracing) | Journaux | MIT |
+| [rustls-webpki](https://github.com/rustls/webpki), [rustls-pki-types](https://github.com/rustls/pki-types) | Signature des modules | ISC ; MIT ou Apache-2.0 |
 | [sha2](https://github.com/RustCrypto/hashes), [getrandom](https://github.com/rust-random/getrandom), [base64](https://github.com/marshallpierce/rust-base64), [if-addrs](https://github.com/messense/if-addrs), [anyhow](https://github.com/dtolnay/anyhow) | Utilitaires | MIT ou équivalent |
 | [hound](https://github.com/ruuda/hound), [tempfile](https://github.com/Stebalien/tempfile) | Essais et démonstration | Apache-2.0 ; MIT ou Apache-2.0 |
 

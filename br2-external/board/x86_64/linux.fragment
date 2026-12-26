@@ -115,6 +115,10 @@ CONFIG_NF_TABLES=y
 CONFIG_NF_TABLES_INET=y
 CONFIG_NFT_CT=y
 CONFIG_NFT_LIMIT=y
+# Octets écrits par chaque fil : borne les fichiers temporaires d'un module
+CONFIG_TASKSTATS=y
+CONFIG_TASK_XACCT=y
+CONFIG_TASK_IO_ACCOUNTING=y
 # /data chiffré, clé gardée par la puce TPM
 CONFIG_TCG_TPM=y
 CONFIG_TCG_TIS=y

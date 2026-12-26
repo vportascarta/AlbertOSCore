@@ -45,6 +45,8 @@ pub enum Kind {
     Tile,
     /// Notification envoyée par un module.
     Notice,
+    /// Instruction dans la base privée d'un module.
+    Database,
     /// Appel au LLM.
     Model,
 }

@@ -13,15 +13,19 @@
 //!   l'ancienne continue.
 
 mod bindings;
+mod contract;
 mod instance;
 mod manifest;
 mod modules;
 mod network;
+mod storage;
 mod worker;
 
 #[doc(inline)]
+pub use contract::{Contract, Support};
+#[doc(inline)]
 pub use instance::Limits;
 #[doc(inline)]
-pub use manifest::{Access, Choice, Manifest, Setting, SettingKind, Topic, supports};
+pub use manifest::{Access, Choice, Manifest, Setting, SettingKind, Topic};
 #[doc(inline)]
 pub use modules::{Installed, Modules, State, Status, digest, host_of};

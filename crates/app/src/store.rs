@@ -9,10 +9,13 @@ use std::time::Duration;
 
 use albertos_admin::store::Offered;
 use albertos_core::Error;
+use albertos_host::Contract;
 use albertos_i18n::tr;
 use reqwest::{Client, StatusCode};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+
+use crate::signature::{Proof, Signed, Trust};
 
 /// Tailles maximales du catalogue et d'un module, celle de la page d'administration.
 const MAX_CATALOGUE: usize = 4 * 1024 * 1024;
@@ -33,15 +36,37 @@ struct Sheet {
     #[serde(default)]
     description: Texts,
     version: String,
-    #[serde(default, rename = "albertos")]
-    minimum: String,
+    /// Contrat que suit le module ; absent d'une fiche d'avant la v1.beta1.
+    #[serde(default, rename = "contrat")]
+    contract: String,
     #[serde(rename = "fichier")]
     file: String,
     #[serde(rename = "octets")]
     size: u64,
     sha256: String,
+    /// Preuve qu'AlbertOS l'a signé, voir [`Trust`] ; vide pour un module d'un autre auteur.
+    #[serde(default, rename = "certificat")]
+    certificate: String,
+    #[serde(default)]
+    signature: String,
     #[serde(default, rename = "nouveautes")]
     notes: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+}
+
+impl Sheet {
+    fn is_signed(&self, trust: &Trust) -> bool {
+        let file = Signed {
+            id: &self.id,
+            version: &self.version,
+            contract: &self.contract,
+            sha256: &self.sha256,
+        };
+        let proof = Proof {
+            certificate: &self.certificate,
+            signature: &self.signature,
+        };
+        trust.accepts(&file, &proof)
+    }
 }
 
 /// Modules offerts à l'adresse `base`, textes en `language`.
@@ -51,6 +76,7 @@ struct Sheet {
 /// Échoue si le site est injoignable ou si son catalogue est illisible.
 pub async fn list(base: &str, language: &str) -> Result<Vec<Offered>, Error> {
     let sheets = catalogue(base).await?;
+    let trust = Trust::of_device();
     Ok(sheets
         .into_iter()
         .map(|(id, sheet)| Offered {
@@ -66,10 +92,10 @@ pub async fn list(base: &str, language: &str) -> Result<Vec<Offered>, Error> {
                 .and_then(|notes| choose(notes, language))
                 .cloned()
                 .unwrap_or_default(),
-            supported: albertos_host::supports(&sheet.minimum),
+            contract: Contract::new(&sheet.contract),
+            signed: sheet.is_signed(&trust),
             id,
             version: sheet.version,
-            minimum: sheet.minimum,
             size: sheet.size,
         })
         .collect())
@@ -82,9 +108,29 @@ pub async fn list(base: &str, language: &str) -> Result<Vec<Offered>, Error> {
 /// Échoue si le module n'est plus offert ou si le fichier n'est pas celui annoncé.
 pub async fn fetch(base: &str, id: &str) -> Result<Vec<u8>, Error> {
     let mut sheets = catalogue(base).await?;
-    let sheet = sheets
-        .remove(id)
-        .ok_or_else(|| Error::config(tr!("Ce module n’est plus dans le magasin")))?;
+    let sheet = sheets.remove(id).ok_or_else(gone)?;
+    get(base, &sheet).await
+}
+
+/// Télécharge la version `version` du module `id`, seulement si AlbertOS l'a signée.
+///
+/// # Errors
+///
+/// Échoue comme [`fetch`], ou si cette version signée n'est plus offerte : le magasin a pu
+/// changer depuis qu'il a été lu.
+pub async fn fetch_signed(base: &str, id: &str, version: &str) -> Result<Vec<u8>, Error> {
+    let mut sheets = catalogue(base).await?;
+    let trust = Trust::of_device();
+    let sheet = sheets.remove(id);
+    let sheet = sheet.filter(|sheet| sheet.version == version && sheet.is_signed(&trust));
+    get(base, &sheet.ok_or_else(gone)?).await
+}
+
+fn gone() -> Error {
+    Error::config(tr!("Ce module n’est plus dans le magasin"))
+}
+
+async fn get(base: &str, sheet: &Sheet) -> Result<Vec<u8>, Error> {
     let plain = |byte: u8| byte.is_ascii_alphanumeric() || b".-_".contains(&byte);
     // Un nom, jamais un chemin ni une autre adresse.
     if !sheet.file.bytes().all(plain) || sheet.file.starts_with('.') {
@@ -162,6 +208,8 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
+    use albertos_host::Support;
+
     use super::*;
 
     /// Sert ces fichiers et rend leur adresse.
@@ -190,10 +238,10 @@ mod tests {
         format!("http://{address}/")
     }
 
-    fn sheet(id: &str, file: &str, sha256: &str, minimum: &str) -> String {
+    fn sheet(id: &str, file: &str, sha256: &str, contract: &str) -> String {
         format!(
             r#""{id}":{{"id":"{id}","nom":{{"fr":"Météo","en":"Weather"}},"description":{{"fr":"Le temps"}},
-                "version":"0.2.0","albertos":"{minimum}","fichier":"{file}","octets":3,"sha256":"{sha256}",
+                "version":"0.2.0","contrat":"{contract}","fichier":"{file}","octets":3,"sha256":"{sha256}",
                 "nouveautes":{{"0.2.0":{{"fr":["Neige"],"en":["Snow"]}},"0.1.0":{{"fr":["Début"]}}}}}}"#
         )
     }
@@ -203,10 +251,11 @@ mod tests {
 
     #[tokio::test]
     async fn lit_le_magasin_et_verifie_le_fichier() {
+        let current = Contract::current().version;
         // La fiche d'un module, rangée sous un nom emprunté.
         let borrowed = sheet("a.meteo", "meteo-0.2.0.wasm", ABC, "");
         let sheets = [
-            sheet("a.meteo", "meteo-0.2.0.wasm", ABC, "0.1.0"),
+            sheet("a.meteo", "meteo-0.2.0.wasm", ABC, &current),
             sheet("a.abime", "abime.wasm", ABC, ""),
             sheet("a.futur", "meteo-0.2.0.wasm", ABC, "999.0.0"),
             sheet("a.ailleurs", "../secret", ABC, ""),
@@ -228,8 +277,14 @@ mod tests {
             ("Weather", "Le temps")
         );
         assert_eq!(meteo.notes, ["Snow"]);
-        assert!(meteo.supported && !find("a.futur").supported);
+        assert_eq!(meteo.contract, Contract::current());
+        assert_eq!(find("a.futur").contract.support, Support::TooNew);
+        // Une fiche d'avant les contrats en a un trop ancien.
+        assert_eq!(find("a.abime").contract.support, Support::Outdated);
         assert_eq!(fetch(&base, "a.meteo").await.unwrap(), b"abc");
+        // Sans signature, rien ne s'installe tout seul.
+        assert!(!meteo.signed);
+        fetch_signed(&base, "a.meteo", "0.2.0").await.unwrap_err();
         for refused in ["a.abime", "a.ailleurs", "a.absent", "a.faux"] {
             fetch(&base, refused).await.unwrap_err();
         }

@@ -10,7 +10,7 @@ use albertos_core::config::{Config, Secret};
 use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::{Action, Reminder};
-use albertos_host::{Installed, Status};
+use albertos_host::{Contract, Installed, Status};
 use async_trait::async_trait;
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
@@ -96,11 +96,20 @@ impl Backend for Fake {
         })
     }
 
+    fn erase(&self, id: &str) -> Result<(), Error> {
+        self.uninstall(id)
+    }
+
     async fn store(&self) -> Result<Vec<Offered>, Error> {
         Ok(vec![Offered {
             id: "albertos.meteo".to_owned(),
+            name: "Météo".to_owned(),
+            description: String::new(),
             version: "0.2.0".to_owned(),
-            ..Offered::default()
+            contract: Contract::current(),
+            signed: true,
+            size: 0,
+            notes: Vec::new(),
         }])
     }
 
@@ -298,8 +307,16 @@ async fn entree_lecture_et_enregistrement() {
         let reply = module(id).header("cookie", cookie).send().await.unwrap();
         assert_eq!(reply.status(), expected, "{id}");
     }
+    let erase = |id: &str| http.delete(url(&format!("/api/modules/{id}/data")));
+    let refused = erase("albertos.meteo").send().await.unwrap();
+    assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
+    for (id, expected) in [("albertos.meteo", 200), ("autre", 400)] {
+        let reply = erase(id).header("cookie", cookie).send().await.unwrap();
+        assert_eq!(reply.status(), expected, "{id}");
+    }
     let offered: Value = get("/api/store").await.json().await.unwrap();
     assert_eq!(offered[0]["version"], "0.2.0");
+    assert_eq!(offered[0]["contract"]["support"], "supported");
     let install = |id: &str| http.post(url(&format!("/api/store/{id}")));
     let refused = install("albertos.meteo").send().await.unwrap();
     assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);

@@ -10,6 +10,9 @@ msgstr "+ 1 min"
 msgid "Accents"
 msgstr "Accenti"
 
+msgid "Accepter cette version"
+msgstr "Accetta questa versione"
+
 msgid "Administration"
 msgstr "Amministrazione"
 
@@ -55,6 +58,9 @@ msgstr "Ferma"
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "Almeno 6 lettere o cifre. Protegge la pagina di amministrazione, da cui si configura tutto il resto."
 
+msgid "Aucun module installé. Ajoute-les depuis la page d’administration."
+msgstr "Nessun modulo installato. Aggiungili dalla pagina di amministrazione."
+
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."
 msgstr "Nessun modulo mostra widget per ora. Autorizza un modulo nella pagina di amministrazione."
 
@@ -91,6 +97,9 @@ msgstr "Ciò che resta visibile nella pagina iniziale. Un widget nascosto resta 
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "Questo dispositivo conserva la versione beta fino alla prossima versione stabile più recente: non torna mai indietro."
 
+msgid "Cet appareil lit le contrat {}. Une nouvelle version garde les réglages du module et attend ton accord."
+msgstr "Questo dispositivo legge il contratto {}. Una nuova versione mantiene le impostazioni del modulo e attende la tua autorizzazione."
+
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Questo dispositivo non si aggiorna da solo."
 
@@ -105,6 +114,9 @@ msgstr "Questo schermo è troppo piccolo per altre dimensioni."
 
 msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
 msgstr "La luminosità di questo schermo non si può regolare da qui. Su un monitor, attiva «DDC/CI» nel suo menu, poi torna su questa pagina."
+
+msgid "Cette nouvelle version demande à :"
+msgstr "Questa nuova versione chiede di:"
 
 msgid "Changer"
 msgstr "Cambia"
@@ -265,6 +277,9 @@ msgstr "Cronologia"
 msgid "Il reste à me régler"
 msgstr "Resta da configurarmi"
 
+msgid "Indique l’adresse des mises à jour dans la page d’administration, page Appareil."
+msgstr "Indica l’indirizzo degli aggiornamenti nella pagina di amministrazione, pagina Dispositivo."
+
 msgid "Indique où trouver les versions dans la page d’administration, page Appareil, ou branche une clé USB qui en contient une."
 msgstr "Indica dove trovare le versioni nella pagina di amministrazione, sezione Dispositivo, o collega una chiavetta USB che ne contiene una."
 
@@ -358,6 +373,12 @@ msgstr "Maiuscole bloccate"
 msgid "Masquer {}"
 msgstr "Nascondi {}"
 
+msgid "Mettre à jour"
+msgstr "Aggiorna"
+
+msgid "Mettre à jour la nuit"
+msgstr "Aggiorna di notte"
+
 msgid "Micro"
 msgstr "Microfono"
 
@@ -376,6 +397,9 @@ msgstr "Timer e promemoria"
 msgid "Mise à jour"
 msgstr "Aggiornamento"
 
+msgid "Modules"
+msgstr "Moduli"
+
 msgid "Mois"
 msgstr "Mese"
 
@@ -390,6 +414,9 @@ msgstr "Non disturbare"
 
 msgid "Ne rien montrer"
 msgstr "Non mostrare nulla"
+
+msgid "Non signée : installe-la seulement si tu connais son auteur."
+msgstr "Non firmata: installala solo se ne conosci l’autore."
 
 msgid "Notification : {}"
 msgstr "Notifica: {}"
@@ -517,8 +544,14 @@ msgstr "Sensibilità del microfono"
 msgid "Service en ligne utilisé"
 msgstr "Servizio online in uso"
 
+msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgstr "Solo i moduli firmati da AlbertOS, e se la nuova versione non chiede nulla di più. Gli altri attendono la tua autorizzazione."
+
 msgid "Si l’assistant pose une question"
 msgstr "Se l’assistente fa una domanda"
+
+msgid "Signée par AlbertOS."
+msgstr "Firmata da AlbertOS."
 
 msgid "Son"
 msgstr "Audio"
@@ -577,6 +610,9 @@ msgstr "Ti sei sentito? È tutto pronto."
 msgid "Téléchargement de la version {}"
 msgstr "Download della versione {}"
 
+msgid "Téléchargement…"
+msgstr "Download in corso…"
+
 msgid "Un mot, un jour ou une date"
 msgstr "Una parola, un giorno o una data"
 
@@ -606,6 +642,9 @@ msgstr "Versione {} disponibile"
 
 msgid "Version {} installée"
 msgstr "Versione {} installata"
+
+msgid "Versions et accords"
+msgstr "Versioni e autorizzazioni"
 
 msgid "Voici ce que j’ai entendu."
 msgstr "Ecco che cosa ho sentito."

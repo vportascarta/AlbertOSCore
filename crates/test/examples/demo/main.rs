@@ -13,7 +13,8 @@ use std::time::Duration;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use bindings::{Guest, Reply};
+use bindings::albertos::module::notifications;
+use bindings::exports::albertos::module::guest::{Guest, Reply};
 use serde_json::{Value, json};
 
 /// Image de la sonnette, dessinée pour la démonstration.
@@ -227,7 +228,7 @@ impl Guest for Demo {
             "lock" => LOCKED.set(true),
             // Ce qu'un vrai module enverrait de lui-même, à la demande de la démonstration.
             "meeting" => {
-                bindings::notify(
+                notifications::notify(
                     "agenda",
                     "dentiste",
                     "Dentiste dans 30 minutes",
@@ -235,7 +236,7 @@ impl Guest for Demo {
                 )?;
             }
             "mail" => {
-                bindings::notify(
+                notifications::notify(
                     "courriel",
                     "nadia",
                     "Contrat à signer",
@@ -243,7 +244,7 @@ impl Guest for Demo {
                 )?;
             }
             "spam" => {
-                bindings::notify(
+                notifications::notify(
                     "courriel",
                     "soldes",
                     "Soldes de janvier",
@@ -251,7 +252,7 @@ impl Guest for Demo {
                 )?;
             }
             "filter" => {
-                bindings::notify(
+                notifications::notify(
                     "entretien",
                     "filtre",
                     "Filtre à changer",
