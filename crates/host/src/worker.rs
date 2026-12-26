@@ -228,6 +228,10 @@ impl Worker {
                         Err(Failure::Crash(error)),
                     ),
                 };
+                // Une liste changée dans l'administration change souvent la tuile.
+                if answer.is_ok() && matches!(tool.rsplit_once('/'), Some((_, "save" | "delete"))) {
+                    self.soon();
+                }
                 // La demande a pu être interrompue entre-temps.
                 drop(reply.send(answer));
                 outcome

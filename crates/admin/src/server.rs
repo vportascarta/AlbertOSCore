@@ -9,6 +9,7 @@ use albertos_core::config::Secret;
 use albertos_core::database::Search;
 use albertos_core::journal::Journal;
 use albertos_core::reminder::Action;
+use albertos_host::Gesture;
 use albertos_i18n::{Language, tr};
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
@@ -44,7 +45,7 @@ const MAX_MODULE: usize = 64 * 1024 * 1024;
 const COOKIE: &str = "albertos";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 13] = [
+const FILES: [(&str, &str, &str); 14] = [
     ("/", "text/html", include_str!("../web/index.html")),
     ("/style.css", "text/css", include_str!("../web/style.css")),
     (
@@ -58,6 +59,11 @@ const FILES: [(&str, &str, &str); 13] = [
         "/settings.js",
         "text/javascript",
         include_str!("../web/settings.js"),
+    ),
+    (
+        "/lists.js",
+        "text/javascript",
+        include_str!("../web/lists.js"),
     ),
     (
         "/conversations.js",
@@ -189,6 +195,8 @@ pub async fn serve(
                 .layer(DefaultBodyLimit::max(MAX_MODULE)),
         )
         .route("/api/modules/{id}/data", delete(erase))
+        .route("/api/modules/{id}/lists/{list}", get(list))
+        .route("/api/modules/{id}/lists/{list}/{gesture}", post(edit))
         .route("/api/store", get(store))
         .route("/api/store/{id}", post(install_from_store))
         .route("/api/reminders", get(reminders))
@@ -486,6 +494,34 @@ async fn erase(State(admin): Shared, Path(id): Path<String>) -> Response {
         Ok(Ok(())) => Json(json!({})).into_response(),
         Ok(Err(error)) => refused(&error),
         Err(error) => failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
+    }
+}
+
+async fn list(State(admin): Shared, Path((id, list)): Path<(String, String)>) -> Response {
+    touch(&admin, &id, &list, Gesture::List, &json!({})).await
+}
+
+async fn edit(
+    State(admin): Shared,
+    Path((id, list, gesture)): Path<(String, String, String)>,
+    Json(arguments): Json<Value>,
+) -> Response {
+    match Gesture::parse(&gesture) {
+        Some(gesture) => touch(&admin, &id, &list, gesture, &arguments).await,
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+async fn touch(
+    admin: &Admin,
+    id: &str,
+    list: &str,
+    gesture: Gesture,
+    arguments: &Value,
+) -> Response {
+    match admin.backend.edit(id, list, gesture, arguments).await {
+        Ok(answer) => Json(answer).into_response(),
+        Err(error) => refused(&error),
     }
 }
 

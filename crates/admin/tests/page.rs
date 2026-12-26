@@ -10,7 +10,7 @@ use albertos_core::config::{Config, Secret};
 use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::{Action, Reminder};
-use albertos_host::{Contract, Installed, Status};
+use albertos_host::{Contract, Gesture, Installed, Status};
 use async_trait::async_trait;
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
@@ -98,6 +98,20 @@ impl Backend for Fake {
 
     fn erase(&self, id: &str) -> Result<(), Error> {
         self.uninstall(id)
+    }
+
+    async fn edit(
+        &self,
+        id: &str,
+        list: &str,
+        gesture: Gesture,
+        arguments: &Value,
+    ) -> Result<Value, Error> {
+        match (id, list, gesture) {
+            ("albertos.google-maps", "routes", Gesture::List) => Ok(json!([{ "id": "1" }])),
+            ("albertos.google-maps", "routes", Gesture::Save) => Ok(arguments.clone()),
+            _ => Err(Error::tool("liste inconnue")),
+        }
     }
 
     async fn store(&self) -> Result<Vec<Offered>, Error> {
@@ -307,6 +321,19 @@ async fn entree_lecture_et_enregistrement() {
         let reply = module(id).header("cookie", cookie).send().await.unwrap();
         assert_eq!(reply.status(), expected, "{id}");
     }
+    // Les listes d'un module passent telles quelles, une fois entré.
+    let lists = "/api/modules/albertos.google-maps/lists/routes";
+    let refused = http.get(url(lists)).send().await.unwrap();
+    assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
+    let items: Value = get(lists).await.json().await.unwrap();
+    assert_eq!(items, json!([{ "id": "1" }]));
+    for (gesture, expected) in [("save", 200), ("check", 400), ("inconnu", 404)] {
+        let change = http.post(url(&format!("{lists}/{gesture}")));
+        let change = change.json(&json!({ "values": { "name": "Travail" } }));
+        let reply = change.header("cookie", cookie).send().await.unwrap();
+        assert_eq!(reply.status(), expected, "{gesture}");
+    }
+
     let erase = |id: &str| http.delete(url(&format!("/api/modules/{id}/data")));
     let refused = erase("albertos.meteo").send().await.unwrap();
     assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);

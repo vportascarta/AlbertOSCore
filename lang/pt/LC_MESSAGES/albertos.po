@@ -931,6 +931,9 @@ msgstr "este módulo não está mais instalado"
 msgid "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 msgstr "este módulo não pediu um banco de dados ou não está autorizado"
 
+msgid "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
+msgstr "este módulo não está em execução: autorize-o e salve as configurações dele"
+
 msgid "ce module suit le contrat {version}, trop récent : mets d’abord AlbertOS à jour"
 msgstr "este módulo segue o contrato {version}, recente demais: atualize primeiro o AlbertOS"
 
@@ -1216,6 +1219,12 @@ msgstr "o módulo parou"
 msgid "le service a fermé la connexion"
 msgstr "o serviço fechou a conexão"
 
+msgid "liste inconnue : {list}"
+msgstr "lista desconhecida: {list}"
+
+msgid "liste mal décrite"
+msgstr "lista mal descrita"
+
 msgid "luminosité inchangée"
 msgstr "brilho inalterado"
 
@@ -1392,6 +1401,9 @@ msgstr "configurações do módulo não salvas"
 
 msgid "réponse"
 msgstr "resposta"
+
+msgid "réponse du module illisible"
+msgstr "resposta do módulo ilegível"
 
 msgid "réponse trop longue : ajoute LIMIT à la requête"
 msgstr "resposta longa demais: adicione LIMIT à consulta"

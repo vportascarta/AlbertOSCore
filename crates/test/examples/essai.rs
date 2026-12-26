@@ -31,7 +31,7 @@ impl Guest for Essai {
         .map(tool)
         .join(",");
         format!(
-            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"database":true,"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
+            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"database":true,"lists":[{{"name":"mots","title":"Mots","fields":[{{"key":"mot","label":"Mot"}}]}}],"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
         )
     }
 
@@ -45,6 +45,9 @@ impl Guest for Essai {
 
     fn call(tool: String, args: String) -> Result<Reply, String> {
         let summary = match tool.as_str() {
+            "@mots/list" => r#"[{"id":"1","title":"Un"}]"#.to_owned(),
+            "@mots/check" => args,
+            "@mots/save" => return Err("mot refusé".to_owned()),
             "compte" => {
                 CALLS.set(CALLS.get() + 1);
                 CALLS.get().to_string()

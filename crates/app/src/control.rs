@@ -19,8 +19,9 @@ use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
 use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
-use albertos_host::{Installed, Limits, Modules, Status};
+use albertos_host::{Gesture, Installed, Limits, Modules, Status};
 use albertos_i18n::{Language, set_language, tr};
+use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
@@ -632,6 +633,16 @@ impl Backend for Control {
 
     fn erase(&self, id: &str) -> Result<(), Error> {
         self.inner.modules.erase(id)
+    }
+
+    async fn edit(
+        &self,
+        id: &str,
+        list: &str,
+        gesture: Gesture,
+        arguments: &Value,
+    ) -> Result<Value, Error> {
+        self.inner.modules.edit(id, list, gesture, arguments).await
     }
 
     async fn store(&self) -> Result<Vec<Offered>, Error> {

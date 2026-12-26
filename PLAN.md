@@ -146,6 +146,8 @@ Le core ne parle qu’à quatre interfaces Rust : `LanguageModel`, `SpeechToText
 - **Tout dans le module :** connexion WebSocket, jeton, liste des entités visibles ou commandables, outils et tuiles. Il suit les choix d’affichage de Home Assistant : entités masquées et décimales des capteurs. Les lampes de couleur se règlent d’après la carte de Mushroom : un curseur à la fois, avec des options (`colors`, `color`, `tab`) ouvertes à tout module. Les autres commandes de Mushroom y sont aussi (`commands.rs`), sauf le code d’une alarme : tapé à l’écran, il passerait par le journal des modules.
 - **Ce que le core fournit :** des capacités génériques (HTTP, WebSocket, configuration secrète, widgets), utilisables par n’importe quel module.
 - **Actions sensibles :** pour une serrure ou le garage, le module n’agit pas tout de suite. Il affiche un bouton, et seul un toucher déclenche `on-action` ; le LLM ne le peut pas.
+- **Conversation en pause** (26 décembre 2026) : devant une confirmation, le programme dit lui-même de toucher l’écran et n’appelle plus le modèle. La conversation reprend au choix, ou s’abandonne après deux minutes. Un « oui » à voix haute n’accorde rien.
+- **Listes de module** (26 décembre 2026) : `describe` déclare une liste et ses champs, l’administration dessine le formulaire, et chaque geste arrive dans `call` sous un nom réservé, `@liste/save`. Les éléments vivent dans la base du module, partagés avec la voix. L’API ne change pas.
 - **Caméras :** résumé du modèle vision produit par une automatisation Home Assistant, puis affiché par le module.
 
 ## Architecture
@@ -176,7 +178,7 @@ AlbertOSCore/      le programme, l’image, l’API des modules et ce plan
   lang/          catalogues de traduction .po
   vendor/        slint-kit-core aux versions assouplies, i-slint-backend-linuxkms corrigé
 AlbertOSModules/   les modules, chacun avec sa version
-  modules/       home-assistant/  meteo/
+  modules/       google-maps/  home-assistant/  meteo/
   exemples/      un module par langage : rust/  javascript/  python/
   docs/          guide pour écrire un module
   outils/        contrôles communs à tous les modules

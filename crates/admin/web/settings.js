@@ -1,6 +1,7 @@
 // Pages de réglages. Elles modifient un brouillon ; rien ne change sur l'appareil
 // avant « Enregistrer ».
 import { languages, locale } from "/lang.js";
+import { list } from "/lists.js";
 import { api, every, h, heading, icon, lazy, say, start, t, tn } from "/ui.js";
 
 let saved = null, draft = null, installed = [];
@@ -359,7 +360,7 @@ const unfolded = new Map();
 /** `next` : fiche plus récente du magasin, à installer par `install`. */
 function moduleCard({ id, state, error, manifest, digest, used, contract }, next, { remove, erase, install }) {
   const at = ["modules", id];
-  const { settings = [], tools = [], hosts: asked = [], channels = [] } = manifest ?? {};
+  const { settings = [], tools = [], hosts: asked = [], channels = [], lists = [] } = manifest ?? {};
   const body = stack();
   const badge = h("wa-badge", { appearance: "filled" });
   // D'un module qu'il ne lit pas, l'appareil ne sait rien de plus que le contrat.
@@ -394,7 +395,8 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, next
         h("li", {}, icon("wrench"), tools.length ? tn(tools.length, "à offrir {n} outil à l’assistant : {names}", "à offrir {n} outils à l’assistant : {names}", { names: tools.map((item) => item.title || item.name).join(", ") }) : t("aucun outil"))),
       manifest && h("div", {}, h("wa-button", { variant: "brand", onclick: approve }, start("check"), entry.approved && entry.enabled ? t("Accepter cette version") : t("Autoriser ce module"))),
     ];
-    return [section("config", t("Réglages et permissions"), () => h("div", { class: "wa-stack" }, ...[
+    // Une liste se règle dans un module en marche, et s'enregistre d'elle-même.
+    return [...(state === "running" ? lists.map((item) => section(`list-${item.name}`, item.title, () => list(id, item))) : []), section("config", t("Réglages et permissions"), () => h("div", { class: "wa-stack" }, ...[
       h("wa-switch", { checked: true, hint: t("Il peut joindre les adresses permises et offrir ses outils à l’assistant."), onchange: () => { set([...at, "enabled"], false); draw(); } }, t("Autoriser ce module")),
       settings.filter((item) => !tools.some(({ name }) => name === item.tool)).map((item) => setting(id, item, settings, draw)),
       hosts(id, asked),

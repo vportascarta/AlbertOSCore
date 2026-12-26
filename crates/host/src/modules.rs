@@ -88,6 +88,37 @@ pub struct Installed {
     pub updated: bool,
 }
 
+/// Geste sur une liste de module.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gesture {
+    /// Rend les éléments.
+    List,
+    /// Contrôle un élément, sans rien garder.
+    Check,
+    /// Ajoute ou change un élément.
+    Save,
+    /// Retire un élément.
+    Delete,
+}
+
+impl Gesture {
+    /// Lit le nom d'un geste.
+    #[must_use]
+    pub fn parse(name: &str) -> Option<Self> {
+        let all = [Self::List, Self::Check, Self::Save, Self::Delete];
+        all.into_iter().find(|gesture| gesture.name() == name)
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::List => "list",
+            Self::Check => "check",
+            Self::Save => "save",
+            Self::Delete => "delete",
+        }
+    }
+}
+
 /// Appel qui attend un toucher à l'écran.
 struct Asked {
     token: String,
@@ -869,6 +900,49 @@ impl Modules {
             return Err(stopped());
         }
         answer.await.unwrap_or_else(|_closed| Err(stopped()))
+    }
+
+    /// Fait un geste sur la liste `list` du module `id`, pour la page d'administration.
+    ///
+    /// Le module le reçoit comme un outil nommé `@liste/geste`. Aucun outil ne peut porter
+    /// un tel nom : l'assistant n'y a donc pas accès.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le module est arrêté, n'a pas cette liste ou refuse le geste.
+    pub async fn edit(
+        &self,
+        id: &str,
+        list: &str,
+        gesture: Gesture,
+        arguments: &Value,
+    ) -> Result<Value, Error> {
+        let requests = {
+            let slots = lock(&self.inner.slots);
+            let handle = slots.get(id).and_then(|slot| slot.handle.as_ref());
+            let handle = handle.ok_or_else(|| {
+                Error::tool(tr!(
+                    "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
+                ))
+            })?;
+            if !handle.manifest.lists.iter().any(|known| known.name == list) {
+                return Err(Error::tool(tr!("liste inconnue : {list}", list)));
+            }
+            handle.requests.clone()
+        };
+        let (reply, answer) = oneshot::channel();
+        let request = Request::Call {
+            tool: format!("@{list}/{}", gesture.name()),
+            args: arguments.to_string(),
+            reply,
+        };
+        let stopped = || Error::tool(tr!("le module s'est arrêté"));
+        if requests.send(request).await.is_err() {
+            return Err(stopped());
+        }
+        let output = answer.await.unwrap_or_else(|_closed| Err(stopped()))?;
+        serde_json::from_str(&output.summary)
+            .map_err(|error| Error::tool(tr!("réponse du module illisible")).with_source(error))
     }
 
     /// Le nom sert à retrouver le module d'un bouton : il doit être unique.

@@ -43,6 +43,9 @@ msgstr "Mostrar más"
 msgid "Affichés et lus à l’heure dite."
 msgstr "Mostrados y leídos a la hora indicada."
 
+msgid "Ajouter"
+msgstr "Añadir"
+
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Se añaden a las de AlbertOS en cada petición."
 
@@ -379,6 +382,9 @@ msgstr "Fallido"
 msgid "En échec : {names}"
 msgstr "Fallidos: {names}"
 
+msgid "Enregistre si c’est bien ça, sinon corrige."
+msgstr "Guarda si es correcto; si no, corrígelo."
+
 msgid "Enregistre une adresse des versions pour pouvoir chercher."
 msgstr "Guarda una dirección de versiones para poder buscar."
 
@@ -601,6 +607,12 @@ msgstr "Actualizaciones, acceso, red y sistema."
 msgid "Modifications non enregistrées"
 msgstr "Cambios sin guardar"
 
+msgid "Modifier"
+msgstr "Modificar"
+
+msgid "Modifier « {name} »"
+msgstr "Modificar «{name}»"
+
 msgid "Module installé. Autorise-le pour le démarrer."
 msgstr "Módulo instalado. Autorízalo para arrancarlo."
 
@@ -772,6 +784,9 @@ msgstr "Sustituir"
 msgid "Reprendre"
 msgstr "Reanudar"
 
+msgid "Retirer"
+msgstr "Eliminar"
+
 msgid "Retirer ce module"
 msgstr "Eliminar este módulo"
 
@@ -781,6 +796,12 @@ msgstr "Quitar los filtros"
 msgid "Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière."
 msgstr "¿Eliminar {name}? Se borrarán sus ajustes, secretos, permisos y datos. No se puede deshacer."
 
+msgid "Retirer « {name} »"
+msgstr "Eliminar «{name}»"
+
+msgid "Retirer « {name} » ?"
+msgstr "¿Eliminar «{name}»?"
+
 msgid "Rien de gardé pour l’instant."
 msgstr "Nada guardado por ahora."
 
@@ -789,6 +810,9 @@ msgstr "Nada más antiguo coincide."
 
 msgid "Rien de programmé"
 msgstr "Nada programado"
+
+msgid "Rien pour l’instant."
+msgstr "Nada por ahora."
 
 msgid "Réduire les animations"
 msgstr "Reducir las animaciones"
@@ -922,6 +946,9 @@ msgstr "Todos"
 msgid "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 msgstr "Todo lo que los módulos envían y reciben, y los mensajes de AlbertOS. El dispositivo conserva los 20 000 últimos intercambios, incluso tras un reinicio. Los tokens se ocultan, pero puede aparecer el estado de tu casa: revísalo antes de compartir."
 
+msgid "Tout est bon."
+msgstr "Todo bien."
+
 msgid "Tout est à jour."
 msgstr "Todo está al día."
 
@@ -1017,6 +1044,9 @@ msgstr "Volumen"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Volumen del micrófono, {level} % como máximo."
+
+msgid "Vérifier"
+msgstr "Comprobar"
 
 msgid "Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne."
 msgstr "Whisper, Piper y openWakeWord en tu red, o un servicio en línea."

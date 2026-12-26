@@ -43,6 +43,9 @@ msgstr "Afficher plus"
 msgid "Affichés et lus à l’heure dite."
 msgstr "Affichés et lus à l’heure dite."
 
+msgid "Ajouter"
+msgstr "Ajouter"
+
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Ajoutées à celles d’AlbertOS à chaque demande."
 
@@ -379,6 +382,9 @@ msgstr "En échec"
 msgid "En échec : {names}"
 msgstr "En échec : {names}"
 
+msgid "Enregistre si c’est bien ça, sinon corrige."
+msgstr "Enregistre si c’est bien ça, sinon corrige."
+
 msgid "Enregistre une adresse des versions pour pouvoir chercher."
 msgstr "Enregistre une adresse des versions pour pouvoir chercher."
 
@@ -601,6 +607,12 @@ msgstr "Mises à jour, accès, réseau et système."
 msgid "Modifications non enregistrées"
 msgstr "Modifications non enregistrées"
 
+msgid "Modifier"
+msgstr "Modifier"
+
+msgid "Modifier « {name} »"
+msgstr "Modifier « {name} »"
+
 msgid "Module installé. Autorise-le pour le démarrer."
 msgstr "Module installé. Autorise-le pour le démarrer."
 
@@ -772,6 +784,9 @@ msgstr "Remplacer"
 msgid "Reprendre"
 msgstr "Reprendre"
 
+msgid "Retirer"
+msgstr "Retirer"
+
 msgid "Retirer ce module"
 msgstr "Retirer ce module"
 
@@ -781,6 +796,12 @@ msgstr "Retirer les filtres"
 msgid "Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière."
 msgstr "Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière."
 
+msgid "Retirer « {name} »"
+msgstr "Retirer « {name} »"
+
+msgid "Retirer « {name} » ?"
+msgstr "Retirer « {name} » ?"
+
 msgid "Rien de gardé pour l’instant."
 msgstr "Rien de gardé pour l’instant."
 
@@ -789,6 +810,9 @@ msgstr "Rien de plus ancien ne correspond."
 
 msgid "Rien de programmé"
 msgstr "Rien de programmé"
+
+msgid "Rien pour l’instant."
+msgstr "Rien pour l’instant."
 
 msgid "Réduire les animations"
 msgstr "Réduire les animations"
@@ -922,6 +946,9 @@ msgstr "Tous"
 msgid "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 msgstr "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 
+msgid "Tout est bon."
+msgstr "Tout est bon."
+
 msgid "Tout est à jour."
 msgstr "Tout est à jour."
 
@@ -1017,6 +1044,9 @@ msgstr "Volume"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Volume du micro, {level} % au plus fort."
+
+msgid "Vérifier"
+msgstr "Vérifier"
 
 msgid "Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne."
 msgstr "Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne."

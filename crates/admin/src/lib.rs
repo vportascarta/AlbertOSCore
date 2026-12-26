@@ -14,10 +14,11 @@ use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder};
-use albertos_host::{Installed, Status};
+use albertos_host::{Gesture, Installed, Status};
 use async_trait::async_trait;
 
 use device::{Device, Hardware, Load, Request};
+use serde_json::Value;
 use store::Offered;
 
 #[doc(inline)]
@@ -87,6 +88,19 @@ pub trait Backend: Send + Sync {
     ///
     /// Échoue s'il n'est pas installé ou si ses données ne s'effacent pas.
     fn erase(&self, id: &str) -> Result<(), Error>;
+
+    /// Fait un geste sur une liste du module `id`, et rend sa réponse.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le module est arrêté, n'a pas cette liste ou refuse le geste.
+    async fn edit(
+        &self,
+        id: &str,
+        list: &str,
+        gesture: Gesture,
+        arguments: &Value,
+    ) -> Result<Value, Error>;
 
     /// Modules offerts par le magasin, lus sur le site des versions.
     ///

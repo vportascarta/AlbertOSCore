@@ -12,7 +12,7 @@ use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
-use albertos_host::{Limits, Modules, State, digest};
+use albertos_host::{Gesture, Limits, Modules, State, digest};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -435,6 +435,34 @@ async fn un_outil_peut_exiger_un_toucher() {
     // Un accord ne sert qu'une fois.
     bench.modules.action("Essai", &actions[0].id);
     bench.outcome(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn une_liste_se_regle_hors_de_l_assistant() {
+    let bench = Bench::new(&config("essai", &[], &[]));
+    bench.until(State::Running).await;
+    let edit = async |list: &str, gesture| {
+        let arguments = json!({ "values": { "mot": "été" } });
+        bench.modules.edit("essai", list, gesture, &arguments).await
+    };
+    let items = edit("mots", Gesture::List).await.unwrap();
+    assert_eq!(items[0]["title"], "Un");
+    let checked = edit("mots", Gesture::Check).await.unwrap();
+    assert_eq!(checked["values"]["mot"], "été");
+    let refused = edit("mots", Gesture::Save).await.unwrap_err();
+    assert_eq!(refused.message(), "mot refusé");
+    edit("autre", Gesture::List).await.unwrap_err();
+    // L'assistant ne la voit pas, et ne peut pas l'inventer.
+    assert!(
+        !bench
+            .modules
+            .specs()
+            .iter()
+            .any(|spec| spec.name.contains("mots"))
+    );
+    let forged = bench.modules.call("essai__@mots/list", &json!({})).await;
+    forged.unwrap_err();
 }
 
 #[tokio::test(flavor = "multi_thread")]

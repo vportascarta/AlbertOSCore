@@ -931,6 +931,9 @@ msgstr "ce module n'est plus installé"
 msgid "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 msgstr "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 
+msgid "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
+msgstr "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
+
 msgid "ce module suit le contrat {version}, trop récent : mets d’abord AlbertOS à jour"
 msgstr "ce module suit le contrat {version}, trop récent : mets d’abord AlbertOS à jour"
 
@@ -1216,6 +1219,12 @@ msgstr "le module s'est arrêté"
 msgid "le service a fermé la connexion"
 msgstr "le service a fermé la connexion"
 
+msgid "liste inconnue : {list}"
+msgstr "liste inconnue : {list}"
+
+msgid "liste mal décrite"
+msgstr "liste mal décrite"
+
 msgid "luminosité inchangée"
 msgstr "luminosité inchangée"
 
@@ -1392,6 +1401,9 @@ msgstr "réglages du module non enregistrés"
 
 msgid "réponse"
 msgstr "réponse"
+
+msgid "réponse du module illisible"
+msgstr "réponse du module illisible"
 
 msgid "réponse trop longue : ajoute LIMIT à la requête"
 msgstr "réponse trop longue : ajoute LIMIT à la requête"

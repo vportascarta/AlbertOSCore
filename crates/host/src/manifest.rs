@@ -8,6 +8,8 @@ use serde_json::Value;
 const MAX_TOOLS: usize = 32;
 /// Canaux de notification, chacun réglable.
 const MAX_CHANNELS: usize = 12;
+/// Listes réglées dans l'administration.
+const MAX_LISTS: usize = 4;
 
 /// Nature d'un réglage, pour le bon champ de saisie.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -158,6 +160,61 @@ impl Topic {
     }
 }
 
+/// Champ du formulaire d'une [`List`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Field {
+    /// Nom transmis au module.
+    pub key: String,
+    /// Texte affiché.
+    pub label: String,
+    /// Explication affichée sous le champ.
+    #[serde(default)]
+    pub hint: String,
+    /// Nature du champ.
+    #[serde(default)]
+    pub kind: FieldKind,
+    /// Valeur d'un nouvel élément : un texte, ou plusieurs pour [`FieldKind::Many`].
+    #[serde(default)]
+    pub default: Value,
+    /// Valeurs possibles d'un choix.
+    #[serde(default)]
+    pub options: Vec<Choice>,
+    /// Vrai s'il ne peut pas rester vide.
+    #[serde(default)]
+    pub required: bool,
+}
+
+/// Nature d'un champ. Aucun n'est secret : le module rend ce qu'il a gardé.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FieldKind {
+    /// Texte libre.
+    #[default]
+    Text,
+    /// Heure, comme `08:45`.
+    Time,
+    /// Une valeur parmi [`Field::options`].
+    Choice,
+    /// Plusieurs valeurs parmi [`Field::options`].
+    Many,
+    /// `yes` ou `no`.
+    Toggle,
+}
+
+/// Éléments que le module garde et que la personne règle dans l'administration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct List {
+    /// Identifiant, donné au module à chaque geste.
+    pub name: String,
+    /// Titre affiché.
+    pub title: String,
+    /// Explication affichée sous le titre.
+    #[serde(default)]
+    pub hint: String,
+    /// Champs du formulaire.
+    pub fields: Vec<Field>,
+}
+
 /// Ce qu'un module dit de lui-même.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
@@ -190,6 +247,9 @@ pub struct Manifest {
     /// Sortes de notifications que le module peut envoyer.
     #[serde(default)]
     pub channels: Vec<Topic>,
+    /// Listes réglées dans l'administration.
+    #[serde(default)]
+    pub lists: Vec<List>,
 }
 
 fn default_refresh() -> u64 {
@@ -220,6 +280,15 @@ impl Manifest {
                     name = format_args!("{:?}", tool.name)
                 )));
             }
+        }
+        let is_sound = |list: &List| {
+            let mut keys: Vec<&str> = list.fields.iter().map(|field| field.key.as_str()).collect();
+            keys.sort_unstable();
+            keys.dedup();
+            is_identifier(&list.name) && !keys.is_empty() && keys.len() == list.fields.len()
+        };
+        if manifest.lists.len() > MAX_LISTS || !manifest.lists.iter().all(is_sound) {
+            return Err(Error::tool(tr!("liste mal décrite")));
         }
         if manifest.channels.len() > MAX_CHANNELS {
             return Err(Error::tool(tr!("trop de canaux de notification")));

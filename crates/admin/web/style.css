@@ -155,3 +155,8 @@ progress { width: 100%; accent-color: var(--wa-color-brand-60); }
   .long { display: none; }
   .lane { grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 4.5rem; }
 }
+
+/* Formulaire d'une liste de module */
+.many { margin: 0; padding: 0; border: 0; }
+.many legend { padding: 0; margin-block-end: var(--wa-space-xs); }
+.many label { display: inline-flex; align-items: center; gap: var(--wa-space-2xs); min-height: 2.5rem; padding-inline-end: var(--wa-space-s); cursor: pointer; }

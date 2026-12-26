@@ -931,6 +931,9 @@ msgstr "this module is no longer installed"
 msgid "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 msgstr "this module did not ask for a database, or is not approved"
 
+msgid "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
+msgstr "this module isn’t running: allow it and save its settings"
+
 msgid "ce module suit le contrat {version}, trop récent : mets d’abord AlbertOS à jour"
 msgstr "this module follows contract {version}, which is too new: update AlbertOS first"
 
@@ -1216,6 +1219,12 @@ msgstr "the module stopped"
 msgid "le service a fermé la connexion"
 msgstr "the service closed the connection"
 
+msgid "liste inconnue : {list}"
+msgstr "unknown list: {list}"
+
+msgid "liste mal décrite"
+msgstr "badly described list"
+
 msgid "luminosité inchangée"
 msgstr "brightness unchanged"
 
@@ -1392,6 +1401,9 @@ msgstr "module settings not saved"
 
 msgid "réponse"
 msgstr "reply"
+
+msgid "réponse du module illisible"
+msgstr "unreadable reply from the module"
 
 msgid "réponse trop longue : ajoute LIMIT à la requête"
 msgstr "answer too long: add LIMIT to the query"
