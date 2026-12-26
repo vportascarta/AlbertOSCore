@@ -264,7 +264,11 @@ fn require(minimum: &str, current: &str) -> Result<(), Error> {
     Ok(())
 }
 
+/// Une version d'essai a déjà ce qu'annonce la version finale : son suffixe ne compte pas.
 fn numbers(version: &str) -> Option<[u32; 3]> {
+    let version = version
+        .split_once('-')
+        .map_or(version, |(number, _)| number);
     let parts: Option<Vec<u32>> = version.split('.').map(|part| part.parse().ok()).collect();
     parts?.try_into().ok()
 }

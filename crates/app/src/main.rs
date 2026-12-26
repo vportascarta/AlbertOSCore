@@ -13,7 +13,7 @@ use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
-use albertos::{notices, past, screen, settings, sound, system, zoom};
+use albertos::{notices, past, screen, settings, sound, system, update, zoom};
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
 use albertos_core::config::data_folder;
@@ -100,6 +100,7 @@ fn main() -> anyhow::Result<()> {
         let notifier = Notifier::from_env();
         let mut state = READY;
         let mut night = None;
+        let mut beats = 0;
         move || {
             if let Some(window) = window.upgrade() {
                 show_time(&window);
@@ -108,6 +109,10 @@ fn main() -> anyhow::Result<()> {
                 settings::refresh(&window, &control);
                 if mode == Mode::Os {
                     look_at_night(&mut night);
+                    beats = (beats + 1) % 60;
+                    if beats == 0 {
+                        announce_update(&control);
+                    }
                 }
             }
             notifier.send(state);
@@ -313,6 +318,16 @@ fn look_at_night(last: &mut Option<i8>) {
         if let Err(error) = Helper::default().ask("nightly", &[]) {
             tracing::warn!(%error, "{}", tr!("recherche de la nuit impossible"));
         }
+    }
+}
+
+/// Dit qu'une version attend, si la personne ne l'installe pas la nuit.
+fn announce_update(control: &Control) {
+    let status = update::status(&Helper::default());
+    let nightly = control.config().update.nightly;
+    let (current, hour) = (system::version(), clock::now().hour());
+    if let Err(error) = update::announce(control.alarms(), &status, &current, nightly, hour) {
+        tracing::warn!(%error, "{}", tr!("notification perdue"));
     }
 }
 

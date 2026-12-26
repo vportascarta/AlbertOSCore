@@ -379,6 +379,9 @@ msgstr "The task failed: {message}"
 msgid "La tâche « {title} »"
 msgstr "The task “{title}”"
 
+msgid "La version {version} est prête à installer."
+msgstr "Version {version} is ready to install."
+
 msgid "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix minutes pour les pâtes »."
 msgstr "Starts a timer, shown with its countdown. For a duration: “ten minutes for the pasta”."
 
@@ -495,6 +498,9 @@ msgstr "Timer"
 
 msgid "Minuteur {id} lancé pour {length}, fin à {end}."
 msgstr "Timer {id} started for {length}, ends at {end}."
+
+msgid "Mise à jour disponible"
+msgstr "Update available"
 
 msgid "Mode"
 msgstr "Mode"

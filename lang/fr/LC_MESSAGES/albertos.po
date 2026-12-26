@@ -379,6 +379,9 @@ msgstr "La tâche n’a pas abouti : {message}"
 msgid "La tâche « {title} »"
 msgstr "La tâche « {title} »"
 
+msgid "La version {version} est prête à installer."
+msgstr "La version {version} est prête à installer."
+
 msgid "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix minutes pour les pâtes »."
 msgstr "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix minutes pour les pâtes »."
 
@@ -495,6 +498,9 @@ msgstr "Minuteur"
 
 msgid "Minuteur {id} lancé pour {length}, fin à {end}."
 msgstr "Minuteur {id} lancé pour {length}, fin à {end}."
+
+msgid "Mise à jour disponible"
+msgstr "Mise à jour disponible"
 
 msgid "Mode"
 msgstr "Mode"

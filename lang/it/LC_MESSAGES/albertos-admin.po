@@ -319,6 +319,9 @@ msgstr "Eliminare tutte le conversazioni, e con esse tutto il registro dei modul
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "È stata eliminata sul dispositivo, o non è più tra le ultime 500."
 
+msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
+msgstr "Arrivano prima e possono funzionare male. Per tornare alle versioni stabili, il dispositivo attende la prossima più recente."
+
 msgid "En cours"
 msgstr "In corso"
 
@@ -675,6 +678,9 @@ msgstr "Promemoria e attività"
 
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Rapporto copiato. Rileggilo prima di condividerlo: descrive il tuo dispositivo."
+
+msgid "Recevoir les versions bêta"
+msgstr "Ricevi le versioni beta"
 
 msgid "Recherche en cours…"
 msgstr "Ricerca in corso…"

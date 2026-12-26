@@ -319,6 +319,9 @@ msgstr "Delete all conversations, and the whole module log with them? This can�
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "It was deleted on the device, or is no longer among the last 500."
 
+msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
+msgstr "They arrive earlier and may not work well. To return to stable versions, the device waits for the next one that is newer."
+
 msgid "En cours"
 msgstr "In progress"
 
@@ -675,6 +678,9 @@ msgstr "Reminders and tasks"
 
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Report copied. Read it before sharing: it describes your device."
+
+msgid "Recevoir les versions bêta"
+msgstr "Receive beta versions"
 
 msgid "Recherche en cours…"
 msgstr "Checking…"

@@ -319,6 +319,9 @@ msgstr "Effacer toutes les conversations, et tout le journal des modules avec el
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 
+msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
+msgstr "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
+
 msgid "En cours"
 msgstr "En cours"
 
@@ -675,6 +678,9 @@ msgstr "Rappels et tâches"
 
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
+
+msgid "Recevoir les versions bêta"
+msgstr "Recevoir les versions bêta"
 
 msgid "Recherche en cours…"
 msgstr "Recherche en cours…"

@@ -16,7 +16,7 @@ racine=$(cd "$(dirname "$0")/.." && pwd)
 cles=${ALBERTOS_KEYS:-$HOME/.config/albertos/ota}
 version=${ALBERTOS_VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' "$racine/Cargo.toml" | head -n 1)}
 # Les versions se comparent : un appareil n'accepte que d'avancer.
-echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version invalide : $version (attendu : 1.4.2)" >&2; exit 1; }
+echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' || { echo "Version invalide : $version (attendu : 1.4.2 ou 1.4.2-beta.1)" >&2; exit 1; }
 adresse=${ALBERTOS_UPDATE_URL-$(cat "$HOME/.config/albertos/update-url" 2>/dev/null || true)}
 # Le même filtre que l'appareil, qui refuserait l'adresse au démarrage.
 [ -z "$adresse" ] || printf '%s' "$adresse" | tr '\n' ' ' | grep -qE '^https?://[A-Za-z0-9:/._~%-]+$' ||

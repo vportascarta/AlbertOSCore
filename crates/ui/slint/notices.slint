@@ -14,9 +14,15 @@ component NoticeButtons inherits HorizontalLayout {
         label: root.notice.paused ? @tr("Reprendre") : @tr("Pause");
         activated => { Logic.notice(root.notice.id, root.notice.paused ? NoticeAction.resume : NoticeAction.pause); }
     }
-    if root.notice.done: KitButton {
+    if root.notice.kind == NoticeKind.update: KitButton {
         control-size: ControlSize.comfortable;
         intent: ButtonIntent.primary;
+        text: @tr("Voir la mise à jour");
+        activated => { Logic.notice(root.notice.id, NoticeAction.open); }
+    }
+    if root.notice.done: KitButton {
+        control-size: ControlSize.comfortable;
+        intent: root.notice.kind == NoticeKind.update ? ButtonIntent.secondary : ButtonIntent.primary;
         text: root.notice.ringing && root.notice.kind == NoticeKind.timer ? @tr("Arrêter") : "OK";
         activated => { Logic.notice(root.notice.id, NoticeAction.dismiss); }
     }
@@ -62,6 +68,7 @@ component NoticeText inherits HorizontalLayout {
             glyph: root.notice.kind == NoticeKind.timer ? LucideIcons.timer()
                 : root.notice.kind == NoticeKind.reminder ? LucideIcons.bell()
                 : root.notice.kind == NoticeKind.task ? LucideIcons.repeat()
+                : root.notice.kind == NoticeKind.update ? LucideIcons.download()
                 : root.notice.kind == NoticeKind.module ? LucideIcons.blocks() : LucideIcons.house();
             ink: root.notice.done ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
             }
@@ -297,7 +304,9 @@ export component Banner inherits Rectangle {
     border-color: KitThemeContext.current.accent;
     accessible-role: groupbox;
     accessible-label: @tr("Notification : {}", State.banner.title);
-    TouchArea { enabled: root.shown; clicked => { State.shade = true; } }
+    TouchArea { enabled: root.shown; clicked => {
+        if State.banner.kind == NoticeKind.update { Logic.notice(State.banner.id, NoticeAction.open); } else { State.shade = true; }
+    } }
     content := VerticalLayout {
         padding: 16px;
         spacing: 12px;

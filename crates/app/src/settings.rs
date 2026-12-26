@@ -60,6 +60,24 @@ pub fn connect(window: &MainWindow, control: &Control) {
             report(&control, change);
         }
     });
+    connect_update(window, control);
+    logic.on_factory_reset({
+        let control = control.clone();
+        // Seulement d'ici : une session volée dans un navigateur ne doit pas pouvoir
+        // tout effacer.
+        move || {
+            if let Err(error) = Helper::default().ask("reset", &[]) {
+                control.report(&error);
+            }
+        }
+    });
+    fill(window, control, Section::Update);
+    welcome::connect(window, control);
+}
+
+/// Mises à jour, redémarrage et arrêt.
+fn connect_update(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
     logic.on_nightly({
         let control = control.clone();
         move |on| {
@@ -82,18 +100,17 @@ pub fn connect(window: &MainWindow, control: &Control) {
     logic.on_install_update(ask(Request::Install));
     logic.on_restart(ask(Request::Restart));
     logic.on_shut_down(ask(Request::Shutdown));
-    logic.on_factory_reset({
+    logic.on_beta({
+        let check = ask(Request::Check);
         let control = control.clone();
-        // Seulement d'ici : une session volée dans un navigateur ne doit pas pouvoir
-        // tout effacer.
-        move || {
-            if let Err(error) = Helper::default().ask("reset", &[]) {
-                control.report(&error);
+        move |on| {
+            report(&control, control.change(|config| config.update.beta = on));
+            // Ce qui a été trouvé venait de l'autre canal.
+            if !control.config().update.url.is_empty() {
+                check();
             }
         }
     });
-    fill(window, control, Section::Update);
-    welcome::connect(window, control);
 }
 
 /// Thème, taille et animations.
@@ -219,6 +236,8 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
                 progress: status.progress,
                 message: status.message.into(),
                 nightly: update.nightly,
+                beta: update.beta,
+                trial: system::version().contains('-'),
                 configured: !update.url.is_empty(),
             });
         }

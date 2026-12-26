@@ -88,6 +88,9 @@ msgstr "O que o assistente deve fazer com ela"
 msgid "Ce qui reste affiché sur la page de repos. Un widget masqué reste disponible dans les conversations."
 msgstr "O que fica visível na página inicial. Um widget oculto continua disponível nas conversas."
 
+msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
+msgstr "Este dispositivo mantém a versão beta até a próxima versão estável mais recente: ele nunca volta atrás."
+
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Este dispositivo não se atualiza sozinho."
 
@@ -204,6 +207,9 @@ msgstr "Apagar todas as conversas? Elas não poderão ser recuperadas."
 
 msgid "Effacer « {} »"
 msgstr "Apagar “{}”"
+
+msgid "Elles arrivent plus tôt et peuvent mal marcher. L’appareil revient seul à la version précédente si l’une d’elles ne démarre pas."
+msgstr "Elas chegam antes e podem funcionar mal. O dispositivo volta sozinho à versão anterior se uma delas não iniciar."
 
 msgid "En attente du réseau"
 msgstr "Aguardando a rede"
@@ -439,6 +445,9 @@ msgstr "Protegida"
 msgid "Prêt"
 msgstr "Pronto"
 
+msgid "Recevoir les versions bêta"
+msgstr "Receber as versões beta"
+
 msgid "Recherche en cours…"
 msgstr "Buscando…"
 
@@ -600,6 +609,9 @@ msgstr "Versão {} instalada"
 
 msgid "Voici ce que j’ai entendu."
 msgstr "Foi isto que ouvi."
+
+msgid "Voir la mise à jour"
+msgstr "Ver a atualização"
 
 msgid "Voir les notifications"
 msgstr "Ver as notificações"

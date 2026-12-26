@@ -205,6 +205,8 @@ pub struct Update {
     pub url: String,
     /// Installe une nouvelle version la nuit, sans demander.
     pub nightly: bool,
+    /// Reçoit aussi les versions d'essai, comme `0.11.0-beta.1`.
+    pub beta: bool,
 }
 
 /// Page d'administration.

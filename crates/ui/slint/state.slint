@@ -21,8 +21,8 @@ export struct WifiNetwork {
     known: bool,
     connected: bool,
 }
-export enum NoticeKind { timer, reminder, task, notice, module }
-export enum NoticeAction { dismiss, pause, resume, extend, snooze, run, discuss }
+export enum NoticeKind { timer, reminder, task, notice, module, update }
+export enum NoticeAction { dismiss, pause, resume, extend, snooze, run, discuss, open }
 export struct Notice {
     id: string,
     kind: NoticeKind,
@@ -78,6 +78,10 @@ export struct UpdateInfo {
     progress: float,
     message: string,
     nightly: bool,
+    // Reçoit aussi les versions d'essai.
+    beta: bool,
+    // Vrai si la version en marche en est une.
+    trial: bool,
     configured: bool,
 }
 
@@ -254,6 +258,7 @@ export global Logic {
     callback shut-down();
     callback factory-reset();
     callback nightly(on: bool);
+    callback beta(on: bool);
 
     // Accueil, réseau et horloge.
     callback set-code(code: string) -> bool;

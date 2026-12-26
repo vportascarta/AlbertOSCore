@@ -568,7 +568,8 @@ export function device(root) {
   ].filter(Boolean));
   const draw = () => settings.replaceChildren(
     field(["update", "url"], t("Adresse des versions"), { type: "url", placeholder: t("https://exemple.ca/albertos"), hint: t("Dossier où les versions sont publiées. La signature de chaque version est vérifiée.") }),
-    toggle(["update", "nightly"], t("Installer la nuit"), t("Vers 3 h 30, l’appareil installe une nouvelle version et redémarre.")));
+    toggle(["update", "nightly"], t("Installer la nuit"), t("Vers 3 h 30, l’appareil installe une nouvelle version et redémarre.")),
+    toggle(["update", "beta"], t("Recevoir les versions bêta"), t("Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente.")));
   draw();
   drawSystem();
   refresh().then(() => { draw(); drawSystem(); }).catch(() => {});

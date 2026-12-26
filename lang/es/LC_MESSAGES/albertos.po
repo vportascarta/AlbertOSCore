@@ -379,6 +379,9 @@ msgstr "La tarea no se ha completado: {message}"
 msgid "La tâche « {title} »"
 msgstr "La tarea «{title}»"
 
+msgid "La version {version} est prête à installer."
+msgstr "La versión {version} está lista para instalar."
+
 msgid "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix minutes pour les pâtes »."
 msgstr "Inicia un temporizador, mostrado con su cuenta atrás. Para una duración: «diez minutos para la pasta»."
 
@@ -495,6 +498,9 @@ msgstr "Temporizador"
 
 msgid "Minuteur {id} lancé pour {length}, fin à {end}."
 msgstr "Temporizador {id} iniciado por {length}, termina a las {end}."
+
+msgid "Mise à jour disponible"
+msgstr "Actualización disponible"
 
 msgid "Mode"
 msgstr "Modo"

@@ -7,7 +7,8 @@ use std::path::Path;
 
 use albertos_admin::device::{Request, Step, Update as Status};
 use albertos_core::Error;
-use albertos_core::config::Update;
+use albertos_core::config::{Channel, Update};
+use albertos_core::reminder::{Action, Post, Reminder, Reminders};
 use albertos_i18n::{mark, tr, translate};
 
 use crate::helper::{Helper, Report};
@@ -45,6 +46,61 @@ pub fn send(helper: &Helper, request: Request) -> Result<(), Error> {
         )));
     }
     helper.ask(name, &[])
+}
+
+/// Début de la clé des notifications de mise à jour ; la version suit.
+const NOTICES: &str = "albertos/update/";
+/// Heures où une notification peut sonner.
+const DAY: std::ops::Range<i8> = 8..22;
+
+/// Vrai si `item` annonce une mise à jour.
+#[must_use]
+pub fn is_notice(item: &Reminder) -> bool {
+    item.key.starts_with(NOTICES)
+}
+
+/// Annonce une fois la version trouvée la nuit, et retire l'annonce d'une version dépassée.
+///
+/// La recherche a lieu à 3 h 30 : l'annonce attend le jour. Une version qui n'a pas tenu
+/// n'est pas proposée de nouveau, et rien n'est dit si la nuit l'installe.
+///
+/// # Errors
+///
+/// Échoue si la base n'accepte plus d'écriture.
+pub fn announce(
+    reminders: &Reminders,
+    status: &Status,
+    current: &str,
+    nightly: bool,
+    hour: i8,
+) -> Result<(), Error> {
+    let found = status.step == Step::Available && status.message.is_empty();
+    for item in reminders.list() {
+        let Some(version) = item.key.strip_prefix(NOTICES) else {
+            continue;
+        };
+        let replaced = found && version != status.version;
+        if replaced || version == current || status.step == Step::Latest {
+            reminders.act(item.id, Action::Dismiss)?;
+        }
+    }
+    if !found || nightly || !DAY.contains(&hour) {
+        return Ok(());
+    }
+    let post = Post {
+        module: "albertos".to_owned(),
+        source: "AlbertOS".to_owned(),
+        channel: "update".to_owned(),
+        topic: String::new(),
+        id: status.version.clone(),
+        title: tr!("Mise à jour disponible").to_owned(),
+        body: tr!(
+            "La version {version} est prête à installer.",
+            version = status.version
+        ),
+    };
+    // Déjà vue, même écartée ou avant un redémarrage, elle n'est pas redite.
+    reminders.post(post, &Channel::default())
 }
 
 /// Messages écrits par `albertos-system`, traduits à la lecture.
@@ -98,9 +154,10 @@ pub fn save(folder: &Path, update: &Update) -> Result<(), Error> {
         )));
     }
     let nightly = if update.nightly { "yes" } else { "no" };
+    let channel = if update.beta { "beta" } else { "stable" };
     fs::write(
         folder.join("update.conf"),
-        format!("url={url}\nnightly={nightly}\n"),
+        format!("url={url}\nnightly={nightly}\nchannel={channel}\n"),
     )
     .map_err(|error| {
         Error::config(tr!("Réglages de mise à jour non enregistrés")).with_source(error)
@@ -109,6 +166,8 @@ pub fn save(folder: &Path, update: &Update) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
+    use albertos_core::database::Database;
+
     use super::*;
 
     #[test]
@@ -136,16 +195,67 @@ mod tests {
     }
 
     #[test]
+    fn annonce_une_version_une_seule_fois() {
+        let folder = tempfile::tempdir().unwrap();
+        let open = || {
+            let (events, _received) = tokio::sync::mpsc::unbounded_channel();
+            let database = Database::open(&folder.path().join("history.db")).unwrap();
+            Reminders::open(database, events).unwrap()
+        };
+        let of = |step, version: &str, message: &str| Status {
+            step,
+            version: version.to_owned(),
+            message: message.to_owned(),
+            ..Status::default()
+        };
+        let keys = |reminders: &Reminders| -> Vec<String> {
+            let list = reminders.list().into_iter();
+            list.filter(is_notice).map(|item| item.key).collect()
+        };
+        let reminders = open();
+        let found = of(Step::Available, "0.11.0", "");
+        let refused = of(Step::Available, "0.11.0", "Cette version n’a pas tenu.");
+        // La nuit, installée d'elle-même, ou déjà mise en échec : rien à dire.
+        announce(&reminders, &found, "0.10.0", false, 3).unwrap();
+        announce(&reminders, &found, "0.10.0", true, 9).unwrap();
+        announce(&reminders, &refused, "0.10.0", false, 9).unwrap();
+        assert_eq!(keys(&reminders), Vec::<String>::new());
+        announce(&reminders, &found, "0.10.0", false, 9).unwrap();
+        announce(&reminders, &found, "0.10.0", false, 9).unwrap();
+        assert_eq!(keys(&reminders), ["albertos/update/0.11.0"]);
+        // Écartée, elle ne revient pas, même après un redémarrage.
+        reminders
+            .act(reminders.list()[0].id, Action::Dismiss)
+            .unwrap();
+        drop(reminders);
+        let reminders = open();
+        announce(&reminders, &found, "0.10.0", false, 9).unwrap();
+        assert_eq!(keys(&reminders), Vec::<String>::new());
+        // Une plus récente la remplace, puis disparaît une fois en marche.
+        let newer = of(Step::Available, "0.12.0", "");
+        announce(&reminders, &newer, "0.10.0", false, 9).unwrap();
+        assert_eq!(keys(&reminders), ["albertos/update/0.12.0"]);
+        announce(&reminders, &Status::default(), "0.12.0", false, 9).unwrap();
+        assert_eq!(keys(&reminders), Vec::<String>::new());
+    }
+
+    #[test]
     fn refuse_une_adresse_ambigue() {
         let folder = tempfile::tempdir().unwrap();
         let of = |url: &str| Update {
             url: url.to_owned(),
             nightly: true,
+            beta: url.is_empty(),
         };
         save(folder.path(), &of("https://exemple.ca/albertos/")).unwrap();
         let written = fs::read_to_string(folder.path().join("update.conf")).unwrap();
-        assert_eq!(written, "url=https://exemple.ca/albertos\nnightly=yes\n");
+        assert_eq!(
+            written,
+            "url=https://exemple.ca/albertos\nnightly=yes\nchannel=stable\n"
+        );
         save(folder.path(), &of("")).unwrap();
+        let written = fs::read_to_string(folder.path().join("update.conf")).unwrap();
+        assert_eq!(written, "url=\nnightly=yes\nchannel=beta\n");
         for url in [
             "ftp://x",
             "https://x/$(reboot)",

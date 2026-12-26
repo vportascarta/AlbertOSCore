@@ -319,6 +319,9 @@ msgstr "Apagar todas as conversas, e com elas todo o registro dos módulos? Não
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "Foi apagada no dispositivo, ou não está mais entre as 500 últimas."
 
+msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
+msgstr "Elas chegam antes e podem funcionar mal. Para voltar às versões estáveis, o dispositivo espera a próxima que seja mais recente."
+
 msgid "En cours"
 msgstr "Em andamento"
 
@@ -675,6 +678,9 @@ msgstr "Lembretes e tarefas"
 
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Relatório copiado. Leia-o antes de compartilhar: ele descreve o seu dispositivo."
+
+msgid "Recevoir les versions bêta"
+msgstr "Receber as versões beta"
 
 msgid "Recherche en cours…"
 msgstr "Buscando…"

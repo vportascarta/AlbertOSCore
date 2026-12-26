@@ -13,7 +13,7 @@ use albertos_host::{State as Running, Topic};
 use albertos_i18n::tr;
 use albertos_ui::{
     Channel as ChannelRow, Logic, MainWindow, Notice, NoticeAction, NoticeKind, Page,
-    RestMode as Mode, State,
+    RestMode as Mode, Section, State,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tokio::sync::mpsc;
@@ -21,6 +21,7 @@ use tokio::sync::mpsc;
 use crate::control::Control;
 use crate::dates::moment;
 use crate::history::local;
+use crate::update;
 
 /// Choix d'un canal, dans l'ordre de la liste à l'écran.
 const MODES: [ChannelMode; 4] = [
@@ -197,6 +198,7 @@ fn notice(item: &Reminder, now: u64) -> Notice {
     Notice {
         id: item.id.to_string().into(),
         kind: match item.kind {
+            _ if update::is_notice(item) => NoticeKind::Update,
             Kind::Timer => NoticeKind::Timer,
             Kind::Reminder => NoticeKind::Reminder,
             Kind::Task => NoticeKind::Task,
@@ -252,11 +254,20 @@ fn elapsed(left: u64, length: u64) -> f32 {
     (1.0 - left as f32 / length as f32).clamp(0.0, 1.0)
 }
 
+/// Ouvre Réglages > Mise à jour, où l'installation attend un accord.
+fn open_update(window: &MainWindow) {
+    let state = window.global::<State>();
+    state.set_shade(false);
+    state.set_section(Section::Update);
+    window.global::<Logic>().invoke_opened(Section::Update);
+    state.set_page(Page::Settings);
+}
+
 /// Relie les gestes de l'écran à `control` ; « En parler » passe par `commands`.
 pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<Command>) {
     let logic = window.global::<Logic>();
     logic.on_notice({
-        let (control, commands) = (control.clone(), commands.clone());
+        let (weak, control, commands) = (window.as_weak(), control.clone(), commands.clone());
         move |id, action| {
             let Ok(id) = id.parse::<u64>() else {
                 return;
@@ -268,6 +279,12 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
                 NoticeAction::Extend => Action::Extend(MORE),
                 NoticeAction::Snooze => Action::Extend(SNOOZE),
                 NoticeAction::Run => Action::RunNow,
+                NoticeAction::Open => {
+                    if let Some(window) = weak.upgrade() {
+                        open_update(&window);
+                    }
+                    Action::Dismiss
+                }
                 NoticeAction::Discuss => {
                     let all = control.alarms().list();
                     if let Some(item) = all.into_iter().find(|item| item.id == id) {

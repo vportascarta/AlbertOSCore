@@ -319,6 +319,9 @@ msgstr "¿Borrar todas las conversaciones, y con ellas todo el registro de los m
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "Se ha borrado en el dispositivo, o ya no está entre las 500 últimas."
 
+msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
+msgstr "Llegan antes y pueden funcionar mal. Para volver a las versiones estables, el dispositivo espera la próxima que sea más reciente."
+
 msgid "En cours"
 msgstr "En curso"
 
@@ -675,6 +678,9 @@ msgstr "Recordatorios y tareas"
 
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Informe copiado. Revísalo antes de compartirlo: describe tu dispositivo."
+
+msgid "Recevoir les versions bêta"
+msgstr "Recibir las versiones beta"
 
 msgid "Recherche en cours…"
 msgstr "Buscando…"

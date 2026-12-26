@@ -345,7 +345,7 @@ flowchart TD
 - **`grub.cfg` se met à jour aussi** (0.8.1) : RAUC ne remplace que la racine. `albertos-chargeur` l’échange d’un seul coup une fois la version confirmée ; `scripts/essayer-chargeur.py` coupe le courant à chaque écriture. Ses options du noyau viennent de `/boot/grubenv`, dans chaque version, comme données et non comme script. Le programme de GRUB, `bootx64.efi`, reste celui de l’installation.
 - **Limite du Pi :** le firmware ne compte pas les tentatives de démarrage, d’où le watchdog et le contrôle de santé.
 - **Signature :** l’image contient l’autorité et la liste des clés révoquées ; la clé de signature et l’autorité restent hors du dépôt, sauvegardées.
-- **Versions :** `MAJEUR.MINEUR.CORRECTIF`, un seul numéro pour l’app et l’OS, dans `Cargo.toml`. Le mineur monte à chaque fonctionnalité, le correctif quand il n’y a que des corrections. Une préversion porte un suffixe, `-beta.1`, et reste sur le canal bêta (à faire). Les images d’essai numérotées jusqu’à 0.2.64 précèdent cette règle ; la première vraie version est la 0.2.0. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
+- **Versions :** `MAJEUR.MINEUR.CORRECTIF`, un seul numéro pour l’app et l’OS, dans `Cargo.toml`. Le mineur monte à chaque fonctionnalité, le correctif quand il n’y a que des corrections. Une préversion porte un suffixe, `-beta.1`, et reste sur le canal bêta. Les images d’essai numérotées jusqu’à 0.2.64 précèdent cette règle ; la première vraie version est la 0.2.0. RAUC refuse une version plus ancienne que celle en marche (`min-bundle-version`).
 - **Clé USB :** un `albertos-x86_64-<version>.raucb` à la racine de la clé est proposé à l’écran. Même signature exigée, et rien ne s’installe sans un toucher.
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
 - **Adresse par défaut :** ajoutée à l’image à la construction, depuis un fichier hors du dépôt ; la page d’administration la change.
@@ -602,19 +602,6 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À ajouter
 
-- [ ] **Notification de mise à jour :** quand une version est disponible sur le canal de l’appareil et que « Installer la nuit » est désactivé, prévenir à l’écran.
-  - La recherche de 3 h 30 a déjà lieu dans ce cas : il reste à montrer son résultat, aujourd’hui visible seulement dans Réglages > Mise à jour et dans l’administration.
-  - Une seule notification par version, même après un redémarrage ; la toucher ouvre Réglages > Mise à jour. Rien ne s’installe sans un accord.
-  - Sans son la nuit, et selon « Ne pas déranger ». Rien pour une version qui n’a pas tenu au dernier essai.
-- [ ] **Canal bêta :** essayer une préversion (`0.10.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
-  - **Choix du canal :** Stable, par défaut, ou Bêta, dans Réglages > Mise à jour et dans l’administration. L’écran prévient que des choses peuvent mal marcher.
-  - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` d’`AlbertOSCore` refuse d’annoncer une préversion sur le canal stable.
-  - **Ce qu’un appareil bêta reçoit :** la plus récente des deux annonces. Il passe donc seul de `0.10.0-beta.2` à `0.10.0`.
-  - **Quitter le canal :** RAUC refuse de reculer, donc l’appareil garde sa bêta jusqu’à la prochaine version stable plus récente. L’écran le dit.
-  - **À corriger d’abord :** `sort -V` classe `0.10.0-beta.1` après `0.10.0`, donc un appareil bêta ne verrait jamais la version finale. RAUC, lui, les classe bien. Remplacer `-` par `~` suffit avec GNU, mais pas avec le BusyBox de l’appareil : il faut comparer autrement. Cela touche `albertos-system` (`devance` et le choix sur une clé USB) et `scripts/version.sh`, qui refuse aussi les préversions. Dans `AlbertOSWebsite`, `serveur/nginx.conf` et le tri des versions du site sont à revoir aussi.
-  - **Sécurité :** même signature et même retour automatique à l’ancienne version que pour une version stable.
-  - **Contrat des modules :** un changement cassant du contrat (étape 12) s’essaie d’abord sur ce canal, avec ses modules recompilés.
-  - **Fini quand :** dans QEMU, un appareil bêta passe d’une version stable qui a déjà ce choix à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale. Le PC réel reste sur Stable, sauf choix contraire.
 - [ ] **Magasin de modules depuis l’appareil :** la page du site existe depuis la 0.8.0. Il reste à parcourir, installer et mettre à jour un module depuis l’administration, sans passer par un fichier `.wasm`, en lisant `modules.json` et son empreinte.
 - [ ] **Publier le code :** le site annonce qu’il arrive bientôt. Trois dépôts à mettre en ligne ; les liens de l’un à l’autre (`../AlbertOSWebsite/…`) ne marchent que sur un poste et sont à remplacer.
 
@@ -625,6 +612,8 @@ Fait dans la 0.10.0, à essayer sur le PC réel :
 - [x] **Éteindre et redémarrer :** `systemd-logind` écoute le bouton et ignore le couvercle ; « Redémarrer » et « Éteindre » sont dans Réglages > À propos et dans l’administration, avec confirmation. Quand systemd arrête l’interface (`SIGTERM`), elle enregistre la conversation et le journal. Refusé pendant l’installation d’une mise à jour. Plus tard, réservé à un administrateur (étape 15), sauf le bouton.
 - [x] **Taille de l’affichage :** `display.scale`, de 100 à 200 % par pas de 5, ou automatique ; dans Réglages > Affichage, à l’accueil et dans l’administration. Jamais moins de 800 × 480 pixels logiques. Les colonnes suivent la place, sans maximum : 4 en 1080p et 9 en 4K à 100 %. Chaque nombre de colonnes garde sa disposition (`display.other_layouts`).
 - [x] **Luminosité :** `display.brightness`, dans Réglages > Affichage et dans l’administration, en système complet. Un écran intégré se règle par `/sys/class/backlight`, un moniteur par DDC/CI, avec l’`i2ctransfer` de BusyBox. Les messages sont essayés sur un vrai moniteur DisplayPort (26 décembre 2026), pas encore depuis l’image.
+- [x] **Notification de mise à jour :** `update::announce`, entre 8 h et 22 h, une fois par version même après un redémarrage ; elle ouvre Réglages > Mise à jour. Rien pour une version qui n’a pas tenu, ni si « Installer la nuit » est activé.
+- [x] **Canal bêta :** `update.beta`, à l’écran et dans l’administration. Une préversion, `0.11.0-beta.1`, partage les nouveautés de sa version finale et s’annonce dans `albertos-x86_64-beta.version`, que seul un appareil bêta lit ; il prend la plus récente des deux annonces. L’appareil ne recule jamais. `devance`, dans `albertos-system`, suit l’ordre de RAUC (`scripts/essayer-versions.sh`). Avant la première bêta, le `nginx.conf` du serveur doit être remplacé par celui du dépôt.
 
 ## À corriger
 

@@ -379,6 +379,9 @@ msgstr "L’attività non è riuscita: {message}"
 msgid "La tâche « {title} »"
 msgstr "L'attività «{title}»"
 
+msgid "La version {version} est prête à installer."
+msgstr "La versione {version} è pronta da installare."
+
 msgid "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix minutes pour les pâtes »."
 msgstr "Avvia un timer, mostrato con il conto alla rovescia. Per una durata: «dieci minuti per la pasta»."
 
@@ -495,6 +498,9 @@ msgstr "Timer"
 
 msgid "Minuteur {id} lancé pour {length}, fin à {end}."
 msgstr "Timer {id} avviato per {length}, fine alle {end}."
+
+msgid "Mise à jour disponible"
+msgstr "Aggiornamento disponibile"
 
 msgid "Mode"
 msgstr "Modalità"

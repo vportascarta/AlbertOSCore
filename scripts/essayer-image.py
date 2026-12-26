@@ -9,12 +9,15 @@
 
 La version précédente est, sans --precedente, celle qui est publiée à l'adresse de
 ~/.config/albertos/update-url. Rien n'est envoyé. Compte cinq minutes.
+Chaque machine s'ouvre dans une fenêtre s'il y a un écran ; ALBERTOS_ECRAN=none la cache.
+N'y touche pas pendant l'essai.
 """
 import argparse
 import functools
 import http.cookiejar
 import http.server
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -30,6 +33,7 @@ import zipfile
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 IMAGES = RACINE / "output/x86_64/images"
+ECRAN = os.environ.get("ALBERTOS_ECRAN") or ("sdl" if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") else "none")
 OVMF = pathlib.Path("/usr/share/OVMF")
 SFDISK, DEBUGFS = (shutil.which(n, path="/usr/sbin:/sbin:/usr/bin:/bin") for n in ("sfdisk", "debugfs"))
 
@@ -71,7 +75,7 @@ class Appareil:
             "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE_4M.fd",
             "-drive", f"if=pflash,format=raw,file={dossier}/vars.fd",
             "-drive", f"if=virtio,format=raw,file={self.disque}",
-            "-display", "none", "-device", "virtio-vga,xres=1280,yres=720", "-device", "i6300esb",
+            "-display", ECRAN, "-device", "virtio-vga,xres=1280,yres=720", "-device", "i6300esb",
             "-serial", f"file:{self.serie}", "-qmp", f"unix:{dossier}/qmp,server,nowait",
             "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{self.port}-:8080", "-device", "virtio-net-pci,netdev=n",
         ])

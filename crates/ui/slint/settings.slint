@@ -533,6 +533,13 @@ component UpdatePage inherits VerticalLayout {
             description: @tr("Vers 3 h 30, l’appareil installe une nouvelle version et redémarre.");
             activated => { Logic.nightly(!State.update.nightly); }
         }
+        SettingSwitch {
+            checked: State.update.beta;
+            label: @tr("Recevoir les versions bêta");
+            description: @tr("Elles arrivent plus tôt et peuvent mal marcher. L’appareil revient seul à la version précédente si l’une d’elles ne démarre pas.");
+            activated => { Logic.beta(!State.update.beta); }
+        }
+        if State.update.trial && !State.update.beta: Note { text: @tr("Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."); }
     }
 }
 
