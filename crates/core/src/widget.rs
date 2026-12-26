@@ -12,6 +12,8 @@
 //! # Ok::<(), albertos_core::Error>(())
 //! ```
 
+use std::time::Duration;
+
 use albertos_i18n::{mark, tr, translate};
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +25,8 @@ const MAX_WIDGETS: usize = 24;
 const MAX_ITEMS: usize = 200;
 /// Début de l'identifiant d'un bouton qui annule.
 pub const CANCEL: &str = "cancel";
+/// Temps laissé pour toucher un bouton de confirmation ; ensuite, la demande s'annule.
+pub const CONSENT: Duration = Duration::from_mins(2);
 /// Boutons à icône par bloc : ils doivent rester assez larges pour un doigt.
 const MAX_BUTTONS: usize = 8;
 /// Couleurs le long d'un curseur : assez pour un arc-en-ciel.

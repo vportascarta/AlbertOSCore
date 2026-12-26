@@ -68,6 +68,9 @@ fn main() -> anyhow::Result<()> {
             runtime.block_on(async {
                 for case in &scenario::CASES {
                     stage.play(Command::Ask(case.ask.to_owned())).await?;
+                    if case.waits() {
+                        stage.control.press("Maison", "cancel");
+                    }
                 }
                 println!("https://{ADMIN}   code : {}", stage::CODE);
                 stage.control.serve_admin().await?;

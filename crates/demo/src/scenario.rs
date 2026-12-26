@@ -56,6 +56,13 @@ pub const BACKGROUND: [Case; 3] = [
     },
 ];
 
+impl Case {
+    /// Vrai si la conversation attend ensuite un toucher à l'écran.
+    pub fn waits(&self) -> bool {
+        self.tools.iter().any(|(name, _)| *name == "demo__porte")
+    }
+}
+
 /// Demandes de la démonstration, dans l'ordre de la vérification.
 pub const CASES: [Case; 21] = [
     Case {
@@ -111,7 +118,7 @@ pub const CASES: [Case; 21] = [
         about: "confirmation",
         ask: "Déverrouille la porte d’entrée.",
         tools: &[("demo__porte", DEMO)],
-        reply: "Confirme à l’écran et je déverrouille.",
+        reply: "Touche le bouton à l’écran pour confirmer.",
         expect: Expect::Widgets(&["actions"]),
     },
     Case {

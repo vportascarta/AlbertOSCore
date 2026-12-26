@@ -326,7 +326,7 @@ impl Film<'_> {
     /// Fait envoyer une notification au module de démonstration.
     fn notify(&mut self, id: &str) -> anyhow::Result<()> {
         let count = self.camera.stage.control.alarms().list().len();
-        self.camera.stage.control.modules().action("Maison", id);
+        self.camera.stage.control.press("Maison", id);
         self.until_notices(count + 1)
     }
 

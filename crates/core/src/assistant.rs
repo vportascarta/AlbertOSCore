@@ -11,7 +11,7 @@ use crate::journal::{Journal, Kind, Recorder};
 use crate::provider::{Completion, LanguageModel, Message, ToolCall, ToolSpec};
 use crate::reminder::Post;
 use crate::tool::ToolProvider;
-use crate::widget::Widget;
+use crate::widget::{CANCEL, CONSENT, Widget};
 use crate::{Error, Event};
 
 /// Allers-retours avec les outils pour une demande : arrête un modèle qui tourne en rond.
@@ -51,6 +51,8 @@ pub struct Answer {
     pub text: String,
     /// Vrai si l'assistant attend une suite.
     pub expects_more: bool,
+    /// Vrai si la conversation attend un toucher à l'écran.
+    pub paused: bool,
 }
 
 /// Une question à la toute fin attend une réponse ; une question posée puis résolue,
@@ -100,6 +102,26 @@ struct Models {
 struct History {
     messages: Vec<Message>,
     last: Option<Instant>,
+    /// Confirmation que la personne n'a pas encore touchée.
+    pause: Option<Pause>,
+}
+
+/// Conversation arrêtée devant une confirmation.
+#[derive(Clone)]
+struct Pause {
+    since: tokio::time::Instant,
+    /// Cartes de la demande, pour les remontrer.
+    cards: Vec<(String, Vec<Widget>)>,
+}
+
+impl Pause {
+    fn has(&self, button: &str) -> bool {
+        let mut widgets = self.cards.iter().flat_map(|(_, widgets)| widgets);
+        widgets.any(|widget| {
+            matches!(widget, Widget::Actions { actions, .. }
+                if widget.asks() && actions.iter().any(|action| action.id == button))
+        })
+    }
 }
 
 struct Inner {
@@ -184,6 +206,88 @@ impl Assistant {
     /// Oublie la conversation en cours.
     pub fn forget(&self) {
         *self.history() = History::default();
+    }
+
+    /// Reprend la conversation si `button` répond à la confirmation qu'elle attend.
+    pub fn choose(&self, button: &str) {
+        let mut history = self.history();
+        if history
+            .pause
+            .as_ref()
+            .is_some_and(|pause| pause.has(button))
+        {
+            history.pause = None;
+            let choice = if button.starts_with(CANCEL) {
+                "(La personne a touché « Annuler » : rien n'est fait.)"
+            } else {
+                "(La personne a donné son accord à l'écran.)"
+            };
+            // Pour le modèle, qui sinon redemanderait la même chose.
+            if let Some(Message::Assistant { text, .. }) = history.messages.last_mut() {
+                text.push(' ');
+                text.push_str(choice);
+            }
+            history.last = Some(Instant::now());
+        }
+    }
+
+    /// Abandonne la conversation si elle attend une confirmation.
+    pub fn abandon(&self) {
+        let mut history = self.history();
+        if history.pause.is_some() {
+            *history = History::default();
+        }
+    }
+
+    /// Confirmation encore attendue ; trop vieille, elle emporte la conversation.
+    fn pause(&self) -> Option<Pause> {
+        let mut history = self.history();
+        let pause = history.pause.clone()?;
+        if pause.since.elapsed() < CONSENT {
+            return Some(pause);
+        }
+        *history = History::default();
+        None
+    }
+
+    /// Dit à la personne de toucher l'écran, sans passer par le modèle.
+    fn point_at_screen(&self, spoken: Option<&mpsc::UnboundedSender<String>>) -> String {
+        let text = tr!("Touche le bouton à l’écran pour confirmer.").to_owned();
+        self.emit(Event::ReplyPart(text.clone()));
+        say(spoken, &text);
+        say(spoken, "\n");
+        text
+    }
+
+    /// Répond à la place du modèle tant qu'une confirmation est attendue : un « oui » dit
+    /// à voix haute n'accorde rien, et la carte revient à l'écran.
+    fn remind(
+        &self,
+        text: &str,
+        trace: &Trace,
+        spoken: Option<&mpsc::UnboundedSender<String>>,
+    ) -> Option<Answer> {
+        if self.quiet {
+            return None;
+        }
+        let pause = self.pause()?;
+        self.emit(Event::Request {
+            text: text.to_owned(),
+            trace: trace.id(),
+        });
+        trace.request(text);
+        for (source, widgets) in pause.cards {
+            self.emit(Event::Widgets { source, widgets });
+        }
+        self.emit(Event::Turn);
+        let text = self.point_at_screen(spoken);
+        self.emit(Event::Reply(text.clone()));
+        trace.reply(&text);
+        Some(Answer {
+            text,
+            expects_more: false,
+            paused: true,
+        })
     }
 
     fn history(&self) -> std::sync::MutexGuard<'_, History> {
@@ -288,6 +392,9 @@ impl Assistant {
         trace: &Trace,
         spoken: Option<&mpsc::UnboundedSender<String>>,
     ) -> Result<Answer, Error> {
+        if let Some(answer) = self.remind(text, trace, spoken) {
+            return Ok(answer);
+        }
         let models = Arc::clone(
             &self
                 .inner
@@ -334,31 +441,17 @@ impl Assistant {
                 if text.trim().is_empty() {
                     return Err(Error::provider(tr!("Le modèle a renvoyé une réponse vide")));
                 }
-                self.emit(Event::Reply(text.clone()));
-                trace.reply(&text);
-                if self.quiet {
-                    return Ok(Answer {
-                        text,
-                        expects_more: false,
-                    });
-                }
-                messages.remove(0);
-                for message in &mut messages {
-                    if let Message::Assistant { state, .. } = message {
-                        *state = None;
-                    }
-                }
-                let mut history = self.history();
-                history.messages = shorten(messages);
-                history.last = Some(Instant::now());
-                return Ok(Answer {
-                    expects_more: waits || is_question(&text),
-                    text,
-                });
+                let expects_more = waits || is_question(&text);
+                return Ok(self.conclude(messages, text, expects_more, trace));
             }
+            // Vrai si tout ce tour attend un toucher : le modèle n'a rien à ajouter, et un
+            // petit modèle redemanderait la même chose sans fin.
+            let mut blocked = !self.quiet;
+            let mut cards = Vec::new();
             for call in calls {
                 if call.name == LISTEN {
                     waits = true;
+                    blocked = false;
                     messages.push(Message::Tool {
                         id: call.id,
                         content: "Le micro se rouvrira après ta réponse. Réponds maintenant."
@@ -367,12 +460,63 @@ impl Assistant {
                     });
                     continue;
                 }
-                messages.push(self.run(&tools, call, trace).await);
+                let (message, asks) = self.run(&tools, call, trace).await;
+                messages.push(message);
+                blocked &= asks.is_some();
+                cards.extend(asks);
+            }
+            if blocked {
+                self.emit(Event::Turn);
+                let text = self.point_at_screen(spoken);
+                messages.push(Message::Assistant {
+                    text: text.clone(),
+                    calls: Vec::new(),
+                    state: None,
+                });
+                let mut answer = self.conclude(messages, text, false, trace);
+                self.history().pause = Some(Pause {
+                    since: tokio::time::Instant::now(),
+                    cards,
+                });
+                answer.paused = true;
+                return Ok(answer);
             }
         }
         Err(Error::provider(tr!(
             "Le modèle enchaîne les outils sans donner de réponse"
         )))
+    }
+
+    /// Montre la réponse et garde l'échange, sauf pour un travail en arrière-plan.
+    fn conclude(
+        &self,
+        mut messages: Vec<Message>,
+        text: String,
+        expects_more: bool,
+        trace: &Trace,
+    ) -> Answer {
+        self.emit(Event::Reply(text.clone()));
+        trace.reply(&text);
+        if self.quiet {
+            return Answer {
+                text,
+                ..Answer::default()
+            };
+        }
+        messages.remove(0);
+        for message in &mut messages {
+            if let Message::Assistant { state, .. } = message {
+                *state = None;
+            }
+        }
+        let mut history = self.history();
+        history.messages = shorten(messages);
+        history.last = Some(Instant::now());
+        Answer {
+            text,
+            expects_more,
+            paused: false,
+        }
     }
 
     fn tools(&self) -> Vec<(Arc<dyn ToolProvider>, ToolSpec)> {
@@ -501,12 +645,13 @@ impl Assistant {
     }
 
     /// Exécute un appel ; un échec est rendu au modèle, qui peut se corriger ou l'expliquer.
+    /// Rend aussi les cartes d'un appel qui attend un toucher à l'écran.
     async fn run(
         &self,
         tools: &[(Arc<dyn ToolProvider>, ToolSpec)],
         call: ToolCall,
         trace: &Trace,
-    ) -> Message {
+    ) -> (Message, Option<(String, Vec<Widget>)>) {
         tracing::info!(tool = %call.name, "{}", tr!("appel d'outil"));
         let step = trace.step(StepKind::Tool, vec![(tr!("Outil"), call.name.clone())]);
         step.input(&call.arguments.to_string());
@@ -521,10 +666,14 @@ impl Assistant {
         let acts = tools
             .iter()
             .any(|(_, spec)| spec.name == call.name && spec.acts);
+        let mut asks = None;
         let (content, failed) = match result {
             Ok(output) => {
+                if output.widgets.iter().any(Widget::asks) {
+                    asks = Some((output.source.clone(), output.widgets.clone()));
+                }
                 // Une action qui attend un accord n'est pas encore faite.
-                if acts && !self.quiet && !output.widgets.iter().any(Widget::asks) {
+                if acts && !self.quiet && asks.is_none() {
                     self.inner.acted.send_modify(|count| *count += 1);
                 }
                 if !output.widgets.is_empty() {
@@ -547,11 +696,12 @@ impl Assistant {
             }
         };
         self.emit(Event::ToolEnded { failed });
-        Message::Tool {
+        let message = Message::Tool {
             id: call.id,
             content,
             failed,
-        }
+        };
+        (message, asks)
     }
 }
 

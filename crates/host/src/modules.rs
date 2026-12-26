@@ -9,7 +9,7 @@ use albertos_core::journal::{Journal, Kind};
 use albertos_core::provider::ToolSpec;
 use albertos_core::reminder::{Post, Reminders};
 use albertos_core::tool::{ToolOutput, ToolProvider};
-use albertos_core::widget::{Action, Tone, Widget};
+use albertos_core::widget::{Action, CONSENT, Tone, Widget};
 use albertos_core::{Error, Event};
 use albertos_i18n::tr;
 use async_trait::async_trait;
@@ -38,8 +38,6 @@ fn bad_name() -> &'static str {
 /// Taille maximale d'un fichier `.wasm`.
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 
-/// Validité d'un accord : un bouton oublié à l'écran ne doit plus rien lancer.
-const CONSENT: Duration = Duration::from_mins(2);
 /// Accords en attente ; au-delà, le plus ancien est abandonné.
 const MAX_ASKED: usize = 8;
 /// Boutons d'accord de l'hôte ; un module ne peut pas deviner la suite.
@@ -737,20 +735,29 @@ impl Modules {
             });
             (handle.name.clone(), title.to_owned())
         };
-        let mut token = [0; 16];
-        getrandom::fill(&mut token).map_err(|error| {
-            Error::tool(tr!("aléa indisponible")).with_source(error.to_string())
-        })?;
-        let token = digest(&token);
+        let name = format!("{}{SEPARATOR}{tool}", prefix(id));
         let mut asked = lock(&self.inner.asked);
         asked.retain(|asked| asked.since.elapsed() < CONSENT);
+        // La même demande garde son bouton : deux accords ne la feraient pas deux fois.
+        let same = asked.iter().position(|asked| {
+            asked.source == source && asked.name == name && asked.arguments == *arguments
+        });
+        let token = if let Some(place) = same {
+            asked.remove(place).token
+        } else {
+            let mut token = [0; 16];
+            getrandom::fill(&mut token).map_err(|error| {
+                Error::tool(tr!("aléa indisponible")).with_source(error.to_string())
+            })?;
+            digest(&token)
+        };
         if asked.len() >= MAX_ASKED {
             asked.remove(0);
         }
         asked.push(Asked {
             token: token.clone(),
             source: source.clone(),
-            name: format!("{}{SEPARATOR}{tool}", prefix(id)),
+            name,
             arguments: arguments.clone(),
             since: Instant::now(),
         });

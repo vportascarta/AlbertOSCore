@@ -66,6 +66,7 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
         }
         let ui = camera.ui.as_weak().unwrap();
         camera.view.borrow_mut().leave_talk(&ui);
+        camera.stage.control.leave_talk();
         camera.skip(Duration::from_secs(1));
     }
 
@@ -142,7 +143,7 @@ fn notices(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
     let control = camera.stage.control.clone();
     let reminders = control.alarms().clone();
     // La porte photographiée plus tôt attend encore une réponse.
-    control.modules().action("Maison", "cancel");
+    control.press("Maison", "cancel");
     reminders.start_timer("Pâtes", Duration::from_secs(8 * 60 + 40))?;
     let due = clock::now().checked_add(14.hours())?;
     reminders.remind("Sortir les poubelles", &due, Repeat::Weekly)?;

@@ -209,7 +209,7 @@ fn connect(
     // Dernière annulation, tant que le module ne l'a pas confirmée.
     let refused = Rc::new(Cell::new(None::<Instant>));
     logic.on_action({
-        let (modules, view) = (control.modules().clone(), Rc::clone(&view));
+        let view = Rc::clone(&view);
         let (control, cancelled) = (control.clone(), Rc::clone(&refused));
         move |source, id| {
             view.borrow_mut().press(&id);
@@ -218,7 +218,7 @@ fn connect(
                 cancelled.set(Some(Instant::now()));
                 chime(&control, Sound::Cancel);
             }
-            modules.action(&source, &id);
+            control.press(&source, &id);
         }
     });
     logic.on_slide({
@@ -244,8 +244,10 @@ fn connect(
     logic.on_petted(with(View::pet));
     logic.on_leave_talk({
         let (stop, leave) = (send(Command::Stop), with(View::leave_talk));
+        let control = control.clone();
         move || {
             stop();
+            control.leave_talk();
             leave();
         }
     });

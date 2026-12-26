@@ -11,9 +11,9 @@ use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
 };
 use albertos_core::reminder::{Action, Post, Reminders, Repeat};
-use albertos_core::tool::{Builtin, ToolProvider};
+use albertos_core::tool::{Builtin, ToolOutput, ToolProvider};
 use albertos_core::voice::{Command, Microphone, Session, Speaker, Voice};
-use albertos_core::{Assistant, Error, Event, Phase, background, clock};
+use albertos_core::{Assistant, Error, Event, Phase, background, clock, widget};
 use async_trait::async_trait;
 use jiff::ToSpan;
 use serde_json::json;
@@ -130,6 +130,92 @@ async fn un_modele_qui_boucle_est_arrete() {
     let loops = (0..50).map(|_| call("current_time", json!({})));
     let assistant = Assistant::new(Script::new(loops), tools(), events, &Journal::default());
     ask(&assistant, "Heure ?").await.unwrap_err();
+}
+
+/// Outil dont l'action attend un toucher, sauf « libre ».
+struct Guarded;
+
+#[async_trait]
+impl ToolProvider for Guarded {
+    fn specs(&self) -> Vec<ToolSpec> {
+        let spec = |name: &str| ToolSpec {
+            name: name.to_owned(),
+            description: String::new(),
+            parameters: json!({ "type": "object" }),
+            acts: true,
+        };
+        ["efface", "libre"].map(spec).into()
+    }
+
+    async fn call(&self, name: &str, _arguments: &serde_json::Value) -> Result<ToolOutput, Error> {
+        let buttons = json!([{ "type": "actions", "actions": [
+            { "id": "confirm", "label": "Oui" }, { "id": "cancel", "label": "Non" }] }]);
+        let buttons = if name == "efface" {
+            buttons.to_string()
+        } else {
+            String::new()
+        };
+        Ok(ToolOutput {
+            source: "Essai".to_owned(),
+            summary: "Rien n'est encore fait".to_owned(),
+            widgets: widget::parse(&buttons)?,
+        })
+    }
+}
+
+#[tokio::test]
+async fn une_confirmation_arrete_le_modele() {
+    // Il répéterait la demande : la réponse vient du programme, sans un tour de plus.
+    let script = Script::new([
+        call("efface", json!({})),
+        call("libre", json!({})),
+        say("C'est fait."),
+    ]);
+    let (events, _received) = mpsc::unbounded_channel();
+    let tools: Vec<Arc<dyn ToolProvider>> = vec![Arc::new(Guarded)];
+    let assistant = Assistant::new(script.clone(), tools, events, &Journal::default());
+    let (voice, mut heard) = mpsc::unbounded_channel();
+    for text in ["Efface.", "Oui."] {
+        let trace = Conversations::default().begin(Origin::Text);
+        let answer = assistant.ask(text, &trace, Some(&voice)).await.unwrap();
+        assert!(answer.text.starts_with("Touche le bouton"));
+        assert!(answer.paused && !answer.expects_more);
+        // Un bouton d'ailleurs ne reprend rien.
+        assistant.choose("autre");
+    }
+    // « Oui » n'a pas atteint le modèle.
+    assert_eq!(script.seen.lock().unwrap().len(), 1);
+    let heard: String = std::iter::from_fn(|| heard.try_recv().ok()).collect();
+    assert_eq!(heard.matches("Touche le bouton").count(), 2);
+    // Le choix reprend la conversation, et le modèle l'apprend.
+    assistant.choose("confirm");
+    assert_eq!(ask(&assistant, "Autre.").await.unwrap(), "C'est fait.");
+    let told = script.seen.lock().unwrap()[1].clone();
+    assert!(told.iter().any(|message| matches!(message,
+        Message::Assistant { text, .. } if text.contains("donné son accord"))));
+}
+
+#[tokio::test(start_paused = true)]
+async fn une_confirmation_oubliee_abandonne_la_conversation() {
+    let script = Script::new([
+        call("efface", json!({})),
+        say("Bonjour."),
+        call("efface", json!({})),
+        say("Bonsoir."),
+    ]);
+    let (events, _received) = mpsc::unbounded_channel();
+    let tools: Vec<Arc<dyn ToolProvider>> = vec![Arc::new(Guarded)];
+    let assistant = Assistant::new(script.clone(), tools, events, &Journal::default());
+    ask(&assistant, "Efface.").await.unwrap();
+    sleep(widget::CONSENT).await;
+    assert_eq!(ask(&assistant, "Salut.").await.unwrap(), "Bonjour.");
+    ask(&assistant, "Efface.").await.unwrap();
+    // Quitter la page abandonne aussi.
+    assistant.abandon();
+    assert_eq!(ask(&assistant, "Salut.").await.unwrap(), "Bonsoir.");
+    // Consignes et demande, sans rien de la conversation abandonnée.
+    let seen = script.seen.lock().unwrap();
+    assert_eq!((seen[1].len(), seen[3].len()), (2, 2));
 }
 
 struct Mic;

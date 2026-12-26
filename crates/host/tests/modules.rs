@@ -413,6 +413,17 @@ async fn un_outil_peut_exiger_un_toucher() {
         panic!("{:?}", output.widgets);
     };
     assert_eq!(body, "combien : 3");
+    // La même demande garde son bouton ; une autre a le sien.
+    let button = async |count: i32| {
+        let arguments = json!({ "combien": count });
+        let output = bench.modules.call("essai__compte", &arguments).await;
+        match output.unwrap().widgets.pop() {
+            Some(Widget::Actions { actions, .. }) => actions[0].id.clone(),
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(button(3).await, actions[0].id);
+    assert_ne!(button(4).await, actions[0].id);
     // Le bouton d'un autre module, ou inventé, ne lance rien.
     bench.modules.action("Autre", &actions[0].id);
     bench.modules.action("Essai", "host-grant:abcd");

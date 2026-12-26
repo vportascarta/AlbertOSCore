@@ -781,6 +781,9 @@ msgstr "Text of the card"
 msgid "Titre court"
 msgstr "Short title"
 
+msgid "Touche le bouton à l’écran pour confirmer."
+msgstr "Touch the button on the screen to confirm."
+
 msgid "Transcription illisible"
 msgstr "Unreadable transcription"
 

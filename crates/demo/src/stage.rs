@@ -124,7 +124,7 @@ impl Stage {
         id: &str,
         last: impl Fn(&Event) -> bool,
     ) -> anyhow::Result<Vec<Event>> {
-        self.control.modules().action("Maison", id);
+        self.control.press("Maison", id);
         self.until(last).await
     }
 

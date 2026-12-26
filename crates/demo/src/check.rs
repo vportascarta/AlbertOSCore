@@ -26,6 +26,11 @@ pub async fn run(stage: &mut Stage) -> anyhow::Result<()> {
         let events = stage.play(Command::Ask(case.ask.to_owned())).await;
         let result = events.and_then(|events| judge(case, &events));
         report(case.about, case.ask, result);
+        if case.waits() {
+            // Rien d'autre ne se dit tant que la personne n'a pas choisi.
+            let chosen = button_named(stage, "cancel").await;
+            report("choix", "Annuler", chosen);
+        }
     }
     report("voix", "Bouton Parler, faux micro", voice(stage).await);
     report("bouton simple", "Salon : allumer", button(stage).await);
@@ -112,7 +117,10 @@ fn judge(case: &Case, events: &[Event]) -> anyhow::Result<String> {
         .iter()
         .filter(|event| matches!(event, Event::ReplyPart(_)))
         .count();
-    ensure!(parts > 1, "la réponse n'arrive pas au fil de l'eau");
+    ensure!(
+        parts > 1 || case.waits(),
+        "la réponse n'arrive pas au fil de l'eau"
+    );
     match case.expect {
         Expect::Widgets(expected) => {
             ensure!(widgets == expected, "widgets : {widgets:?}");

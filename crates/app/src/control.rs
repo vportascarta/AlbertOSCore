@@ -254,6 +254,17 @@ impl Control {
         Ok(())
     }
 
+    /// Transmet un bouton touché, et reprend la conversation qui l'attendait.
+    pub fn press(&self, source: &str, button: &str) {
+        self.inner.assistant.choose(button);
+        self.modules().action(source, button);
+    }
+
+    /// Quitte la conversation à l'écran : une confirmation en attente est abandonnée.
+    pub fn leave_talk(&self) {
+        self.inner.assistant.abandon();
+    }
+
     /// Efface toutes les conversations : gardées, suivies par la page web, et celle dont
     /// l'assistant se souvient.
     pub fn forget_talks(&self) {

@@ -506,7 +506,9 @@ impl Session {
         let (answer, speech) = tokio::join!(answer, self.speak(tts.as_ref(), heard, trace));
         let answer = answer?;
         speech?;
+        // Devant une confirmation, le micro attend le doigt, même s'il se rouvre toujours.
         Ok(spoken_to
+            && !answer.paused
             && match voice.follow_up {
                 FollowUp::Off => false,
                 FollowUp::Question => answer.expects_more,

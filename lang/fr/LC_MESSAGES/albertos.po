@@ -781,6 +781,9 @@ msgstr "Texte de la carte"
 msgid "Titre court"
 msgstr "Titre court"
 
+msgid "Touche le bouton à l’écran pour confirmer."
+msgstr "Touche le bouton à l’écran pour confirmer."
+
 msgid "Transcription illisible"
 msgstr "Transcription illisible"
 

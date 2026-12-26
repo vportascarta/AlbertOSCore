@@ -781,6 +781,9 @@ msgstr "Testo della scheda"
 msgid "Titre court"
 msgstr "Titolo breve"
 
+msgid "Touche le bouton à l’écran pour confirmer."
+msgstr "Tocca il pulsante sullo schermo per confermare."
+
 msgid "Transcription illisible"
 msgstr "Trascrizione illeggibile"
 

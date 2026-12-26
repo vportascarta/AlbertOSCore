@@ -123,10 +123,10 @@ impl<'a> Camera<'a> {
         logic.on_petted(self.with(View::pet));
         logic.on_leave_talk(self.with(View::leave_talk));
         logic.on_action({
-            let (view, modules) = (Rc::clone(&self.view), self.stage.control.modules().clone());
+            let (view, control) = (Rc::clone(&self.view), self.stage.control.clone());
             move |source, id| {
                 view.borrow_mut().press(&id);
-                modules.action(&source, &id);
+                control.press(&source, &id);
             }
         });
         logic.on_slide({

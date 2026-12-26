@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 use albertos_core::config::{Display, Rest};
 use albertos_core::icon;
 use albertos_core::widget::{
-    CANCEL, ChartKind, Color as CoreColor, Group, Slider, Tint as CoreTint, Tone as CoreTone,
-    Widget,
+    CANCEL, CONSENT, ChartKind, Color as CoreColor, Group, Slider, Tint as CoreTint,
+    Tone as CoreTone, Widget,
 };
 use albertos_core::{Event, Phase as CorePhase};
 use albertos_i18n::{self as i18n, Language, tr};
@@ -70,6 +70,8 @@ pub struct View {
     entries: Rc<VecModel<Entry>>,
     phase: CorePhase,
     avatar: Avatar,
+    /// Vrai tant qu'une confirmation est affichée.
+    asking: bool,
     /// Conversation affichée, telle qu'elle sera gardée.
     thread: Vec<Item>,
     /// Vrai si une tuile a changé pendant qu'un curseur était tenu.
@@ -129,6 +131,7 @@ impl View {
             phase: CorePhase::Idle,
             // Deux appareils n'ont pas à cligner des yeux ensemble.
             avatar: Avatar::new(std::process::id()),
+            asking: false,
             thread: Vec::new(),
             stale: false,
             history: None,
@@ -192,7 +195,8 @@ impl View {
             Event::ToolEnded { failed } => self.avatar.tool_ended(failed, (self.clock)()),
             Event::Acted => self.avatar.approve((self.clock)()),
             Event::Widgets { source, widgets } => {
-                if widgets.iter().any(Widget::asks) {
+                self.asking = widgets.iter().any(Widget::asks);
+                if self.asking {
                     self.avatar.ask((self.clock)());
                 }
                 self.open_talk(window);
@@ -326,6 +330,7 @@ impl View {
 
     /// Note un bouton touché dans un widget.
     pub fn press(&mut self, id: &str) {
+        self.asking = false;
         self.active = (self.clock)();
         let now = (self.clock)();
         self.avatar.touch(now);
@@ -338,6 +343,7 @@ impl View {
     pub fn leave_talk(&mut self, window: &MainWindow) {
         let state = window.global::<State>();
         self.entries.clear();
+        self.asking = false;
         self.store();
         state.set_typing(false);
         window.global::<Typing>().set_open(false);
@@ -448,7 +454,13 @@ impl View {
         }
         let state = window.global::<State>();
         let calm = (self.clock)().saturating_sub(self.active);
-        if calm <= LEAVE_AFTER {
+        // Une confirmation reste touchable jusqu'à ce qu'elle expire.
+        let patience = if self.asking && state.get_page() == Page::Talk {
+            CONSENT
+        } else {
+            LEAVE_AFTER
+        };
+        if calm <= patience {
             return;
         }
         match state.get_page() {
