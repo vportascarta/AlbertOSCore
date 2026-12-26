@@ -35,7 +35,6 @@ Sans rien configurer, sur une maison imaginaire. Il faut [Rust](https://rustup.r
 mkdir AlbertOS && cd AlbertOS
 git clone https://github.com/vportascarta/AlbertOSCore.git
 git clone https://github.com/vportascarta/AlbertOSModules.git
-git clone https://github.com/vportascarta/AlbertOSWebsite.git
 cd AlbertOSCore
 ```
 
@@ -47,17 +46,16 @@ rustup target add wasm32-wasip2
 scripts/demo.sh
 ```
 
-Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide d'utilisation, dans le dépôt [AlbertOSWebsite](https://github.com/vportascarta/AlbertOSWebsite/blob/master/guide/utilisateur.md).
+Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide d'utilisation, sur le site d'AlbertOS.
 
 ## Documentation
 
 | Guide | Pour |
 | --- | --- |
-| [Utilisation](https://github.com/vportascarta/AlbertOSWebsite/blob/master/guide/utilisateur.md) | Installer, régler, utiliser, dépanner |
 | [Créer un module](https://github.com/vportascarta/AlbertOSModules/blob/master/docs/modules.md) | Ajouter une capacité, soi-même ou avec Claude |
 | [Développer le core](docs/core.md) | Construire l'image, signer et publier une version |
 | [Plan](PLAN.md) | Décisions et avancement |
-| [Plaquettes](docs/plaquettes.pdf) et [vidéo](https://github.com/vportascarta/AlbertOSWebsite/blob/master/site/albertos.mp4) | Le présenter |
+| [Plaquettes](docs/plaquettes.pdf) | Le présenter |
 
 ## Trois dépôts, côte à côte
 
@@ -65,9 +63,9 @@ Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide 
 | --- | --- |
 | `AlbertOSCore` | Celui-ci : le programme, l'image et le contrat des modules |
 | [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) | Les modules, leur guide et un exemple par langage |
-| [AlbertOSWebsite](https://github.com/vportascarta/AlbertOSWebsite) | Le site, le guide d'utilisation et le magasin de modules |
+| `AlbertOSWebsite`, privé | Le site, le guide d'utilisation et le magasin de modules |
 
-Garde-les dans le même dossier, sous ces noms : leurs scripts et ces liens se cherchent là.
+Garde les deux premiers dans le même dossier, sous ces noms : leurs scripts se cherchent là. Le troisième ne sert qu'à publier ; construire, essayer et écrire un module s'en passent.
 
 ## Contribuer
 
