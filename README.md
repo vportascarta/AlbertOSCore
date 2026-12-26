@@ -2,6 +2,8 @@
 
 Un assistant vocal pour la maison, sur un écran tactile, avec les services que tu choisis. Écrit en Rust.
 
+https://albertos.nivtech.app
+
 ![Page de repos : le visage d'Albert, l'heure et les widgets de la maison](docs/images/repos.png)
 
 Tu parles ou tu écris ; Albert répond, affiche ce qu'il a trouvé et agit sur la maison. Le modèle de langage et la voix tournent sur ton réseau, ou chez un fournisseur en ligne si tu le préfères.

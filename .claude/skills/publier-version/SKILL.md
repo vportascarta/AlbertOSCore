@@ -7,7 +7,7 @@ description: Publier une version d'AlbertOS de bout en bout (numéro, vérificat
 
 Le détail de chaque outil est en tête de son script. Une étape qui échoue arrête tout : ne publie jamais une version qui n'a pas passé l'essai de l'étape 6.
 
-**Reste privé, jamais dans Git** (code, documents, messages de commit) : l'adresse du site et la destination. Elles sont dans `~/.config/albertos/`, avec les clés : `update-url`, `publication`, `ota/`. Les fichiers suivis gardent `maj.exemple.ca` et `moi@serveur`.
+**Reste privé, jamais dans Git** (code, documents, messages de commit) : la destination, donc le serveur, et les clés. L'adresse du site est publique, mais seuls les README la donnent : scripts et code la lisent dans la configuration. Tout est dans `~/.config/albertos/`, avec les clés : `update-url`, `publication`, `ota/`. Les fichiers suivis gardent `maj.exemple.ca` et `moi@serveur`.
 
 **Trois dépôts :** le site est dans `../AlbertOSWebsite`, qui doit être propre et commité avant de publier. Lis son `AGENTS.md`. Un module se publie à part, depuis `../AlbertOSModules`.
 
