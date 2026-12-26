@@ -234,6 +234,7 @@ impl DrmOutput {
         };
 
         //eprintln!("mode {}/{}", width, height);
+        crate::screen_power::note_connector(connector.interface());
 
         Ok(Self {
             drm_device,
@@ -430,6 +431,28 @@ impl DrmOutput {
                 return;
             }
         }
+    }
+
+    /// Starts or stops the video signal; `false` if the driver refuses.
+    pub fn set_power(&self, on: bool) -> bool {
+        // A flip still pending would never land once the signal is off.
+        self.wait_for_page_flip();
+        // The next frame sets the mode again, which also retrains a link lost in standby.
+        *self.page_flip_state.borrow_mut() = PageFlipState::NoFrameBufferPosted;
+        // As in DRM_MODE_DPMS_ON and DRM_MODE_DPMS_OFF.
+        let level = if on { 0 } else { 3 };
+        let connector = self.connector.handle();
+        let result = self.drm_device.get_properties(connector).and_then(|values| {
+            let properties = values.as_hashmap(&self.drm_device)?;
+            let dpms = properties
+                .get("DPMS")
+                .ok_or_else(|| std::io::Error::other("the connector has no DPMS property"))?;
+            self.drm_device.set_property(connector, dpms.handle(), level)
+        });
+        if let Err(e) = &result {
+            eprintln!("Error changing the power of the screen: {e}");
+        }
+        result.is_ok()
     }
 
     pub fn get_supported_formats(&self) -> Result<Vec<drm::buffer::DrmFourcc>, PlatformError> {

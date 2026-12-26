@@ -8,6 +8,10 @@ use i_slint_core::api::PhysicalSize;
 pub trait Presenter {
     // Present updated front-buffer to the screen
     fn present(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>>;
+    /// Starts or stops the video signal; `false` if this isn't possible.
+    fn set_power(&self, _on: bool) -> bool {
+        false
+    }
 }
 
 #[cfg(any(feature = "renderer-skia-opengl", feature = "renderer-femtovg"))]

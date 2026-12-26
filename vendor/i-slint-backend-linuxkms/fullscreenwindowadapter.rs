@@ -28,6 +28,10 @@ pub trait FullscreenRenderer {
     fn flush_pending_frame(&self) -> Result<(), PlatformError> {
         Ok(())
     }
+    /// Starts or stops the video signal; `false` if this isn't possible.
+    fn set_power(&self, _on: bool) -> bool {
+        false
+    }
     fn size(&self) -> PhysicalWindowSize;
 }
 
@@ -35,6 +39,10 @@ pub struct FullscreenWindowAdapter {
     window: i_slint_core::api::Window,
     renderer: Box<dyn FullscreenRenderer>,
     redraw_requested: Cell<bool>,
+    /// Whether the video signal is stopped.
+    dark: Cell<bool>,
+    /// The power last asked for, which the driver may have refused.
+    powered: Cell<bool>,
     rotation: RenderingRotation,
     loop_signal: RefCell<Option<calloop::LoopSignal>>,
     mouse_cursor_image: OnceCell<Image>,
@@ -106,6 +114,8 @@ impl FullscreenWindowAdapter {
             window: i_slint_core::api::Window::new(self_weak.clone()),
             renderer,
             redraw_requested: Cell::new(true),
+            dark: Cell::new(false),
+            powered: Cell::new(true),
             rotation,
             loop_signal: RefCell::new(None),
             mouse_cursor_image: OnceCell::new(),
@@ -116,7 +126,26 @@ impl FullscreenWindowAdapter {
         *self.loop_signal.borrow_mut() = Some(signal);
     }
 
+    #[cfg(feature = "drm")]
+    fn follow_power(&self) {
+        let on = crate::screen_power::wanted();
+        if self.powered.replace(on) == on {
+            return;
+        }
+        let done = self.renderer.set_power(on);
+        // A refusal leaves the screen on, so it still needs its frames.
+        self.dark.set(!on && done);
+        if on {
+            self.redraw_requested.set(true);
+        }
+    }
+
     pub fn render_if_needed(self: Rc<Self>) -> Result<(), PlatformError> {
+        #[cfg(feature = "drm")]
+        self.follow_power();
+        if self.dark.get() {
+            return Ok(());
+        }
         if self.redraw_requested.replace(false) {
             let outcome = self.renderer.render_and_present(self.rotation)?;
             if !matches!(outcome, DrawOutcome::Success) {

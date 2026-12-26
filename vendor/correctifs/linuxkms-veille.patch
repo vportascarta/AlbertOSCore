@@ -1,0 +1,188 @@
+--- a/display.rs
++++ b/display.rs
+@@ -8,6 +8,10 @@ use i_slint_core::api::PhysicalSize;
+ pub trait Presenter {
+     // Present updated front-buffer to the screen
+     fn present(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>>;
++    /// Starts or stops the video signal; `false` if this isn't possible.
++    fn set_power(&self, _on: bool) -> bool {
++        false
++    }
+ }
+ 
+ #[cfg(any(feature = "renderer-skia-opengl", feature = "renderer-femtovg"))]
+--- a/display/swdisplay/dumbbuffer.rs
++++ b/display/swdisplay/dumbbuffer.rs
+@@ -157,6 +157,10 @@ impl crate::display::Presenter for DumbBufferDisplay {
+         )?;
+         Ok(())
+     }
++
++    fn set_power(&self, on: bool) -> bool {
++        self.drm_output.set_power(on)
++    }
+ }
+ 
+ struct DumbBuffer {
+--- a/drmoutput.rs
++++ b/drmoutput.rs
+@@ -234,6 +234,7 @@ impl DrmOutput {
+         };
+ 
+         //eprintln!("mode {}/{}", width, height);
++        crate::screen_power::note_connector(connector.interface());
+ 
+         Ok(Self {
+             drm_device,
+@@ -432,6 +433,28 @@ impl DrmOutput {
+         }
+     }
+ 
++    /// Starts or stops the video signal; `false` if the driver refuses.
++    pub fn set_power(&self, on: bool) -> bool {
++        // A flip still pending would never land once the signal is off.
++        self.wait_for_page_flip();
++        // The next frame sets the mode again, which also retrains a link lost in standby.
++        *self.page_flip_state.borrow_mut() = PageFlipState::NoFrameBufferPosted;
++        // As in DRM_MODE_DPMS_ON and DRM_MODE_DPMS_OFF.
++        let level = if on { 0 } else { 3 };
++        let connector = self.connector.handle();
++        let result = self.drm_device.get_properties(connector).and_then(|values| {
++            let properties = values.as_hashmap(&self.drm_device)?;
++            let dpms = properties
++                .get("DPMS")
++                .ok_or_else(|| std::io::Error::other("the connector has no DPMS property"))?;
++            self.drm_device.set_property(connector, dpms.handle(), level)
++        });
++        if let Err(e) = &result {
++            eprintln!("Error changing the power of the screen: {e}");
++        }
++        result.is_ok()
++    }
++
+     pub fn get_supported_formats(&self) -> Result<Vec<drm::buffer::DrmFourcc>, PlatformError> {
+         // Try to set universal planes client capability if possible
+         let _ = self.drm_device.set_client_capability(drm::ClientCapability::UniversalPlanes, true);
+--- a/fullscreenwindowadapter.rs
++++ b/fullscreenwindowadapter.rs
+@@ -28,6 +28,10 @@ pub trait FullscreenRenderer {
+     fn flush_pending_frame(&self) -> Result<(), PlatformError> {
+         Ok(())
+     }
++    /// Starts or stops the video signal; `false` if this isn't possible.
++    fn set_power(&self, _on: bool) -> bool {
++        false
++    }
+     fn size(&self) -> PhysicalWindowSize;
+ }
+ 
+@@ -35,6 +39,10 @@ pub struct FullscreenWindowAdapter {
+     window: i_slint_core::api::Window,
+     renderer: Box<dyn FullscreenRenderer>,
+     redraw_requested: Cell<bool>,
++    /// Whether the video signal is stopped.
++    dark: Cell<bool>,
++    /// The power last asked for, which the driver may have refused.
++    powered: Cell<bool>,
+     rotation: RenderingRotation,
+     loop_signal: RefCell<Option<calloop::LoopSignal>>,
+     mouse_cursor_image: OnceCell<Image>,
+@@ -106,6 +114,8 @@ impl FullscreenWindowAdapter {
+             window: i_slint_core::api::Window::new(self_weak.clone()),
+             renderer,
+             redraw_requested: Cell::new(true),
++            dark: Cell::new(false),
++            powered: Cell::new(true),
+             rotation,
+             loop_signal: RefCell::new(None),
+             mouse_cursor_image: OnceCell::new(),
+@@ -116,7 +126,26 @@ impl FullscreenWindowAdapter {
+         *self.loop_signal.borrow_mut() = Some(signal);
+     }
+ 
++    #[cfg(feature = "drm")]
++    fn follow_power(&self) {
++        let on = crate::screen_power::wanted();
++        if self.powered.replace(on) == on {
++            return;
++        }
++        let done = self.renderer.set_power(on);
++        // A refusal leaves the screen on, so it still needs its frames.
++        self.dark.set(!on && done);
++        if on {
++            self.redraw_requested.set(true);
++        }
++    }
++
+     pub fn render_if_needed(self: Rc<Self>) -> Result<(), PlatformError> {
++        #[cfg(feature = "drm")]
++        self.follow_power();
++        if self.dark.get() {
++            return Ok(());
++        }
+         if self.redraw_requested.replace(false) {
+             let outcome = self.renderer.render_and_present(self.rotation)?;
+             if !matches!(outcome, DrawOutcome::Success) {
+--- a/lib.rs
++++ b/lib.rs
+@@ -51,6 +51,11 @@ impl<'a> DeviceOpener<'a> {
+ #[cfg(all(target_os = "linux", feature = "drm"))]
+ mod drmoutput;
+ 
++#[cfg(all(target_os = "linux", feature = "drm"))]
++mod screen_power;
++#[cfg(all(target_os = "linux", feature = "drm"))]
++pub use screen_power::{screen_is_external, set_screen_on};
++
+ // A test build of this crate also links the library build through the `slint` dev-dependency,
+ // and two copies of the `#[no_mangle]` wrappers don't link.
+ #[cfg(all(
+--- a/renderer/sw.rs
++++ b/renderer/sw.rs
+@@ -227,6 +227,10 @@ impl crate::fullscreenwindowadapter::FullscreenRenderer for SoftwareRendererAdap
+         Ok(DrawOutcome::Success)
+     }
+ 
++    fn set_power(&self, on: bool) -> bool {
++        self.presenter.set_power(on)
++    }
++
+     fn size(&self) -> i_slint_core::api::PhysicalSize {
+         self.size
+     }
+--- /dev/null
++++ b/screen_power.rs
+@@ -0,0 +1,33 @@
++// Copyright © SixtyFPS GmbH <info@slint.dev>
++// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
++
++//! Lets the application stop the video signal, so that an external monitor goes to standby.
++
++use std::sync::atomic::{AtomicBool, Ordering};
++
++static ON: AtomicBool = AtomicBool::new(true);
++static EXTERNAL: AtomicBool = AtomicBool::new(false);
++
++/// Starts or stops the video signal at the next turn of the event loop.
++/// Nothing is rendered while it is stopped.
++pub fn set_screen_on(on: bool) {
++    ON.store(on, Ordering::Relaxed);
++}
++
++/// Whether the screen in use is a monitor on a cable, rather than a built-in panel.
++pub fn screen_is_external() -> bool {
++    EXTERNAL.load(Ordering::Relaxed)
++}
++
++pub(crate) fn wanted() -> bool {
++    ON.load(Ordering::Relaxed)
++}
++
++pub(crate) fn note_connector(interface: drm::control::connector::Interface) {
++    use drm::control::connector::Interface;
++    let built_in = matches!(
++        interface,
++        Interface::EmbeddedDisplayPort | Interface::LVDS | Interface::DSI | Interface::DPI
++    );
++    EXTERNAL.store(!built_in, Ordering::Relaxed);
++}

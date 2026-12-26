@@ -157,6 +157,10 @@ impl crate::display::Presenter for DumbBufferDisplay {
         )?;
         Ok(())
     }
+
+    fn set_power(&self, on: bool) -> bool {
+        self.drm_output.set_power(on)
+    }
 }
 
 struct DumbBuffer {

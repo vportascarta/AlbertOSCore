@@ -227,6 +227,10 @@ impl crate::fullscreenwindowadapter::FullscreenRenderer for SoftwareRendererAdap
         Ok(DrawOutcome::Success)
     }
 
+    fn set_power(&self, on: bool) -> bool {
+        self.presenter.set_power(on)
+    }
+
     fn size(&self) -> i_slint_core::api::PhysicalSize {
         self.size
     }

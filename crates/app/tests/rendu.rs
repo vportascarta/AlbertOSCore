@@ -740,6 +740,10 @@ fn repos(bench: &Bench) {
         let (ui, view) = (bench.ui.as_weak(), Rc::clone(view));
         move || view.borrow_mut().wake(&ui.unwrap())
     });
+    bench.ui.global::<Logic>().on_stir({
+        let (ui, view) = (bench.ui.as_weak(), Rc::clone(view));
+        move |x, y| view.borrow_mut().stir(&ui.unwrap(), x, y)
+    });
     let pressed = Rc::new(Cell::new(0));
     bench.ui.global::<Logic>().on_action({
         let pressed = Rc::clone(&pressed);
@@ -789,13 +793,18 @@ fn repos(bench: &Bench) {
     assert!(state.get_asleep());
     let dark = bench.draw("endormi", 1280, 720);
     assert!(dark.iter().all(|channel| *channel == 0));
-    // Là où se trouve le bouton de la porte.
+    // Là où se trouve le bouton de la porte : un double clic ne fait que réveiller.
     bench.tap(420.0, 398.0);
-    assert!(!state.get_asleep());
+    assert!(!state.get_asleep() && state.get_waking());
+    bench.tap(420.0, 398.0);
     assert_eq!(pressed.get(), 0);
     bench.draw("reveille", 1280, 720);
+    assert!(!state.get_waking());
     bench.tap(420.0, 398.0);
     assert_eq!(pressed.get(), 1);
+    pass(301);
+    reveils(bench, &pressed);
+    view.borrow_mut().touch(&bench.ui);
     pass(290);
     assert!(!state.get_asleep());
     pass(12);
@@ -829,6 +838,60 @@ fn repos(bench: &Bench) {
     pass(1);
     assert!(!state.get_asleep() && !state.get_resting());
     bench.apply(Event::Reminders(vec![]));
+}
+
+/// Chaque geste réveille l'écran éteint, sans rien commander.
+fn reveils(bench: &Bench, pressed: &Cell<i32>) {
+    let state = bench.ui.global::<State>();
+    let position = slint::LogicalPosition::new(420.0, 398.0);
+    let button = PointerEventButton::Left;
+    let send = |event| bench.window.dispatch_event(event);
+    let shift = |x: f32| {
+        let position = slint::LogicalPosition::new(420.0 + x, 398.0);
+        send(WindowEvent::PointerMoved { position });
+    };
+    let sleep = || {
+        bench
+            .clock
+            .set(bench.clock.get() + Duration::from_secs(301));
+        bench.view.borrow_mut().tick(&bench.ui);
+        bench.draw("endormi", 1280, 720);
+        assert!(state.get_asleep());
+    };
+
+    // Une vibration ne réveille pas, un vrai mouvement oui.
+    for step in 0..20_u8 {
+        shift(f32::from(step % 2) * 3.0);
+    }
+    assert!(state.get_asleep());
+    shift(40.0);
+    assert!(!state.get_asleep());
+
+    sleep();
+    send(WindowEvent::PointerScrolled {
+        position,
+        delta_x: 0.0,
+        delta_y: -60.0,
+    });
+    assert!(!state.get_asleep());
+
+    sleep();
+    let text = slint::SharedString::from("a");
+    send(WindowEvent::KeyPressed { text: text.clone() });
+    send(WindowEvent::KeyReleased { text });
+    assert!(!state.get_asleep());
+
+    // Un doigt posé trop longtemps n'atteint pas la page en se levant.
+    sleep();
+    send(WindowEvent::PointerPressed { position, button });
+    assert!(!state.get_asleep());
+    bench.draw("reveille", 1280, 720);
+    assert!(state.get_waking());
+    send(WindowEvent::PointerReleased { position, button });
+    send(WindowEvent::PointerExited);
+    bench.draw("reveille", 1280, 720);
+    assert!(!state.get_waking());
+    assert_eq!(pressed.get(), 1);
 }
 
 /// Règle le volume du doigt, pendant que le module renvoie sa tuile.

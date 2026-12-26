@@ -136,8 +136,12 @@ export global State {
     in property <bool> rest-alarms;
     in property <bool> rest-screen;
     in property <bool> resting;
-    // Écran éteint ; le premier toucher ne fait que le réveiller.
+    // Écran éteint ; le premier geste ne fait que le réveiller.
     in property <bool> asleep;
+    // Écran qui se rallume : les gestes restent ignorés, le temps que l'image revienne.
+    in property <bool> waking;
+    // Vrai tant qu'un doigt ou un bouton est tenu sur l'écran qui se réveille.
+    in-out property <bool> held;
 
     // Cartes déjà réparties : une liste par colonne.
     in property <[[Card]]> columns;
@@ -205,6 +209,8 @@ export global Logic {
     callback notify(sound: bool, speak: bool);
     callback rest(mode: RestMode, start: int, end: int, alarms: bool, screen: bool);
     callback wake();
+    // Le pointeur a bougé sur l'écran éteint.
+    callback stir(x: length, y: length);
 
     callback choose-channel(module: string, channel: string, mode: int);
     callback set-channel-prompt(module: string, channel: string, prompt: string);

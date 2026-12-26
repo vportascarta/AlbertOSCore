@@ -38,6 +38,12 @@ const MAX_IMAGE_SIDE: u32 = 4_096;
 const LEAVE_AFTER: Duration = Duration::from_mins(1);
 /// Calme avant d'éteindre l'écran, pendant « ne pas déranger ».
 const SLEEP_AFTER: Duration = Duration::from_mins(5);
+/// Temps sans effet après le réveil de l'écran, à moins d'en choisir un autre.
+const GUARD: Duration = Duration::from_millis(500);
+/// Déplacement du pointeur qui réveille l'écran, en pixels ; une vibration fait moins.
+const STIR: f32 = 8.0;
+/// Temps donné au pointeur pour parcourir cette distance.
+const STIR_WITHIN: Duration = Duration::from_millis(500);
 /// Éléments gardés dans le fil d'une conversation.
 const MAX_ENTRIES: usize = 60;
 /// Marque un module entièrement masqué.
@@ -75,6 +81,12 @@ pub struct View {
     clock: Clock,
     /// Dernier geste ou dernière parole.
     active: Duration,
+    /// Temps à ignorer les gestes après le réveil de l'écran.
+    guard: Duration,
+    /// Moment où les gestes comptent de nouveau, pendant le réveil.
+    waking: Option<Duration>,
+    /// Où et quand le pointeur a commencé à bouger, écran éteint.
+    stirred: Option<(f32, f32, Duration)>,
 }
 
 impl std::fmt::Debug for View {
@@ -117,6 +129,9 @@ impl View {
             notices: Notices::new(window),
             shown: Vec::new(),
             active: clock(),
+            guard: GUARD,
+            waking: None,
+            stirred: None,
             clock: Box::new(clock),
         };
         theme::apply(window, &view.display.theme, view.display.reduce_motion);
@@ -457,13 +472,55 @@ impl View {
             self.active = (self.clock)();
         }
         let calm = (self.clock)().saturating_sub(self.active);
-        state.set_asleep(resting && rest.screen && calm > SLEEP_AFTER);
+        self.sleep(window, resting && rest.screen && calm > SLEEP_AFTER);
+    }
+
+    /// Éteint ou rallume l'écran. Les gestes restent sans effet le temps qu'il se rallume.
+    fn sleep(&mut self, window: &MainWindow, asleep: bool) {
+        let state = window.global::<State>();
+        if state.get_asleep() == asleep {
+            return;
+        }
+        self.waking = (!asleep).then(|| (self.clock)() + self.guard);
+        self.stirred = None;
+        state.set_waking(!asleep);
+        state.set_asleep(asleep);
+    }
+
+    /// Change le temps à ignorer les gestes après le réveil de l'écran.
+    pub fn set_guard(&mut self, guard: Duration) {
+        self.guard = guard;
     }
 
     /// Réveille l'écran, sans rien toucher d'autre.
     pub fn wake(&mut self, window: &MainWindow) {
         self.touch(window);
-        window.global::<State>().set_asleep(false);
+        self.sleep(window, false);
+    }
+
+    /// Réveille l'écran si le pointeur, venu en `x` et `y`, a vraiment bougé.
+    pub fn stir(&mut self, window: &MainWindow, x: f32, y: f32) {
+        if !window.global::<State>().get_asleep() {
+            return;
+        }
+        let now = (self.clock)();
+        match self.stirred {
+            Some((from_x, from_y, since)) if now.saturating_sub(since) <= STIR_WITHIN => {
+                if (x - from_x).hypot(y - from_y) >= STIR {
+                    self.wake(window);
+                }
+            }
+            _ => self.stirred = Some((x, y, now)),
+        }
+    }
+
+    /// Rend la page à la personne, une fois l'écran rallumé et le doigt levé.
+    fn finish_waking(&mut self, window: &MainWindow) {
+        let state = window.global::<State>();
+        if self.waking.is_some_and(|until| (self.clock)() >= until) && !state.get_held() {
+            self.waking = None;
+            state.set_waking(false);
+        }
     }
 
     /// Dessine le visage ; à appeler trente fois par seconde.
@@ -472,6 +529,7 @@ impl View {
         if window.global::<State>().get_asleep() {
             return;
         }
+        self.finish_waking(window);
         let typing = window.global::<State>().get_typing();
         let still = self.display.reduce_motion;
         if let Some(eyes) = self.avatar.draw((self.clock)(), typing, still) {

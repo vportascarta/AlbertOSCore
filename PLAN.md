@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.9.0** dans le dépôt (24 décembre 2026) ; dernière version publiée : 0.9.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.10.0** dans le dépôt (26 décembre 2026) ; dernière version publiée : 0.9.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans `AlbertOSWebsite/site`. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -35,7 +35,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, page Matériel, suivi des conversations, journal des modules |
 | 9. Image Raspberry Pi | À faire, avec le matériel |
 | 10. A/B et RAUC | Fait sur x86\_64, mises à jour signées par la vraie clé en service sur le PC réel. Essais de panne : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
-| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; versions publiées par `scripts/publier.sh`, avec un site en cinq langues ; à faire : publication par la CI, veille d’un moniteur HDMI |
+| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; versions publiées par `scripts/publier.sh`, avec un site en cinq langues ; veille d’un moniteur ; à faire : publication par la CI |
 
 **Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Home Assistant et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
 
@@ -618,11 +618,6 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - **Limites :** jamais moins de 100 %, ni moins de 800 × 480 pixels logiques ; les valeurs qui dépasseraient ne sont pas proposées. Les cibles restent à 48 px logiques, soit environ 9 mm sur ce PC à 100 %.
   - **Disposition :** changer le nombre de colonnes ne doit pas perdre celle que la personne a choisie.
   - **Fini quand :** `rendu.rs` dessine 100, 125 et 150 % en 1080p, et 100 % en 4K, sans texte coupé ; puis essai sur le PC réel.
-- [ ] **Réveil sans action,** quand « Ne pas déranger » a éteint l’écran. Le premier toucher est déjà arrêté, mais l’écran peut mettre une seconde à se rallumer : un deuxième clic, fait parce qu’il est encore noir, agit sur la page.
-  - **Ce qui réveille :** toucher, clic, mouvement de souris, molette ou touche du clavier. Aujourd’hui, un mouvement ne fait rien. Un mouvement minuscule, comme une vibration, est ignoré.
-  - **Aucune action :** rien de tout cela n’atteint la page, et tout reste ignoré une demi-seconde après le rallumage. De même quand un minuteur ou une notification rallume l’écran.
-  - **Rallumage immédiat :** ne plus attendre le battement d’une seconde de `main.rs`.
-  - **Fini quand :** un test réveille l’écran de chaque façon, avec un double clic sur une lampe, sans la commander ; puis essai sur le PC réel.
 - [ ] **Canal bêta :** essayer une préversion (`0.10.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
   - **Choix du canal :** Stable, par défaut, ou Bêta, dans Réglages > Mise à jour et dans l’administration. L’écran prévient que des choses peuvent mal marcher.
   - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` d’`AlbertOSCore` refuse d’annoncer une préversion sur le canal stable.
@@ -634,6 +629,11 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - **Fini quand :** dans QEMU, un appareil bêta passe d’une version stable qui a déjà ce choix à une bêta, à la suivante, puis à la finale, et un appareil stable ne voit que la finale. Le PC réel reste sur Stable, sauf choix contraire.
 - [ ] **Magasin de modules depuis l’appareil :** la page du site existe depuis la 0.8.0. Il reste à parcourir, installer et mettre à jour un module depuis l’administration, sans passer par un fichier `.wasm`, en lisant `modules.json` et son empreinte.
 - [ ] **Publier le code :** le site annonce qu’il arrive bientôt. Trois dépôts à mettre en ligne ; les liens de l’un à l’autre (`../AlbertOSWebsite/…`) ne marchent que sur un poste et sont à remplacer.
+
+Fait dans la 0.10.0, à essayer sur le PC réel :
+
+- [x] **Réveil sans action :** toucher, clic, mouvement, molette ou touche réveillent l’écran sans rien commander. Les gestes restent ignorés une demi-seconde, deux secondes pour un moniteur, et tant que le doigt n’est pas levé.
+- [x] **Veille d’un moniteur :** le signal vidéo s’arrête (`DPMS`) quand l’écran s’éteint. Un écran intégré garde son rétroéclairage coupé, qui se rallume plus vite. Demande un troisième correctif à `i-slint-backend-linuxkms`.
 
 ## À corriger
 

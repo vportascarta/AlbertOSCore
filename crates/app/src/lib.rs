@@ -13,6 +13,7 @@ pub mod logs;
 pub mod notices;
 pub mod notify;
 pub mod past;
+pub mod screen;
 pub mod settings;
 pub mod sound;
 pub mod ssh;

@@ -300,7 +300,7 @@ case $demande in
     wifi-join) rejoindre ;;
     clock) regler_horloge ;;
     screen)
-        # Un moniteur HDMI n'a pas de rétroéclairage à couper : il ne montre que du noir.
+        # Un moniteur n'a pas de rétroéclairage : l'interface arrête elle-même son signal.
         case $(un power) in on) valeur=0 ;; off) valeur=4 ;; *) exit 1 ;; esac
         for ecran in /sys/class/backlight/*/bl_power; do
             [ ! -w "$ecran" ] || echo "$valeur" > "$ecran"

@@ -13,7 +13,7 @@ use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
-use albertos::{notices, past, settings, sound, system, zoom};
+use albertos::{notices, past, screen, settings, sound, system, zoom};
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
 use albertos_core::config::data_folder;
@@ -71,11 +71,18 @@ fn main() -> anyhow::Result<()> {
 
     let window = MainWindow::new().context(tr!("affichage indisponible"))?;
     let view = connect(&window, &control, &commands, received)?;
+    view.borrow_mut().set_guard(screen::guard());
     let face = slint::Timer::default();
     face.start(slint::TimerMode::Repeated, FRAME, {
         let (window, view) = (window.as_weak(), Rc::clone(&view));
+        let mut asleep = false;
         move || {
             if let Some(window) = window.upgrade() {
+                // Ici plutôt qu'à chaque seconde : l'écran se rallume dès le premier geste.
+                let dark = window.global::<State>().get_asleep();
+                if mode == Mode::Os && std::mem::replace(&mut asleep, dark) != dark {
+                    screen::light(!dark);
+                }
                 view.borrow_mut().animate(&window);
             }
         }
@@ -88,16 +95,11 @@ fn main() -> anyhow::Result<()> {
         let notifier = Notifier::from_env();
         let mut state = READY;
         let mut night = None;
-        let mut asleep = false;
         move || {
             if let Some(window) = window.upgrade() {
                 show_time(&window);
                 view.borrow_mut().set_rest(control.config().notify.rest);
                 view.borrow_mut().tick(&window);
-                let dark = window.global::<State>().get_asleep();
-                if mode == Mode::Os && std::mem::replace(&mut asleep, dark) != dark {
-                    light(!dark);
-                }
                 settings::refresh(&window, &control);
                 if mode == Mode::Os {
                     look_at_night(&mut night);
@@ -185,6 +187,7 @@ fn connect(
     window.global::<Grip>().on_released(with(View::release));
     logic.on_touched(with(View::touch));
     logic.on_wake(with(View::wake));
+    follow_pointer(window, &view);
     logic.on_petted(with(View::pet));
     logic.on_leave_talk({
         let (stop, leave) = (send(Command::Stop), with(View::leave_talk));
@@ -237,6 +240,16 @@ fn connect(
     Ok(view)
 }
 
+/// Réveille l'écran éteint quand le pointeur bouge.
+fn follow_pointer(window: &MainWindow, view: &Rc<RefCell<View>>) {
+    let (weak, view) = (window.as_weak(), Rc::clone(view));
+    window.global::<Logic>().on_stir(move |x, y| {
+        if let Some(window) = weak.upgrade() {
+            view.borrow_mut().stir(&window, x, y);
+        }
+    });
+}
+
 /// Joue un son bref, si la personne en veut. L'écran dit la même chose.
 fn chime(control: &Control, sound: Sound) {
     if control.config().notify.sound {
@@ -246,14 +259,6 @@ fn chime(control: &Control, sound: Sound) {
                 tracing::debug!(%error, ?sound, "{}", tr!("geste sans son"));
             }
         });
-    }
-}
-
-/// Allume ou éteint le rétroéclairage, sur un écran qui en a un.
-fn light(on: bool) {
-    let power = if on { "on" } else { "off" };
-    if let Err(error) = Helper::default().ask("screen", &[("power", power)]) {
-        tracing::warn!(%error, "{}", tr!("rétroéclairage inchangé"));
     }
 }
 

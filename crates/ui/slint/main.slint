@@ -97,17 +97,29 @@ export component MainWindow inherits Window {
     Shade { }
     EntryPanel { }
     Banner { width: min(600px, root.width - 2 * Look.margin); }
-    // Noir complet, au-dessus de tout. Le toucher s'arrête ici : on ne veut pas allumer
-    // une lampe en réveillant l'écran.
-    if State.asleep: Rectangle {
-        background: #000000;
-        accessible-role: button;
-        accessible-label: @tr("Écran éteint. Touche pour le réveiller");
-        accessible-action-default => { Logic.wake(); }
-        TouchArea {
+    // Noir complet, au-dessus de tout, puis transparent le temps que l'écran se rallume.
+    // Les gestes s'arrêtent ici : on ne veut pas allumer une lampe en réveillant l'écran.
+    if State.asleep || State.waking: FocusScope {
+        init => { State.held = false; self.focus(); }
+        key-pressed => { Logic.wake(); accept }
+        key-released => { accept }
+        Rectangle {
+            background: State.asleep ? #000000 : transparent;
+            accessible-role: button;
+            accessible-label: @tr("Écran éteint. Touche pour le réveiller");
+            accessible-action-default => { Logic.wake(); }
+        }
+        touch := TouchArea {
             mouse-cursor: none;
-            // Au lever du doigt, sinon la fin du geste atteindrait la page.
-            pointer-event(event) => { if event.kind == PointerEventKind.up { Logic.wake(); } }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.move {
+                    Logic.stir(self.mouse-x, self.mouse-y);
+                } else {
+                    State.held = event.kind == PointerEventKind.down;
+                    Logic.wake();
+                }
+            }
+            scroll-event => { Logic.wake(); accept }
         }
     }
 }
