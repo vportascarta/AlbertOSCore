@@ -169,4 +169,22 @@ mod tests {
         let contract = include_str!("../../../wit/module.wit");
         assert!(contract.starts_with(&format!("package albertos:module@{CURRENT};")));
     }
+
+    #[test]
+    fn chaque_version_porte_son_numero() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../wit/versions");
+        let mut versions = Vec::new();
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_stem().unwrap().to_str().unwrap();
+            let version = name.strip_prefix("module-").unwrap().to_owned();
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(
+                text.starts_with(&format!("package albertos:module@{version};")),
+                "{name}"
+            );
+            versions.push(version);
+        }
+        assert!(versions.iter().any(|version| version == CURRENT));
+    }
 }

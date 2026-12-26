@@ -167,7 +167,8 @@ AlbertOSCore/      le programme, l’image, l’API des modules et ce plan
     ui/          composants Slint et templates de widgets
     app/         programme : relie l’écran, le core, les modules et l’administration
     admin/       page web locale de configuration
-  wit/           API core <-> module ; fait foi
+  wit/           API core <-> module ; fait foi. Une version par fichier, dans versions/ ;
+                 module.wit mène à celle en cours
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
   docs/          guide du core et plaquettes

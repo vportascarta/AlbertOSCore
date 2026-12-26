@@ -50,7 +50,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `crates/app` | Le programme : relie tout, dessine l'état, parle au service système |
 | `crates/demo` | Démonstration, vérification de bout en bout, essai de modules |
 | `crates/test` | Les modules d'essai : `demo`, la maison imaginaire, et `essai`, qui éprouve les limites de l'hôte |
-| `wit/` | API des modules : ce que le core et un module attendent l'un de l'autre |
+| `wit/` | API des modules : ce que le core et un module attendent l'un de l'autre. Un fichier par version dans `versions/` ; `module.wit` est un lien vers celle en cours |
 | `br2-external/` | Tout ce que l'image ajoute à Buildroot, qui n'est jamais modifié |
 | `vendor/` | Deux bibliothèques de Slint copiées et adaptées, refaites par `scripts/vendor-*.sh` ; les correctifs sont dans `vendor/correctifs/` |
 
@@ -71,7 +71,7 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 | Un réglage | `core/config.rs`, `admin/web/settings.js`, puis `app` et `ui/slint/settings.slint` s'il se change à l'écran |
 | Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis la liste `PROVIDERS` de `settings.js` |
 | Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `crates/test/examples/demo`, et `docs/modules.md` d'`AlbertOSModules`. Icônes : `scripts/icones.py` |
-| Une capacité pour les modules | `wit/module.wit` et `host/`. L'API ne change que par une nouvelle version, à copier dans `AlbertOSModules/wit` |
+| Une capacité pour les modules | `wit/` et `host/`. Une version publiée ne change plus : copie-la sous son nouveau numéro, `wit/versions/module-X.Y.Z.wit`, déplace le lien (`ln -sfn versions/module-X.Y.Z.wit wit/module.wit`) et change `CURRENT` dans `host/contract.rs`. Puis copie le dossier dans `AlbertOSModules` : `cp -a wit/. ../AlbertOSModules/wit/` |
 | Une permission de module | `host/manifest.rs` : ajoute-la aussi à `asks_no_more_than`, sinon une mise à jour de la nuit l'obtiendrait sans accord |
 | Une action système | `albertos-system`, la liste des demandes de `post-build.sh`, `app` |
 

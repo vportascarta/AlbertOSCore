@@ -20,7 +20,7 @@ Mets à jour le guide que ton changement concerne, et commite dans chaque dépô
 
 - **Développer AlbertOS :** `docs/core.md`, ici.
 - **S'en servir :** le guide d'utilisation, dans le dépôt du site, dans les cinq langues.
-- **Écrire un module :** `../AlbertOSModules/docs/modules.md`. `wit/module.wit` y a une copie, à
+- **Écrire un module :** `../AlbertOSModules/docs/modules.md`. Le dossier `wit/` y a une copie, à
   reprendre après chaque changement.
 
 Une nouvelle bibliothèque ou ressource s'ajoute à `CREDITS.md`, avec sa licence.
