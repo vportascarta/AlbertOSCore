@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.11.0-beta.1** publiée sur le canal bêta (26 décembre 2026) ; dernière version stable : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.11.0-beta.1** publiée sur le canal bêta (26 décembre 2026) ; la 0.11.0-beta.2 est dans le dépôt, pas publiée ; dernière version stable : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -445,7 +445,7 @@ L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la 
 - **Magasin :** il garde la dernière version de chaque module et dit quel contrat elle suit. Pendant la bêta, les appareils restés en 0.10 ne peuvent donc plus installer de module depuis le magasin ; ceux qu'ils ont continuent de marcher. La 0.11.0 stable réglera cela.
 - **Contrat 0.2 :** remplacé par la v1.beta1, sans cohabitation. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) y passent, comme `demo` et `essai` (`crates/test`). Sur le PC réel, les modules installés seront à mettre à jour juste après l'appareil.
 
-**Publié le 26 décembre 2026 :** la bêta, Météo 0.2.0 et Home Assistant 0.3.0, signés. **Reste :** l'essayer sur le PC réel, sortir la 0.11.0 stable, puis `current-user()` avec l'étape 16.
+**Publié le 26 décembre 2026 :** la bêta, Météo 0.2.0 et Home Assistant 0.3.0, signés. Elle tourne sur le PC réel, avec ses deux modules mis à jour. **Reste :** sortir la 0.11.0 stable, puis `current-user()` avec l'étape 16.
 
 ### 13. Mélangeur et volumes
 
