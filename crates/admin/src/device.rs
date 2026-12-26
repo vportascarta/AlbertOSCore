@@ -112,6 +112,8 @@ pub struct Device {
     pub inputs: Vec<(String, String)>,
     /// Haut-parleurs, de même.
     pub outputs: Vec<(String, String)>,
+    /// Luminosité de l'écran, en pour cent ; rien s'il ne se règle pas d'ici.
+    pub brightness: Option<u8>,
     /// Mise à jour en cours.
     pub update: Update,
     /// Façon dont AlbertOS tourne ; elle décide des réglages offerts.

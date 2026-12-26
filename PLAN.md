@@ -624,6 +624,7 @@ Fait dans la 0.10.0, à essayer sur le PC réel :
 - [x] **Veille d’un moniteur :** le signal vidéo s’arrête (`DPMS`) quand l’écran s’éteint. Un écran intégré garde son rétroéclairage coupé, qui se rallume plus vite. Demande un troisième correctif à `i-slint-backend-linuxkms`.
 - [x] **Éteindre et redémarrer :** `systemd-logind` écoute le bouton et ignore le couvercle ; « Redémarrer » et « Éteindre » sont dans Réglages > À propos et dans l’administration, avec confirmation. Quand systemd arrête l’interface (`SIGTERM`), elle enregistre la conversation et le journal. Refusé pendant l’installation d’une mise à jour. Plus tard, réservé à un administrateur (étape 15), sauf le bouton.
 - [x] **Taille de l’affichage :** `display.scale`, de 100 à 200 % par pas de 5, ou automatique ; dans Réglages > Affichage, à l’accueil et dans l’administration. Jamais moins de 800 × 480 pixels logiques. Les colonnes suivent la place, sans maximum : 4 en 1080p et 9 en 4K à 100 %. Chaque nombre de colonnes garde sa disposition (`display.other_layouts`).
+- [x] **Luminosité :** `display.brightness`, dans Réglages > Affichage et dans l’administration, en système complet. Un écran intégré se règle par `/sys/class/backlight`, un moniteur par DDC/CI, avec l’`i2ctransfer` de BusyBox. Les messages sont essayés sur un vrai moniteur DisplayPort (26 décembre 2026), pas encore depuis l’image.
 
 ## À corriger
 

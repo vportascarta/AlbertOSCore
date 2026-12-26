@@ -30,7 +30,7 @@
          };
  
          //eprintln!("mode {}/{}", width, height);
-+        crate::screen_power::note_connector(connector.interface());
++        crate::screen_power::note_connector(&connector);
  
          Ok(Self {
              drm_device,
@@ -132,7 +132,7 @@
 +#[cfg(all(target_os = "linux", feature = "drm"))]
 +mod screen_power;
 +#[cfg(all(target_os = "linux", feature = "drm"))]
-+pub use screen_power::{screen_is_external, set_screen_on};
++pub use screen_power::{screen_is_external, screen_name, set_screen_on};
 +
  // A test build of this crate also links the library build through the `slint` dev-dependency,
  // and two copies of the `#[no_mangle]` wrappers don't link.
@@ -152,16 +152,18 @@
      }
 --- /dev/null
 +++ b/screen_power.rs
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,42 @@
 +// Copyright © SixtyFPS GmbH <info@slint.dev>
 +// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
 +
 +//! Lets the application stop the video signal, so that an external monitor goes to standby.
 +
++use std::sync::OnceLock;
 +use std::sync::atomic::{AtomicBool, Ordering};
 +
 +static ON: AtomicBool = AtomicBool::new(true);
 +static EXTERNAL: AtomicBool = AtomicBool::new(false);
++static NAME: OnceLock<String> = OnceLock::new();
 +
 +/// Starts or stops the video signal at the next turn of the event loop.
 +/// Nothing is rendered while it is stopped.
@@ -174,12 +176,19 @@
 +    EXTERNAL.load(Ordering::Relaxed)
 +}
 +
++/// Name of the connector in use, such as `HDMI-A-1`, as in `/sys/class/drm`.
++pub fn screen_name() -> Option<&'static str> {
++    NAME.get().map(String::as_str)
++}
++
 +pub(crate) fn wanted() -> bool {
 +    ON.load(Ordering::Relaxed)
 +}
 +
-+pub(crate) fn note_connector(interface: drm::control::connector::Interface) {
++pub(crate) fn note_connector(connector: &drm::control::connector::Info) {
 +    use drm::control::connector::Interface;
++    let interface = connector.interface();
++    let _ = NAME.set(format!("{}-{}", interface.as_str(), connector.interface_id()));
 +    let built_in = matches!(
 +        interface,
 +        Interface::EmbeddedDisplayPort | Interface::LVDS | Interface::DSI | Interface::DPI

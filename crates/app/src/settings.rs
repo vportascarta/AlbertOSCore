@@ -1,8 +1,10 @@
 //! Relie les pages de paramètres à la configuration et au système.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use albertos_core::Error;
+use albertos_i18n::tr;
 use albertos_ui::{
     Fact, FactGroup, Logic, MainWindow, Page, Section, State, UpdateInfo, UpdateStep,
 };
@@ -12,7 +14,7 @@ use crate::control::Control;
 use crate::helper::Helper;
 use crate::system;
 use crate::view::choose;
-use crate::{notices, past, update, welcome};
+use crate::{notices, past, screen, update, welcome};
 use albertos_admin::Backend;
 use albertos_admin::device::{Facts, Request, Step};
 
@@ -114,6 +116,19 @@ fn connect_display(window: &MainWindow, control: &Control) {
             );
         }
     });
+    logic.on_choose_brightness({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |percent| {
+            let percent = u8::try_from(percent.clamp(0, 100)).unwrap_or(100);
+            if let Some(window) = window.upgrade() {
+                window.global::<State>().set_brightness(percent.into());
+            }
+            report(
+                &control,
+                control.change(|config| config.display.brightness = percent),
+            );
+        }
+    });
     logic.on_reduce_motion({
         let control = control.clone();
         move |on| {
@@ -144,12 +159,35 @@ pub fn refresh(window: &MainWindow, control: &Control) {
     if section == Section::Update {
         fill(window, control, section);
     }
+    if section == Section::Screen {
+        show_brightness(window);
+    }
+}
+
+/// Montre la luminosité lue, sauf si elle n'a pas changé : la dernière lecture peut
+/// précéder ce que la personne vient de choisir.
+fn show_brightness(window: &MainWindow) {
+    thread_local! {
+        static SEEN: Cell<Option<u8>> = const { Cell::new(None) };
+    }
+    let found = screen::brightness(&Helper::default());
+    if SEEN.replace(found) != found {
+        let state = window.global::<State>();
+        state.set_brightness(found.map_or(-1, i32::from));
+    }
 }
 
 fn fill(window: &MainWindow, control: &Control, section: Section) {
     let state = window.global::<State>();
     match section {
-        Section::Widgets | Section::Themes | Section::Screen | Section::Time | Section::Sound => {}
+        Section::Widgets | Section::Themes | Section::Time | Section::Sound => {}
+        Section::Screen => {
+            if state.get_os()
+                && let Err(error) = screen::look_at_brightness(&Helper::default())
+            {
+                tracing::warn!(%error, "{}", tr!("luminosité inconnue"));
+            }
+        }
         Section::Language => welcome::show_language(window, control),
         Section::Talk => past::show(window, control),
         Section::Notices => notices::show(window, control),

@@ -100,6 +100,9 @@ msgstr "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branch�
 msgid "Cet écran est trop petit pour une autre taille d’affichage."
 msgstr "Cet écran est trop petit pour une autre taille d’affichage."
 
+msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
+msgstr "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
+
 msgid "Changer"
 msgstr "Changer"
 
@@ -318,6 +321,15 @@ msgstr "Lettres"
 
 msgid "Lire à voix haute"
 msgstr "Lire à voix haute"
+
+msgid "Luminosité"
+msgstr "Luminosité"
+
+msgid "Luminosité de l’écran"
+msgstr "Luminosité de l’écran"
+
+msgid "Luminosité et taille"
+msgstr "Luminosité et taille"
 
 msgid "L’appareil demande l’heure exacte sur Internet."
 msgstr "L’appareil demande l’heure exacte sur Internet."

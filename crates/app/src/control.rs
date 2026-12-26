@@ -26,7 +26,7 @@ use tokio::sync::mpsc;
 use crate::audio::{Alsa, Direction, devices};
 use crate::helper::Helper;
 use crate::history::{History, Item};
-use crate::{hardware, layout, ssh, system, update};
+use crate::{hardware, layout, screen, ssh, system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -502,6 +502,7 @@ impl Backend for Control {
             about: system::about(),
             inputs: devices(Direction::Input),
             outputs: devices(Direction::Output),
+            brightness: screen::brightness(&Helper::default()),
             update: update::status(&Helper::default()),
             mode: system::mode(),
         }
@@ -574,6 +575,10 @@ fn tell_system(before: &Config, after: &Config) -> Result<(), Error> {
     if before.clock.automatic != after.clock.automatic {
         let automatic = if after.clock.automatic { "yes" } else { "no" };
         helper.ask("clock", &[("automatic", automatic)])?;
+    }
+    let brightness = after.display.brightness;
+    if before.display.brightness != brightness && brightness > 0 {
+        screen::set_brightness(&helper, brightness)?;
     }
     if before.ssh != after.ssh {
         let keys = ssh::read_keys(&after.ssh.keys)?;

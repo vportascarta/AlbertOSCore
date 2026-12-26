@@ -5,6 +5,7 @@ import { Stepper, ZonePicker } from "clock.slint";
 import { WifiPicker } from "wifi.slint";
 import { Dropdown } from "dropdown.slint";
 import { EntryField } from "entry.slint";
+import { TintSlider } from "controls.slint";
 import { SizePicker } from "display.slint";
 import { SoundPicker } from "sound.slint";
 import { Look } from "look.slint";
@@ -258,6 +259,18 @@ component ThemesPage inherits VerticalLayout {
 
 component ScreenPage inherits VerticalLayout {
     spacing: 20px;
+    if State.brightness >= 0: Group {
+        title: @tr("Luminosité");
+        // Jamais noir : il faut encore voir le curseur pour la remonter.
+        TintSlider {
+            item: { label: @tr("Luminosité de l’écran"), value: max(State.brightness, 10), minimum: 10, maximum: 100, step: 5, unit: "%" };
+            chosen(value) => { Logic.choose-brightness(value); }
+        }
+    }
+    if State.os && State.brightness < 0: Group {
+        title: @tr("Luminosité");
+        Note { text: @tr("Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."); }
+    }
     if State.scale-largest > 100: Group {
         title: @tr("Taille");
         SizePicker { }
@@ -668,7 +681,7 @@ export component SettingsPage inherits HorizontalLayout {
                 NavItem { section: Section.notices; glyph: LucideIcons.bell(); title: @tr("Notifications"); about: @tr("Minuteurs et rappels"); }
                 NavItem { section: Section.sound; glyph: LucideIcons.volume-2(); title: @tr("Son"); about: @tr("Micro et haut-parleur"); }
                 NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: @tr("Thèmes"); about: @tr("Couleurs et animations"); }
-                NavItem { section: Section.screen; glyph: LucideIcons.monitor(); title: @tr("Affichage"); about: @tr("Taille"); }
+                NavItem { section: Section.screen; glyph: LucideIcons.monitor(); title: @tr("Affichage"); about: State.os ? @tr("Luminosité et taille") : @tr("Taille"); }
                 NavItem { section: Section.language; glyph: LucideIcons.globe(); title: @tr("Langue"); about: @tr("Écran, voix et réponses"); }
                 if State.os: NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: @tr("Réseau"); about: @tr("Connexion et adresses"); }
                 NavItem { section: Section.time; glyph: LucideIcons.clock(); title: State.os ? @tr("Date et heure") : @tr("Fuseau horaire"); about: State.zone-name; }

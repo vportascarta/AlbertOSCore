@@ -1102,6 +1102,12 @@ msgstr "the module stopped"
 msgid "le service a fermé la connexion"
 msgstr "the service closed the connection"
 
+msgid "luminosité inchangée"
+msgstr "brightness unchanged"
+
+msgid "luminosité inconnue"
+msgstr "brightness unknown"
+
 msgid "lundi"
 msgstr "Monday"
 

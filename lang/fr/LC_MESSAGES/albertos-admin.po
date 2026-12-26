@@ -487,6 +487,9 @@ msgstr "Lire à voix haute"
 msgid "Lit les réponses à voix haute. Sans elle, elles restent écrites."
 msgstr "Lit les réponses à voix haute. Sans elle, elles restent écrites."
 
+msgid "Luminosité de l’écran"
+msgstr "Luminosité de l’écran"
+
 msgid "L’appareil demande l’heure exacte sur Internet. Pour la régler à la main, utilise l’écran."
 msgstr "L’appareil demande l’heure exacte sur Internet. Pour la régler à la main, utilise l’écran."
 
@@ -804,6 +807,9 @@ msgstr "S’arrête"
 
 msgid "Taille de l’affichage"
 msgstr "Taille de l’affichage"
+
+msgid "Telle quelle, {value} %"
+msgstr "Telle quelle, {value} %"
 
 msgid "Terminée"
 msgstr "Terminée"

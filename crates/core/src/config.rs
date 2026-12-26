@@ -176,6 +176,8 @@ pub struct Display {
     pub other_layouts: Vec<Vec<Vec<[String; 2]>>>,
     /// Taille de l'affichage, en pour cent ; 0, elle suit l'écran.
     pub scale: u16,
+    /// Luminosité de l'écran, en pour cent ; 0, elle reste telle quelle.
+    pub brightness: u8,
     /// Garde les conversations pour les relire à l'écran.
     pub history: bool,
 }
@@ -189,6 +191,7 @@ impl Default for Display {
             layout: Vec::new(),
             other_layouts: Vec::new(),
             scale: 0,
+            brightness: 0,
             history: true,
         }
     }

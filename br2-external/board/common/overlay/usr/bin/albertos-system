@@ -7,7 +7,7 @@
 #   restart shutdown                redémarrage et arrêt
 #   wifi-scan wifi-join             réseaux, par iwd
 #   clock ssh reset                 heure, accès de dépannage, retour à l'usine
-#   screen                          rétroéclairage, éteint pendant « ne pas déranger »
+#   screen brightness               rétroéclairage éteint au repos, et luminosité
 #   usb PARTITION, usb-off          clé branchée ou retirée (appelé par udev)
 set -u
 umask 077
@@ -263,6 +263,81 @@ rejoindre() {
     fi
 }
 
+# --- Luminosité --------------------------------------------------------------
+
+# Un écran intégré se règle par le noyau, un moniteur par DDC/CI : des messages sur le bus
+# i2c de son câble, à l'adresse 0x37. Le réglage 0x10 est la luminosité.
+ddc_lire() { # bus ; écrit « maximum actuelle »
+    for _ in 1 2 3; do
+        if i2ctransfer -y "$1" w5@0x37 0x51 0x82 0x01 0x10 0xac 2>/dev/null; then
+            # Le moniteur a 40 ms pour préparer sa réponse.
+            sleep 0.06
+            # shellcheck disable=SC2046
+            set -- "$1" $(i2ctransfer -y "$1" r11@0x37 2>/dev/null)
+            if [ $# -eq 12 ] && [ "$4" = 0x02 ] && [ "$5" = 0x00 ] && [ "$6" = 0x10 ]; then
+                somme=80
+                for octet in "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "${10}" "${11}" "${12}"; do
+                    somme=$((somme ^ octet))
+                done
+                [ "$somme" -ne 0 ] || [ $(($8 * 256 + $9)) -eq 0 ] ||
+                    { echo "$(($8 * 256 + $9)) $((${10} * 256 + ${11}))"; return; }
+            fi
+        fi
+        sleep 0.1
+    done
+    return 1
+}
+ddc_ecrire() { # bus valeur
+    haut=$(($2 / 256)) bas=$(($2 % 256))
+    for _ in 1 2 3; do
+        i2ctransfer -y "$1" w7@0x37 0x51 0x84 0x03 0x10 "$haut" "$bas" \
+            $((0x6e ^ 0x51 ^ 0x84 ^ 0x03 ^ 0x10 ^ haut ^ bas)) 2>/dev/null && sleep 0.06 && return
+        sleep 0.1
+    done
+    return 1
+}
+bus_de() { # connecteur, comme HDMI-A-1
+    for prise in /sys/class/drm/card*-"$1"; do
+        for lien in "$prise/ddc" "$prise"/i2c-*; do
+            [ -e "$lien" ] || continue
+            nom=$(basename "$(readlink -f "$lien")")
+            case $nom in i2c-*[!0-9]* | i2c-) ;; i2c-*) echo "${nom#i2c-}"; return ;; esac
+        done
+    done
+    return 1
+}
+regler_luminosite() {
+    sortie=$(un output)
+    voulue=$(un value)
+    case $sortie in *[!A-Za-z0-9-]* | "") return ;; esac
+    case $voulue in
+        "") ;;
+        *[!0-9]* | ????*) return ;;
+        *) [ "$voulue" -ge 10 ] && [ "$voulue" -le 100 ] || return ;;
+    esac
+    lue=
+    case $sortie in
+        eDP-* | LVDS-* | DSI-* | DPI-*)
+            for ecran in /sys/class/backlight/*; do
+                maximum=$(cat "$ecran/max_brightness" 2>/dev/null) || continue
+                [ "$maximum" -gt 0 ] || continue
+                [ -z "$voulue" ] || echo $((maximum * voulue / 100)) > "$ecran/brightness"
+                lue=$((($(cat "$ecran/brightness") * 100 + maximum / 2) / maximum))
+                break
+            done
+            ;;
+        *)
+            if bus=$(bus_de "$sortie") && valeurs=$(ddc_lire "$bus"); then
+                maximum=${valeurs% *}
+                [ -z "$voulue" ] || ddc_ecrire "$bus" $((maximum * voulue / 100))
+                # Relue : un moniteur peut accepter le message et ne rien en faire.
+                valeurs=$(ddc_lire "$bus") && lue=$((${valeurs#* } * 100 / maximum))
+            fi
+            ;;
+    esac
+    printf 'value=%s\n' "$lue" | publier brightness
+}
+
 # --- Heure, SSH, retour à l'usine -------------------------------------------
 
 regler_horloge() {
@@ -316,6 +391,7 @@ case $demande in
             [ ! -w "$ecran" ] || echo "$valeur" > "$ecran"
         done
         ;;
+    brightness) regler_luminosite ;;
     ssh) regler_ssh ;;
     reset)
         # albertos-data efface tout au prochain démarrage, avant que quoi que ce soit

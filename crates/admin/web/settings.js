@@ -459,7 +459,11 @@ function widgets(module, offer, draw) {
 }
 
 export function display(root) {
-  let offered = null;
+  let offered = null, brightness = null;
+  // La valeur lue sur l'écran, tant que la personne n'en a pas choisi.
+  const light = () => choice(t("Luminosité de l’écran"), String(draft.display.brightness),
+    [...(saved.display.brightness ? [] : [["0", t("Telle quelle, {value} %", { value: brightness })]]), ...Array.from({ length: 19 }, (_, step) => [String(10 + 5 * step), `${10 + 5 * step} %`])],
+    (percent) => set(["display", "brightness"], Number(percent)));
   const draw = () => {
     const known = Object.entries(offered ?? {});
     const { rest } = draft.notify;
@@ -476,6 +480,7 @@ export function display(root) {
         choice(t("Langue de l’appareil"), draft.language, [...languages, ...(languages.some(([code]) => code === draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
       group(t("Apparence"), null, choice(t("Thème"), draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
         choice(t("Taille de l’affichage"), String(draft.display.scale), [["0", t("Automatique")], ...Array.from({ length: 21 }, (_, step) => [String(100 + 5 * step), `${100 + 5 * step} %`])], (percent) => set(["display", "scale"], Number(percent))),
+        brightness !== null && light(),
         toggle(["display", "reduce_motion"], t("Réduire les animations"), t("Le visage change d’expression sans bouger."))),
       group(t("Conversation"), null,
         choice(t("Après une réponse, écouter de nouveau"), draft.follow_up, [["question", t("Si l’assistant pose une question")], ["always", t("Toujours, jusqu’à un silence")], ["off", t("Jamais")]], (mode) => set(["follow_up"], mode)),
@@ -495,7 +500,7 @@ export function display(root) {
   };
   draw();
   // Un réglage a pu changer sur l'appareil depuis l'ouverture de la page.
-  Promise.all([api("GET", "/api/device"), refresh()]).then(([device]) => { offered = device.widgets; draw(); })
+  Promise.all([api("GET", "/api/device"), refresh()]).then(([device]) => { offered = device.widgets; brightness = device.brightness; draw(); })
     .catch((error) => { offered = {}; draw(); say(error.message, true); });
 }
 

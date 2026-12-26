@@ -73,6 +73,9 @@ fn main() -> anyhow::Result<()> {
     let window = MainWindow::new().context(tr!("affichage indisponible"))?;
     let view = connect(&window, &control, &commands, received)?;
     view.borrow_mut().set_guard(screen::guard());
+    if mode == Mode::Os {
+        restore_brightness(&control);
+    }
     let face = slint::Timer::default();
     face.start(slint::TimerMode::Repeated, FRAME, {
         let (window, view) = (window.as_weak(), Rc::clone(&view));
@@ -130,6 +133,19 @@ fn main() -> anyhow::Result<()> {
     // Un module ou un son en cours ne retarde pas l'arrêt de l'appareil.
     runtime.shutdown_background();
     shown
+}
+
+/// Remet la luminosité choisie : l'écran peut l'avoir oubliée avec le courant. Sans choix,
+/// la lit seulement, pour la page d'administration.
+fn restore_brightness(control: &Control) {
+    let helper = Helper::default();
+    let done = match control.config().display.brightness {
+        0 => screen::look_at_brightness(&helper),
+        percent => screen::set_brightness(&helper, percent),
+    };
+    if let Err(error) = done {
+        tracing::warn!(%error, "{}", tr!("luminosité inchangée"));
+    }
 }
 
 /// Ferme l'affichage quand le système arrête le programme : `main` enregistre alors ce qui

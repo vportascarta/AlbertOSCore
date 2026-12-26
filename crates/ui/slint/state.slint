@@ -163,6 +163,8 @@ export global State {
     in property <int> scale;
     in property <int> scale-largest: 100;
     in property <float> scale-applied: 100;
+    // En pour cent ; -1 si l'écran ne se règle pas d'ici.
+    in property <int> brightness: -1;
 
     in property <[WidgetGroup]> widget-groups;
     in property <[ThemeChoice]> themes;
@@ -244,6 +246,7 @@ export global Logic {
     callback choose-language(index: int);
     // En pour cent ; 0 pour suivre l'écran.
     callback choose-scale(percent: int);
+    callback choose-brightness(percent: int);
     callback reduce-motion(on: bool);
     callback check-update();
     callback install-update();

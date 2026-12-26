@@ -1102,6 +1102,12 @@ msgstr "o módulo parou"
 msgid "le service a fermé la connexion"
 msgstr "o serviço fechou a conexão"
 
+msgid "luminosité inchangée"
+msgstr "brilho inalterado"
+
+msgid "luminosité inconnue"
+msgstr "brilho desconhecido"
+
 msgid "lundi"
 msgstr "segunda-feira"
 

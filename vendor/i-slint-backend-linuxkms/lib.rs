@@ -54,7 +54,7 @@ mod drmoutput;
 #[cfg(all(target_os = "linux", feature = "drm"))]
 mod screen_power;
 #[cfg(all(target_os = "linux", feature = "drm"))]
-pub use screen_power::{screen_is_external, set_screen_on};
+pub use screen_power::{screen_is_external, screen_name, set_screen_on};
 
 // A test build of this crate also links the library build through the `slint` dev-dependency,
 // and two copies of the `#[no_mangle]` wrappers don't link.

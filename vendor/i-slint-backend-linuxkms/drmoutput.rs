@@ -234,7 +234,7 @@ impl DrmOutput {
         };
 
         //eprintln!("mode {}/{}", width, height);
-        crate::screen_power::note_connector(connector.interface());
+        crate::screen_power::note_connector(&connector);
 
         Ok(Self {
             drm_device,
