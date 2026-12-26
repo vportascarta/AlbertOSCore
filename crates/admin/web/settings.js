@@ -354,7 +354,10 @@ function contractLine(contract) {
       support === "outdated" ? t("Contrat {name} : installe une nouvelle version de ce module.", { name }) : t("Contrat {name} : mets d’abord AlbertOS à jour.", { name }));
 }
 
-function moduleCard({ id, state, error, manifest, digest, used, contract }, remove, erase) {
+// Ce qui est déplié, par module : la page se redessine sans le refermer.
+const unfolded = new Map();
+/** `next` : fiche plus récente du magasin, à installer par `install`. */
+function moduleCard({ id, state, error, manifest, digest, used, contract }, next, { remove, erase, install }) {
   const at = ["modules", id];
   const { settings = [], tools = [], hosts: asked = [], channels = [] } = manifest ?? {};
   const body = stack();
@@ -362,7 +365,8 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
   // D'un module qu'il ne lit pas, l'appareil ne sait rien de plus que le contrat.
   const unread = contract && contract.support !== "supported";
   // Repliées au départ ; un choix redessine la carte, sans refermer ce qui est ouvert.
-  const opened = new Set();
+  if (!unfolded.has(id)) unfolded.set(id, new Set());
+  const opened = unfolded.get(id);
   const section = (key, summary, build) => {
     const box = lazy(summary, build, { open: opened.has(key) });
     // Les listes de choix à l'intérieur envoient les mêmes événements.
@@ -377,7 +381,8 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
     badge.variant = variant;
     badge.textContent = text;
     if (unread) return [];
-    const approve = () => { entry.enabled = true; set([...at, "approved"], digest); draw(); };
+    // Ce qu'on vient d'autoriser est souvent à régler.
+    const approve = () => { entry.enabled = true; set([...at, "approved"], digest); opened.add("config"); draw(); };
     if (!enabled) return [
       entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), used ? t("Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
       h("h3", { class: "wa-heading-s" }, t("Ce module demande")),
@@ -389,7 +394,7 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
         h("li", {}, icon("wrench"), tools.length ? tn(tools.length, "à offrir {n} outil à l’assistant : {names}", "à offrir {n} outils à l’assistant : {names}", { names: tools.map((item) => item.title || item.name).join(", ") }) : t("aucun outil"))),
       manifest && h("div", {}, h("wa-button", { variant: "brand", onclick: approve }, start("check"), entry.approved && entry.enabled ? t("Accepter cette version") : t("Autoriser ce module"))),
     ];
-    return [
+    return [section("config", t("Réglages et permissions"), () => h("div", { class: "wa-stack" }, ...[
       h("wa-switch", { checked: true, hint: t("Il peut joindre les adresses permises et offrir ses outils à l’assistant."), onchange: () => { set([...at, "enabled"], false); draw(); } }, t("Autoriser ce module")),
       settings.filter((item) => !tools.some(({ name }) => name === item.tool)).map((item) => setting(id, item, settings, draw)),
       hosts(id, asked),
@@ -398,7 +403,7 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
         () => h("div", { class: "wa-stack" }, channels.map((item) => channel(id, item, draw)))),
       tools.length > 0 && section("tools", tn(tools.length, "{n} outil offert à l’assistant", "{n} outils offerts à l’assistant"),
         () => h("div", { class: "wa-stack" }, tools.map((item) => tool(id, item, settings, draw)))),
-    ].flat();
+    ].flat().filter(Boolean)))];
   });
   return h("wa-card", {}, h("div", { class: "wa-stack" },
     h("div", { class: "wa-stack wa-gap-2xs" },
@@ -408,6 +413,8 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
       h("p", { class: "about" }, [manifest?.description?.replace(/\.$/, ""), manifest?.id, manifest?.version && t("Version {version}", { version: manifest.version })].filter(Boolean).join(" · ")),
       contractLine(contract)),
     error && !unread && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), error),
+    next && h("div", { class: "wa-split" }, h("p", {}, t("Version {version} disponible", next)),
+      h("wa-button", { size: "s", variant: "brand", onclick: (event) => install(next, event.currentTarget) }, start("download"), t("Mettre à jour"))),
     body,
     h("div", { class: "wa-cluster wa-gap-xs" },
       h("wa-button", { size: "s", appearance: "plain", href: `#/journal?source=${encodeURIComponent(id)}` }, start("list-ul"), t("Voir ses échanges")),
@@ -418,12 +425,14 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, remo
 const compare = (one, other) => one.localeCompare(other, "en", { numeric: true });
 const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
 
+// Un module d'un ancien contrat ne se décrit plus : son nom d'installation le désigne.
+const isSame = ({ id, manifest }, item) => (manifest?.id || id) === item.id;
+const isNewer = (known, item) => compare(item.version, known.manifest?.version ?? "") > 0;
+
 /** Un module du magasin : à installer, à mettre à jour, ou déjà là. */
 function offer(item, install) {
-  // Un module d'un ancien contrat ne se décrit plus : son nom d'installation le désigne.
-  const known = installed.find(({ id, manifest }) => (manifest?.id || id) === item.id);
-  const current = known?.manifest?.version ?? "";
-  const newer = known && compare(item.version, current) > 0;
+  const known = installed.find((module) => isSame(module, item));
+  const newer = known && isNewer(known, item);
   const about = [item.id, t("Version {version}", item), megabytes.format(item.size / 1e6), known && !newer && t("Installé")].filter(Boolean).join(" · ");
   return h("div", { class: "option wa-stack wa-gap-s" },
     h("div", { class: "wa-split" },
@@ -493,7 +502,10 @@ export function modules(root) {
     drawShop();
     try { offered = await api("GET", "/api/store"); } catch (error) { trouble = error.message; }
     drawShop();
+    // Les cartes disent aussi ce qui peut être mis à jour.
+    if (!list.contains(document.activeElement)) drawList();
   };
+  const update = (module) => offered?.find((item) => isSame(module, item) && isNewer(module, item) && item.contract.support === "supported");
   const drawShop = () => shop.replaceChildren(group(t("Magasin de modules"), t("Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."),
     !os && field(["update", "url"], t("Adresse des versions"), { type: "url", placeholder: t("https://exemple.ca/albertos") }),
     toggle(["update", "modules"], t("Mettre à jour la nuit"), t("Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord.")),
@@ -503,7 +515,7 @@ export function modules(root) {
     h("p", { class: "about" }, t("Le code de ces modules est public, avec un guide pour écrire le tien."), " ",
       h("a", { href: "https://github.com/vportascarta/AlbertOSModules", target: "_blank", rel: "noopener noreferrer" }, t("Dépôt des modules sur GitHub")))));
   const draw = () => { drawShop(); drawList(); };
-  const drawList = () => list.replaceChildren(...(installed.length ? installed.map((module) => moduleCard(module, remove, erase)) : [h("div", { class: "empty" },
+  const drawList = () => list.replaceChildren(...(installed.length ? installed.map((module) => moduleCard(module, update(module), { remove, erase, install })) : [h("div", { class: "empty" },
     icon("puzzle-piece"), h("h2", { class: "wa-heading-m" }, t("Aucun module")),
     h("p", {}, t("Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm.")))]));
   drawList();

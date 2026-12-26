@@ -802,6 +802,9 @@ msgstr "Réglages enregistrés."
 msgid "Réglages enregistrés. L’adresse a changé : saisis de nouveau le jeton ou la clé."
 msgstr "Réglages enregistrés. L’adresse a changé : saisis de nouveau le jeton ou la clé."
 
+msgid "Réglages et permissions"
+msgstr "Réglages et permissions"
+
 msgid "Régler"
 msgstr "Régler"
 
@@ -984,6 +987,9 @@ msgstr "Version actuelle : {version}"
 
 msgid "Version {version}"
 msgstr "Version {version}"
+
+msgid "Version {version} disponible"
+msgstr "Version {version} disponible"
 
 msgid "Version {version} disponible."
 msgstr "Version {version} disponible."

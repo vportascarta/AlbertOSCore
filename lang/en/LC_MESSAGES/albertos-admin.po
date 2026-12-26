@@ -802,6 +802,9 @@ msgstr "Settings saved."
 msgid "Réglages enregistrés. L’adresse a changé : saisis de nouveau le jeton ou la clé."
 msgstr "Settings saved. The address has changed: enter the token or key again."
 
+msgid "Réglages et permissions"
+msgstr "Settings and permissions"
+
 msgid "Régler"
 msgstr "Set up"
 
@@ -984,6 +987,9 @@ msgstr "Current version: {version}"
 
 msgid "Version {version}"
 msgstr "Version {version}"
+
+msgid "Version {version} disponible"
+msgstr "Version {version} available"
 
 msgid "Version {version} disponible."
 msgstr "Version {version} available."

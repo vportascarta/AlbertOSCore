@@ -802,6 +802,9 @@ msgstr "Configurações salvas."
 msgid "Réglages enregistrés. L’adresse a changé : saisis de nouveau le jeton ou la clé."
 msgstr "Configurações salvas. O endereço mudou: digite de novo o token ou a chave."
 
+msgid "Réglages et permissions"
+msgstr "Configurações e permissões"
+
 msgid "Régler"
 msgstr "Configurar"
 
@@ -984,6 +987,9 @@ msgstr "Versão atual: {version}"
 
 msgid "Version {version}"
 msgstr "Versão {version}"
+
+msgid "Version {version} disponible"
+msgstr "Versão {version} disponível"
 
 msgid "Version {version} disponible."
 msgstr "Versão {version} disponível."
