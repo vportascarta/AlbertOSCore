@@ -30,6 +30,10 @@ pub mod tool;
 pub mod voice;
 pub mod widget;
 
+/// Nom donné aux serveurs joints. Un pare-feu peut bannir qui n'en donne pas ; celui-ci a la
+/// forme habituelle d'un programme qui n'est pas un navigateur. `albertos-system` a le même.
+pub const USER_AGENT: &str = "Mozilla/5.0 (compatible; AlbertOS)";
+
 #[doc(inline)]
 pub use assistant::{Answer, Assistant};
 #[doc(inline)]

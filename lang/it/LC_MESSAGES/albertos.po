@@ -484,6 +484,9 @@ msgstr "Il promemoria «{title}»"
 msgid "Le serveur annonce une version invalide."
 msgstr "Il server annuncia una versione non valida."
 
+msgid "Le serveur du magasin refuse l’accès (403) : son pare-feu bloque peut-être cette adresse"
+msgstr "Il server del negozio rifiuta l’accesso (403): forse il suo firewall blocca questo indirizzo"
+
 msgid "Le service a coupé la réponse"
 msgstr "Il servizio ha troncato la risposta"
 

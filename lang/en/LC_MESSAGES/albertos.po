@@ -484,6 +484,9 @@ msgstr "The reminder “{title}”"
 msgid "Le serveur annonce une version invalide."
 msgstr "The server announces an invalid version."
 
+msgid "Le serveur du magasin refuse l’accès (403) : son pare-feu bloque peut-être cette adresse"
+msgstr "The store server refuses access (403): its firewall may be blocking this address"
+
 msgid "Le service a coupé la réponse"
 msgstr "The service cut off the reply"
 

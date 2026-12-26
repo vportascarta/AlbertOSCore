@@ -19,6 +19,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 use tokio::time::{sleep, timeout};
+use tokio_tungstenite::accept_hdr_async;
+use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
 
 fn config(id: &str, hosts: &[String], settings: &[(&str, &str)]) -> Config {
     let module = Module {
@@ -236,7 +238,11 @@ async fn reseau_limite_aux_hotes_approuves() {
     });
     tokio::spawn(async move {
         let (stream, _) = ws.accept().await.unwrap();
-        let mut socket = tokio_tungstenite::accept_async(stream).await.unwrap();
+        let named = |request: &Request, response: Response| {
+            assert_eq!(request.headers()["user-agent"], albertos_core::USER_AGENT);
+            Ok(response)
+        };
+        let mut socket = accept_hdr_async(stream, named).await.unwrap();
         let heard = socket.next().await.unwrap().unwrap();
         let echo = format!("écho {}", heard.to_text().unwrap());
         socket.send(echo.into()).await.unwrap();

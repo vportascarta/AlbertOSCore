@@ -52,6 +52,7 @@ impl OpenAi {
             Error::config(tr!("Adresse du service invalide")).with_source(error)
         })?;
         let http = Client::builder()
+            .user_agent(albertos_core::USER_AGENT)
             .connect_timeout(CONNECT_TIMEOUT)
             .read_timeout(READ_TIMEOUT)
             .build()

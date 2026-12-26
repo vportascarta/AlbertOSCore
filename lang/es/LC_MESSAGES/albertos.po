@@ -484,6 +484,9 @@ msgstr "El recordatorio «{title}»"
 msgid "Le serveur annonce une version invalide."
 msgstr "El servidor anuncia una versión no válida."
 
+msgid "Le serveur du magasin refuse l’accès (403) : son pare-feu bloque peut-être cette adresse"
+msgstr "El servidor de la tienda rechaza el acceso (403): quizá su cortafuegos bloquea esta dirección"
+
 msgid "Le service a coupé la réponse"
 msgstr "El servicio ha cortado la respuesta"
 

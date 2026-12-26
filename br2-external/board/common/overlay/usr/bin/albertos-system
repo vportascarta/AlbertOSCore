@@ -46,7 +46,7 @@ echouer() {
 }
 etape() { sed -n 's/^step=//p' "$run/update" 2>/dev/null; }
 reglage() { sed -n "s/^$1=//p" /data/albertos/update.conf 2>/dev/null | head -n 1; }
-telecharger() { curl -fsSL --proto =http,https --connect-timeout 20 "$@"; }
+telecharger() { curl -fsSL -A 'Mozilla/5.0 (compatible; AlbertOS)' --proto =http,https --connect-timeout 20 "$@"; }
 # Vrai si $1 est plus récente que $2, dans l'ordre de RAUC : 0.10.0-beta.2 vient après
 # 0.10.0-beta.1 et avant 0.10.0. « sort -V » met une bêta après la version finale.
 devance() {

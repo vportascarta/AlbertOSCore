@@ -4,11 +4,13 @@ use std::time::Duration;
 
 use albertos_i18n::tr;
 use futures_util::{SinkExt, StreamExt};
+use reqwest::header::{HeaderValue, USER_AGENT};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use url::Url;
 
@@ -57,7 +59,7 @@ impl Network {
         let http = Client::builder()
             .redirect(Policy::none())
             .timeout(REQUEST_TIMEOUT)
-            .user_agent("AlbertOS")
+            .user_agent(albertos_core::USER_AGENT)
             .build()
             .map_err(|error| error.to_string())?;
         let (inbox, received) = mpsc::channel(QUEUE);
@@ -172,11 +174,16 @@ impl Network {
         if self.sockets.len() >= MAX_SOCKETS {
             return Err(tr!("trop de connexions ouvertes").to_owned());
         }
+        let mut request = url
+            .as_str()
+            .into_client_request()
+            .map_err(|error| error.to_string())?;
+        let name = HeaderValue::from_static(albertos_core::USER_AGENT);
+        request.headers_mut().insert(USER_AGENT, name);
         let config = WebSocketConfig::default()
             .max_message_size(Some(MAX_BODY))
             .max_frame_size(Some(MAX_BODY));
-        let connect =
-            tokio_tungstenite::connect_async_with_config(url.as_str(), Some(config), true);
+        let connect = tokio_tungstenite::connect_async_with_config(request, Some(config), true);
         let (socket, _response) = timeout(REQUEST_TIMEOUT, connect)
             .await
             .map_err(|_elapsed| tr!("connexion trop lente").to_owned())?

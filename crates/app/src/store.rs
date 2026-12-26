@@ -168,6 +168,8 @@ async fn download(base: &str, file: &str, most: usize) -> Result<Vec<u8>, Error>
     }
     let lost = |error| Error::config(tr!("Magasin de modules injoignable")).with_source(error);
     let client = Client::builder()
+        // Sans nom, un pare-feu nous prend pour un robot et bannit l'adresse de la maison.
+        .user_agent(albertos_core::USER_AGENT)
         .connect_timeout(CONNECT)
         .timeout(WHOLE)
         .build()
@@ -177,6 +179,11 @@ async fn download(base: &str, file: &str, most: usize) -> Result<Vec<u8>, Error>
     if response.status() == StatusCode::NOT_FOUND {
         return Err(Error::config(tr!(
             "Il n’y a pas de magasin à cette adresse"
+        )));
+    }
+    if response.status() == StatusCode::FORBIDDEN {
+        return Err(Error::config(tr!(
+            "Le serveur du magasin refuse l’accès (403) : son pare-feu bloque peut-être cette adresse"
         )));
     }
     if let Err(error) = response.error_for_status_ref() {
@@ -223,7 +230,10 @@ mod tests {
                 let line = String::from_utf8_lossy(&request[..length]).into_owned();
                 let path = line.split(' ').nth(1).unwrap_or_default();
                 let found = files.iter().find(|(name, _)| path == format!("/{name}"));
+                let named = line.contains(albertos_core::USER_AGENT);
                 let (status, body) = match found {
+                    _ if !named => ("403 Forbidden", &b""[..]),
+                    Some((_, body)) if body == b"interdit" => ("403 Forbidden", &b""[..]),
                     Some((_, body)) => ("200 OK", body.as_slice()),
                     None => ("404 Not Found", &b""[..]),
                 };
@@ -297,5 +307,8 @@ mod tests {
         list(&empty, "fr").await.unwrap_err();
         let broken = site(vec![("modules.json", b"{".to_vec())]).await;
         list(&broken, "fr").await.unwrap_err();
+        let closed = site(vec![("modules.json", b"interdit".to_vec())]).await;
+        let refused = list(&closed, "fr").await.unwrap_err();
+        assert!(refused.message().contains("403"), "{refused}");
     }
 }

@@ -484,6 +484,9 @@ msgstr "Le rappel « {title} »"
 msgid "Le serveur annonce une version invalide."
 msgstr "Le serveur annonce une version invalide."
 
+msgid "Le serveur du magasin refuse l’accès (403) : son pare-feu bloque peut-être cette adresse"
+msgstr "Le serveur du magasin refuse l’accès (403) : son pare-feu bloque peut-être cette adresse"
+
 msgid "Le service a coupé la réponse"
 msgstr "Le service a coupé la réponse"
 

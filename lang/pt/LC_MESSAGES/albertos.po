@@ -484,6 +484,9 @@ msgstr "O lembrete “{title}”"
 msgid "Le serveur annonce une version invalide."
 msgstr "O servidor anuncia uma versão inválida."
 
+msgid "Le serveur du magasin refuse l’accès (403) : son pare-feu bloque peut-être cette adresse"
+msgstr "O servidor da loja recusa o acesso (403): o firewall dele talvez bloqueie este endereço"
+
 msgid "Le service a coupé la réponse"
 msgstr "O serviço cortou a resposta"
 
