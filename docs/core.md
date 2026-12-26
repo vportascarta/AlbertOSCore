@@ -50,7 +50,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `crates/app` | Le programme : relie tout, dessine l'état, parle au service système |
 | `crates/demo` | Démonstration, vérification de bout en bout, essai de modules |
 | `crates/test` | Les modules d'essai : `demo`, la maison imaginaire, et `essai`, qui éprouve les limites de l'hôte |
-| `wit/` | Contrat entre le core et les modules |
+| `wit/` | API des modules : ce que le core et un module attendent l'un de l'autre |
 | `br2-external/` | Tout ce que l'image ajoute à Buildroot, qui n'est jamais modifié |
 | `vendor/` | Deux bibliothèques de Slint copiées et adaptées, refaites par `scripts/vendor-*.sh` ; les correctifs sont dans `vendor/correctifs/` |
 
@@ -60,7 +60,7 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 
 **Sans demande :** `core/reminder.rs` garde minuteurs, rappels, tâches et notifications dans SQLite et surveille les échéances. `core/background.rs` les fait sonner et mène les tâches avec `Assistant::check`, muet à l'écran et sans mémoire de la conversation. Un outil peut s'exclure de ces tâches avec `ToolProvider::in_background`. **Notifications des modules :** `Notifier` (`host/instance.rs`) vérifie le canal, `Reminders::post` applique le choix de la personne et reconnaît ce qui a déjà été vu, et `Assistant::analyze` traite le texte comme une donnée étrangère, sans outils par défaut. Les sons sont dans `crates/core/sounds`, en WAV non compressé.
 
-**Modules :** l'hôte garde pour chacun `modules/ID/settings.toml`, ses réglages, et `modules/ID/data.db`, sa base privée (`host/storage.rs`, qui filtre chaque instruction et limite la place, le temps et les écritures). `host/contract.rs` lit le contrat inscrit dans le fichier et dit s'il est pris en charge. `app/shelf.rs` montre les versions du magasin et les accords ; `Control::update_modules` installe la nuit celles qui sont signées et ne demandent rien de plus.
+**Modules :** l'hôte garde pour chacun `modules/ID/settings.toml`, ses réglages, et `modules/ID/data.db`, sa base privée (`host/storage.rs`, qui filtre chaque instruction et limite la place, le temps et les écritures). `host/contract.rs` lit l'API inscrite dans le fichier et dit si elle est prise en charge. `app/shelf.rs` montre les versions du magasin et les accords ; `Control::update_modules` installe la nuit celles qui sont signées et ne demandent rien de plus.
 
 **Droits :** le programme tourne sans privilège. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
 
@@ -71,7 +71,7 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 | Un réglage | `core/config.rs`, `admin/web/settings.js`, puis `app` et `ui/slint/settings.slint` s'il se change à l'écran |
 | Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis la liste `PROVIDERS` de `settings.js` |
 | Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `crates/test/examples/demo`, et `docs/modules.md` d'`AlbertOSModules`. Icônes : `scripts/icones.py` |
-| Une capacité pour les modules | `wit/module.wit` et `host/`. Le contrat ne change que par une nouvelle version, à copier dans `AlbertOSModules/wit` |
+| Une capacité pour les modules | `wit/module.wit` et `host/`. L'API ne change que par une nouvelle version, à copier dans `AlbertOSModules/wit` |
 | Une permission de module | `host/manifest.rs` : ajoute-la aussi à `asks_no_more_than`, sinon une mise à jour de la nuit l'obtiendrait sans accord |
 | Une action système | `albertos-system`, la liste des demandes de `post-build.sh`, `app` |
 
@@ -205,7 +205,7 @@ scripts/gen-keys.sh
 scripts/gen-keys.sh modules
 ```
 
-`scripts/preparer.py` d'`AlbertOSModules` signe alors chaque fiche : identifiant, version, contrat et empreinte du fichier. Sans cette clé, les modules se publient non signés et ne se mettent pas à jour seuls.
+`scripts/preparer.py` d'`AlbertOSModules` signe alors chaque fiche : identifiant, version, API et empreinte du fichier. Sans cette clé, les modules se publient non signés et ne se mettent pas à jour seuls.
 
 Rien de tout cela ne va dans Git. Une image ne contient aucune clé privée.
 
@@ -236,7 +236,7 @@ Avec Claude, demande simplement de publier : le skill `publier-version` suit ces
 1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. Le numéro est celui de `Cargo.toml` ; `scripts/version.sh` le change, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md). Une version d'essai, `0.11.0-beta.1`, suit les mêmes étapes, mais ne s'annonce qu'aux appareils du canal bêta.
 2. Si l'interface a changé, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`. Celles du site restent dans `output/visuels`, où son dépôt les prend.
 3. Construis **sans** `ALBERTOS_SSH_KEY` : `scripts/build.sh x86_64`.
-4. Essaie l'image dans QEMU, neuve puis comme mise à jour de la version publiée : `scripts/essayer-image.py`. Après un changement de l'arrêt, de la veille ou des mises à jour, lance aussi `scripts/essayer-appareil.py`, environ douze minutes ; après un changement du contrat, du magasin ou de la signature des modules, `scripts/essayer-modules.py`, environ cinq. Les machines s'ouvrent dans une fenêtre ; `ALBERTOS_ECRAN=none` les cache.
+4. Essaie l'image dans QEMU, neuve puis comme mise à jour de la version publiée : `scripts/essayer-image.py`. Après un changement de l'arrêt, de la veille ou des mises à jour, lance aussi `scripts/essayer-appareil.py`, environ douze minutes ; après un changement de l'API, du magasin ou de la signature des modules, `scripts/essayer-modules.py`, environ cinq. Les machines s'ouvrent dans une fenêtre ; `ALBERTOS_ECRAN=none` les cache.
 5. Prépare les fichiers à servir :
 
    ```sh

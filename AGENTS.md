@@ -45,7 +45,7 @@ qui change pour l'utilisateur.
 `scripts/version.sh 0.4.0` change le numéro partout et efface les compilations de
 l'ancienne version, que Cargo garderait. Le dépôt du site refuse de publier une
 version dont les nouveautés manquent. Chaque module et
-le contrat WIT ont leur propre version.
+l'API des modules ont leur propre version.
 
 ## Skills
 
@@ -63,5 +63,5 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 scripts/build-modules.sh                                         # crates/test, avant les tests ignorés
 WYOMING_PYTHON=/chemin/venv/bin/python cargo test -- --ignored   # pip install wyoming
-../AlbertOSModules/scripts/verifier.sh                            # si l'hôte ou le contrat a changé
+../AlbertOSModules/scripts/verifier.sh                            # si l'hôte ou l'API a changé
 ```

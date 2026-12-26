@@ -28,7 +28,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 1. Wyoming sur tes services | Fait : client vérifié contre la bibliothèque officielle |
 | 2. Interface adaptable | Refaite : page de repos, conversation en bulles, paramètres par catégories, dix thèmes et visage ; dessinée à trois tailles par `crates/app/tests/rendu.rs` |
 | 3. Assistant du core | Fait : quatre interfaces, adaptateurs compatible OpenAI et Claude, repli |
-| 4. Modules WASM | Fait : contrat WIT, réseau limité, rechargement à chaud, module météo |
+| 4. Modules WASM | Fait : API des modules (WIT), réseau limité, rechargement à chaud, module météo |
 | 5. Home Assistant | Fait : entités permises, commandes, confirmations, cartes par pièce, couleur des lampes, commandes des cartes de Mushroom |
 | 6. Voix | Faite : bouton, fin de parole, interruption |
 | 7. Image x86\_64 | Faite : accueil au doigt avec et sans câble, `/data` chiffré et rouvert par la puce, disque illisible sans elle, retour à l’usine ; en service sur un PC réel |
@@ -64,7 +64,7 @@ scripts/run-qemu.sh --neuf
 
 ### Documentation
 
-Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans le dépôt du site ; modules dans `AlbertOSModules/docs`, écrit pour être donné à Claude. Celui du core couvre la construction, les clés et la publication. Dans le dépôt des modules, `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets. Un module peut vivre hors du dépôt et dans un autre langage : le programme embarque le contrat et le banc d’essai ; `AlbertOSModules/scripts/nouveau-projet.sh` part d’un exemple en Rust, JavaScript ou Python, et `scripts/essayer-exemples.sh` les essaie. Le contrat 0.2 nomme `configure` l’ancienne fonction `init`, qui faisait planter l’outil Python.
+Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans le dépôt du site ; modules dans `AlbertOSModules/docs`, écrit pour être donné à Claude. Celui du core couvre la construction, les clés et la publication. Dans le dépôt des modules, `scripts/nouveau-module.sh` crée un squelette et `scripts/essayer-module.sh` l’essaie dans le vrai hôte, avec une image de ses widgets. Un module peut vivre hors du dépôt et dans un autre langage : le programme embarque l’API et le banc d’essai ; `AlbertOSModules/scripts/nouveau-projet.sh` part d’un exemple en Rust, JavaScript ou Python, et `scripts/essayer-exemples.sh` les essaie. L’API 0.2 nomme `configure` l’ancienne fonction `init`, qui faisait planter l’outil Python.
 
 ### Décisions prises en route
 
@@ -74,7 +74,7 @@ Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans le dépôt du
 - **Rendu logiciel sur x86\_64** (`SLINT_BACKEND=linuxkms-software`) : aucun pilote OpenGL dans l’image. La variante `device-gpu` servira au Pi.
 - **Claude par son SDK Rust officiel**, encore en bêta.
 - **Aucun module dans l’image** (24 décembre 2026) : copiés au premier démarrage seulement, ils n’étaient jamais mis à jour. Un appareil neuf démarre sans module et on les installe par un fichier `.wasm`, pris dans le magasin du site.
-- **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOSCore`, `AlbertOSModules` et celui du site, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement du contrat demande deux commits, le core d’abord.
+- **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOSCore`, `AlbertOSModules` et celui du site, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement de l’API demande deux commits, le core d’abord.
 - **Version et nouveautés par module :** chaque changement monte la version du module ; `scripts/version.py` le contrôle et en tire le journal. Un module dit la première version d’AlbertOS où il marche (`albertos`), et un appareil plus ancien le refuse depuis la 0.8.0.
 - **Identifiant de module** (24 décembre 2026) : chaque module déclare le sien, `auteur.module`, comme `albertos.meteo`. À l'installation, il dit quel module mettre à jour, quel que soit le nom du fichier. Un ancien `meteo` sans identifiant devient ainsi `albertos.meteo` sans perdre ses réglages. L'identifiant ne prouve pas l'auteur : chaque fichier attend toujours un accord. Un module se retire depuis sa carte, avec ses réglages.
 - **Magasin de modules :** une page du site, avec version, nouveautés, adresses jointes et empreinte. La page Modules de l’administration le lit aussi, pour installer et mettre à jour sans fichier.
@@ -152,7 +152,7 @@ Le core ne parle qu’à quatre interfaces Rust : `LanguageModel`, `SpeechToText
 
 ```text
 AlbertOS/          simple dossier, pas un dépôt ; son CLAUDE.md présente les trois
-AlbertOSCore/      le programme, l’image, le contrat et ce plan
+AlbertOSCore/      le programme, l’image, l’API des modules et ce plan
   AGENTS.md      consignes pour les agents et les contributeurs
   .claude/skills/  skills des agents, dont les règles Rust
   crates/
@@ -167,7 +167,7 @@ AlbertOSCore/      le programme, l’image, le contrat et ce plan
     ui/          composants Slint et templates de widgets
     app/         programme : relie l’écran, le core, les modules et l’administration
     admin/       page web locale de configuration
-  wit/           contrat core <-> module ; fait foi
+  wit/           API core <-> module ; fait foi
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
   docs/          guide du core et plaquettes
@@ -180,7 +180,7 @@ AlbertOSModules/   les modules, chacun avec sa version
   docs/          guide pour écrire un module
   outils/        contrôles communs à tous les modules
   scripts/       nouveau-module.sh, nouveau-projet.sh, essayer-module.sh, version.py, verifier.sh, preparer.py, fiche.py
-  wit/           copie du contrat
+  wit/           copie de l’API
 Dépôt du site      ce qui est en ligne
   site/          pages, vidéo, nouveautes.json
   guide/         guide d’utilisation, en cinq langues
@@ -193,7 +193,7 @@ Dépôt du site      ce qui est en ligne
 
 | Changement | Où, dans l’ordre |
 | --- | --- |
-| Contrat ou hôte | `AlbertOSCore`, puis copie de `wit/module.wit` dans `AlbertOSModules`, dont `scripts/verifier.sh` essaie les modules dans le vrai hôte |
+| API ou hôte | `AlbertOSCore`, puis copie de `wit/module.wit` dans `AlbertOSModules`, dont `scripts/verifier.sh` essaie les modules dans le vrai hôte |
 | Module | `AlbertOSModules` ; `scripts/preparer.py` le signe, puis le dépôt du site le range dans son magasin |
 | Version d’AlbertOS | `AlbertOSCore`, avec ses nouveautés et le guide dans le dépôt du site |
 
@@ -246,7 +246,7 @@ world module {
 - **Permissions :** un module ne voit que sa configuration (jetons compris) et les hôtes approuvés à l’installation. Il reste chargé entre les appels pour garder ses connexions.
 - **Limites :** plafonds de mémoire et de temps par appel.
 - **Ajout :** un `.wasm` déposé dans `/data/modules`, rechargé à chaud ; l’ancienne version reste en cas d’échec.
-- **Versions :** WASI 0.2 (`wasm32-wasip2`) au début ; le contrat WIT n’évolue que par nouvelle version, et l’ancienne restera acceptée un temps à partir de la v1 (étape 12).
+- **Versions :** WASI 0.2 (`wasm32-wasip2`) au début ; l’API des modules n’évolue que par nouvelle version, et l’ancienne restera acceptée un temps à partir de la v1 (étape 12).
 
 ## Sécurité
 
@@ -281,7 +281,7 @@ Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont 
 - **Conversation :** elle remplace les widgets dès qu’on parle ou écrit. Les widgets des outils prennent place dans le fil. Retour au repos après une minute de calme.
 - **Accueil au premier démarrage :** langue, sur un écran à part, code d’administration, réseau, son, puis code QR vers l’administration pour régler le reste. L’étape du réseau est sautée si un câble répond déjà ; sans Wi-Fi ni câble, elle demande d’en brancher un et repart seule dès qu’il répond.
 - **Notifications :** un minuteur reste affiché avec son compte à rebours ; un rappel ou le résultat d’une tâche programmée arrive en bannière, puis attend dans le volet. Tout est dans SQLite et survit à un arrêt. Un minuteur ignore les réglages d’horloge tant que l’appareil reste allumé.
-- **Canaux des modules :** chaque sorte de notification est affichée, silencieuse, analysée par l’assistant ou ignorée, au choix de la personne. Une notification déjà vue ne revient pas. Le texte d’un module est tenu pour étranger : l’analyse n’a pas d’outils, sauf permission par canal. `notify` et `withdraw` s’ajoutent au contrat sans casser les modules existants.
+- **Canaux des modules :** chaque sorte de notification est affichée, silencieuse, analysée par l’assistant ou ignorée, au choix de la personne. Une notification déjà vue ne revient pas. Le texte d’un module est tenu pour étranger : l’analyse n’a pas d’outils, sauf permission par canal. `notify` et `withdraw` s’ajoutent à l’API sans casser les modules existants.
 - **Son :** micro et haut-parleur se choisissent et s’essaient à l’accueil et dans les réglages.
 - **Tâches programmées :** une demande faite en arrière-plan à intervalle ou à heure fixe. Le modèle répond « RIEN » s’il n’y a rien à signaler ; sinon, une seule notification par tâche, mise à jour ou retirée au passage suivant. Une tâche ne peut pas en créer d’autres.
 - **Page de repos :** Réglages > Widgets > Déplacer les widgets, puis glisser. La disposition est gardée ; un nouveau widget va au bout de la colonne la plus courte.
@@ -376,7 +376,7 @@ flowchart TD
 1. **Wyoming sur tes services :** essai avec l’outil `wyoming-cli`.
 2. **Interface adaptable** en fenêtre sur ton PC, avec l’animation du core.
 3. **Assistant du core :** les quatre interfaces, l’adaptateur compatible OpenAI branché sur Ollama, un premier outil écrit en dur.
-4. **Modules WASM :** contrat WIT, capacités réseau et premier module.
+4. **Modules WASM :** API des modules (WIT), capacités réseau et premier module.
 5. Module **Home Assistant :** connexion WebSocket, entités permises, confirmations et tuiles.
 6. **Voix :** micro, haut-parleur, bouton pour parler.
 7. **Image x86\_64** dans QEMU, puis sur un PC réel.
@@ -391,7 +391,7 @@ flowchart TD
 
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
-| 12. Contrat à interfaces versionnées | **Fait (0.11.0-beta.1)** : contrat v1.beta1 ; la cohabitation des contrats vient avec la v1 | |
+| 12. API des modules à interfaces versionnées | **Fait (0.11.0-beta.1)** : API v1.beta1 ; la cohabitation des versions vient avec la v1 | |
 | 13. Mélangeur et volumes | Volumes séparés, sons qui se superposent | |
 | 14. Pages de widgets | Plusieurs pages de repos | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
@@ -400,22 +400,22 @@ flowchart TD
 | 18. Musique | Lecteur Sendspin | 13 |
 | 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
 
-L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17, et la 18 après la 13, peuvent être avancées : elles ne touchent pas aux profils.
+L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17, et la 18 après la 13, peuvent être avancées : elles ne touchent pas aux profils.
 
-### 12. Contrat à interfaces versionnées
+### 12. API des modules à interfaces versionnées
 
-**Problème :** les fonctions du contrat 0.2 sont posées directement dans le `world`. Elles n'ont donc aucune version dans le fichier compilé, et Wasmtime ne peut pas rapprocher deux versions compatibles. Il ne le fait que pour des interfaces nommées, comme `albertos:module/http@1.2.0`.
+**Problème :** les fonctions de l'API 0.2 sont posées directement dans le `world`. Elles n'ont donc aucune version dans le fichier compilé, et Wasmtime ne peut pas rapprocher deux versions compatibles. Il ne le fait que pour des interfaces nommées, comme `albertos:module/http@1.2.0`.
 
 - **Forme :** une interface par capacité fournie (`log`, `http`, `websocket`, `notifications`, `context`) et une interface `guest` pour ce que le module écrit.
-- **Version :** le contrat s'appelle **v1.beta1**, `1.0.0-beta.1` dans le fichier (décidé le 26 décembre 2026, à la place de 0.3.0). Une bêta ne marche qu'avec elle-même ; à partir de la v1, Wasmtime rapproche toutes les 1.x.
+- **Version :** l'API s'appelle **v1.beta1**, `1.0.0-beta.1` dans le fichier (décidé le 26 décembre 2026, à la place de 0.3.0). Une bêta ne marche qu'avec elle-même ; à partir de la v1, Wasmtime rapproche toutes les 1.x.
 - **Base privée :** chaque module a son fichier SQLite, avec tout le SQL utile : `execute` et `batch`. Il ne voit que le sien. Une liste d'autorisations refuse le reste (`ATTACH`, `VACUUM`, tables temporaires) ; la place est limitée, 10 Mo au départ, comme la durée et les écritures d'une instruction.
 - **Octets par HTTP :** `fetch` envoie et reçoit des images ou des fichiers ; `request` reste pour le texte.
 - **Réglages :** un `settings.toml` par module, dans son dossier. La section `modules` de `config.toml` reste écrite, figée, pour un retour à la version précédente.
-- **Le contrat remplace la version minimale :** un module ne déclare plus `albertos`. La fiche du magasin garde ce numéro, tiré du contrat, pour les appareils d'avant la 0.11.0.
-- **Contrat montré partout :** carte du module, magasin, Réglages > Modules, et une notification quand un module autorisé n'est plus pris en charge.
+- **L'API remplace la version minimale :** un module ne déclare plus `albertos`. La fiche du magasin garde ce numéro, tiré de l'API, pour les appareils d'avant la 0.11.0.
+- **API montrée partout :** carte du module, magasin, Réglages > Modules, et une notification quand un module autorisé n'est plus pris en charge.
 - **Signature :** la clé des modules vient de la même autorité que celle du système, avec un usage à part. L'appareil met à jour seul, la nuit et si on le veut, les modules signés dont la nouvelle version ne demande rien de plus. Un module non signé s'installe à la main.
 - **Dossiers indépendants :** chaque module d'`AlbertOSModules` est un projet à part, dans le langage de son choix.
-- **Avant la v1 :** un changement cassant est permis, sans cohabitation. L'hôte n'accepte que le contrat courant et refuse un module d'un ancien contrat avec une phrase claire, qui demande sa nouvelle version ; ses réglages restent en place. Les nouveautés l'annoncent, et les modules recompilés entrent au magasin en même temps.
+- **Avant la v1 :** un changement cassant est permis, sans cohabitation. L'hôte n'accepte que l'API courante et refuse un module d'une ancienne API avec une phrase claire, qui demande sa nouvelle version ; ses réglages restent en place. Les nouveautés l'annoncent, et les modules recompilés entrent au magasin en même temps.
 - **Essai :** cette étape sort d’abord sur le canal bêta (`0.11.0-beta.1`), avec ses modules recompilés.
 - **Passage à la v1 :** ta décision, au plus tôt après l'étape 16. La dépréciation progressive commence là.
 - **`context`** : `supports(nom)` dit si l'hôte connaît un widget ou une capacité, `current-user()` dit pour qui le module travaille (étape 16).
@@ -429,21 +429,21 @@ L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la 
 | Nouvelle fonction à écrire par le module | Oui, dans une interface facultative à part, que l'hôte cherche sans l'exiger |
 | Champ ajouté à un `record`, signature ou sens modifiés | Non : version 2, à côté de la 1 |
 
-**Dépréciation progressive, à partir de la v1 :** un changement cassant ne coupe jamais un module d'un coup. L'ancien contrat et le nouveau marchent ensemble un bout de temps, sur le même appareil.
+**Dépréciation progressive, à partir de la v1 :** un changement cassant ne coupe jamais un module d'un coup. L'ancienne API et la nouvelle marchent ensemble un bout de temps, sur le même appareil.
 
-| Phase | Ancien contrat | Ce que voit la personne |
+| Phase | Ancienne API | Ce que voit la personne |
 | --- | --- | --- |
 | 1. Cohabitation | Marche comme avant, sans nouvelle capacité | Rien |
 | 2. Déprécié | Marche encore | Sur la fiche du module et dans le journal : « à mettre à jour avant la version X » |
 | 3. Retiré | Refusé, avec une phrase claire ; le module et ses réglages restent en place | Le module demande sa nouvelle version |
 
 - **Durée :** au moins six mois entre les phases 1 et 3, dont trois en phase 2. Le retrait est annoncé dans les nouveautés, avec la version où il aura lieu.
-- **Dans l'hôte :** un dossier `wit/` et un `bindgen!` par contrat encore accepté, et un trait interne `Guest` avec un adaptateur pour chacun. Le reste du core ne connaît que `Guest` ; retirer un contrat revient à effacer son adaptateur.
-- **Mise à jour d'un module :** il garde son identifiant, ses réglages, ses hôtes approuvés et la place de ses widgets en changeant de contrat.
-- **Garde-fous dans les tests, avec la v1 :** le contrat publié est copié dans `wit/publie/`, dans `AlbertOSCore`, et comparé par `wit_component::semver_check`. Un `.wasm` compilé par version publiée y est gardé et relancé à chaque test : c'est la vraie preuve.
-- **Dans `AlbertOSModules` :** il garde une copie du seul contrat le plus récent, celui que ses modules visent. Le contrôle de `scripts/verifier.sh`, qui exige une copie identique, convient jusqu'à la v1 ; il sera ensuite à adapter aux dossiers par version.
-- **Magasin :** il garde la dernière version de chaque module et dit quel contrat elle suit. Pendant la bêta, les appareils restés en 0.10 ne peuvent donc plus installer de module depuis le magasin ; ceux qu'ils ont continuent de marcher. La 0.11.0 stable réglera cela.
-- **Contrat 0.2 :** remplacé par la v1.beta1, sans cohabitation. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) y passent, comme `demo` et `essai` (`crates/test`). Sur le PC réel, les modules installés seront à mettre à jour juste après l'appareil.
+- **Dans l'hôte :** un dossier `wit/` et un `bindgen!` par API encore acceptée, et un trait interne `Guest` avec un adaptateur pour chacun. Le reste du core ne connaît que `Guest` ; retirer une API revient à effacer son adaptateur.
+- **Mise à jour d'un module :** il garde son identifiant, ses réglages, ses hôtes approuvés et la place de ses widgets en changeant d'API.
+- **Garde-fous dans les tests, avec la v1 :** l'API publiée est copiée dans `wit/publie/`, dans `AlbertOSCore`, et comparée par `wit_component::semver_check`. Un `.wasm` compilé par version publiée y est gardé et relancé à chaque test : c'est la vraie preuve.
+- **Dans `AlbertOSModules` :** il garde une copie de la seule API la plus récente, celle que ses modules visent. Le contrôle de `scripts/verifier.sh`, qui exige une copie identique, convient jusqu'à la v1 ; il sera ensuite à adapter aux dossiers par version.
+- **Magasin :** il garde la dernière version de chaque module et dit quelle API elle suit. Pendant la bêta, les appareils restés en 0.10 ne peuvent donc plus installer de module depuis le magasin ; ceux qu'ils ont continuent de marcher. La 0.11.0 stable réglera cela.
+- **API 0.2 :** remplacée par la v1.beta1, sans cohabitation. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) y passent, comme `demo` et `essai` (`crates/test`). Sur le PC réel, les modules installés seront à mettre à jour juste après l'appareil.
 
 **Publié le 26 décembre 2026 :** la bêta, Météo 0.2.0 et Home Assistant 0.3.0, signés. Elle tourne sur le PC réel, avec ses deux modules mis à jour. **Reste :** sortir la 0.11.0 stable, puis `current-user()` avec l'étape 16.
 
@@ -531,7 +531,7 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 - **Coût :** le code compilé est partagé, seule la mémoire de travail se multiplie. À mesurer avec un module Python, le plus lourd, et quatre personnes.
 - **Preuve :** le module calendrier, prévu mais jamais écrit, naît dans `AlbertOSModules` et devient le premier module `user`.
 
-**Fini quand :** deux personnes ont chacune leur agenda sans voir celui de l'autre, y compris dans les outils, les notifications et le journal. Le contrat peut alors passer en v1, si tu le décides.
+**Fini quand :** deux personnes ont chacune leur agenda sans voir celui de l'autre, y compris dans les outils, les notifications et le journal. L'API peut alors passer en v1, si tu le décides.
 
 ### 17. Voix locale
 

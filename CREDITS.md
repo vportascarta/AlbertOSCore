@@ -26,7 +26,7 @@ AlbertOS repose sur le travail de ces projets. Leurs licences restent les leurs 
 | --- | --- | --- |
 | [Tokio](https://tokio.rs), [futures-util](https://github.com/rust-lang/futures-rs), [async-trait](https://github.com/dtolnay/async-trait) | Tâches asynchrones | MIT ; MIT ou Apache-2.0 |
 | [Wasmtime](https://wasmtime.dev) | Exécute les modules, isolés | Apache-2.0 avec exception LLVM |
-| [wit-bindgen](https://github.com/bytecodealliance/wit-bindgen) | Contrat des modules | Apache-2.0 avec exception LLVM, ou MIT |
+| [wit-bindgen](https://github.com/bytecodealliance/wit-bindgen) | API des modules | Apache-2.0 avec exception LLVM, ou MIT |
 | [SDK Claude pour Rust](https://github.com/anthropics/anthropic-sdk-rust) | Modèles Claude | Apache-2.0 |
 | [reqwest](https://github.com/seanmonstar/reqwest), [url](https://github.com/servo/rust-url) | Requêtes HTTP | MIT ou Apache-2.0 |
 | [tokio-tungstenite](https://github.com/snapview/tokio-tungstenite) | WebSocket | MIT |

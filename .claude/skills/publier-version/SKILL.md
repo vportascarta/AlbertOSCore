@@ -9,7 +9,7 @@ Le détail de chaque outil est en tête de son script. Une étape qui échoue ar
 
 **Reste privé, jamais dans Git** (code, documents, messages de commit) : la destination, donc le serveur, et les clés. Tout est dans `~/.config/albertos/` : `update-url`, `publication`, `ota/`. Les fichiers suivis gardent `maj.exemple.ca` et `moi@serveur`.
 
-**Autres dépôts :** ce skill prépare la version ici ; la mise en ligne se fait depuis le dépôt du site, par son skill `publier-site`. Ses nouveautés et le guide y sont aussi. Les modules ont `publier-module`, dans le leur ; un nouveau contrat demande de les recompiler.
+**Autres dépôts :** ce skill prépare la version ici ; la mise en ligne se fait depuis le dépôt du site, par son skill `publier-site`. Ses nouveautés et le guide y sont aussi. Les modules ont `publier-module`, dans le leur ; une nouvelle API demande de les recompiler.
 
 **Une tâche lourde à la fois.** Compilations, tests, film et image passent l'un après l'autre, en basse priorité et en arrière-plan. Contrôle `df -h .` d'abord : il faut environ 25 Go libres.
 
@@ -54,7 +54,7 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 | `scripts/essayer-chargeur.py` | Quelques secondes | Toujours : une coupure n'abîme jamais `grub.cfg` |
 | `scripts/essayer-image.py` | 5 min | Toujours : appareil neuf, mise à jour de la version publiée, coupure de courant |
 | `scripts/essayer-appareil.py` | 12 min | Si l'arrêt, la veille ou les mises à jour ont changé |
-| `scripts/essayer-modules.py` | 5 min | Si le contrat, le magasin ou la signature des modules ont changé |
+| `scripts/essayer-modules.py` | 5 min | Si l'API des modules, le magasin ou la signature des modules ont changé |
 
 Regarde aussi les images `output/essai-*.png`.
 

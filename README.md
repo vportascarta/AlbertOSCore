@@ -63,7 +63,7 @@ Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide 
 
 | Dépôt | Contient |
 | --- | --- |
-| `AlbertOSCore` | Celui-ci : le programme, l'image et le contrat des modules |
+| `AlbertOSCore` | Celui-ci : le programme, l'image et l'API des modules |
 | [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) | Les modules, leur guide et un exemple par langage |
 | https://albertos.nivtech.app | Le site, le guide d'utilisation et le magasin de modules |
 
