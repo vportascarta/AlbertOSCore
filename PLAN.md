@@ -602,7 +602,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À ajouter
 
-- [ ] **Publier le code :** le site annonce qu’il arrive bientôt. Trois dépôts à mettre en ligne ; les liens de l’un à l’autre (`../AlbertOSWebsite/…`) ne marchent que sur un poste et sont à remplacer.
+- [ ] **Publier le code :** les trois dépôts iront sur `github.com/vportascarta`, liens et historique sont prêts. Il reste à les créer, à les envoyer, puis à remplacer sur le site « Le code source arrive bientôt ».
 
 Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scripts/essayer-appareil.py`, à essayer sur le PC réel :
 

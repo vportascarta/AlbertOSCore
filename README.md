@@ -32,6 +32,14 @@ Le programme reconnaît seul dans quel mode il tourne.
 Sans rien configurer, sur une maison imaginaire. Il faut [Rust](https://rustup.rs), un compilateur C et CMake :
 
 ```sh
+mkdir AlbertOS && cd AlbertOS
+git clone https://github.com/vportascarta/AlbertOSCore.git
+git clone https://github.com/vportascarta/AlbertOSModules.git
+git clone https://github.com/vportascarta/AlbertOSWebsite.git
+cd AlbertOSCore
+```
+
+```sh
 rustup target add wasm32-wasip2
 ```
 
@@ -39,25 +47,25 @@ rustup target add wasm32-wasip2
 scripts/demo.sh
 ```
 
-Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide d'utilisation, dans le dépôt [AlbertOSWebsite](../AlbertOSWebsite/guide/utilisateur.md).
+Pour la suite, avec tes propres services ou sur un vrai appareil, suis le guide d'utilisation, dans le dépôt [AlbertOSWebsite](https://github.com/vportascarta/AlbertOSWebsite/blob/master/guide/utilisateur.md).
 
 ## Documentation
 
 | Guide | Pour |
 | --- | --- |
-| [Utilisation](../AlbertOSWebsite/guide/utilisateur.md) | Installer, régler, utiliser, dépanner |
-| [Créer un module](../AlbertOSModules/docs/modules.md) | Ajouter une capacité, soi-même ou avec Claude |
+| [Utilisation](https://github.com/vportascarta/AlbertOSWebsite/blob/master/guide/utilisateur.md) | Installer, régler, utiliser, dépanner |
+| [Créer un module](https://github.com/vportascarta/AlbertOSModules/blob/master/docs/modules.md) | Ajouter une capacité, soi-même ou avec Claude |
 | [Développer le core](docs/core.md) | Construire l'image, signer et publier une version |
 | [Plan](PLAN.md) | Décisions et avancement |
-| [Plaquettes](docs/plaquettes.pdf) et [vidéo](../AlbertOSWebsite/site/albertos.mp4) | Le présenter |
+| [Plaquettes](docs/plaquettes.pdf) et [vidéo](https://github.com/vportascarta/AlbertOSWebsite/blob/master/site/albertos.mp4) | Le présenter |
 
 ## Trois dépôts, côte à côte
 
 | Dépôt | Contient |
 | --- | --- |
 | `AlbertOSCore` | Celui-ci : le programme, l'image et le contrat des modules |
-| `AlbertOSModules` | Les modules, leur guide et un exemple par langage |
-| `AlbertOSWebsite` | Le site, le guide d'utilisation et le magasin de modules |
+| [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) | Les modules, leur guide et un exemple par langage |
+| [AlbertOSWebsite](https://github.com/vportascarta/AlbertOSWebsite) | Le site, le guide d'utilisation et le magasin de modules |
 
 Garde-les dans le même dossier, sous ces noms : leurs scripts et ces liens se cherchent là.
 
