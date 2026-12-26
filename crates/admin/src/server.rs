@@ -188,6 +188,8 @@ pub async fn serve(
                 .delete(uninstall)
                 .layer(DefaultBodyLimit::max(MAX_MODULE)),
         )
+        .route("/api/store", get(store))
+        .route("/api/store/{key}", post(install_from_store))
         .route("/api/reminders", get(reminders))
         .route("/api/reminders/{id}", delete(cancel).post(run_now))
         .route("/api/journal", get(journal).delete(clear_journal))
@@ -471,6 +473,20 @@ async fn clear_journal(State(admin): Shared) -> Response {
 
 async fn install(State(admin): Shared, Path(name): Path<String>, content: Bytes) -> Response {
     match admin.backend.install(&name, &content).await {
+        Ok(installed) => Json(installed).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn store(State(admin): Shared) -> Response {
+    match admin.backend.store().await {
+        Ok(offered) => Json(offered).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn install_from_store(State(admin): Shared, Path(key): Path<String>) -> Response {
+    match admin.backend.install_from_store(&key).await {
         Ok(installed) => Json(installed).into_response(),
         Err(error) => refused(&error),
     }

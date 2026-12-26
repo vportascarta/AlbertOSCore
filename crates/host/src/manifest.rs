@@ -243,6 +243,12 @@ impl Manifest {
     }
 }
 
+/// Vrai si cette version d'AlbertOS suffit à un module qui demande au moins `minimum`.
+#[must_use]
+pub fn supports(minimum: &str) -> bool {
+    require(minimum, env!("CARGO_PKG_VERSION")).is_ok()
+}
+
 /// Refuse un module qui demande une version d'AlbertOS plus récente que `current`.
 fn require(minimum: &str, current: &str) -> Result<(), Error> {
     if minimum.is_empty() {

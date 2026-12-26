@@ -77,7 +77,7 @@ Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans `AlbertOSWebs
 - **Trois dépôts côte à côte** (24 décembre 2026) : `AlbertOSCore`, `AlbertOSModules` et `AlbertOSWebsite`, chacun avec l’historique de ses fichiers. Un module se publie ainsi sans toucher au programme, et les nôtres sont écrits comme ceux des autres. En échange, un changement du contrat demande deux commits, le core d’abord.
 - **Version et nouveautés par module :** chaque changement monte la version du module ; `scripts/version.py` le contrôle et en tire le journal. Un module dit la première version d’AlbertOS où il marche (`albertos`), et un appareil plus ancien le refuse depuis la 0.8.0.
 - **Identifiant de module** (24 décembre 2026) : chaque module déclare le sien, `auteur.module`, comme `albertos.meteo`. À l'installation, il dit quel module mettre à jour, quel que soit le nom du fichier. Un ancien `meteo` sans identifiant devient ainsi `albertos.meteo` sans perdre ses réglages. L'identifiant ne prouve pas l'auteur : chaque fichier attend toujours un accord. Un module se retire depuis sa carte, avec ses réglages.
-- **Magasin de modules :** une page du site, avec version, nouveautés, adresses jointes et empreinte. On télécharge le fichier, puis on l’installe par l’administration. Reste à faire : parcourir et mettre à jour les modules depuis l’appareil.
+- **Magasin de modules :** une page du site, avec version, nouveautés, adresses jointes et empreinte. La page Modules de l’administration le lit aussi, pour installer et mettre à jour sans fichier.
 - **Administration avec Web Awesome**, embarqué par `scripts/vendor-web.sh` : ni CDN, ni Node pour compiler.
 - **Une base SQLite, `/data/history.db`, lisible du seul programme :** minuteurs et rappels, 1 000 conversations à relire à l’écran, 500 traces de débogage avec les paroles, 20 000 lignes de journal (modules et messages d’AlbertOS, secrets des modules masqués). Désactiver l’historique efface les conversations et n’en garde plus ; le journal, lui, reste. Ce qui est effacé est écrasé dans le fichier. Le micro n’est jamais enregistré, et le son des réponses reste en mémoire. Écritures groupées toutes les 5 secondes pour ménager la carte mémoire : une coupure de courant perd au plus ces dernières secondes.
 - **Trois essais par version, et non un seul :** avec un seul, une coupure de courant dans les deux premières minutes ferait revenir en silence à l’ancienne version. Une interface qui plante est écartée sans attendre les trois essais.
@@ -602,7 +602,6 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À ajouter
 
-- [ ] **Magasin de modules depuis l’appareil :** la page du site existe depuis la 0.8.0. Il reste à parcourir, installer et mettre à jour un module depuis l’administration, sans passer par un fichier `.wasm`, en lisant `modules.json` et son empreinte.
 - [ ] **Publier le code :** le site annonce qu’il arrive bientôt. Trois dépôts à mettre en ligne ; les liens de l’un à l’autre (`../AlbertOSWebsite/…`) ne marchent que sur un poste et sont à remplacer.
 
 Fait dans la 0.10.0, à essayer sur le PC réel :
@@ -614,6 +613,7 @@ Fait dans la 0.10.0, à essayer sur le PC réel :
 - [x] **Luminosité :** `display.brightness`, dans Réglages > Affichage et dans l’administration, en système complet. Un écran intégré se règle par `/sys/class/backlight`, un moniteur par DDC/CI, avec l’`i2ctransfer` de BusyBox. Les messages sont essayés sur un vrai moniteur DisplayPort (26 décembre 2026), pas encore depuis l’image.
 - [x] **Notification de mise à jour :** `update::announce`, entre 8 h et 22 h, une fois par version même après un redémarrage ; elle ouvre Réglages > Mise à jour. Rien pour une version qui n’a pas tenu, ni si « Installer la nuit » est activé.
 - [x] **Canal bêta :** `update.beta`, à l’écran et dans l’administration. Une préversion, `0.11.0-beta.1`, partage les nouveautés de sa version finale et s’annonce dans `albertos-x86_64-beta.version`, que seul un appareil bêta lit ; il prend la plus récente des deux annonces. L’appareil ne recule jamais. `devance`, dans `albertos-system`, suit l’ordre de RAUC (`scripts/essayer-versions.sh`). Avant la première bêta, le `nginx.conf` du serveur doit être remplacé par celui du dépôt.
+- [x] **Magasin de modules dans l’administration :** page Modules, lu dans `modules.json` à l’adresse des versions (`app/store.rs`). L’empreinte du fichier est vérifiée et le module attend un accord. En HTTP, elle ne prouve pas l’auteur.
 
 ## À corriger
 

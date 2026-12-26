@@ -103,6 +103,9 @@ msgstr "Nenhuma"
 msgid "Aucune adresse de mise à jour."
 msgstr "Nenhum endereço de atualização."
 
+msgid "Aucune adresse n’est réglée pour les versions et les modules"
+msgstr "Nenhum endereço definido para as versões e os módulos"
+
 msgid "Aucune parole entendue"
 msgstr "Nenhuma fala ouvida"
 
@@ -136,11 +139,17 @@ msgstr "Placa de som {name}"
 msgid "Cartes affichées"
 msgstr "Cartões mostrados"
 
+msgid "Catalogue du magasin illisible"
+msgstr "Não foi possível ler o catálogo da loja"
+
 msgid "Ce code est trop facile à deviner"
 msgstr "Este código é fácil demais de adivinhar"
 
 msgid "Ce code n'est pas le bon"
 msgstr "Este código não está correto"
+
+msgid "Ce module n’est plus dans le magasin"
+msgstr "Este módulo não está mais na loja"
 
 msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 msgstr "O que lembrar, curto: “Levar o lixo para fora”"
@@ -343,6 +352,9 @@ msgstr "Histórico inacessível"
 msgid "Hôte : {host} ({why})"
 msgstr "Host: {host} ({why})"
 
+msgid "Il n’y a pas de magasin à cette adresse"
+msgstr "Não há loja neste endereço"
+
 msgid "Image"
 msgstr "Imagem"
 
@@ -390,6 +402,12 @@ msgstr "Idioma"
 
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "O código deve ter pelo menos 6 letras ou números, sem acentos"
+
+msgid "Le fichier du magasin est trop gros"
+msgstr "O arquivo da loja é grande demais"
+
+msgid "Le fichier reçu n’est pas celui que le magasin annonce"
+msgstr "O arquivo recebido não é o que a loja anuncia"
 
 msgid "Le fichier reçu n’est pas la version annoncée."
 msgstr "O arquivo recebido não é a versão anunciada."
@@ -480,6 +498,9 @@ msgstr "Software"
 
 msgid "L’adresse des mises à jour doit commencer par http:// ou https://"
 msgstr "O endereço de atualizações deve começar com http:// ou https://"
+
+msgid "Magasin de modules injoignable"
+msgstr "Não foi possível acessar a loja de módulos"
 
 msgid "Manqué, prévu {due}"
 msgstr "Perdido, previsto {due}"

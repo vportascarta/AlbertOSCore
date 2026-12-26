@@ -17,6 +17,7 @@ pub mod screen;
 pub mod settings;
 pub mod sound;
 pub mod ssh;
+pub mod store;
 pub mod system;
 pub mod theme;
 pub mod update;

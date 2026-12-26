@@ -103,6 +103,9 @@ msgstr "Ninguna"
 msgid "Aucune adresse de mise à jour."
 msgstr "Ninguna dirección de actualización."
 
+msgid "Aucune adresse n’est réglée pour les versions et les modules"
+msgstr "No hay ninguna dirección para las versiones y los módulos"
+
 msgid "Aucune parole entendue"
 msgstr "No se ha oído ninguna voz"
 
@@ -136,11 +139,17 @@ msgstr "Tarjeta de sonido {name}"
 msgid "Cartes affichées"
 msgstr "Tarjetas mostradas"
 
+msgid "Catalogue du magasin illisible"
+msgstr "No se puede leer el catálogo de la tienda"
+
 msgid "Ce code est trop facile à deviner"
 msgstr "Este código es demasiado fácil de adivinar"
 
 msgid "Ce code n'est pas le bon"
 msgstr "Este código no es correcto"
+
+msgid "Ce module n’est plus dans le magasin"
+msgstr "Este módulo ya no está en la tienda"
 
 msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 msgstr "Lo que hay que recordar, breve: «Sacar la basura»"
@@ -343,6 +352,9 @@ msgstr "Historial inaccesible"
 msgid "Hôte : {host} ({why})"
 msgstr "Host: {host} ({why})"
 
+msgid "Il n’y a pas de magasin à cette adresse"
+msgstr "No hay ninguna tienda en esta dirección"
+
 msgid "Image"
 msgstr "Imagen"
 
@@ -390,6 +402,12 @@ msgstr "Idioma"
 
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "El código debe tener al menos 6 letras o cifras, sin acentos"
+
+msgid "Le fichier du magasin est trop gros"
+msgstr "El archivo de la tienda es demasiado grande"
+
+msgid "Le fichier reçu n’est pas celui que le magasin annonce"
+msgstr "El archivo recibido no es el que anuncia la tienda"
 
 msgid "Le fichier reçu n’est pas la version annoncée."
 msgstr "El archivo recibido no es la versión anunciada."
@@ -480,6 +498,9 @@ msgstr "Software"
 
 msgid "L’adresse des mises à jour doit commencer par http:// ou https://"
 msgstr "La dirección de actualizaciones debe empezar por http:// o https://"
+
+msgid "Magasin de modules injoignable"
+msgstr "No se puede acceder a la tienda de módulos"
 
 msgid "Manqué, prévu {due}"
 msgstr "Perdido, previsto {due}"

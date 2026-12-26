@@ -1,0 +1,240 @@
+//! Magasin de modules : lit le catalogue du site et télécharge un module.
+//!
+//! L'empreinte prouve que le fichier est celui du catalogue, pas qui l'a écrit : comme un
+//! fichier choisi à la main, un module téléchargé attend l'accord de la personne.
+
+use std::collections::BTreeMap;
+use std::fmt::Write;
+use std::time::Duration;
+
+use albertos_admin::store::Offered;
+use albertos_core::Error;
+use albertos_i18n::tr;
+use reqwest::{Client, StatusCode};
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+
+/// Tailles maximales du catalogue et d'un module, celle de la page d'administration.
+const MAX_CATALOGUE: usize = 4 * 1024 * 1024;
+const MAX_MODULE: usize = 64 * 1024 * 1024;
+/// Attente d'une connexion, puis d'une réponse entière.
+const CONNECT: Duration = Duration::from_secs(10);
+const WHOLE: Duration = Duration::from_mins(3);
+
+type Texts = BTreeMap<String, String>;
+
+/// Fiche d'un module dans `modules.json`, écrite par `AlbertOSModules`.
+#[derive(Debug, Clone, Deserialize)]
+struct Sheet {
+    #[serde(default)]
+    id: String,
+    #[serde(rename = "nom")]
+    name: Texts,
+    #[serde(default)]
+    description: Texts,
+    version: String,
+    #[serde(default, rename = "albertos")]
+    minimum: String,
+    #[serde(rename = "fichier")]
+    file: String,
+    #[serde(rename = "octets")]
+    size: u64,
+    sha256: String,
+    #[serde(default, rename = "nouveautes")]
+    notes: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+}
+
+/// Modules offerts à l'adresse `base`, textes en `language`.
+///
+/// # Errors
+///
+/// Échoue si le site est injoignable ou si son catalogue est illisible.
+pub async fn list(base: &str, language: &str) -> Result<Vec<Offered>, Error> {
+    let sheets = catalogue(base).await?;
+    Ok(sheets
+        .into_iter()
+        .map(|(key, sheet)| Offered {
+            name: choose(&sheet.name, language)
+                .cloned()
+                .unwrap_or_else(|| key.clone()),
+            description: choose(&sheet.description, language)
+                .cloned()
+                .unwrap_or_default(),
+            notes: sheet
+                .notes
+                .get(&sheet.version)
+                .and_then(|notes| choose(notes, language))
+                .cloned()
+                .unwrap_or_default(),
+            supported: albertos_host::supports(&sheet.minimum),
+            key,
+            id: sheet.id,
+            version: sheet.version,
+            minimum: sheet.minimum,
+            size: sheet.size,
+        })
+        .collect())
+}
+
+/// Télécharge le module `key` ; rend le contenu dont l'empreinte est celle du catalogue.
+///
+/// # Errors
+///
+/// Échoue si le module n'est plus offert ou si le fichier n'est pas celui annoncé.
+pub async fn fetch(base: &str, key: &str) -> Result<Vec<u8>, Error> {
+    let mut sheets = catalogue(base).await?;
+    let sheet = sheets
+        .remove(key)
+        .ok_or_else(|| Error::config(tr!("Ce module n’est plus dans le magasin")))?;
+    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b".-_".contains(&byte);
+    // Un nom, jamais un chemin ni une autre adresse.
+    if !sheet.file.bytes().all(plain) || sheet.file.starts_with('.') {
+        return Err(unreadable());
+    }
+    let content = download(base, &sheet.file, MAX_MODULE).await?;
+    let digest = Sha256::digest(&content);
+    let mut found = String::new();
+    for byte in digest {
+        write!(found, "{byte:02x}").expect("écrire dans une chaîne n'échoue pas");
+    }
+    if !found.eq_ignore_ascii_case(&sheet.sha256) {
+        return Err(Error::config(tr!(
+            "Le fichier reçu n’est pas celui que le magasin annonce"
+        )));
+    }
+    Ok(content)
+}
+
+async fn catalogue(base: &str) -> Result<BTreeMap<String, Sheet>, Error> {
+    let content = download(base, "modules.json", MAX_CATALOGUE).await?;
+    serde_json::from_slice(&content).map_err(|error| unreadable().with_source(error))
+}
+
+async fn download(base: &str, file: &str, most: usize) -> Result<Vec<u8>, Error> {
+    let base = base.trim_end_matches('/');
+    if base.is_empty() {
+        return Err(Error::config(tr!(
+            "Aucune adresse n’est réglée pour les versions et les modules"
+        )));
+    }
+    let lost = |error| Error::config(tr!("Magasin de modules injoignable")).with_source(error);
+    let client = Client::builder()
+        .connect_timeout(CONNECT)
+        .timeout(WHOLE)
+        .build()
+        .map_err(lost)?;
+    let request = client.get(format!("{base}/{file}")).send();
+    let mut response = request.await.map_err(lost)?;
+    if response.status() == StatusCode::NOT_FOUND {
+        return Err(Error::config(tr!(
+            "Il n’y a pas de magasin à cette adresse"
+        )));
+    }
+    if let Err(error) = response.error_for_status_ref() {
+        return Err(lost(error));
+    }
+    let mut content = Vec::new();
+    // Par morceaux : la taille annoncée peut mentir.
+    while let Some(part) = response.chunk().await.map_err(lost)? {
+        if content.len() + part.len() > most {
+            return Err(Error::config(tr!("Le fichier du magasin est trop gros")));
+        }
+        content.extend_from_slice(&part);
+    }
+    Ok(content)
+}
+
+fn unreadable() -> Error {
+    Error::config(tr!("Catalogue du magasin illisible"))
+}
+
+/// Texte de `language`, sinon le français, sinon l'anglais.
+fn choose<'a, T>(texts: &'a BTreeMap<String, T>, language: &str) -> Option<&'a T> {
+    let base = language.split(['-', '_']).next().unwrap_or_default();
+    [base, "fr", "en"].iter().find_map(|code| texts.get(*code))
+}
+
+#[cfg(test)]
+mod tests {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    use super::*;
+
+    /// Sert ces fichiers et rend leur adresse.
+    async fn site(files: Vec<(&'static str, Vec<u8>)>) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = [0; 2048];
+                let length = stream.read(&mut request).await.unwrap();
+                let line = String::from_utf8_lossy(&request[..length]).into_owned();
+                let path = line.split(' ').nth(1).unwrap_or_default();
+                let found = files.iter().find(|(name, _)| path == format!("/{name}"));
+                let (status, body) = match found {
+                    Some((_, body)) => ("200 OK", body.as_slice()),
+                    None => ("404 Not Found", &b""[..]),
+                };
+                let head = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                stream.write_all(head.as_bytes()).await.unwrap();
+                stream.write_all(body).await.unwrap();
+            }
+        });
+        format!("http://{address}/")
+    }
+
+    fn sheet(file: &str, sha256: &str, minimum: &str) -> String {
+        format!(
+            r#"{{"id":"a.b","nom":{{"fr":"Météo","en":"Weather"}},"description":{{"fr":"Le temps"}},
+                "version":"0.2.0","albertos":"{minimum}","fichier":"{file}","octets":3,"sha256":"{sha256}",
+                "nouveautes":{{"0.2.0":{{"fr":["Neige"],"en":["Snow"]}},"0.1.0":{{"fr":["Début"]}}}}}}"#
+        )
+    }
+
+    // printf abc | sha256sum
+    const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+    #[tokio::test]
+    async fn lit_le_magasin_et_verifie_le_fichier() {
+        let catalogue = format!(
+            r#"{{"meteo":{},"abime":{},"futur":{},"ailleurs":{}}}"#,
+            sheet("meteo-0.2.0.wasm", ABC, "0.1.0"),
+            sheet("abime.wasm", ABC, ""),
+            sheet("meteo-0.2.0.wasm", ABC, "999.0.0"),
+            sheet("../secret", ABC, ""),
+        );
+        let base = site(vec![
+            ("modules.json", catalogue.into_bytes()),
+            ("meteo-0.2.0.wasm", b"abc".to_vec()),
+            ("abime.wasm", b"abd".to_vec()),
+        ])
+        .await;
+        let offered = list(&base, "en-US").await.unwrap();
+        let find = |key: &str| offered.iter().find(|module| module.key == key).unwrap();
+        let meteo = find("meteo");
+        // Sans traduction, le français.
+        assert_eq!(
+            (meteo.name.as_str(), meteo.description.as_str()),
+            ("Weather", "Le temps")
+        );
+        assert_eq!(meteo.notes, ["Snow"]);
+        assert!(meteo.supported && !find("futur").supported);
+        assert_eq!(fetch(&base, "meteo").await.unwrap(), b"abc");
+        for refused in ["abime", "ailleurs", "absent"] {
+            fetch(&base, refused).await.unwrap_err();
+        }
+    }
+
+    #[tokio::test]
+    async fn dit_pourquoi_le_magasin_manque() {
+        list("", "fr").await.unwrap_err();
+        let empty = site(vec![]).await;
+        list(&empty, "fr").await.unwrap_err();
+        let broken = site(vec![("modules.json", b"{".to_vec())]).await;
+        list(&broken, "fr").await.unwrap_err();
+    }
+}

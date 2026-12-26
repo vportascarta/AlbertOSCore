@@ -8,6 +8,7 @@ pub mod device;
 mod secrets;
 mod secure;
 mod server;
+pub mod store;
 
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
@@ -17,6 +18,7 @@ use albertos_host::{Installed, Status};
 use async_trait::async_trait;
 
 use device::{Device, Hardware, Load, Request};
+use store::Offered;
 
 #[doc(inline)]
 pub use secure::Identity;
@@ -78,6 +80,20 @@ pub trait Backend: Send + Sync {
     ///
     /// Échoue si le module est refusé ou si l'écriture échoue.
     async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error>;
+
+    /// Modules offerts par le magasin, lus sur le site des versions.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si aucune adresse n'est réglée ou si le magasin est illisible.
+    async fn store(&self) -> Result<Vec<Offered>, Error>;
+
+    /// Télécharge le module `key` du magasin et l'installe, sans l'approuver.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le fichier n'est pas celui qui est annoncé, ou s'il est refusé.
+    async fn install_from_store(&self, key: &str) -> Result<Installed, Error>;
 
     /// Retire le module `id` avec ses réglages, ses secrets et ses permissions.
     ///

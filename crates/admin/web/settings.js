@@ -1,6 +1,6 @@
 // Pages de réglages. Elles modifient un brouillon ; rien ne change sur l'appareil
 // avant « Enregistrer ».
-import { languages } from "/lang.js";
+import { languages, locale } from "/lang.js";
 import { api, every, h, heading, icon, lazy, say, start, t, tn } from "/ui.js";
 
 let saved = null, draft = null, installed = [];
@@ -385,7 +385,34 @@ function moduleCard({ id, state, error, manifest, digest }, remove) {
       h("wa-button", { size: "s", appearance: "plain", variant: "danger", onclick: (event) => remove(id, manifest?.name ?? id, event.currentTarget) }, start("trash"), t("Retirer ce module")))));
 }
 
+/** Compare deux versions comme 0.10.0 et 0.9.2. */
+const compare = (one, other) => one.localeCompare(other, "en", { numeric: true });
+const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
+
+/** Un module du magasin : à installer, à mettre à jour, ou déjà là. */
+function offer(item, install) {
+  const known = installed.find(({ id, manifest }) => (manifest?.id || id) === item.id || id === item.key);
+  const current = known?.manifest?.version ?? "";
+  const newer = known && compare(item.version, current) > 0;
+  const about = [t("Version {version}", item), megabytes.format(item.size / 1e6), known && !newer && t("Installé")].filter(Boolean).join(" · ");
+  return h("div", { class: "option wa-stack wa-gap-s" },
+    h("div", { class: "wa-split" },
+      h("div", {}, h("strong", {}, item.name), h("p", { class: "about" }, item.description), h("p", { class: "about" }, about)),
+      item.supported && (!known || newer) && h("wa-button", { variant: newer ? "brand" : "neutral", appearance: newer ? "accent" : "outlined", onclick: (event) => install(item, event.currentTarget) },
+        start("download"), newer ? t("Mettre à jour") : t("Installer"))),
+    !item.supported && h("p", { class: "about" }, t("Demande AlbertOS {minimum} ou plus récent.", item)),
+    newer && item.notes.length > 0 && h("ul", {}, item.notes.map((note) => h("li", {}, note))));
+}
+
 export function modules(root) {
+  const added = async ({ updated }) => {
+    // L'appareil compile le module avant de le décrire.
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    installed = await api("GET", "/api/modules");
+    await refresh();
+    draw();
+    say(updated ? t("Module mis à jour, avec ses réglages. Accepte cette version pour la démarrer.") : t("Module installé. Autorise-le pour le démarrer."));
+  };
   const file = h("input", {
     type: "file", accept: ".wasm", hidden: true,
     onchange: async () => {
@@ -394,13 +421,7 @@ export function modules(root) {
       if (!chosenFile) return;
       button.loading = true;
       try {
-        const { updated } = await api("PUT", `/api/modules/${encodeURIComponent(chosenFile.name.replace(/\.wasm$/i, ""))}`, chosenFile);
-        // L'appareil compile le module avant de le décrire.
-        await new Promise((resolve) => setTimeout(resolve, 2500));
-        installed = await api("GET", "/api/modules");
-        await refresh();
-        draw();
-        say(updated ? t("Module mis à jour, avec ses réglages. Accepte cette version pour la démarrer.") : t("Module installé. Autorise-le pour le démarrer."));
+        await added(await api("PUT", `/api/modules/${encodeURIComponent(chosenFile.name.replace(/\.wasm$/i, ""))}`, chosenFile));
       } catch (error) { say(error.message, true); } finally { button.loading = false; }
     },
   });
@@ -420,11 +441,31 @@ export function modules(root) {
       say(t("Module retiré."));
     } catch (error) { trigger.loading = false; say(error.message, true); }
   };
-  const draw = () => list.replaceChildren(...(installed.length ? installed.map((module) => moduleCard(module, remove)) : [h("div", { class: "empty" },
+  const shop = h("div", { class: "wa-stack" });
+  let offered = null, trouble = "";
+  const install = async (item, trigger) => {
+    trigger.loading = true;
+    try { await added(await api("POST", `/api/store/${encodeURIComponent(item.key)}`)); } catch (error) { trigger.loading = false; say(error.message, true); }
+  };
+  const visit = async () => {
+    offered = null;
+    trouble = "";
+    drawShop();
+    try { offered = await api("GET", "/api/store"); } catch (error) { trouble = error.message; }
+    drawShop();
+  };
+  const drawShop = () => shop.replaceChildren(group(t("Magasin de modules"), t("Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."),
+    !os && field(["update", "url"], t("Adresse des versions"), { type: "url", placeholder: t("https://exemple.ca/albertos") }),
+    trouble ? h("div", { class: "wa-stack wa-gap-s" }, h("p", { class: "about" }, trouble), h("div", {}, h("wa-button", { appearance: "outlined", onclick: visit }, start("rotate-right"), t("Réessayer"))))
+      : offered === null ? h("wa-spinner", {})
+        : offered.length ? offered.map((item) => offer(item, install)) : h("p", { class: "about" }, t("Le magasin est vide."))));
+  const draw = () => { drawShop(); drawList(); };
+  const drawList = () => list.replaceChildren(...(installed.length ? installed.map((module) => moduleCard(module, remove)) : [h("div", { class: "empty" },
     icon("puzzle-piece"), h("h2", { class: "wa-heading-m" }, t("Aucun module")),
-    h("p", {}, t("Un module ajoute des outils à l’assistant et des tuiles à l’écran. Installe un fichier .wasm pour commencer.")))]));
-  draw();
-  root.append(heading(t("Modules"), t("Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets."), button, file), list);
+    h("p", {}, t("Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm.")))]));
+  drawList();
+  visit();
+  root.append(heading(t("Modules"), t("Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets."), button, file), list, shop);
   // Un module en cours de lecture change d'état sans action de la personne.
   const timer = setInterval(async () => {
     if (document.hidden || dirty() || root.contains(document.activeElement)) return;

@@ -274,6 +274,9 @@ msgstr "Das"
 msgid "Demande : "
 msgstr "Pedido: "
 
+msgid "Demande AlbertOS {minimum} ou plus récent."
+msgstr "Exige o AlbertOS {minimum} ou mais recente."
+
 msgid "Demande non comprise"
 msgstr "Pedido não entendido"
 
@@ -412,6 +415,9 @@ msgstr "Instalar à noite"
 msgid "Installer un module"
 msgstr "Instalar um módulo"
 
+msgid "Installé"
+msgstr "Instalado"
+
 msgid "Interrompue"
 msgstr "Interrompida"
 
@@ -447,6 +453,9 @@ msgstr "Idioma do dispositivo"
 
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord."
 msgstr "O arquivo deste módulo mudou. A nova versão aguarda a sua aprovação."
+
+msgid "Le magasin est vide."
+msgstr "A loja está vazia."
 
 msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "O módulo não diz para que serve este endereço."
@@ -490,6 +499,9 @@ msgstr "Ler em voz alta"
 msgid "Lit les réponses à voix haute. Sans elle, elles restent écrites."
 msgstr "Lê as respostas em voz alta. Sem ela, ficam escritas."
 
+msgid "Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."
+msgstr "Lida no endereço das versões. Um módulo baixado espera sua autorização, como um arquivo."
+
 msgid "Luminosité de l’écran"
 msgstr "Brilho da tela"
 
@@ -498,6 +510,9 @@ msgstr "O dispositivo obtém a hora exata pela Internet. Para ajustá-la à mão
 
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "O assistente as faz sozinho, em silêncio, e só avisa se houver algo a informar."
+
+msgid "Magasin de modules"
+msgstr "Loja de módulos"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Agora, até eu desativar"
@@ -519,6 +534,9 @@ msgstr "Mensagens enviadas ao modelo"
 
 msgid "Mettre en pause"
 msgstr "Pausar"
+
+msgid "Mettre à jour"
+msgstr "Atualizar"
 
 msgid "Micro"
 msgstr "Microfone"
@@ -724,6 +742,9 @@ msgstr "Nada programado"
 msgid "Réduire les animations"
 msgstr "Reduzir as animações"
 
+msgid "Réessayer"
+msgstr "Tentar de novo"
+
 msgid "Réglages enregistrés."
 msgstr "Configurações salvas."
 
@@ -883,8 +904,8 @@ msgstr "Baixando a versão {version}…"
 msgid "Télécharger"
 msgstr "Baixar"
 
-msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Installe un fichier .wasm pour commencer."
-msgstr "Um módulo adiciona ferramentas ao assistente e blocos à tela. Instale um arquivo .wasm para começar."
+msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
+msgstr "Um módulo adiciona ferramentas ao assistente e blocos à tela. Escolha um na loja, abaixo, ou instale um arquivo .wasm."
 
 msgid "Un widget masqué reste disponible dans les conversations."
 msgstr "Um widget oculto continua disponível nas conversas."

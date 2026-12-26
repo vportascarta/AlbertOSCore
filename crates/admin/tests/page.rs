@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
+use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity, new_code, serve};
 use albertos_core::Error;
 use albertos_core::config::{Config, Secret};
@@ -95,6 +96,24 @@ impl Backend for Fake {
         })
     }
 
+    async fn store(&self) -> Result<Vec<Offered>, Error> {
+        Ok(vec![Offered {
+            key: "meteo".to_owned(),
+            version: "0.2.0".to_owned(),
+            ..Offered::default()
+        }])
+    }
+
+    async fn install_from_store(&self, key: &str) -> Result<Installed, Error> {
+        if key != "meteo" {
+            return Err(Error::config("Absent"));
+        }
+        Ok(Installed {
+            id: "albertos.meteo".to_owned(),
+            updated: true,
+        })
+    }
+
     fn uninstall(&self, id: &str) -> Result<(), Error> {
         match id {
             "albertos.meteo" => Ok(()),
@@ -169,6 +188,7 @@ async fn entree_lecture_et_enregistrement() {
             "/api/device",
             "/api/hardware",
             "/api/hardware/load",
+            "/api/store",
             "/api/reminders",
             "/api/journal",
             "/api/journal/search?text=a",
@@ -277,6 +297,15 @@ async fn entree_lecture_et_enregistrement() {
     for (id, expected) in [("albertos.meteo", 200), ("autre", 400)] {
         let reply = module(id).header("cookie", cookie).send().await.unwrap();
         assert_eq!(reply.status(), expected, "{id}");
+    }
+    let offered: Value = get("/api/store").await.json().await.unwrap();
+    assert_eq!(offered[0]["version"], "0.2.0");
+    let install = |key: &str| http.post(url(&format!("/api/store/{key}")));
+    let refused = install("meteo").send().await.unwrap();
+    assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
+    for (key, expected) in [("meteo", 200), ("autre", 400)] {
+        let reply = install(key).header("cookie", cookie).send().await.unwrap();
+        assert_eq!(reply.status(), expected, "{key}");
     }
     let clear = http.delete(url("/api/journal")).header("cookie", cookie);
     assert_eq!(clear.send().await.unwrap().status(), StatusCode::OK);

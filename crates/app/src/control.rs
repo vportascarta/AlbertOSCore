@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, WidgetName};
+use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
 use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret};
@@ -26,7 +27,7 @@ use tokio::sync::mpsc;
 use crate::audio::{Alsa, Direction, devices};
 use crate::helper::Helper;
 use crate::history::{History, Item};
-use crate::{hardware, layout, screen, ssh, system, update};
+use crate::{hardware, layout, screen, ssh, store, system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -534,6 +535,16 @@ impl Backend for Control {
 
     async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error> {
         self.inner.modules.install(name, content).await
+    }
+
+    async fn store(&self) -> Result<Vec<Offered>, Error> {
+        let config = self.config();
+        store::list(&config.update.url, &config.language).await
+    }
+
+    async fn install_from_store(&self, key: &str) -> Result<Installed, Error> {
+        let content = store::fetch(&self.config().update.url, key).await?;
+        self.inner.modules.install(key, &content).await
     }
 
     fn uninstall(&self, id: &str) -> Result<(), Error> {

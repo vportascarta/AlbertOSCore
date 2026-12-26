@@ -274,6 +274,9 @@ msgstr "De"
 msgid "Demande : "
 msgstr "Demande : "
 
+msgid "Demande AlbertOS {minimum} ou plus récent."
+msgstr "Demande AlbertOS {minimum} ou plus récent."
+
 msgid "Demande non comprise"
 msgstr "Demande non comprise"
 
@@ -412,6 +415,9 @@ msgstr "Installer la nuit"
 msgid "Installer un module"
 msgstr "Installer un module"
 
+msgid "Installé"
+msgstr "Installé"
+
 msgid "Interrompue"
 msgstr "Interrompue"
 
@@ -447,6 +453,9 @@ msgstr "Langue de l’appareil"
 
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord."
 msgstr "Le fichier de ce module a changé. La nouvelle version attend ton accord."
+
+msgid "Le magasin est vide."
+msgstr "Le magasin est vide."
 
 msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "Le module ne dit pas à quoi sert cette adresse."
@@ -490,6 +499,9 @@ msgstr "Lire à voix haute"
 msgid "Lit les réponses à voix haute. Sans elle, elles restent écrites."
 msgstr "Lit les réponses à voix haute. Sans elle, elles restent écrites."
 
+msgid "Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."
+msgstr "Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."
+
 msgid "Luminosité de l’écran"
 msgstr "Luminosité de l’écran"
 
@@ -498,6 +510,9 @@ msgstr "L’appareil demande l’heure exacte sur Internet. Pour la régler à l
 
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
+
+msgid "Magasin de modules"
+msgstr "Magasin de modules"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Maintenant, jusqu’à ce que je l’arrête"
@@ -519,6 +534,9 @@ msgstr "Messages envoyés au modèle"
 
 msgid "Mettre en pause"
 msgstr "Mettre en pause"
+
+msgid "Mettre à jour"
+msgstr "Mettre à jour"
 
 msgid "Micro"
 msgstr "Micro"
@@ -724,6 +742,9 @@ msgstr "Rien de programmé"
 msgid "Réduire les animations"
 msgstr "Réduire les animations"
 
+msgid "Réessayer"
+msgstr "Réessayer"
+
 msgid "Réglages enregistrés."
 msgstr "Réglages enregistrés."
 
@@ -883,8 +904,8 @@ msgstr "Téléchargement de la version {version}…"
 msgid "Télécharger"
 msgstr "Télécharger"
 
-msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Installe un fichier .wasm pour commencer."
-msgstr "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Installe un fichier .wasm pour commencer."
+msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
+msgstr "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
 
 msgid "Un widget masqué reste disponible dans les conversations."
 msgstr "Un widget masqué reste disponible dans les conversations."
