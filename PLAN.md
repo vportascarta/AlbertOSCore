@@ -635,6 +635,12 @@ Fait en dehors des versions :
 
 ## À corriger
 
+Corrigé dans la 0.11.0-beta.4, à confirmer sur le PC réel. Relevé dans les messages de sa page Matériel ; les autres viennent de son BIOS, de ses pilotes, ou sont sans effet :
+
+- [x] **Règles radio par pays :** le noyau cherchait `regulatory.db` avant de monter la racine, sans réessayer. Le fichier et sa signature sont maintenant dans `/boot/microcode.img`.
+- [x] **Nom d’hôte :** l’appareil ignore celui que propose le routeur (`UseHostname=no`), au lieu d’un refus à chaque connexion.
+- [x] **Messages inutiles :** `systemd-report-sign-tpm2.socket` est masqué et le suivi d’IRC retiré du noyau.
+
 Corrigé dans la 0.8.1, publiée le 24 décembre 2026 et confirmée le jour même sur le PC réel :
 
 - [x] **Connexion série :** `serial-getty@` est masqué ; il écrivait deux erreurs toutes les 10 secondes. `console=ttyS0` reste, `essayer-image.py` en lit la sortie.

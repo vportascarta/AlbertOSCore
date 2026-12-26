@@ -66,6 +66,8 @@ ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/systemd-repart.service"
 ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/serial-getty@.service"
 # Vient avec cryptsetup et ne sert qu'à LVM.
 ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/blk-availability.service"
+# Signe des rapports, ce qui ne sert pas ici ; sa condition échoue à chaque démarrage.
+ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/systemd-report-sign-tpm2.socket"
 # Reste d'une construction précédente.
 rm -f "$TARGET_DIR/etc/systemd/system/paths.target.wants/albertos-request.path" \
     "$TARGET_DIR/etc/systemd/system/timers.target.wants/albertos-update.timer" \

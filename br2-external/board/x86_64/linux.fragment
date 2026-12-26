@@ -115,6 +115,8 @@ CONFIG_NF_TABLES=y
 CONFIG_NF_TABLES_INET=y
 CONFIG_NFT_CT=y
 CONFIG_NFT_LIMIT=y
+# Activé par défaut, inutile ici et bientôt retiré du noyau
+# CONFIG_NF_CONNTRACK_IRC is not set
 # Octets écrits par chaque fil : borne les fichiers temporaires d'un module
 CONFIG_TASKSTATS=y
 CONFIG_TASK_XACCT=y

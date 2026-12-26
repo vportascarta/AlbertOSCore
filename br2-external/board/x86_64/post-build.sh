@@ -20,7 +20,11 @@ rm -rf "$microcode" "$TARGET_DIR/lib/firmware/amd-ucode"
 mkdir -p "$microcode/kernel/x86/microcode"
 cat "$BINARIES_DIR"/intel-ucode/* > "$microcode/kernel/x86/microcode/GenuineIntel.bin"
 cat "$BINARIES_DIR"/amd-ucode/microcode_amd*.bin > "$microcode/kernel/x86/microcode/AuthenticAMD.bin"
-(cd "$microcode" && find kernel | LC_ALL=C sort | cpio --quiet -o -H newc -R 0:0) > "$TARGET_DIR/boot/microcode.img"
+# Règles radio de chaque pays : le noyau les cherche une seule fois, avant de monter la
+# racine. Il les trouve ici, dans la même archive.
+mkdir -p "$microcode/lib/firmware"
+cp "$TARGET_DIR/lib/firmware/regulatory.db" "$TARGET_DIR/lib/firmware/regulatory.db.p7s" "$microcode/lib/firmware/"
+(cd "$microcode" && find kernel lib | LC_ALL=C sort | cpio --quiet -o -H newc -R 0:0) > "$TARGET_DIR/boot/microcode.img"
 
 # Les modules de GRUB ne servent pas à l'appareil démarré.
 rm -rf "$TARGET_DIR/lib/grub" "$TARGET_DIR/usr/lib/grub"

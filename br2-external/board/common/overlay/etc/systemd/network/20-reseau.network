@@ -4,3 +4,10 @@ Type=ether wlan
 [Network]
 DHCP=yes
 MulticastDNS=yes
+
+# L'appareil garde son nom, « albertos », quoi que propose le routeur.
+[DHCPv4]
+UseHostname=no
+
+[DHCPv6]
+UseHostname=no
