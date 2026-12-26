@@ -375,12 +375,11 @@ regler_horloge() {
     case $(un automatic) in
         yes)
             rm -f /data/system/horloge-manuelle
-            systemctl unmask --runtime systemd-timesyncd
             systemctl start systemd-timesyncd
             ;;
         no)
             : > /data/system/horloge-manuelle
-            systemctl mask --runtime --now systemd-timesyncd
+            systemctl stop systemd-timesyncd
             ;;
     esac
     heure=$(un time)

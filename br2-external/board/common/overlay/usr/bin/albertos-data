@@ -77,4 +77,3 @@ if [ ! -e /data/system/pret ]; then
     : > /data/system/pret
     sync
 fi
-[ ! -e /data/system/horloge-manuelle ] || systemctl mask --runtime systemd-timesyncd

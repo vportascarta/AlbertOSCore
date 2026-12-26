@@ -54,7 +54,7 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 | `scripts/essayer-chargeur.py` | Quelques secondes | Toujours : une coupure n'abîme jamais `grub.cfg` |
 | `scripts/essayer-image.py` | 5 min | Toujours : appareil neuf, mise à jour de la version publiée, coupure de courant |
 | `scripts/essayer-appareil.py` | 12 min | Si l'arrêt, la veille ou les mises à jour ont changé |
-| `scripts/essayer-modules.py` | 15 min | Si le contrat, le magasin ou la signature des modules ont changé |
+| `scripts/essayer-modules.py` | 5 min | Si le contrat, le magasin ou la signature des modules ont changé |
 
 Regarde aussi les images `output/essai-*.png`.
 
