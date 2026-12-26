@@ -3,14 +3,12 @@
 #
 # Une version d'essai porte un suffixe, 0.4.0-beta.1, et partage les nouveautés de la 0.4.0.
 #
-# La règle est dans AGENTS.md, « Versions ». Vérifie aussi que le site, dans son
-# dépôt, dira ce qui change.
+# La règle est dans AGENTS.md, « Versions ». Les nouveautés s'écrivent dans le
+# dépôt du site, qui refuse de publier une version sans elles.
 set -eu
 nouvelle=${1:-}
 echo "$nouvelle" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' || { sed -n 's/^# //p' "$0" >&2; exit 1; }
 cd "$(dirname "$0")/.."
-. scripts/voisin.sh
-exiger "$site"
 actuelle=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
 if [ "$nouvelle" != "$actuelle" ]; then
     # « ~ » passe avant tout pour GNU sort : 0.4.0-beta.1 vient alors avant 0.4.0.
@@ -36,10 +34,3 @@ FIN
     rm -rf target/debug/incremental target/debug/build/albertos* target/debug/build/wyoming
     echo "Version $actuelle -> $nouvelle"
 fi
-python3 - "${nouvelle%%-*}" "$site/site/nouveautes.json" <<'FIN'
-import json, sys
-notes = json.load(open(sys.argv[2])).get(sys.argv[1], {})
-manque = [l for l in ("fr", "en", "es", "it", "pt") if not notes.get(l)]
-if manque:
-    sys.exit(f"À écrire dans {sys.argv[2]} pour {sys.argv[1]} : {', '.join(manque)}")
-FIN

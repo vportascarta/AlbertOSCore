@@ -106,7 +106,7 @@ pub struct Signed<'a> {
 }
 
 impl Signed<'_> {
-    /// Une ligne par champ, comme l'écrit `scripts/publier.py` d'`AlbertOSModules`. La
+    /// Une ligne par champ, comme l'écrit `scripts/fiche.py` d'`AlbertOSModules`. La
     /// première dit à quoi sert la signature.
     fn message(&self) -> String {
         format!(

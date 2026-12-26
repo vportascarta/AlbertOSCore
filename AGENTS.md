@@ -9,11 +9,12 @@ quand une décision ou l'état d'avancement change.
 
 AlbertOS a trois dépôts, dans le même dossier : celui-ci, `AlbertOSModules` (les modules et
 leur guide) et celui du site (le guide d'utilisation et le magasin), qui est privé.
-`scripts/voisin.sh` dit où ils sont ; `ALBERTOS_MODULES` et `ALBERTOS_SITE` donnent un autre
-endroit. Chacun a son `AGENTS.md` : lis-le avant d'y toucher.
+`ALBERTOS_MODULES` désigne le premier s'il est ailleurs. Chacun a son `AGENTS.md` : lis-le
+avant d'y toucher.
 
-Dans les fichiers d'ici, parle du « dépôt du site », sans son nom ni ses chemins : seuls les
-scripts en ont besoin.
+Rien ici ne connaît la place du dépôt du site : c'est lui qui vient prendre la version, la
+vidéo et les images. Dans les fichiers d'ici, parle du « dépôt du site », sans son nom ni ses
+chemins.
 
 Mets à jour le guide que ton changement concerne, et commite dans chaque dépôt touché :
 
@@ -41,8 +42,9 @@ L'app et l'OS partagent un seul numéro, `version` dans `[workspace.package]` de
 Ajoute la version à `nouveautes.json`, dans le dépôt du site, dans les cinq langues, avec ce
 qui change pour l'utilisateur.
 
-`scripts/version.sh 0.4.0` change le numéro partout, efface les compilations de
-l'ancienne version, que Cargo garderait, et vérifie `nouveautes.json`. Chaque module et
+`scripts/version.sh 0.4.0` change le numéro partout et efface les compilations de
+l'ancienne version, que Cargo garderait. Le dépôt du site refuse de publier une
+version dont les nouveautés manquent. Chaque module et
 le contrat WIT ont leur propre version.
 
 ## Skills

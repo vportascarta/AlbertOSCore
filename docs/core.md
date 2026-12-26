@@ -54,7 +54,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `br2-external/` | Tout ce que l'image ajoute à Buildroot, qui n'est jamais modifié |
 | `vendor/` | Deux bibliothèques de Slint copiées et adaptées, refaites par `scripts/vendor-*.sh` ; les correctifs sont dans `vendor/correctifs/` |
 
-Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `AlbertOSModules`, avec les modules et leur guide, et celui du site, privé, avec le guide d'utilisation, le magasin de modules et le serveur. Rien ici n'en dépend, sauf la publication et le numéro de version. `ALBERTOS_MODULES` et `ALBERTOS_SITE` les désignent s'ils sont ailleurs.
+Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `AlbertOSModules`, avec les modules et leur guide, et celui du site, privé, avec le guide d'utilisation, le magasin de modules et le serveur. Rien ici ne dépend du dernier : il vient prendre ce que celui-ci prépare. `ALBERTOS_MODULES` désigne le premier s'il est ailleurs.
 
 **Une demande :** `Session` (`core/voice.rs`) écoute et transcrit, `Assistant` (`core/assistant.rs`) dialogue avec le modèle et appelle les outils, puis `Event` décrit chaque étape. `View` (`app/view.rs`) traduit ces événements pour Slint. Le journal et les traces passent par `core/journal.rs` et `core/conversation.rs`.
 
@@ -205,7 +205,7 @@ scripts/gen-keys.sh
 scripts/gen-keys.sh modules
 ```
 
-`scripts/publier.py` d'`AlbertOSModules` signe alors chaque fiche : identifiant, version, contrat et empreinte du fichier. Sans cette clé, les modules se publient non signés et ne se mettent pas à jour seuls.
+`scripts/preparer.py` d'`AlbertOSModules` signe alors chaque fiche : identifiant, version, contrat et empreinte du fichier. Sans cette clé, les modules se publient non signés et ne se mettent pas à jour seuls.
 
 Rien de tout cela ne va dans Git. Une image ne contient aucune clé privée.
 
@@ -233,17 +233,17 @@ Construis ensuite avec la même variable. Une image d'essai refuse tes vraies mi
 
 Avec Claude, demande simplement de publier : le skill `publier-version` suit ces étapes.
 
-1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. Le numéro est celui de `Cargo.toml` ; `scripts/version.sh` le change, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md). Une version d'essai, `0.11.0-beta.1`, suit les mêmes étapes : `scripts/publier.sh` ne l'annonce qu'aux appareils du canal bêta.
-2. Si l'interface a changé, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`. Celles du site vont dans son dépôt : commite là aussi.
+1. Vérifie tout ([plus haut](#vérifier-avant-de-commiter)) et commite. Le numéro est celui de `Cargo.toml` ; `scripts/version.sh` le change, selon la règle « Versions » d'[AGENTS.md](../AGENTS.md). Une version d'essai, `0.11.0-beta.1`, suit les mêmes étapes, mais ne s'annonce qu'aux appareils du canal bêta.
+2. Si l'interface a changé, refais la vidéo, les plaquettes et les images : `scripts/visuels.sh`. Celles du site restent dans `output/visuels`, où son dépôt les prend.
 3. Construis **sans** `ALBERTOS_SSH_KEY` : `scripts/build.sh x86_64`.
 4. Essaie l'image dans QEMU, neuve puis comme mise à jour de la version publiée : `scripts/essayer-image.py`. Après un changement de l'arrêt, de la veille ou des mises à jour, lance aussi `scripts/essayer-appareil.py`, environ douze minutes ; après un changement du contrat, du magasin ou de la signature des modules, `scripts/essayer-modules.py`, environ quinze. Les machines s'ouvrent dans une fenêtre ; `ALBERTOS_ECRAN=none` les cache.
-5. Publie. Le script contrôle la signature, compresse l'image de disque en `albertos-x86_64-VERSION.img.zip`, puis copie les fichiers et le site avant `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier.
+5. Prépare les fichiers à servir :
 
    ```sh
-   scripts/publier.sh x86_64 moi@serveur:albertos-maj/versions
+   scripts/preparer.sh x86_64
    ```
 
-   Écris cette destination dans `~/.config/albertos/publication`, hors du dépôt, pour ne plus la donner.
+   Le script contrôle la signature et compresse l'image de disque en `albertos-x86_64-VERSION.img.zip`. Copie ensuite le `.raucb` et le `.img.zip` dans le dossier servi, **puis** `albertos-x86_64.version` : un appareil qui voit la version doit trouver le fichier. Une version d'essai s'annonce sous `albertos-x86_64-beta.version`. Le dépôt du site fait tout cela pour AlbertOS, et refuse une version sans nouveautés.
 6. Marque le commit construit : `git tag vVERSION`.
 
 Le dossier publié est l'**Adresse des versions** réglée dans l'administration. Un simple serveur de fichiers suffit. La signature protège le contenu même sans HTTPS.

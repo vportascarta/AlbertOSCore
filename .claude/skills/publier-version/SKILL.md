@@ -9,7 +9,7 @@ Le détail de chaque outil est en tête de son script. Une étape qui échoue ar
 
 **Reste privé, jamais dans Git** (code, documents, messages de commit) : la destination, donc le serveur, et les clés. Tout est dans `~/.config/albertos/` : `update-url`, `publication`, `ota/`. Les fichiers suivis gardent `maj.exemple.ca` et `moi@serveur`.
 
-**Autres dépôts :** `scripts/voisin.sh` dit où ils sont. Celui des modules se publie par son skill `publier-module`, celui du site par `publier-site`. Une version a besoin des deux : ses nouveautés et son guide sont dans le dépôt du site, et un nouveau contrat demande des modules recompilés.
+**Autres dépôts :** ce skill prépare la version ici ; la mise en ligne se fait depuis le dépôt du site, par son skill `publier-site`. Ses nouveautés et le guide y sont aussi. Les modules ont `publier-module`, dans le leur ; un nouveau contrat demande de les recompiler.
 
 **Une tâche lourde à la fois.** Compilations, tests, film et image passent l'un après l'autre, en basse priorité et en arrière-plan. Contrôle `df -h .` d'abord : il faut environ 25 Go libres.
 
@@ -30,8 +30,8 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 ## 2. Numéro et nouveautés
 
 1. Choisis le numéro avec la règle « Versions » d'`AGENTS.md`. S'il a déjà monté avec les commits, garde-le. Une version d'essai, `X.Y.Z-beta.N`, n'est annoncée qu'au canal bêta.
-2. Ajoute la version à `nouveautes.json`, dans le dépôt du site, en fr, en, es, it et pt. Dis ce qui change pour la personne, pas dans le code.
-3. `scripts/version.sh X.Y.Z` change le numéro partout et refuse s'il manque une langue.
+2. Ajoute la version à `nouveautes.json`, dans le dépôt du site, en fr, en, es, it et pt ; sans elles, il refusera de publier. Dis ce qui change pour la personne, pas dans le code.
+3. `scripts/version.sh X.Y.Z` change le numéro partout.
 
 ## 3. Vidéo et images, si l'interface a changé
 
@@ -39,8 +39,8 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 
 1. Une nouvelle fonction qui mérite d'être vue : ajoute sa scène et sa légende dans `crates/demo/src/film.rs`, et sa page dans `docs/plaquettes/plaquettes.html`.
 2. `scripts/demo.sh verifier` : la démonstration doit passer.
-3. `scripts/visuels.sh` (`images` ou `film`, en argument, pour une moitié). Il écrit la vidéo et ses images dans le dépôt du site, et dit quelles légendes traduire.
-4. **Regarde** le résultat : `docs/images/`, quelques pages du PDF, et la vidéo selon `publier-site`.
+3. `scripts/visuels.sh` (`images` ou `film`, en argument, pour une moitié). La vidéo et les images du site restent dans `output/visuels`, où `publier-site` les prend.
+4. **Regarde** le résultat : `docs/images/`, quelques pages du PDF et la vidéo.
 
 ## 4. Vérifier, commiter, construire
 
@@ -58,15 +58,15 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 
 Regarde aussi les images `output/essai-*.png`.
 
-## 6. Publier
-
-Une version publiée ne se reprend pas : un appareil refuse de reculer, et ceux qui installent la nuit la prendront seuls. **Si la personne n'a pas demandé clairement de publier, demande-lui maintenant**, avec le numéro et les nouveautés.
+## 6. Préparer et publier
 
 ```sh
-scripts/publier.sh x86_64
+scripts/preparer.sh x86_64
 ```
 
-Le site part avec elle : son dépôt doit être propre et contrôlé. Vérifie ensuite, à l'adresse de `~/.config/albertos/update-url`, que la version annoncée est la bonne et que le `.raucb` et le `.img.zip` téléchargés sont identiques à ceux d'`output/x86_64/images/`.
+contrôle la signature et compresse l'image. Une version publiée ne se reprend pas : un appareil refuse de reculer, et ceux qui installent la nuit la prendront seuls. **Si la personne n'a pas demandé clairement de publier, demande-lui maintenant**, avec le numéro et les nouveautés.
+
+La mise en ligne se fait ensuite depuis le dépôt du site, par son skill `publier-site`. Vérifie enfin, à l'adresse de `~/.config/albertos/update-url`, que la version annoncée est la bonne et que le `.raucb` et le `.img.zip` téléchargés sont identiques à ceux d'`output/x86_64/images/`.
 
 ## 7. Finir
 

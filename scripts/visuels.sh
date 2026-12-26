@@ -4,15 +4,15 @@
 #   scripts/visuels.sh images    plaquettes et images, sans refaire la vidéo
 #   scripts/visuels.sh film      la vidéo seulement
 #
-# La vidéo et les images du site vont dans son dépôt, à commiter aussi.
-# Demande ffmpeg, Node et Chromium. Regarde le résultat avant de commiter. Si une légende
-# de la vidéo a changé, le script finit en disant laquelle traduire.
+# Les images des documents vont dans docs/, la vidéo et les images du site dans
+# output/visuels, où son dépôt les prend. Demande ffmpeg, Node et Chromium. Regarde le
+# résultat avant de commiter.
 set -eu
 cd "$(dirname "$0")/.."
 sortie=output/demo
-. scripts/voisin.sh
-exiger "$site"
-site=$site/site
+site=output/visuels
+rm -rf "$site"
+mkdir -p "$site"
 webp() { ffmpeg -y -loglevel error "$@"; }
 if [ "${1:-}" != film ]; then
     scripts/demo.sh plaquettes
@@ -27,4 +27,4 @@ scripts/demo.sh film
 cp "$sortie/albertos.mp4" "$site/albertos.mp4"
 # L'affiche : le visiteur à la porte, à 29 s. Change l'instant si le film a bougé.
 webp -ss "${AFFICHE:-29}" -i "$site/albertos.mp4" -frames:v 1 -vf scale=1280:-1:flags=lanczos -quality 84 "$site/video.webp"
-"$site/../scripts/legendes.py" "$sortie/albertos.vtt"
+cp "$sortie/albertos.vtt" "$site/"

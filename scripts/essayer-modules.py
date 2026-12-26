@@ -16,7 +16,6 @@ La machine s'ouvre dans une fenêtre ; ALBERTOS_ECRAN=none la cache.
 import argparse
 import datetime
 import functools
-import hashlib
 import http.server
 import importlib.util
 import json
@@ -28,6 +27,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.request
 
 ICI = pathlib.Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
@@ -36,25 +36,23 @@ appareil = importlib.util.module_from_spec(modele)
 modele.loader.exec_module(appareil)
 image, dire, verifier, attendre = appareil.image, appareil.dire, appareil.verifier, appareil.attendre
 RACINE, IMAGES, CIBLE = image.RACINE, image.IMAGES, appareil.CIBLE
-SITE = subprocess.run(["sh", "-c", '. scripts/voisin.sh; echo "$site"'], cwd=RACINE, check=True, capture_output=True, text=True).stdout.strip()
-MAGASIN = pathlib.Path(SITE) / "magasin"
 MODULES = pathlib.Path(os.environ.get("ALBERTOS_MODULES", RACINE.parent / "AlbertOSModules"))
 METEO = "albertos.meteo"
 
 
 def fiche(fichier):
-    """Fiche signée d'un module, par le code même de scripts/publier.py."""
-    decrit = subprocess.run(["cargo", "run", "--quiet", "--manifest-path", MODULES / "outils/Cargo.toml", "--", fichier],
-                            check=True, capture_output=True, text=True).stdout
-    contenu = fichier.read_bytes()
-    faite = json.loads(decrit) | {"octets": len(contenu), "sha256": hashlib.sha256(contenu).hexdigest(), "nouveautes": {}}
-    source = (MODULES / "scripts/publier.py").read_text()
-    # Seulement la fonction : le reste du script publie.
-    portee = {}
-    exec("import base64, os, pathlib, subprocess, tempfile\n" + source[source.index("CLES ="):source.index("def lancer(")], portee)
-    faite |= portee["signer"](faite)
+    """Fiche signée d'un module, telle qu'elle est publiée."""
+    faite = json.loads(subprocess.run([MODULES / "scripts/fiche.py", fichier], check=True, capture_output=True, text=True).stdout)
     verifier(faite["signature"], "la clé des modules manque : scripts/gen-keys.sh modules")
-    faite["fichier"] = f"meteo-{faite['version']}.wasm"
+    return faite | {"nouveautes": {}, "fichier": f"meteo-{faite['version']}.wasm"}
+
+
+def publiee(adresse, service):
+    """La Météo que propose aujourd'hui le magasin en ligne ; rend sa fiche."""
+    lire = lambda nom: urllib.request.urlopen(f"{adresse}/{nom}", timeout=30).read()
+    faite = json.loads(lire("modules.json"))[METEO]
+    (service / faite["fichier"]).write_bytes(lire(faite["fichier"]))
+    (service / "modules.json").write_text(json.dumps({METEO: faite}))
     return faite
 
 
@@ -123,7 +121,7 @@ class Machine(appareil.Machine):
         return attendre("le module ne démarre pas", self.en_marche, 40)
 
 
-def ancien_contrat(ancienne, dossier, faite, fichier):
+def ancien_contrat(ancienne, adresse, dossier, faite, fichier):
     """Première partie : la mise à jour du système laisse derrière elle un module de l'ancien contrat."""
     version = (IMAGES / f"{CIBLE}.version").read_text().strip()
     service = dossier / "service-1"
@@ -134,8 +132,8 @@ def ancien_contrat(ancienne, dossier, faite, fichier):
         (service / f"{CIBLE}-beta.version").write_text(version)
         (service / f"{CIBLE}.version").unlink()
         (service / f"{CIBLE}.version").write_text("0.0.1")
-    for publie in [*MAGASIN.glob("*.wasm"), MAGASIN / "modules.json"]:
-        shutil.copy(publie, service)
+    if publiee(adresse, service).get("contrat") == faite["contrat"]:
+        return dire("Le magasin en ligne suit déjà ce contrat : rien à dire d'un ancien module")
     site = Magasin(service)
     machine = dossier / "vieille"
     machine.mkdir()
@@ -229,8 +227,8 @@ def main():
     donnee = options.parse_args().precedente
     reglage = pathlib.Path.home() / ".config/albertos/update-url"
     adresse = reglage.read_text().strip() if reglage.exists() else ""
-    if not donnee and not adresse:
-        sys.exit("Donne --precedente : aucune adresse dans ~/.config/albertos/update-url")
+    if not adresse:
+        sys.exit("Aucune adresse dans ~/.config/albertos/update-url : le module de l'ancien contrat vient du magasin en ligne")
     with tempfile.TemporaryDirectory(prefix="essai-", dir=RACINE / "output") as dossier:
         dossier = pathlib.Path(dossier)
         dire("Compile et signe deux versions de Météo")
@@ -239,7 +237,7 @@ def main():
         majeur, mineur, correctif = map(int, faite["version"].split("."))
         la = compiler(dossier, f"{majeur}.{mineur}.{correctif + 1}")
         suivante = fiche(la)
-        ancien_contrat(image.precedente(donnee, adresse, dossier), dossier, faite, ici)
+        ancien_contrat(image.precedente(donnee, adresse, dossier), adresse, dossier, faite, ici)
         la_nuit(dossier, [(faite, ici), (suivante, la)])
     dire("RÉUSSI")
 

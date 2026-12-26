@@ -35,7 +35,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, page Matériel, suivi des conversations, journal des modules |
 | 9. Image Raspberry Pi | À faire, avec le matériel |
 | 10. A/B et RAUC | Fait sur x86\_64, mises à jour signées par la vraie clé en service sur le PC réel. Essais de panne : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
-| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; versions publiées par `scripts/publier.sh`, avec un site en cinq langues ; veille d’un moniteur ; à faire : publication par la CI |
+| 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; versions publiées depuis le dépôt du site, avec un site en cinq langues ; veille d’un moniteur ; à faire : publication par la CI |
 
 **Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Home Assistant et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
 
@@ -171,7 +171,7 @@ AlbertOSCore/      le programme, l’image, le contrat et ce plan
   buildroot/     sous-module, non modifié
   br2-external/  image Buildroot
   docs/          guide du core et plaquettes
-  scripts/       demo.sh, build.sh, bundle.sh, publier.sh, version.sh, voisin.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
+  scripts/       demo.sh, build.sh, bundle.sh, preparer.sh, version.sh, gen-keys.sh, run-qemu.sh, vendor-*.sh
   lang/          catalogues de traduction .po
   vendor/        slint-kit-core aux versions assouplies, i-slint-backend-linuxkms corrigé
 AlbertOSModules/   les modules, chacun avec sa version
@@ -179,22 +179,22 @@ AlbertOSModules/   les modules, chacun avec sa version
   exemples/      un module par langage : rust/  javascript/  python/
   docs/          guide pour écrire un module
   outils/        contrôles communs à tous les modules
-  scripts/       nouveau-module.sh, nouveau-projet.sh, essayer-module.sh, version.py, verifier.sh, publier.py
+  scripts/       nouveau-module.sh, nouveau-projet.sh, essayer-module.sh, version.py, verifier.sh, preparer.py, fiche.py
   wit/           copie du contrat
 Dépôt du site      ce qui est en ligne
   site/          pages, vidéo, nouveautes.json
   guide/         guide d’utilisation, en cinq langues
   magasin/       modules offerts et modules.json, écrits par AlbertOSModules
   serveur/       nginx en Docker Compose
-  scripts/       verifier.py, publier.sh
+  scripts/       verifier.py, prendre-modules.py, prendre-visuels.sh, publier-version.sh, publier.sh
 ```
 
-**Entre les dépôts :** les scripts se cherchent à côté (`scripts/voisin.sh`) ; `ALBERTOS_MODULES` et `ALBERTOS_SITE` disent un autre endroit au core.
+**Entre les dépôts :** les deux dépôts publics préparent leurs fichiers chez eux et ne connaissent pas celui du site ; c'est lui qui vient les prendre et qui publie.
 
 | Changement | Où, dans l’ordre |
 | --- | --- |
 | Contrat ou hôte | `AlbertOSCore`, puis copie de `wit/module.wit` dans `AlbertOSModules`, dont `scripts/verifier.sh` essaie les modules dans le vrai hôte |
-| Module | `AlbertOSModules` ; sa publication le range dans le magasin, dans le dépôt du site |
+| Module | `AlbertOSModules` ; `scripts/preparer.py` le signe, puis le dépôt du site le range dans son magasin |
 | Version d’AlbertOS | `AlbertOSCore`, avec ses nouveautés et le guide dans le dépôt du site |
 
 - **Fils d’exécution :** Slint garde le fil principal, tokio et Wasmtime tournent à côté ; retour à l’écran par `slint::invoke_from_event_loop`.
@@ -350,7 +350,7 @@ flowchart TD
 - **Publication :** un tag Git déclenche la CI, qui produit les images et un bundle `.raucb` par cible, sur GitHub Releases ou ton serveur.
 - **Adresse par défaut :** ajoutée à l’image à la construction, depuis un fichier hors du dépôt ; la page d’administration la change.
 - **Déclencheur :** un bouton à l’écran ou dans l’administration, et l’interface à 3 h 30, heure de la maison.
-- **Serveur :** dans le dépôt du site, un nginx en Docker Compose, en HTTP ; `scripts/publier.sh` y envoie une version, avec l’image d’installation en `.zip`. Le site présente aussi AlbertOS, les nouveautés et le guide d’utilisation, en cinq langues.
+- **Serveur :** dans le dépôt du site, un nginx en Docker Compose, en HTTP ; `scripts/publier-version.sh` y envoie une version, si ses nouveautés sont écrites, avec l’image d’installation en `.zip`. Le site présente aussi AlbertOS, les nouveautés et le guide d’utilisation, en cinq langues.
 - **Dossier publié :** `albertos-x86_64.version` contient la version, et `albertos-x86_64-beta.version` la bêta en cours, s’il y en a une ; `albertos-x86_64-<version>.raucb` est à côté. `modules.json` décrit les modules du magasin.
 - **Première installation :** une clé Ventoy avec Rescuezilla et l’image, sans ligne de commande, ou `dd` depuis un Linux d’essai. Le premier chemin est essayé de bout en bout dans QEMU (26 décembre 2026) : Rescuezilla lit l’image sur la clé où il a démarré.
 
@@ -445,7 +445,7 @@ L'étape 12 passe en premier. La v1 du contrat attend au moins l'étape 16 : la 
 - **Magasin :** il garde la dernière version de chaque module et dit quel contrat elle suit. **À régler avant la version stable 0.11.0 :** pendant la bêta, les appareils restés en 0.10 ne peuvent plus installer les modules passés à la v1.beta1 ; ceux qu'ils ont continuent de marcher.
 - **Contrat 0.2 :** remplacé par la v1.beta1, sans cohabitation. Météo, Home Assistant et les trois exemples (`AlbertOSModules`) y passent, comme `demo` et `essai` (`crates/test`). Sur le PC réel, les modules installés seront à mettre à jour juste après l'appareil.
 
-**Reste :** publier la bêta, créer la clé des modules avec l'autorité, puis `current-user()` avec l'étape 16.
+**Reste :** publier la bêta et les modules signés (la clé est créée depuis le 26 décembre 2026), puis `current-user()` avec l'étape 16.
 
 ### 13. Mélangeur et volumes
 
@@ -628,7 +628,7 @@ Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scrip
 
 Fait en dehors des versions :
 
-- [x] **Publier le code** (26 décembre 2026) **:** [AlbertOSCore](https://github.com/vportascarta/AlbertOSCore) et [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) sont publics ; le dépôt du site reste privé. Chaque dépôt a son skill de publication, et les deux publics ne donnent ni le nom ni les chemins de celui du site, hors des scripts. Le guide se lit sur le site ; les README publics en donnent l’adresse, et rien d’autre du serveur.
+- [x] **Publier le code** (26 décembre 2026) **:** [AlbertOSCore](https://github.com/vportascarta/AlbertOSCore) et [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) sont publics ; le dépôt du site reste privé. Chaque dépôt a son skill de publication, et les deux publics ne connaissent ni le nom ni la place de celui du site. Le guide se lit sur le site ; les README publics en donnent l’adresse, et rien d’autre du serveur.
 
 ## À corriger
 
