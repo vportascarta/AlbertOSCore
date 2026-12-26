@@ -6,6 +6,27 @@ use albertos_core::config::Display;
 /// Identifiants d'un module et d'un de ses widgets.
 pub type Place = [String; 2];
 
+/// Disposition à montrer en `count` colonnes : celle choisie pour ce nombre, sinon la
+/// dernière choisie.
+#[must_use]
+pub fn chosen(display: &Display, count: usize) -> &[Vec<Place>] {
+    let all = std::iter::once(&display.layout).chain(&display.other_layouts);
+    all.into_iter()
+        .find(|layout| layout.len() == count)
+        .unwrap_or(&display.layout)
+}
+
+/// Garde `layout`, sans perdre celles choisies avec un autre nombre de colonnes.
+pub fn keep(display: &mut Display, layout: Vec<Vec<Place>>) {
+    let count = layout.len();
+    let before = std::mem::replace(&mut display.layout, layout);
+    let others = &mut display.other_layouts;
+    others.retain(|other| other.len() != count && other.len() != before.len());
+    if !before.is_empty() && before.len() != count {
+        others.push(before);
+    }
+}
+
 /// Répartit `shown` en `count` colonnes ; rend leur rang dans `shown`.
 ///
 /// Un widget jamais placé va au bout de la colonne la plus courte. Sur un écran d'une
@@ -88,7 +109,8 @@ pub fn adopt(display: &mut Display, module: &str, offer: &Offer) -> bool {
     for name in display.hidden.get_mut(module).into_iter().flatten() {
         changed |= key(name);
     }
-    for [owner, name] in display.layout.iter_mut().flatten() {
+    let layouts = std::iter::once(&mut display.layout).chain(&mut display.other_layouts);
+    for [owner, name] in layouts.flatten().flatten() {
         if *owner == offer.name && offer.name != module {
             module.clone_into(owner);
             changed = true;
@@ -153,6 +175,27 @@ mod tests {
         // Trois colonnes : lu ligne par ligne, puis distribué.
         assert_eq!(arrange(&layout, &shown, 3), [vec![1, 0], vec![3], vec![2]]);
         assert_eq!(arrange(&layout, &[], 2), [Vec::<usize>::new(), Vec::new()]);
+    }
+
+    #[test]
+    fn retrouve_la_disposition_de_chaque_largeur() {
+        let (two, three) = (
+            vec![places("d a"), places("b c")],
+            vec![places("a"), places("b"), places("c d")],
+        );
+        let mut display = Display::default();
+        assert_eq!(chosen(&display, 2), [] as [Vec<Place>; 0]);
+        keep(&mut display, two.clone());
+        assert_eq!(chosen(&display, 3), two);
+        keep(&mut display, three.clone());
+        assert_eq!(chosen(&display, 2), two);
+        assert_eq!(chosen(&display, 3), three);
+        // Changée de nouveau, elle remplace l'ancienne au lieu de s'y ajouter.
+        let again = vec![places("a b c"), places("d")];
+        keep(&mut display, again.clone());
+        assert_eq!(chosen(&display, 2), again);
+        assert_eq!(chosen(&display, 3), three);
+        assert_eq!(display.other_layouts.len(), 1);
     }
 
     #[test]

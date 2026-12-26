@@ -475,6 +475,7 @@ export function display(root) {
       group(t("Langue"), t("Celle de l’écran, de la voix, des réponses, des modules et de cette page."),
         choice(t("Langue de l’appareil"), draft.language, [...languages, ...(languages.some(([code]) => code === draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
       group(t("Apparence"), null, choice(t("Thème"), draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),
+        choice(t("Taille de l’affichage"), String(draft.display.scale), [["0", t("Automatique")], ...Array.from({ length: 21 }, (_, step) => [String(100 + 5 * step), `${100 + 5 * step} %`])], (percent) => set(["display", "scale"], Number(percent))),
         toggle(["display", "reduce_motion"], t("Réduire les animations"), t("Le visage change d’expression sans bouger."))),
       group(t("Conversation"), null,
         choice(t("Après une réponse, écouter de nouveau"), draft.follow_up, [["question", t("Si l’assistant pose une question")], ["always", t("Toujours, jusqu’à un silence")], ["off", t("Jamais")]], (mode) => set(["follow_up"], mode)),

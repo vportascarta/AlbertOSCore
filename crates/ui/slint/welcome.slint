@@ -5,6 +5,7 @@ import { Dropdown } from "dropdown.slint";
 import { EntryField } from "entry.slint";
 import { Logic, SoundStep, State, WelcomeStep, WifiStep } from "state.slint";
 import { Face } from "voice.slint";
+import { SizePicker } from "display.slint";
 import { SoundPicker } from "sound.slint";
 import { WifiPicker } from "wifi.slint";
 
@@ -34,6 +35,7 @@ component LanguageStep inherits VerticalLayout {
         content := VerticalLayout {
             alignment: start;
             padding-right: 12px;
+            spacing: 14px;
             // Chaque langue est écrite dans la sienne : on la trouve sans lire le reste.
             Dropdown {
                 label: @tr("Langue");
@@ -41,6 +43,7 @@ component LanguageStep inherits VerticalLayout {
                 current: State.language-index;
                 chosen(index) => { Logic.choose-language(index); }
             }
+            if State.scale-largest > 100: SizePicker { }
         }
     }
     HorizontalLayout {

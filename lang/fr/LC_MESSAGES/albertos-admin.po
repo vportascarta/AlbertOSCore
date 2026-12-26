@@ -136,6 +136,9 @@ msgstr "Aucune parole entendue"
 msgid "Aucune recherche depuis le démarrage."
 msgstr "Aucune recherche depuis le démarrage."
 
+msgid "Automatique"
+msgstr "Automatique"
+
 msgid "Autoriser ce module"
 msgstr "Autoriser ce module"
 
@@ -798,6 +801,9 @@ msgstr "Séparés par des virgules. Vide, tous ceux du service."
 
 msgid "S’arrête"
 msgstr "S’arrête"
+
+msgid "Taille de l’affichage"
+msgstr "Taille de l’affichage"
 
 msgid "Terminée"
 msgstr "Terminée"

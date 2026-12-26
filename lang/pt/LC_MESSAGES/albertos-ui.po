@@ -13,6 +13,9 @@ msgstr "Acentos"
 msgid "Administration"
 msgstr "Administração"
 
+msgid "Affichage"
+msgstr "Exibição"
+
 msgid "Afficher et sonner"
 msgstr "Mostrar e tocar"
 
@@ -93,6 +96,9 @@ msgstr "Este dispositivo não tem Wi-Fi que possa ser configurado aqui."
 
 msgid "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
 msgstr "Este dispositivo não tem Wi-Fi, e nenhum cabo de rede está conectado ou responde. Conecte um cabo Ethernet ao seu roteador: a próxima etapa aparecerá sozinha."
+
+msgid "Cet écran est trop petit pour une autre taille d’affichage."
+msgstr "Esta tela é pequena demais para outro tamanho de exibição."
 
 msgid "Changer"
 msgstr "Alterar"
@@ -409,6 +415,9 @@ msgstr "Falar"
 msgid "Pause"
 msgstr "Pausar"
 
+msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
+msgstr "Menor, a tela mostra mais colunas de widgets. Cada número de colunas mantém sua disposição."
+
 msgid "Problème"
 msgstr "Problema"
 
@@ -478,6 +487,9 @@ msgstr "Escaneie este código com um telefone da mesma rede e escolha o modelo d
 msgid "Se connecter"
 msgstr "Conectar"
 
+msgid "Selon l’écran, pour se lire de loin."
+msgstr "Conforme a tela, para ser lida de longe."
+
 msgid "Sensibilité du micro"
 msgstr "Sensibilidade do microfone"
 
@@ -492,6 +504,15 @@ msgstr "Som"
 
 msgid "Sons"
 msgstr "Sons"
+
+msgid "Taille"
+msgstr "Tamanho"
+
+msgid "Taille automatique"
+msgstr "Tamanho automático"
+
+msgid "Taille de l’affichage"
+msgstr "Tamanho da exibição"
 
 msgid "Terminer"
 msgstr "Terminar"

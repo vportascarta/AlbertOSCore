@@ -172,6 +172,10 @@ pub struct Display {
     pub hidden: BTreeMap<String, Vec<String>>,
     /// Widgets de la page de repos, colonne par colonne : identifiants du module et du widget.
     pub layout: Vec<Vec<[String; 2]>>,
+    /// Dispositions choisies avec un autre nombre de colonnes ; elles reviennent avec lui.
+    pub other_layouts: Vec<Vec<Vec<[String; 2]>>>,
+    /// Taille de l'affichage, en pour cent ; 0, elle suit l'écran.
+    pub scale: u16,
     /// Garde les conversations pour les relire à l'écran.
     pub history: bool,
 }
@@ -183,6 +187,8 @@ impl Default for Display {
             reduce_motion: false,
             hidden: BTreeMap::new(),
             layout: Vec::new(),
+            other_layouts: Vec::new(),
+            scale: 0,
             history: true,
         }
     }

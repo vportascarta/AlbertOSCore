@@ -1,13 +1,14 @@
 //! Agrandit l'interface sur un grand écran, pour qu'elle se lise toujours de loin.
 //!
 //! Tout est dessiné pour 1280 × 720. Jusqu'à 1080p, la même mise en page grandit ; au-delà,
-//! elle grandit moins vite et la place gagnée sert à des colonnes de plus.
+//! elle grandit moins vite et la place gagnée sert à des colonnes de plus. Un écran sur un
+//! bureau se lit de plus près : la personne peut choisir une autre taille.
 
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use albertos_ui::{Logic, MainWindow};
+use albertos_ui::{Logic, MainWindow, State};
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, Timer, Window};
 
@@ -25,12 +26,62 @@ pub fn zoom(width: f32, height: f32) -> f32 {
     }
 }
 
+/// Plus grande taille offerte, en pour cent.
+const LARGEST: u16 = 200;
+/// Pas entre deux tailles.
+const STEP: u16 = 5;
+
+/// Plus grande taille, en pour cent, qui laisse au moins 800 × 480 pixels logiques.
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "borné entre 100 et 200 juste avant"
+)]
+pub fn largest(width: f32, height: f32) -> u16 {
+    let ratio = (width / 800.0).min(height / 480.0) * 100.0;
+    let percent = ratio.clamp(100.0, f32::from(LARGEST)) as u16;
+    percent / STEP * STEP
+}
+
+/// Échelle de `chosen`, en pour cent, ou celle de l'écran s'il vaut 0.
+fn scale(chosen: u16, width: f32, height: f32) -> f32 {
+    if chosen == 0 {
+        zoom(width, height)
+    } else {
+        f32::from(chosen.clamp(100, largest(width, height))) / 100.0
+    }
+}
+
+/// Suit la taille choisie dans les réglages, en pour cent ; 0 suit l'écran.
+pub fn choose(window: &MainWindow, percent: u16) {
+    let state = window.global::<State>();
+    let percent = i32::from(percent);
+    if state.get_scale() == percent {
+        return;
+    }
+    state.set_scale(percent);
+    // Au prochain tour : changer l'échelle ici redessinerait pendant que l'appelant
+    // tient encore la vue.
+    let weak = window.as_weak();
+    Timer::single_shot(Duration::ZERO, move || {
+        if let Some(window) = weak.upgrade() {
+            window.global::<Logic>().invoke_resized();
+        }
+    });
+}
+
 /// Ajuste l'échelle de `window` au démarrage, puis à chaque changement de taille.
 pub fn connect(window: &MainWindow) {
     let (weak, zoom) = (window.as_weak(), Zoom::default());
     let fit = Rc::new(move || {
         if let Some(window) = weak.upgrade() {
-            zoom.fit(window.window());
+            let state = window.global::<State>();
+            let chosen = u16::try_from(state.get_scale()).unwrap_or(0);
+            if let Some((largest, applied)) = zoom.fit(window.window(), chosen) {
+                state.set_scale_largest(largest.into());
+                state.set_scale_applied(applied);
+            }
         }
     });
     window.global::<Logic>().on_resized({
@@ -52,8 +103,11 @@ pub struct Zoom {
 }
 
 impl Zoom {
-    /// Ajuste l'échelle de `window` si sa taille a changé.
-    pub fn fit(&self, window: &Window) {
+    /// Ajuste l'échelle de `window` si sa taille, ou celle qui est `chosen`, a changé.
+    ///
+    /// Rend la plus grande taille possible et celle qui vaut maintenant, en pour cent ;
+    /// rien tant que la fenêtre n'a pas de taille.
+    pub fn fit(&self, window: &Window, chosen: u16) -> Option<(u16, f32)> {
         let current = window.scale_factor();
         if (current - self.applied.get()).abs() > f32::EPSILON {
             self.system.set(current);
@@ -62,9 +116,11 @@ impl Zoom {
         let size = window.size().to_logical(system);
         // Pendant le démarrage, la fenêtre n'a pas encore de taille.
         if size.width < 1.0 || size.height < 1.0 {
-            return;
+            return None;
         }
-        let scale = system * zoom(size.width, size.height);
+        let own = scale(chosen, size.width, size.height);
+        let largest = largest(size.width, size.height);
+        let scale = system * own;
         self.applied.set(scale);
         if (scale - current).abs() > 0.005 {
             let size = window.size().to_logical(scale);
@@ -73,12 +129,31 @@ impl Zoom {
             });
             window.dispatch_event(WindowEvent::Resized { size });
         }
+        Some((largest, own * 100.0))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn suit_la_taille_choisie_sans_deborder() {
+        for (width, height, expected) in [
+            (800.0, 480.0, 100),
+            (640.0, 480.0, 100),
+            (1024.0, 600.0, 125),
+            (1280.0, 720.0, 150),
+            (1920.0, 1080.0, 200),
+            (3840.0, 2160.0, 200),
+        ] {
+            assert_eq!(largest(width, height), expected, "{width} × {height}");
+        }
+        for (chosen, expected) in [(0, 1.5), (100, 1.0), (125, 1.25), (50, 1.0), (900, 2.0)] {
+            let found = scale(chosen, 1920.0, 1080.0);
+            assert!((found - expected).abs() < 0.001, "{chosen} : {found}");
+        }
+    }
 
     #[test]
     fn grandit_puis_laisse_la_place_aux_colonnes() {

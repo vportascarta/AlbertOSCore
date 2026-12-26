@@ -5,6 +5,7 @@ import { Stepper, ZonePicker } from "clock.slint";
 import { WifiPicker } from "wifi.slint";
 import { Dropdown } from "dropdown.slint";
 import { EntryField } from "entry.slint";
+import { SizePicker } from "display.slint";
 import { SoundPicker } from "sound.slint";
 import { Look } from "look.slint";
 import { Channel, FactGroup, FollowUp, Logic, Page, RestMode, Section, State, ThemeChoice, UpdateStep } from "state.slint";
@@ -252,6 +253,18 @@ component ThemesPage inherits VerticalLayout {
             description: @tr("Le visage change d’expression sans bouger.");
             activated => { Logic.reduce-motion(!Look.reduce-motion); }
         }
+    }
+}
+
+component ScreenPage inherits VerticalLayout {
+    spacing: 20px;
+    if State.scale-largest > 100: Group {
+        title: @tr("Taille");
+        SizePicker { }
+        Note { text: @tr("Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."); }
+    }
+    if State.scale-largest <= 100: Group {
+        Note { text: @tr("Cet écran est trop petit pour une autre taille d’affichage."); }
     }
 }
 
@@ -655,6 +668,7 @@ export component SettingsPage inherits HorizontalLayout {
                 NavItem { section: Section.notices; glyph: LucideIcons.bell(); title: @tr("Notifications"); about: @tr("Minuteurs et rappels"); }
                 NavItem { section: Section.sound; glyph: LucideIcons.volume-2(); title: @tr("Son"); about: @tr("Micro et haut-parleur"); }
                 NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: @tr("Thèmes"); about: @tr("Couleurs et animations"); }
+                NavItem { section: Section.screen; glyph: LucideIcons.monitor(); title: @tr("Affichage"); about: @tr("Taille"); }
                 NavItem { section: Section.language; glyph: LucideIcons.globe(); title: @tr("Langue"); about: @tr("Écran, voix et réponses"); }
                 if State.os: NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: @tr("Réseau"); about: @tr("Connexion et adresses"); }
                 NavItem { section: Section.time; glyph: LucideIcons.clock(); title: State.os ? @tr("Date et heure") : @tr("Fuseau horaire"); about: State.zone-name; }
@@ -681,6 +695,7 @@ export component SettingsPage inherits HorizontalLayout {
                         : section == Section.notices ? @tr("Notifications")
                         : section == Section.sound ? @tr("Son")
                     : section == Section.themes ? @tr("Thèmes")
+                        : section == Section.screen ? @tr("Affichage")
                         : section == Section.language ? @tr("Langue")
                         : section == Section.network ? @tr("Réseau")
                         : section == Section.time ? (State.os ? @tr("Date et heure") : @tr("Fuseau horaire"))
@@ -691,6 +706,7 @@ export component SettingsPage inherits HorizontalLayout {
                 if section == Section.notices: NoticesPage { }
                 if section == Section.sound: Group { SoundPicker { } }
             if section == Section.themes: ThemesPage { available: pane.width; }
+                if section == Section.screen: ScreenPage { }
                 if section == Section.language: LanguagePage { }
                 if section == Section.network: NetworkPage { }
                 if section == Section.time: TimePage { }

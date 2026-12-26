@@ -136,6 +136,9 @@ msgstr "Nessuna voce sentita"
 msgid "Aucune recherche depuis le démarrage."
 msgstr "Nessuna ricerca dall’avvio."
 
+msgid "Automatique"
+msgstr "Automatico"
+
 msgid "Autoriser ce module"
 msgstr "Autorizza questo modulo"
 
@@ -798,6 +801,9 @@ msgstr "Separate da virgole. Vuoto, tutte quelle del servizio."
 
 msgid "S’arrête"
 msgstr "In arresto"
+
+msgid "Taille de l’affichage"
+msgstr "Dimensioni della visualizzazione"
 
 msgid "Terminée"
 msgstr "Terminata"

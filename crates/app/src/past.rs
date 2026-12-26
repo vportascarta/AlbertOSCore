@@ -13,6 +13,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use crate::control::Control;
 use crate::dates::moment;
 use crate::history::local;
+use crate::layout;
 use crate::view::View;
 
 /// Relie ces commandes ; `view` garde les conversations à partir de maintenant.
@@ -139,7 +140,7 @@ fn connect_home(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>
                 return;
             };
             let layout = view.borrow().moved(from, to);
-            if let Err(error) = control.change(|config| config.display.layout = layout) {
+            if let Err(error) = control.change(|config| layout::keep(&mut config.display, layout)) {
                 control.report(&error);
             }
             // Le réglage revient par un événement ; l'édition, elle, continue.

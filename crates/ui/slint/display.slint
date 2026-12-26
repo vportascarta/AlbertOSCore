@@ -1,0 +1,24 @@
+import { ChoiceLabelPosition, ControlSize, ControlWidth, KitSwitch, KitThemeContext } from "@kit";
+import { TintSlider } from "controls.slint";
+import { Logic, State } from "state.slint";
+
+// Taille de tout l'affichage, comme le zoom d'une page web. Absent d'un petit écran, où
+// aucune autre taille ne tiendrait.
+export component SizePicker inherits VerticalLayout {
+    spacing: 14px;
+    KitSwitch {
+        control-size: ControlSize.comfortable;
+        control-width: ControlWidth.fill;
+        label-position: ChoiceLabelPosition.start;
+        padding-inline: 14px;
+        checked: State.scale == 0;
+        label: @tr("Taille automatique");
+        description: @tr("Selon l’écran, pour se lire de loin.");
+        // Part de la taille actuelle : rien ne bouge avant que l'on touche le curseur.
+        activated => { Logic.choose-scale(State.scale == 0 ? round(State.scale-applied / 5) * 5 : 0); }
+    }
+    if State.scale != 0: TintSlider {
+        item: { label: @tr("Taille de l’affichage"), value: min(State.scale, State.scale-largest), minimum: 100, maximum: State.scale-largest, step: 5, unit: "%" };
+        chosen(value) => { Logic.choose-scale(value); }
+    }
+}

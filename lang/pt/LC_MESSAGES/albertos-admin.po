@@ -136,6 +136,9 @@ msgstr "Nenhuma fala ouvida"
 msgid "Aucune recherche depuis le démarrage."
 msgstr "Nenhuma busca desde a inicialização."
 
+msgid "Automatique"
+msgstr "Automático"
+
 msgid "Autoriser ce module"
 msgstr "Autorizar este módulo"
 
@@ -798,6 +801,9 @@ msgstr "Separadas por vírgulas. Vazio, todas as do serviço."
 
 msgid "S’arrête"
 msgstr "Parando"
+
+msgid "Taille de l’affichage"
+msgstr "Tamanho da exibição"
 
 msgid "Terminée"
 msgstr "Terminada"

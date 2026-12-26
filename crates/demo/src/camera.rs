@@ -252,7 +252,12 @@ impl<'a> Camera<'a> {
 fn pretend(ui: &MainWindow, section: Section) {
     let state = ui.global::<State>();
     match section {
-        Section::Widgets | Section::Talk | Section::Themes | Section::Time | Section::Language => {}
+        Section::Widgets
+        | Section::Talk
+        | Section::Themes
+        | Section::Screen
+        | Section::Time
+        | Section::Language => {}
         Section::Notices => ui.global::<Logic>().invoke_list_channels(),
         Section::Sound => {
             let list = |texts: &[&str]| {

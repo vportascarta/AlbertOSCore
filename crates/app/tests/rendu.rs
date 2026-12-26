@@ -149,6 +149,16 @@ impl Bench {
         pixels.as_bytes().to_vec()
     }
 
+    /// Donne sa place à chaque élément, sans rien dessiner.
+    fn settle(&self, width: u32, height: u32) {
+        self.window.set_size(PhysicalSize::new(width, height));
+        for _ in 0..3 {
+            self.clock
+                .set(self.clock.get() + Duration::from_millis(250));
+            slint::platform::update_timers_and_animations();
+        }
+    }
+
     /// Pose et lève un doigt.
     fn tap(&self, x: f32, y: f32) {
         let position = slint::LogicalPosition::new(x, y);
@@ -293,6 +303,7 @@ fn parcours_complet() {
     historique(&bench);
     calme(&bench);
     plein_ecran(&bench);
+    tailles(&bench);
     reglables(&bench);
     parametres(&bench);
     accueil(&bench);
@@ -323,6 +334,7 @@ fn langues(bench: &Bench) {
             Section::Notices,
             Section::Sound,
             Section::Themes,
+            Section::Screen,
             Section::Language,
             Section::Network,
             Section::Time,
@@ -957,6 +969,59 @@ fn plein_ecran(bench: &Bench) {
     assert!((scale - 1.5).abs() < 0.01, "{scale}");
 }
 
+/// La taille choisie change l'échelle et le nombre de colonnes, et l'automatique revient.
+fn tailles(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    let choose = |scale| {
+        bench.apply(Event::Settings {
+            online: false,
+            voice: true,
+            display: Display {
+                scale,
+                ..Display::default()
+            },
+        });
+    };
+    bench.apply(Event::Tile {
+        module: "Maison".to_owned(),
+        source: "Maison".to_owned(),
+        widgets: widget::parse(TILES).unwrap(),
+    });
+    state.set_page(Page::Home);
+    for (width, height, percent, columns) in [
+        (1920, 1080, 100, 4),
+        (1920, 1080, 125, 3),
+        (1920, 1080, 150, 2),
+        (3840, 2160, 100, 9),
+        (3840, 2160, 125, 7),
+        (3840, 2160, 150, 5),
+        (3840, 2160, 200, 4),
+        (1920, 1080, 0, 2),
+        (3840, 2160, 0, 4),
+        // Plus grand que ce qui tient : l'écran garde 800 × 480 pixels logiques.
+        (1280, 720, 200, 1),
+    ] {
+        choose(percent);
+        // Dessiner en 4K est long : une seule image suffit à voir un texte coupé.
+        if width < 3840 || percent == 100 {
+            bench.draw(&format!("taille-{percent}"), width, height);
+        } else {
+            bench.settle(width, height);
+        }
+        let found = state.get_columns().row_count();
+        assert_eq!(found, columns, "{width} × {height} à {percent} %");
+    }
+    assert!((bench.ui.window().scale_factor() - 1.5).abs() < 0.01);
+    // Les réglages, là où il y a le plus de place à remplir.
+    state.set_page(Page::Settings);
+    state.set_section(Section::Screen);
+    choose(100);
+    bench.draw("taille-reglage", 1920, 1080);
+    state.set_page(Page::Home);
+    bench.apply(settings("ocean"));
+    bench.draw("repos", 1280, 720);
+}
+
 /// Lampe dont un bouton amène chaque réglage : intensité, couleur, blanc.
 fn couleurs(bench: &Bench) {
     let tile = |hue: u32| Event::Tile {
@@ -1157,6 +1222,7 @@ fn parametres(bench: &Bench) {
         ("notifications", Section::Notices),
         ("son", Section::Sound),
         ("themes", Section::Themes),
+        ("affichage", Section::Screen),
         ("reseau", Section::Network),
         ("heure", Section::Time),
         ("maj", Section::Update),

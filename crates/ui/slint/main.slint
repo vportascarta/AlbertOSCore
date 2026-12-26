@@ -22,8 +22,9 @@ export component MainWindow inherits Window {
     private property <length> side: root.compact ? 264px : root.width < 1600px ? 340px : 380px;
     private property <length> content: root.width - root.side - 3 * Look.margin;
     // Une carte a la place d'un nom et de sa valeur : une colonne en 800 × 480, deux en
-    // 720p et 1080p, trois en 1440p, quatre en 4K, avec le zoom de `app/zoom.rs`.
-    private property <int> card-columns: max(1, min(4, floor((root.content + Look.margin) / 370px)));
+    // 720p et 1080p, trois en 1440p, quatre en 4K, avec le zoom de `app/zoom.rs`. Une
+    // taille plus petite en donne davantage.
+    private property <int> card-columns: max(1, floor((root.content + Look.margin) / 370px));
 
     title: "AlbertOS";
     default-font-family: InterFont.family;

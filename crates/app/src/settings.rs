@@ -27,27 +27,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
             }
         }
     });
-    let report = |control: &Control, result: Result<(), Error>| {
-        if let Err(error) = result {
-            control.report(&error);
-        }
-    };
-    logic.on_choose_theme({
-        let control = control.clone();
-        move |id| {
-            let id = id.to_string();
-            report(&control, control.change(|config| config.display.theme = id));
-        }
-    });
-    logic.on_reduce_motion({
-        let control = control.clone();
-        move |on| {
-            report(
-                &control,
-                control.change(|config| config.display.reduce_motion = on),
-            );
-        }
-    });
+    connect_display(window, control);
     logic.on_show_group({
         let control = control.clone();
         move |module, shown| {
@@ -114,6 +94,43 @@ pub fn connect(window: &MainWindow, control: &Control) {
     welcome::connect(window, control);
 }
 
+/// Thème, taille et animations.
+fn connect_display(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
+    logic.on_choose_theme({
+        let control = control.clone();
+        move |id| {
+            let id = id.to_string();
+            report(&control, control.change(|config| config.display.theme = id));
+        }
+    });
+    logic.on_choose_scale({
+        let control = control.clone();
+        move |percent| {
+            let percent = u16::try_from(percent).unwrap_or(0);
+            report(
+                &control,
+                control.change(|config| config.display.scale = percent),
+            );
+        }
+    });
+    logic.on_reduce_motion({
+        let control = control.clone();
+        move |on| {
+            report(
+                &control,
+                control.change(|config| config.display.reduce_motion = on),
+            );
+        }
+    });
+}
+
+fn report(control: &Control, result: Result<(), Error>) {
+    if let Err(error) = result {
+        control.report(&error);
+    }
+}
+
 /// Met à jour la page de paramètres ouverte ; à appeler chaque seconde.
 pub fn refresh(window: &MainWindow, control: &Control) {
     welcome::refresh(window, control);
@@ -132,7 +149,7 @@ pub fn refresh(window: &MainWindow, control: &Control) {
 fn fill(window: &MainWindow, control: &Control, section: Section) {
     let state = window.global::<State>();
     match section {
-        Section::Widgets | Section::Themes | Section::Time | Section::Sound => {}
+        Section::Widgets | Section::Themes | Section::Screen | Section::Time | Section::Sound => {}
         Section::Language => welcome::show_language(window, control),
         Section::Talk => past::show(window, control),
         Section::Notices => notices::show(window, control),

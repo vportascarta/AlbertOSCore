@@ -289,7 +289,7 @@ Slint a été retenu plutôt que GPUI, qui exige un compositeur Wayland et dont 
 - **Paramètres :** Widgets, Conversation, Notifications, Son, Thèmes, Réseau et Wi-Fi, Date et heure, Mise à jour, À propos. Les mêmes réglages se changent dans l’administration, sauf le Wi-Fi, l’heure à la main et le retour à l’usine, réservés à l’écran.
 - **Tactile :** cibles d’au moins 48 px logiques.
 - **Essais :** 800×480, 1280×720 et 1920×1080, et une page en 1440p et 4K.
-- **Colonnes de cartes :** une en 800×480, deux en 720p et 1080p, trois en 1440p, quatre en 4K. L’interface grandit avec l’écran (`app/zoom.rs`) : 1,5 fois en 1080p et 1440p, 2 fois en 4K.
+- **Colonnes de cartes :** une en 800×480, deux en 720p et 1080p, trois en 1440p, quatre en 4K, en taille automatique. L’interface grandit avec l’écran (`app/zoom.rs`) : 1,5 fois en 1080p et 1440p, 2 fois en 4K.
 - **Couleurs d’état :** une par sens (lumière, chaleur, froid, en ordre, à surveiller, problème), la même partout ; l’icône et le texte disent la même chose.
 
 ### Visage
@@ -606,12 +606,6 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
   - La recherche de 3 h 30 a déjà lieu dans ce cas : il reste à montrer son résultat, aujourd’hui visible seulement dans Réglages > Mise à jour et dans l’administration.
   - Une seule notification par version, même après un redémarrage ; la toucher ouvre Réglages > Mise à jour. Rien ne s’installe sans un accord.
   - Sans son la nuit, et selon « Ne pas déranger ». Rien pour une version qui n’a pas tenu au dernier essai.
-- [ ] **Taille de l’affichage :** sur l’écran de 15 pouces en 1080p du PC réel, l’interface est trop grosse. `app/zoom.rs` ne connaît que les pixels : il agrandit 1,5 fois tout écran 1080p, qu’il soit au mur ou sur un bureau.
-  - **Réglage :** un pourcentage, comme le zoom d’une page web : de 100 à 200 % par pas de 5 %, ou Automatique (celui d’aujourd’hui, par défaut). Dans les réglages de l’écran, l’accueil et l’administration, page Appareil. Effet immédiat, gardé dans `display.scale`.
-  - **Colonnes :** elles suivent seulement la place, environ 370 px logiques par carte (`main.slint`). La limite de quatre disparaît. En 1080p : 4 à 100 %, 3 à 125 %, 2 à 150 %. En 4K : 9, 7 et 5, et toujours 4 à 200 %, l’automatique.
-  - **Limites :** jamais moins de 100 %, ni moins de 800 × 480 pixels logiques ; les valeurs qui dépasseraient ne sont pas proposées. Les cibles restent à 48 px logiques, soit environ 9 mm sur ce PC à 100 %.
-  - **Disposition :** changer le nombre de colonnes ne doit pas perdre celle que la personne a choisie.
-  - **Fini quand :** `rendu.rs` dessine 100, 125 et 150 % en 1080p, et 100 % en 4K, sans texte coupé ; puis essai sur le PC réel.
 - [ ] **Canal bêta :** essayer une préversion (`0.10.0-beta.1`) sur un appareil choisi avant de la publier pour tous.
   - **Choix du canal :** Stable, par défaut, ou Bêta, dans Réglages > Mise à jour et dans l’administration. L’écran prévient que des choses peuvent mal marcher.
   - **Publication :** une annonce à part, `albertos-x86_64-beta.version`, à côté de l’actuelle. Un appareil stable ne la lit jamais. `scripts/publier.sh` d’`AlbertOSCore` refuse d’annoncer une préversion sur le canal stable.
@@ -629,6 +623,7 @@ Fait dans la 0.10.0, à essayer sur le PC réel :
 - [x] **Réveil sans action :** toucher, clic, mouvement, molette ou touche réveillent l’écran sans rien commander. Les gestes restent ignorés une demi-seconde, deux secondes pour un moniteur, et tant que le doigt n’est pas levé.
 - [x] **Veille d’un moniteur :** le signal vidéo s’arrête (`DPMS`) quand l’écran s’éteint. Un écran intégré garde son rétroéclairage coupé, qui se rallume plus vite. Demande un troisième correctif à `i-slint-backend-linuxkms`.
 - [x] **Éteindre et redémarrer :** `systemd-logind` écoute le bouton et ignore le couvercle ; « Redémarrer » et « Éteindre » sont dans Réglages > À propos et dans l’administration, avec confirmation. Quand systemd arrête l’interface (`SIGTERM`), elle enregistre la conversation et le journal. Refusé pendant l’installation d’une mise à jour. Plus tard, réservé à un administrateur (étape 15), sauf le bouton.
+- [x] **Taille de l’affichage :** `display.scale`, de 100 à 200 % par pas de 5, ou automatique ; dans Réglages > Affichage, à l’accueil et dans l’administration. Jamais moins de 800 × 480 pixels logiques. Les colonnes suivent la place, sans maximum : 4 en 1080p et 9 en 4K à 100 %. Chaque nombre de colonnes garde sa disposition (`display.other_layouts`).
 
 ## À corriger
 

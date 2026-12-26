@@ -30,7 +30,7 @@ use crate::avatar::Avatar;
 use crate::history::{History, Item};
 use crate::layout::{self, Place};
 use crate::notices::Notices;
-use crate::{sound, theme, welcome};
+use crate::{sound, theme, welcome, zoom};
 
 /// Côté maximal d'une image : borne la mémoire, une image plus grande est refusée.
 const MAX_IMAGE_SIDE: u32 = 4_096;
@@ -238,6 +238,7 @@ impl View {
                 {
                     theme::apply(window, &display.theme, display.reduce_motion);
                 }
+                zoom::choose(window, display.scale);
                 self.display = display;
                 self.relabel(window);
                 self.refresh(window);
@@ -396,7 +397,7 @@ impl View {
     #[must_use]
     pub fn moved(&self, from: (usize, usize), to: (usize, usize)) -> Vec<Vec<Place>> {
         let mut layout = layout::moved(self.shown.clone(), from, to);
-        let old = &self.display.layout;
+        let old = layout::chosen(&self.display, layout.len());
         if old.len() == layout.len() {
             for (column, places) in old.iter().enumerate() {
                 for place in places {
@@ -699,7 +700,11 @@ impl View {
             .iter()
             .map(|(module, _, widget)| [(*module).clone(), widget.key().to_owned()])
             .collect();
-        let arranged = layout::arrange(&self.display.layout, &places, self.columns);
+        let arranged = layout::arrange(
+            layout::chosen(&self.display, self.columns),
+            &places,
+            self.columns,
+        );
         let mut columns: Vec<Vec<Card>> = arranged
             .iter()
             .map(|column| {

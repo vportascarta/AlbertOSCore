@@ -136,6 +136,9 @@ msgstr "No speech heard"
 msgid "Aucune recherche depuis le démarrage."
 msgstr "No check since startup."
 
+msgid "Automatique"
+msgstr "Automatic"
+
 msgid "Autoriser ce module"
 msgstr "Allow this module"
 
@@ -798,6 +801,9 @@ msgstr "Separated by commas. Empty, all those of the service."
 
 msgid "S’arrête"
 msgstr "Stopping"
+
+msgid "Taille de l’affichage"
+msgstr "Display size"
 
 msgid "Terminée"
 msgstr "Finished"

@@ -136,6 +136,9 @@ msgstr "No se ha oído ninguna voz"
 msgid "Aucune recherche depuis le démarrage."
 msgstr "Ninguna búsqueda desde el arranque."
 
+msgid "Automatique"
+msgstr "Automático"
+
 msgid "Autoriser ce module"
 msgstr "Autorizar este módulo"
 
@@ -798,6 +801,9 @@ msgstr "Separadas por comas. Vacío, todas las del servicio."
 
 msgid "S’arrête"
 msgstr "Deteniéndose"
+
+msgid "Taille de l’affichage"
+msgstr "Tamaño de la visualización"
 
 msgid "Terminée"
 msgstr "Terminada"

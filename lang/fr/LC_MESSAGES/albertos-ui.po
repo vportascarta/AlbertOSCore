@@ -13,6 +13,9 @@ msgstr "Accents"
 msgid "Administration"
 msgstr "Administration"
 
+msgid "Affichage"
+msgstr "Affichage"
+
 msgid "Afficher et sonner"
 msgstr "Afficher et sonner"
 
@@ -93,6 +96,9 @@ msgstr "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
 
 msgid "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
 msgstr "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
+
+msgid "Cet écran est trop petit pour une autre taille d’affichage."
+msgstr "Cet écran est trop petit pour une autre taille d’affichage."
 
 msgid "Changer"
 msgstr "Changer"
@@ -409,6 +415,9 @@ msgstr "Parler"
 msgid "Pause"
 msgstr "Pause"
 
+msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
+msgstr "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
+
 msgid "Problème"
 msgstr "Problème"
 
@@ -478,6 +487,9 @@ msgstr "Scanne ce code avec un téléphone du même réseau, puis choisis le mod
 msgid "Se connecter"
 msgstr "Se connecter"
 
+msgid "Selon l’écran, pour se lire de loin."
+msgstr "Selon l’écran, pour se lire de loin."
+
 msgid "Sensibilité du micro"
 msgstr "Sensibilité du micro"
 
@@ -492,6 +504,15 @@ msgstr "Son"
 
 msgid "Sons"
 msgstr "Sons"
+
+msgid "Taille"
+msgstr "Taille"
+
+msgid "Taille automatique"
+msgstr "Taille automatique"
+
+msgid "Taille de l’affichage"
+msgstr "Taille de l’affichage"
 
 msgid "Terminer"
 msgstr "Terminer"
