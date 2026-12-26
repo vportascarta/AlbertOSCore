@@ -4,7 +4,7 @@
 
 ## Résumé
 
-AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LLM locaux, avec Home Assistant comme premier module. Le **core** porte le LLM et la voix ; les modules WASM sont ses outils et affichent des widgets. Il tourne sur Raspberry Pi et sur x86\_64, dans une image Buildroot avec mises à jour OTA.
+AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LLM locaux, avec Home Assistant comme premier module. Le **core** porte le LLM et la voix ; les modules WASM sont ses outils et affichent des widgets. Il tourne sur x86\_64, et plus tard sur Raspberry Pi, dans une image Buildroot avec mises à jour OTA.
 
 | Brique | Choix |
 | --- | --- |
@@ -15,7 +15,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | Voix | Wyoming par défaut (Whisper, Piper, openWakeWord), services en ligne possibles |
 | Domotique | Home Assistant : entièrement dans un module, rien dans le core |
 | Extensions | Modules WASM (Component Model, Wasmtime) |
-| Matériel | Raspberry Pi 4 ou 5, mini PC x86\_64, QEMU pour les essais |
+| Matériel | Mini PC x86\_64, QEMU pour les essais ; Raspberry Pi 4 ou 5 plus tard |
 | Système | Dernière version stable de Buildroot (2026.11), arbre `br2-external`, rootfs en lecture seule |
 | Mises à jour | RAUC A/B : `tryboot` sur Pi, GRUB sur x86\_64 |
 
@@ -33,7 +33,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 | 6. Voix | Faite : bouton, fin de parole, interruption |
 | 7. Image x86\_64 | Faite : accueil au doigt avec et sans câble, `/data` chiffré et rouvert par la puce, disque illisible sans elle, retour à l’usine ; en service sur un PC réel |
 | 8. Administration | Faite : tous les réglages de l’écran, modules, appareil et mises à jour, page Matériel, suivi des conversations, journal des modules |
-| 9. Image Raspberry Pi | À faire, avec le matériel |
+| 9. Image Raspberry Pi | En pause : pas de Pi 4 ou 5 pour l’essayer (26 décembre 2026). Rien d’autre n’en dépend |
 | 10. A/B et RAUC | Fait sur x86\_64, mises à jour signées par la vraie clé en service sur le PC réel. Essais de panne : mise à jour par le réseau et par clé USB sans réseau, fausse signature, clé révoquée et retour en arrière refusés, interface qui plante, noyau illisible, coupure pendant l’installation |
 | 11. OTA, mot de réveil, veille | Mot de réveil, VAD, mise à jour depuis l’écran, l’administration ou la nuit ; écran éteint pendant « Ne pas déranger » ; versions publiées depuis le dépôt du site, avec un site en cinq langues ; veille d’un moniteur ; à faire : publication par la CI |
 
@@ -650,6 +650,6 @@ Corrigé dans la 0.8.1, publiée le 24 décembre 2026 et confirmée le jour mêm
 ## À décider
 
 - [x] PC x86 : en service.
-- [ ] Quel Pi, et quel écran ?
+- [ ] Quel Pi, et quel écran ? En pause avec l’étape 9.
 - [ ] Quel micro et quel haut-parleur ?
 - [ ] Quoi afficher en premier ?
