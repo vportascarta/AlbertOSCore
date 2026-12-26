@@ -602,7 +602,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 ## À ajouter
 
-- [ ] **Publier le code :** `AlbertOSCore` et `AlbertOSModules` iront sur `github.com/vportascarta` ; `AlbertOSWebsite` reste privé (décidé le 26 décembre 2026). Liens et historique sont prêts. Le guide se lit sur le site ; les README publics en donnent l’adresse, et rien d’autre du serveur. Il reste à créer les dépôts, à les envoyer, puis à remplacer sur le site « Le code source arrive bientôt ».
+- [x] **Publier le code** (26 décembre 2026) **:** [AlbertOSCore](https://github.com/vportascarta/AlbertOSCore) et [AlbertOSModules](https://github.com/vportascarta/AlbertOSModules) sont publics ; `AlbertOSWebsite` reste privé. Le guide se lit sur le site ; les README publics en donnent l’adresse, et rien d’autre du serveur.
 
 Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scripts/essayer-appareil.py`, à essayer sur le PC réel :
 
