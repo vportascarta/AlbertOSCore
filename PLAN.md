@@ -148,7 +148,7 @@ Le core ne parle qu’à quatre interfaces Rust : `LanguageModel`, `SpeechToText
 - **Actions sensibles :** pour une serrure ou le garage, le module n’agit pas tout de suite. Il affiche un bouton, et seul un toucher déclenche `on-action` ; le LLM ne le peut pas.
 - **Conversation en pause** (26 décembre 2026) : devant une confirmation, le programme dit lui-même de toucher l’écran et n’appelle plus le modèle. La conversation reprend au choix, ou s’abandonne après deux minutes. Un « oui » à voix haute n’accorde rien.
 - **Listes de module** (26 décembre 2026) : `describe` déclare une liste et ses champs, l’administration dessine le formulaire, et chaque geste arrive dans `call` sous un nom réservé, `@liste/save`. Les éléments vivent dans la base du module, partagés avec la voix. L’API ne change pas.
-- **Caméras :** résumé du modèle vision produit par une automatisation Home Assistant, puis affiché par le module. Sera remplacé par les images envoyées au modèle d’Albert ([À ajouter](#à-ajouter)).
+- **Caméras :** résumé du modèle vision produit par une automatisation Home Assistant, puis affiché par le module. Sera remplacé par les images envoyées au modèle d’Albert ([18.12](#1812-médias-pour-le-modèle)).
 
 ## Architecture
 
@@ -600,6 +600,7 @@ Une page, un lecteur et une pile `ffmpeg` pour le son, les photos, la vidéo et 
 
 | | Donne | Fini quand |
 | --- | --- | --- |
+| 18.0 Tampons audio | Une taille de bloc que chaque carte accepte, et une réserve à nous | Un son sort de `default`, de l'EMEET et de l'audio Intel du mini PC, sans à-coup pendant qu'Albert transcrit |
 | 18.1 Pile `ffmpeg` | Programme isolé, relais du réseau, formats complétés | Une image de la C100 et une heure de radio passent par lui ; il ne joint rien d'autre |
 | 18.2 API v1.beta2 | `media`, notifications à bouton, listes complétées, HTTP en arrière-plan, images pour le modèle | Le module d'essai se sert de chaque nouveauté ; Météo, Google Maps et Home Assistant recompilés |
 | 18.3 Module caméra | ONVIF : image en tuile, mouvement, réglages selon la caméra | La C100 s'ajoute depuis l'administration ; passer devant elle notifie en moins de 5 s |
@@ -611,8 +612,9 @@ Une page, un lecteur et une pile `ffmpeg` pour le son, les photos, la vidéo et 
 | 18.9 Entrée ligne | Une platine ou un téléviseur branché à l'appareil | Une heure sans dérive ni coupure, micro toujours utilisable |
 | 18.10 Bluetooth | Le téléphone joue sur l'appareil, puis les enceintes | Une heure de musique d'un vrai téléphone, avec titre, artiste et commandes |
 | 18.11 Pochettes en ligne | Option éteinte par défaut | Rien ne part vers un service externe tant qu'elle est éteinte |
+| 18.12 Médias pour le modèle | Albert regarde une image, une photo ou une vidéo, et écoute un extrait | « Est-ce qu'il y a une auto dans la cour ? » reçoit une réponse juste avec un modèle local ; délai noté ici |
 
-Les 18.1 à 18.5 font la 0.15.0. Elles sortent en bêtas, et l'API n'est figée qu'à la fin : les modules publiés ne changent qu'une fois. Les suivantes sont indépendantes et peuvent changer d'ordre.
+Les 18.0 à 18.5 font la 0.15.0. Elles sortent en bêtas, et l'API n'est figée qu'à la fin : les modules publiés ne changent qu'une fois. Les suivantes sont indépendantes et peuvent changer d'ordre ; la 18.12 est possible dès la 18.3.
 
 #### Vue d'ensemble
 
@@ -626,6 +628,27 @@ flowchart LR
   media -- voie musique --> mix[Mélangeur]
   media -- photos et vidéo --> page[Page Média]
 ```
+
+#### 18.0 Tampons audio
+
+**Problème (journal du mini PC, 27 décembre 2026) :** `default` échoue avec « Buffer size 1920 is not in the supported range 1024..=1024 », et aucun son n'en sort. `crates/audio/src/output.rs` impose 1 920 trames, soit 40 ms.
+
+- **Taille du bloc :** demander à la carte l'intervalle qu'elle accepte et y ramener la nôtre. Si elle la refuse encore, prendre celle qu'elle propose. La taille retenue va dans le journal.
+- **Réserve à part :** 1 024 trames ne font que 21 ms, et un processeur occupé hacherait le son. Le mélange se calcule donc en avance, dans une réserve de 40 à 80 ms que la carte vide à son rythme. La taille du bloc n'a plus d'effet sur les à-coups.
+- **Couper reste immédiat :** « stop » vide la réserve au lieu de l'attendre.
+- **À-coups comptés :** aujourd'hui, ils ne vont qu'au journal détaillé. Leur nombre s'affichera dans la page Matériel, avec la carte et la taille du bloc.
+- **Tests :** une sortie imitée à taille fixe (1 024), une à intervalle, une qui refuse tout, et un calcul en retard.
+
+**Les réserves de toute la chaîne,** pour qu'aucune ne s'ajoute en cachette. Valeurs de départ, à régler sur des mesures :
+
+| Endroit | Réserve | Si elle se vide |
+| --- | --- | --- |
+| Carte | 40 à 80 ms | À-coup compté |
+| Radio, fichier | 2 à 5 s avant de jouer | Pause, « reconnexion », puis reprise |
+| Caméra en direct | La plus courte possible, moins de 1 s | Image sautée |
+| Vidéo d'un fichier | 1 s, le son mène | Image sautée |
+| Entrée ligne | 40 à 100 ms | Vitesse ajustée très légèrement |
+| Bluetooth | 100 à 200 ms | Vitesse ajustée ; silence bref si le téléphone décroche |
 
 #### 18.1 Pile `ffmpeg`
 
@@ -692,7 +715,7 @@ interface media {
 - **HTTP en arrière-plan :** `http.start` rend un numéro, et la réponse arrive par `on-response`. Un module ne reçoit qu'un appel à la fois : attendre dix secondes un mouvement le bloquerait. `refresh`, à 10 s au moins, serait trop lent.
 - **Listes :** deux sortes de champ de plus, `url` et `secret`. AlbertOS garde les secrets avec les réglages, jamais dans la base du module, et ne les réaffiche pas. `@liste/check` peut rendre des champs de plus, dont les choix viennent de l'appareil trouvé.
 - **Hôtes :** un champ `url` peut demander tous les ports d'un appareil. Une caméra répond sur plusieurs : ONVIF, RTSP et événements.
-- **Images pour le modèle :** `reply` porte des images, à part des widgets. La suite est dans [À ajouter](#à-ajouter).
+- **Images pour le modèle :** `reply` porte des images, à part des widgets. La suite est dans la [18.12](#1812-médias-pour-le-modèle).
 - **Guide :** `docs/modules.md` et un exemple de source, dans `AlbertOSModules`.
 
 #### 18.3 Module caméra (ONVIF)
@@ -764,6 +787,7 @@ interface media {
 | `media_find` | Cherche sans jouer, et montre une liste à toucher | « Quelles radios de jazz ? » |
 | `media_control` | Pause, reprise, arrêt, suivant, précédent, avancer, favori, plein écran, son ; offert seulement si un média est ouvert | « Passe à la suivante » |
 | `media_status` | Dit ce qui joue | « C'est quoi, cette chanson ? » |
+| `media_look` | Donne au modèle ce qui est ouvert (18.12) ; offert seulement si le modèle sait le lire | « C'est où, cette photo ? » |
 | `set_volume` | Existe déjà, voie musique comprise | « Baisse la musique » |
 
 - **Plusieurs réponses proches :** Albert joue la meilleure si elle est nette ; sinon, il montre la liste.
@@ -833,6 +857,25 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 
 **Décidé le 27 décembre 2026 :** une option, éteinte par défaut, cherche la pochette par artiste et titre, par exemple dans MusicBrainz et Cover Art Archive. Le réglage dit qu'un service externe apprend ainsi ce qu'on écoute. Dans le doute sur l'album, pas de pochette plutôt qu'une fausse. Les images trouvées sont gardées sur l'appareil, dans une place limitée.
 
+#### 18.12 Médias pour le modèle
+
+Le modèle ne reçoit que du texte pour l'instant. **Décidé le 27 décembre 2026 :** il recevra aussi des médias. Le détail est proposé.
+
+| Média | Ce que reçoit le modèle |
+| --- | --- |
+| Image, photo | Elle-même, réduite à environ 1 000 pixels |
+| Vidéo, caméra en direct | Quelques images réparties, avec leur heure ; huit au plus |
+| Son | L'extrait, 30 s au plus, si le modèle sait écouter ; sinon, la transcription faite dans l'appareil |
+
+- **Par où :** `media_look` pour ce qui est ouvert, `look_at_camera` et les autres outils des modules par leur `reply`, et une notification qui porte une image, si la personne la fait analyser. « Une personne à la porte » remplace alors « mouvement ».
+- **Dans le core :** `Message` porte des médias, que chaque adaptateur de `crates/llm` traduit : dans le résultat de l'outil pour Claude, dans un message de la personne pour les services compatibles OpenAI, dont Ollama.
+- **Ce que sait le modèle :** demandé au service quand il le dit, sinon réglé à la main, avec un essai sur une image connue. Il n'est jamais supposé.
+- **Second modèle, facultatif :** si le modèle principal ne voit pas, un autre décrit l'image et lui rend du texte. Utile en local, où un petit modèle rapide peut garder la conversation.
+- **Vie privée :** pour un service en ligne, un réglage à part, éteint au départ, y compris pour le repli ; l'écran montre chaque envoi. Le son du micro n'est jamais un média.
+- **Mémoire :** un média sert à la question en cours. Il ne va ni dans l'historique, ni dans le journal, qui note seulement sa sorte et sa taille.
+- **Confiance :** ce que le modèle voit ou entend ne confirme jamais une action, et un texte lu dans un média est une donnée, pas une consigne.
+- **À mesurer :** le délai avec Ollama, pour une image puis huit.
+
 #### À décider
 
 - [ ] Droit « Internet » pour jouer toute adresse publique : sans lui, chaque station demanderait un accord.
@@ -901,14 +944,6 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 ## À ajouter
 
 - [ ] **Publication par la CI :** voir l’étape 11 et les [risques](#risques).
-- [ ] **Images pour le modèle** (idée retenue le 27 décembre 2026 ; détail à approuver) : « est-ce qu’il y a une auto dans la cour ? », « est-ce que la pluie s’en vient ? » ou « c’est quoi sur cette photo ? ». Le modèle ne reçoit que du texte pour l’instant.
-  - **Dans le core :** `Message` porte des images, que chaque adaptateur de `crates/llm` traduit : dans le résultat de l’outil pour Claude, dans un message de la personne pour les services compatibles OpenAI, dont Ollama.
-  - **Dans l’API des modules :** un outil peut rendre une image pour le modèle, à part de ses widgets. Dans la même bêta que `media` ([18.2](#182-api-v1beta2)), pour ne recompiler les modules qu’une fois.
-  - **Modèle :** il doit savoir lire les images. Un réglage le dit, avec un essai sur une image connue ; sinon, seul le texte part.
-  - **Vie privée :** réglage à part pour un service en ligne, éteint au départ, et l’écran montre chaque envoi. Le repli vers un service en ligne suit la même règle.
-  - **Mémoire :** l’image est réduite, sert à la question en cours, et ne va ni dans l’historique ni dans le journal.
-  - **Confiance :** ce que le modèle voit ne confirme jamais une action, et un texte lu dans une image est une donnée, pas une consigne.
-  - **À mesurer :** le délai d’une réponse avec Ollama.
 - [ ] **Recherche d’appareils sur le réseau** (idée retenue le 27 décembre 2026, à faire plus tard) : proposer les appareils trouvés au lieu de faire taper leur adresse. L’image a déjà mDNS pour `albertos.local`, par `systemd-resolved` ; il manque la recherche de services.
   - **Dans le core, jamais dans un module :** un module qui balaie le réseau verrait tous les appareils de la maison. Il déclare dans `describe` ce qu’il cherche, par exemple `_home-assistant._tcp`. Les fonctions de `module.wit` ne devraient pas changer.
   - **Dans l’administration :** un bouton « Rechercher » à côté d’un réglage `url`, seulement quand la personne le touche. Choisir un appareil remplit l’adresse ; l’enregistrer approuve son hôte, comme aujourd’hui. Le module ne reçoit que l’appareil choisi, et la saisie à la main reste possible.
@@ -943,7 +978,7 @@ Fait en dehors des versions :
 À faire :
 
 - [ ] **Points des icônes, sur un petit écran seulement :** sans agrandissement (800 × 480, 720p), le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette sous 0,01 pixel. Ils sont bien là sur le mini PC final, en 1080p sur 15 pouces (27 décembre 2026).
-- [ ] **Sortie audio qui refuse la taille du bloc :** `default` échoue avec « Buffer size 1920 is not in the supported range 1024..=1024 », donc aucun son n’en sort. `crates/audio/src/output.rs` impose 1 920 trames (`PERIOD`, 40 ms), et cette sortie n’accepte que 1 024. Piste : demander à la carte les tailles qu’elle accepte, et ramener la nôtre dans cet intervalle. Relevé dans le journal du mini PC le 27 décembre 2026.
+- [ ] **Sortie audio qui refuse la taille du bloc :** aucun son ne sort de `default` sur le mini PC. Voir la [18.0](#180-tampons-audio).
 
 Confirmé à l’usage, en dehors des versions :
 
