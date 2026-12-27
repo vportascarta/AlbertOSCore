@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.11.0-beta.3** publiée sur le canal bêta (26 décembre 2026) ; dernière version stable : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.11.0-beta.7** publiée sur le canal bêta (26 décembre 2026), avec le mélangeur, les pages de widgets et la voix dans l’appareil, à essayer sur le PC réel ; dernière version stable : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -658,7 +658,7 @@ Fait en dehors des versions :
 
 ## À corriger
 
-Corrigé dans la 0.11.0-beta.4, à confirmer sur le PC réel. Relevé dans les messages de sa page Matériel ; les autres viennent de son BIOS, de ses pilotes, ou sont sans effet :
+Corrigé dans la 0.11.0-beta.4, publié avec la beta.7, à confirmer sur le PC réel. Relevé dans les messages de sa page Matériel ; les autres viennent de son BIOS, de ses pilotes, ou sont sans effet :
 
 - [x] **Règles radio par pays :** le noyau cherchait `regulatory.db` avant de monter la racine, sans réessayer. Le fichier et sa signature sont maintenant dans `/boot/microcode.img`.
 - [x] **Nom d’hôte :** l’appareil ignore celui que propose le routeur (`UseHostname=no`), au lieu d’un refus à chaque connexion.
