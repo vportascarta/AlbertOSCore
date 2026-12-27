@@ -401,7 +401,7 @@ flowchart TD
 | 17. Voix locale | **Fait (0.11.0)** : mot de réveil, transcription et voix dans l'appareil, sur le processeur | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
 | 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
-| 18. Musique | Lecteur Sendspin | 13 |
+| 18. Musique | Page de musique autonome : radios d'abord | 13, 14 |
 | 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
 
 L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17 passe avant la 15 (décidé le 26 décembre 2026) ; les étapes gardent leur numéro. La 18 peut aussi être avancée : elle ne touche pas aux profils.
@@ -586,15 +586,19 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 ### 18. Musique
 
-- **Client Sendspin** dans un nouveau `crates/music`, avec les rôles lecteur, commande, titre et pochette. C'est une capacité du core : un module n'a pas accès au son.
-- **Connexion :** l'appareil cherche Music Assistant sur le réseau et l'appelle. Aucun port à ouvrir dans le pare-feu. Une adresse peut aussi être saisie.
-- **Écran :** une carte avec pochette, titre, avancement, lecture, pause, suivant, précédent et volume, à placer sur n'importe quelle page ; un rappel discret dans le panneau de la voix.
-- **Volume :** celui de Music Assistant et la voie musique du mélangeur sont le même.
-- **Voix :** pause, suivant et volume par un outil du core. Sendspin ne sait pas chercher un titre : « mets du jazz » demande un module `music-assistant`, global, à écrire ensuite dans `AlbertOSModules`.
+**Décidé le 27 décembre 2026 :** l'appareil joue la musique seul, sans aucun autre serveur. Sendspin est donc écarté, car il demande Music Assistant. La musique a sa propre page. Le reste de cette étape est à approuver.
 
-**État de Sendspin :** la spécification est en `1.0.0-rc2` et la bibliothèque Rust en 0.4.0. Cette version ne connaît pas encore le chiffrement de la 1.0 ; il est fusionné en amont et attend la 0.5.0. L'association sécurisée n'existe pas encore, il faudra donc approuver l'appareil dans Music Assistant. D'où sa place tardive : attendre la 0.5.0 et figer sa version.
+- **Lecteur dans le core :** un nouveau `crates/music` tient la source, la file, l'état et la reconnexion, et joue sur la voie musique du mélangeur. Un module n'a pas accès au son.
+- **Page Musique :** une sorte de page à part, sans grille de widgets, à côté des autres. Grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume ; les favoris en pochettes à toucher. L'avancement ne s'affiche que si la durée est connue. Un rappel discret dans le panneau de la voix quand une autre page est affichée.
+- **Pochette :** celle du titre si la source la donne, sinon le logo de la station, sinon une image dessinée par l'appareil.
+- **Radios :** recherche dans Radio Browser, libre et sans clé, favoris gardés sur l'appareil, et adresse saisie à la main. Le titre en cours vient du flux (ICY), quand la station l'envoie.
+- **Décodage :** `ffmpeg`, dans un programme à part, isolé et sans réseau comme `albertos-engines`. Le core télécharge le flux et refuse les adresses de la maison, sauf celles que la personne a saisies. Les stations en HLS viennent ensuite.
+- **Voix :** « mets Radio X », pause, suivant et volume, par des outils du core.
+- **Modules, ensuite :** une interface `music` dans l'API donnera au lecteur une adresse, un titre et une pochette, jamais du son.
 
-**Fini quand :** une heure de musique en groupe avec un autre lecteur, sans décalage audible, avec des notifications et des questions par-dessus.
+**Services de musique :** aucun accès simple et officiel pour un appareil autonome. Spotify refuse depuis peu les clés de lecture à `librespot`, selon les comptes. La piste à évaluer est le Bluetooth : le téléphone joue n'importe quel service sur l'appareil. Il faut l'ajouter à l'image, et le PC réel doit avoir une puce compatible.
+
+**Fini quand :** une heure de radio sans coupure, reprise seule après une panne du réseau, avec des notifications et des questions par-dessus.
 
 ### 19. Reconnaissance
 
