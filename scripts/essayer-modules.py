@@ -3,11 +3,14 @@
 
     scripts/essayer-modules.py [--nuit] [--precedente IMAGE.img|IMAGE.img.zip]
 
-1. Un appareil de la version précédente, avec un module de l'ancien contrat installé sous son
+1. Un appareil en 0.10.0, la dernière à lire l'ancien contrat, avec un module installé sous son
    seul nom, avant les identifiants, passe à la nouvelle : il dit quel module n'est plus pris
    en charge, reconnaît sa mise à jour au magasin et garde ses réglages.
 2. Un appareil neuf met à jour seul, la nuit, un module signé ; il laisse en place celui
    dont la fiche a été changée après signature.
+
+La 0.10.0 est, sans --precedente, celle d'output/x86_64/images, sinon celle que sert l'adresse
+de ~/.config/albertos/update-url : ne l'efface pas des deux endroits.
 
 Les fiches sont signées par la vraie clé des modules, comme à la publication, et le module
 « suivant » est compilé dans un dossier temporaire. Rien n'est envoyé. Compte cinq minutes.
@@ -40,6 +43,8 @@ MODULES = pathlib.Path(os.environ.get("ALBERTOS_MODULES", RACINE.parent / "Alber
 METEO = "albertos.meteo"
 # Dernière Météo du contrat 0.2, étiquetée dans AlbertOSModules.
 ANCIENNE = "meteo-v0.1.1"
+# Dernier AlbertOS qui lit ce contrat : les suivants refuseraient ce module d'emblée.
+ANCIEN_SYSTEME = "0.10.0"
 
 
 def fiche(fichier):
@@ -264,8 +269,8 @@ def main():
     donnee = choix.precedente
     reglage = pathlib.Path.home() / ".config/albertos/update-url"
     adresse = reglage.read_text().strip() if reglage.exists() else ""
-    if not donnee and not adresse:
-        sys.exit("Donne --precedente : aucune adresse dans ~/.config/albertos/update-url")
+    if not donnee and not adresse and not (IMAGES / f"{CIBLE}-{ANCIEN_SYSTEME}.img.zip").exists() and not choix.nuit:
+        sys.exit(f"Donne --precedente, une image de la {ANCIEN_SYSTEME} : aucune adresse dans ~/.config/albertos/update-url")
     with tempfile.TemporaryDirectory(prefix="essai-", dir=RACINE / "output") as dossier:
         dossier = pathlib.Path(dossier)
         dire("Compile et signe deux versions de Météo")
@@ -275,7 +280,7 @@ def main():
         la = compiler(dossier, f"{majeur}.{mineur}.{correctif + 1}")
         suivante = fiche(la)
         if not choix.nuit:
-            ancien_contrat(image.precedente(donnee, adresse, dossier), compiler_ancienne(dossier), dossier, faite, ici)
+            ancien_contrat(image.precedente(donnee, adresse, dossier, ANCIEN_SYSTEME), compiler_ancienne(dossier), dossier, faite, ici)
         la_nuit(dossier, [(faite, ici), (suivante, la)])
     dire("RÉUSSI")
 

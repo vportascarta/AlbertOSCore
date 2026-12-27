@@ -151,13 +151,18 @@ class Appareil:
         dire(f"  écran : output/{nom}")
 
 
-def precedente(donnee, base, dossier):
+def precedente(donnee, base, dossier, version=None):
+    """Image de disque donnée, sinon celle de `version`, sinon celle qui est publiée."""
     if not donnee:
-        version = urllib.request.urlopen(f"{base}/albertos-x86_64.version", timeout=20).read().decode().strip()
+        # Une version demandée peut venir d'ici ; la publiée se prend telle qu'elle est servie.
+        ici = IMAGES / f"albertos-x86_64-{version}.img.zip" if version else None
+        version = version or urllib.request.urlopen(f"{base}/albertos-x86_64.version", timeout=20).read().decode().strip()
         if not re.fullmatch(r"\d+\.\d+\.\d+", version):
             sys.exit(f"Version publiée illisible : {version}")
         donnee = RACINE / f"output/precedente-{version}.img.zip"
-        if not donnee.exists():
+        if ici and ici.exists():
+            donnee = ici
+        elif not donnee.exists():
             dire(f"Télécharge la {version} publiée")
             partiel = donnee.with_suffix(".partiel")
             with urllib.request.urlopen(f"{base}/albertos-x86_64-{version}.img.zip", timeout=60) as source, partiel.open("wb") as copie:
