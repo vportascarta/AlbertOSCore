@@ -1,0 +1,10 @@
+config BR2_PACKAGE_SHERPA_ONNX
+	bool "sherpa-onnx"
+	depends on BR2_x86_64
+	depends on BR2_INSTALL_LIBSTDCPP
+	help
+	  sherpa-onnx et ONNX Runtime, déjà compilés en bibliothèques
+	  statiques par leurs auteurs. Rien ne va dans l'image : seul
+	  albertos-engines s'en sert.
+
+	  https://github.com/k2-fsa/sherpa-onnx
