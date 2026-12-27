@@ -22,6 +22,7 @@ for fichier, motifs in {
     "Cargo.toml": [r'(\nversion = )"', r'(path = "crates/\w+", version = )"'],
     "crates/demo/Cargo.toml": [r'(path = "\.\./app", version = )"'],
     "Cargo.lock": [nos],
+    "engines/Cargo.lock": [nos],
 }.items():
     texte = open(fichier).read()
     for motif in motifs:
