@@ -665,7 +665,7 @@ Fait en dehors des versions :
 
 À faire :
 
-- [ ] **Points des icônes :** le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette comme trop courts.
+- [ ] **Points des icônes, sur un petit écran seulement :** sans agrandissement (800 × 480, 720p), le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette sous 0,01 pixel. Ils sont bien là sur le mini PC final, en 1080p sur 15 pouces (27 décembre 2026).
 - [ ] **Mot « OK Albert » :** essayer sur de vraies voix. Avec une voix de synthèse, les trois modèles reconnaissent 16, 17 et 19 « OK Albert » sur 20 à la française, aucun sur 3 à l’anglaise, et ne se trompent sur aucun des 224 autres sons (27 décembre 2026). `rung3_quarter` est le meilleur.
 
 Corrigé dans la 0.12.0, publiée le 27 décembre 2026 ; relevé sur le PC réel, vérifié par des tests et confirmé sur le mini PC final :
