@@ -44,7 +44,9 @@ async function refresh() {
   const now = complete(await api("GET", "/api/config"));
   // La langue a changé sur l'appareil : relire toute la page, sauf un brouillon en cours.
   if (now.language !== saved.language && !dirty()) location.reload();
-  draft = merge(now, saved, draft);
+  // Une copie : un module qui vient d'arriver serait sinon le même objet des deux côtés, et le
+  // régler ne se verrait pas comme un changement à enregistrer.
+  draft = structuredClone(merge(now, saved, draft));
   saved = now;
   notify(dirty());
 }
