@@ -8,7 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-albertos = { path = "../app", version = "0.14.1" }
+albertos = { path = "../app", version = "0.15.0-beta.1" }
 albertos-core = { workspace = true }
 albertos-host = { workspace = true }
 albertos-face = { workspace = true }
