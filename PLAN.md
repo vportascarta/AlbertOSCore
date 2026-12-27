@@ -148,7 +148,7 @@ Le core ne parle qu’à quatre interfaces Rust : `LanguageModel`, `SpeechToText
 - **Actions sensibles :** pour une serrure ou le garage, le module n’agit pas tout de suite. Il affiche un bouton, et seul un toucher déclenche `on-action` ; le LLM ne le peut pas.
 - **Conversation en pause** (26 décembre 2026) : devant une confirmation, le programme dit lui-même de toucher l’écran et n’appelle plus le modèle. La conversation reprend au choix, ou s’abandonne après deux minutes. Un « oui » à voix haute n’accorde rien.
 - **Listes de module** (26 décembre 2026) : `describe` déclare une liste et ses champs, l’administration dessine le formulaire, et chaque geste arrive dans `call` sous un nom réservé, `@liste/save`. Les éléments vivent dans la base du module, partagés avec la voix. L’API ne change pas.
-- **Caméras :** résumé du modèle vision produit par une automatisation Home Assistant, puis affiché par le module.
+- **Caméras :** résumé du modèle vision produit par une automatisation Home Assistant, puis affiché par le module. Sera remplacé par les images envoyées au modèle d’Albert ([À ajouter](#à-ajouter)).
 
 ## Architecture
 
@@ -703,6 +703,14 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 - [ ] **Module caméra par ONVIF** (à approuver) : « montre-moi la cour », une photo sur la page de repos et une notification de mouvement, éteinte au départ. Essayé à la main avec une Tapo C100 le 27 décembre 2026 : ONVIF et les événements de mouvement répondent, mais pas sa photo ONVIF. Son flux RTSP `stream8` donne du MJPEG en 640 × 360, lu en TCP par le `ffmpeg` d’Ubuntu.
   - **Images :** par l’interface `media` de l’[étape 18](#18-média), qui remplace la connexion TCP d’abord envisagée. Elle marche aussi avec les caméras en H.264 et H.265.
   - **Mouvement :** par ONVIF en HTTP, que l’API permet déjà.
+- [ ] **Images pour le modèle** (idée retenue le 27 décembre 2026 ; détail à approuver) : « est-ce qu’il y a une auto dans la cour ? », « est-ce que la pluie s’en vient ? » ou « c’est quoi sur cette photo ? ». Le modèle ne reçoit que du texte pour l’instant.
+  - **Dans le core :** `Message` porte des images, que chaque adaptateur de `crates/llm` traduit : dans le résultat de l’outil pour Claude, dans un message de la personne pour les services compatibles OpenAI, dont Ollama.
+  - **Dans l’API des modules :** un outil peut rendre une image pour le modèle, à part de ses widgets. Dans la même bêta que `media` ([étape 18](#18-média)), pour ne recompiler les modules qu’une fois.
+  - **Modèle :** il doit savoir lire les images. Un réglage le dit, avec un essai sur une image connue ; sinon, seul le texte part.
+  - **Vie privée :** réglage à part pour un service en ligne, éteint au départ, et l’écran montre chaque envoi. Le repli vers un service en ligne suit la même règle.
+  - **Mémoire :** l’image est réduite, sert à la question en cours, et ne va ni dans l’historique ni dans le journal.
+  - **Confiance :** ce que le modèle voit ne confirme jamais une action, et un texte lu dans une image est une donnée, pas une consigne.
+  - **À mesurer :** le délai d’une réponse avec Ollama.
 - [ ] **Recherche d’appareils sur le réseau** (idée retenue le 27 décembre 2026, à faire plus tard) : proposer les appareils trouvés au lieu de faire taper leur adresse. L’image a déjà mDNS pour `albertos.local`, par `systemd-resolved` ; il manque la recherche de services.
   - **Dans le core, jamais dans un module :** un module qui balaie le réseau verrait tous les appareils de la maison. Il déclare dans `describe` ce qu’il cherche, par exemple `_home-assistant._tcp`. Les fonctions de `module.wit` ne devraient pas changer.
   - **Dans l’administration :** un bouton « Rechercher » à côté d’un réglage `url`, seulement quand la personne le touche. Choisir un appareil remplit l’adresse ; l’enregistrer approuve son hôte, comme aujourd’hui. Le module ne reçoit que l’appareil choisi, et la saisie à la main reste possible.
