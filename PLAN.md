@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.13.0** stable (27 décembre 2026) : un minuteur qui sonne s’arrête d’un mot. Essayée dans QEMU, à confirmer sur le mini PC final, où la 0.12.0 l’est. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.13.0** stable (27 décembre 2026) : un minuteur qui sonne s’arrête d’un mot. Essayée dans QEMU, puis confirmée sur le mini PC final. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -682,7 +682,7 @@ Fait en dehors des versions :
 
 Fait dans la 0.13.0, publiée le 27 décembre 2026 :
 
-- [x] **Arrêter un minuteur d’un mot** (27 décembre 2026) : pendant qu’il sonne, le micro s’ouvre entre deux sonneries, espacées alors de trois secondes, et « stop », « arrête », « basta », « para »… l’arrêtent dans les cinq langues, sans mot de réveil ni modèle (`core/stop.rs`). Le reste est oublié, sans trace. Oreille coupée, le micro reste fermé. **Reste :** l’essai sur le mini PC, avec une vraie voix et la vraie sonnerie.
+- [x] **Arrêter un minuteur d’un mot** (27 décembre 2026) : pendant qu’il sonne, le micro s’ouvre entre deux sonneries, espacées alors de trois secondes, et « stop », « arrête », « basta », « para »… l’arrêtent dans les cinq langues, sans mot de réveil ni modèle (`core/stop.rs`). Le reste est oublié, sans trace. Oreille coupée, le micro reste fermé. Confirmé sur le mini PC final, avec une vraie voix et la vraie sonnerie.
 - [x] **« Enregistrer » absent dans l’administration :** un module installé puis autorisé aussitôt était le même objet dans les réglages gardés et dans le brouillon ; le régler ne comptait pas comme un changement. Reproduit et vérifié dans Chromium, avec la maison de démonstration.
 
 Corrigé dans la 0.12.0, publiée le 27 décembre 2026 ; relevé sur le PC réel, vérifié par des tests et confirmé sur le mini PC final :
