@@ -65,6 +65,7 @@ cargo tree --workspace --prefix none --format "{p} {l}" | sort -u
 | [GNU GRUB](https://www.gnu.org/software/grub/) | Démarrage | GPL-3.0 ou ultérieure |
 | [BusyBox](https://busybox.net) | Commandes de base | GPL-2.0 |
 | [iwd](https://iwd.wiki.kernel.org) | Wi-Fi | LGPL-2.1 ou ultérieure |
+| [FFmpeg](https://ffmpeg.org) | Lecture de la musique et de la vidéo, sans ses parties GPL | LGPL-2.1 ou ultérieure |
 | [cryptsetup](https://gitlab.com/cryptsetup/cryptsetup), [tpm2-tss](https://github.com/tpm2-software/tpm2-tss) | Chiffrement des données | GPL-2.0 ou ultérieure ; BSD-2-Clause |
 | [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html) | SSH | MIT |
 | [ALSA](https://www.alsa-project.org) | Micro et haut-parleur | GPL-2.0, LGPL-2.1 |

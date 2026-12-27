@@ -38,6 +38,22 @@ BR2_PACKAGE_DROPBEAR_DISABLE_REVERSEDNS=y
 BR2_PACKAGE_E2FSPROGS=y
 BR2_PACKAGE_E2FSPROGS_RESIZE2FS=y
 BR2_PACKAGE_CRYPTSETUP=y
+# Lit la musique et la vidéo, par HTTP, HTTPS, RTSP et RTSPS. Seulement ce qui sert : chaque
+# format de plus est du code exposé à des fichiers venus d'Internet. Sans la partie GPL, qui
+# interdirait OpenSSL, donc HTTPS et RTSPS.
+BR2_PACKAGE_FFMPEG=y
+BR2_PACKAGE_FFMPEG_FFPROBE=y
+BR2_PACKAGE_FFMPEG_SWSCALE=y
+BR2_PACKAGE_FFMPEG_PROTOCOLS="crypto data fd file http https pipe rtp tcp tls udp unix"
+BR2_PACKAGE_FFMPEG_DEMUXERS="aac flac h264 hevc hls matroska mjpeg mov mp3 mpegts mpjpeg ogg rtp rtsp sdp wav"
+BR2_PACKAGE_FFMPEG_DECODERS="aac aac_latm alac flac h264 hevc mjpeg mp3 mp3float opus pcm_alaw pcm_f32le pcm_mulaw pcm_s16be pcm_s16le pcm_s24le png vorbis vp8 vp9"
+BR2_PACKAGE_FFMPEG_PARSERS="aac aac_latm flac h264 hevc mjpeg mpegaudio opus png vorbis vp8 vp9"
+BR2_PACKAGE_FFMPEG_BSFS="aac_adtstoasc extract_extradata h264_mp4toannexb hevc_mp4toannexb null vp9_superframe_split"
+BR2_PACKAGE_FFMPEG_ENCODERS="mjpeg pcm_f32le pcm_s16le rawvideo wrapped_avframe"
+BR2_PACKAGE_FFMPEG_MUXERS="image2 image2pipe mjpeg null pcm_f32le pcm_s16le rawvideo wav"
+BR2_PACKAGE_FFMPEG_FILTERS="aformat anull aresample format fps null scale volume"
+# BR2_PACKAGE_FFMPEG_INDEVS is not set
+# BR2_PACKAGE_FFMPEG_OUTDEVS is not set
 # Correctifs des processeurs, réunis dans /boot/microcode.img par post-build.sh.
 BR2_PACKAGE_INTEL_MICROCODE=y
 # BR2_PACKAGE_INTEL_MICROCODE_INSTALL_TARGET is not set

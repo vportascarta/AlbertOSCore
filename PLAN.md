@@ -612,7 +612,12 @@ Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
   - Le PC réel a deux cartes pour l'essai : l'EMEET M1A en USB et l'audio Intel (prise ou HDMI).
 - **Pochettes en ligne (décidé le 27 décembre 2026) :** une option, éteinte par défaut, cherche la pochette par artiste et titre, par exemple dans MusicBrainz et Cover Art Archive. Le réglage dit qu'un service externe apprend ainsi ce qu'on écoute. Dans le doute sur l'album, pas de pochette plutôt qu'une fausse. Les images trouvées sont gardées sur l'appareil, dans une place limitée.
 - **Radios :** recherche dans Radio Browser, libre et sans clé, favoris gardés sur l'appareil, et adresse saisie à la main. Le titre en cours vient du flux (ICY), quand la station l'envoie.
-- **Décodage :** `ffmpeg`, dans un programme à part, isolé et sans réseau comme `albertos-engines`. Le core télécharge le flux et refuse les adresses de la maison, sauf celles que la personne a saisies.
+- **Décodage :** `ffmpeg`, dans un programme à part et isolé comme `albertos-engines`, à écrire avec la 18.1. Le même servira à la vidéo des caméras.
+  - **Dans l'image :** HTTP, HTTPS, RTSP et RTSPS ; MP3, AAC, Ogg, Opus, FLAC, ALAC et WAV ; H.264, H.265, VP8, VP9 et MJPEG. Rien d'autre, pour exposer moins de code. Sans décodage matériel ni AV1.
+  - **Musique :** le programme reste sans réseau. Le core télécharge le flux et refuse les adresses de la maison, sauf celles que la personne a saisies.
+  - **Caméras :** RTSP est un dialogue, que le core ne peut pas simplement télécharger. À décider : un `ffmpeg` qui ne joint que l'adresse approuvée, ou un relais dans le core.
+  - **Certificats :** toujours passer `-tls_verify 1`. Une caméra en RTSPS a presque toujours un certificat autosigné : il faudra montrer le sien et le retenir, jamais tout accepter.
+  - **Essai :** `scripts/essayer-ffmpeg.py`, sur les quatre protocoles.
 - **Voix :** « mets Radio X », pause, suivant et volume, par des outils du core.
 - **Modules, ensuite :** une interface `music` dans l'API donnera au lecteur une adresse, un titre et une pochette, jamais du son.
 
