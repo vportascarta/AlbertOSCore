@@ -1,0 +1,17 @@
+--- a/path.rs
++++ b/path.rs
+@@ -96,7 +96,13 @@
+         .style(style)
+         .render_into(&mut mask_buffer, None);
+ 
+-    for clip_geometry in region.iter_box().map(|r| r.to_rect()) {
++    // Unlike `iter_box`, `iter` never yields overlapping rectangles: a translucent path must
++    // not be blended twice where two dirty rectangles cross.
++    for (origin, size) in region.iter() {
++        let clip_geometry = PhysicalRect::new(
++            euclid::point2(origin.x as i16, origin.y as i16),
++            euclid::size2(size.width as i16, size.height as i16),
++        );
+         clips.clear();
+         clips.extend(shape_clips(rounded_clips, &clip_geometry));
+         draw_mask(

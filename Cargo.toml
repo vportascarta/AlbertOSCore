@@ -78,6 +78,8 @@ wasmtime-wasi = { version = "52", default-features = false }
 slint-kit-core = { path = "vendor/slint-kit-core" }
 # Dessine en mémoire ordinaire et met un moniteur en veille, voir scripts/vendor-slint-linuxkms.sh.
 i-slint-backend-linuxkms = { path = "vendor/i-slint-backend-linuxkms" }
+# Ne peint plus deux fois un tracé translucide, voir scripts/vendor-slint-logiciel.sh.
+i-slint-renderer-software = { path = "vendor/i-slint-renderer-software" }
 
 # Les erreurs gardent leurs numéros de ligne ; le débogage complet prenait 100 Go.
 [profile.dev]

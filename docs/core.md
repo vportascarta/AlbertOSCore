@@ -56,7 +56,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `crates/test` | Les modules d'essai : `demo`, la maison imaginaire, et `essai`, qui éprouve les limites de l'hôte |
 | `wit/` | API des modules : ce que le core et un module attendent l'un de l'autre. Un fichier par version dans `versions/` ; `module.wit` est un lien vers celle en cours |
 | `br2-external/` | Tout ce que l'image ajoute à Buildroot, qui n'est jamais modifié |
-| `vendor/` | Deux bibliothèques de Slint copiées et adaptées, refaites par `scripts/vendor-*.sh` ; les correctifs sont dans `vendor/correctifs/` |
+| `vendor/` | Trois bibliothèques de Slint copiées et adaptées, refaites par `scripts/vendor-*.sh` ; les correctifs sont dans `vendor/correctifs/` |
 
 Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `AlbertOSModules`, avec les modules et leur guide, et celui du site, privé, avec le guide d'utilisation, le magasin de modules et le serveur. Rien ici ne dépend du dernier : il vient prendre ce que celui-ci prépare. `ALBERTOS_MODULES` désigne le premier s'il est ailleurs.
 
