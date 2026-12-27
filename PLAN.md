@@ -602,7 +602,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 - **Voix :** « mets Radio X », pause, suivant et volume, par des outils du core.
 - **Modules, ensuite :** une interface `music` dans l'API donnera au lecteur une adresse, un titre et une pochette, jamais du son.
 
-**Services de musique :** Spotify a un lecteur officiel sans écran, [Soloist](https://developer.spotify.com/personal/documentation/soloist), qui donne titre, pochette et commandes. Il n'est pas retenu pour l'instant : ses règles pour développeurs interdisent la commande par un assistant vocal et la superposition avec d'autres sons ; il demande Premium, une clé par personne et PipeWire ou PulseAudio ; ses versions expirent après 90 jours et ne peuvent pas être livrées dans l'image. `librespot`, non officiel, se voit refuser les clés de lecture sur certains comptes. La piste à évaluer est le Bluetooth : le téléphone joue n'importe quel service sur l'appareil. Il donne le titre, l'artiste, l'album, l'avancement et les commandes ; la pochette dépend du téléphone (AVRCP 1.6), et BlueZ la reçoit par une fonction encore expérimentale. Il faut l'ajouter à l'image, et le PC réel doit avoir une puce compatible.
+**Services de musique :** Spotify a un lecteur officiel sans écran, [Soloist](https://developer.spotify.com/personal/documentation/soloist), qui donne titre, pochette et commandes. Il n'est pas retenu pour l'instant : ses règles pour développeurs interdisent la commande par un assistant vocal et la superposition avec d'autres sons ; il demande Premium, une clé par personne et PipeWire ou PulseAudio ; ses versions expirent après 90 jours et ne peuvent pas être livrées dans l'image. `librespot`, non officiel, se voit refuser les clés de lecture sur certains comptes. La piste à évaluer est le Bluetooth : le téléphone joue n'importe quel service sur l'appareil. Il donne le titre, l'artiste, l'album, l'avancement et les commandes ; la pochette dépend du téléphone (AVRCP 1.6), et BlueZ la reçoit par une fonction encore expérimentale. Le PC réel a une puce Intel 9460/9560 (USB `8087:0aaa`), vue mais sans pilote : il faut ajouter à l'image `CONFIG_BT` et `CONFIG_BT_HCIBTUSB`, le micrologiciel `BR2_PACKAGE_LINUX_FIRMWARE_IBT` et BlueZ.
 
 **Fini quand :** une heure de radio sans coupure, reprise seule après une panne du réseau, avec des notifications et des questions par-dessus.
 
@@ -630,7 +630,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 - **Matériel :** les étapes 13, 17, 18 et 19 se valident sur le PC réel, avec son micro et son haut-parleur ; la 19 demande aussi une caméra.
 - **Fuite entre personnes :** c'est le risque principal des étapes 15 et 16. Chaque liste (outils, widgets, notifications, historique, journal) a un test avec deux personnes.
-- **Écho :** la musique gêne le mot de réveil. La baisse automatique n'agit qu'après lui. Le mélangeur connaît le son joué, ce qui permettra d'ajouter une annulation d'écho si l'essai le demande.
+- **Écho :** la musique gêne le mot de réveil. Le micro du PC réel est un haut-parleur de conférence USB (EMEET M1A), qui ne peut retirer que le son qu'il joue lui-même : à essayer avec la musique sur une autre sortie. La baisse automatique n'agit qu'après lui. Le mélangeur connaît le son joué, ce qui permettra d'ajouter une annulation d'écho si l'essai le demande.
 - **Place pour construire :** 85 Go libres sur ce poste le 24 décembre 2026 ; une construction complète de l'image en demande 21, sans les nouveaux moteurs.
 
 ### À décider pour la suite
