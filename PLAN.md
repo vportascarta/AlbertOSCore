@@ -702,20 +702,38 @@ interface media {
 ```
 
 - **Rien ne s'ouvre tout seul :** il faut une demande de la personne, à la voix ou par un bouton. Un module ne touche qu'à ce qu'il a ouvert, et ne reçoit jamais de son.
-- **Droits, dans `describe` :** `"media": { "open": true, "hosts": [{ "host": "https://*", "why": "…" }] }`. Les règles de `media.hosts` ne servent qu'à jouer et à prendre une image, jamais à `http` : Radio Browser peut jouer toute station sans pouvoir écrire partout.
-- **Règles d'adresses larges (décidé le 27 décembre 2026) :** elles s'écrivent comme un hôte, dans `describe` ou à la main, et l'écran avertit avant l'accord.
+- **Ouvrir la page :** `"media": { "open": true }` dans `describe`.
+- **Une permission est une adresse et un moyen (décidé le 27 décembre 2026) :** chaque règle de `hosts` dit par quelles interfaces de l'API elle vaut. L'accord porte sur les deux ensemble.
+
+```json
+"hosts": [
+  { "host": "de1.api.radio-browser.info", "for": ["http"], "why": "Chercher des stations" },
+  { "host": "https://*", "for": ["media"], "why": "Jouer la station choisie" }
+]
+```
+
+| `for` | Le module peut | Il en reçoit |
+| --- | --- | --- |
+| `http` | Envoyer et lire ce qu'il veut | Toute la réponse |
+| `websocket` | Garder une connexion ouverte | Tous les messages |
+| `media` | Faire jouer, ou prendre une image | Une image et des informations, jamais le flux |
+
+- **Sans `for`,** la règle vaut pour `http` et `websocket`, comme aujourd'hui. `media` se demande toujours.
+- **Refus clair :** une adresse permise par `media` mais appelée par `http` est refusée, et l'erreur nomme le moyen qui manque.
+- **Règles larges (décidé le 27 décembre 2026) :** elles s'écrivent dans `host`, par le module ou à la main, et l'écran avertit avant l'accord.
 
 | Règle | Permet | Avertissement |
 | --- | --- | --- |
-| `exemple.ca`, `exemple.ca:8000` | Un hôte et un port, comme aujourd'hui | Aucun |
+| `exemple.ca`, `exemple.ca:8000` | Un hôte et un port | Aucun |
 | `192.168.1.49:*` | Tous les ports de cet appareil | « Ce module pourra joindre tous les services de cet appareil. » |
-| `https://*` | Toute adresse publique chiffrée | « Ce module pourra joindre n'importe quel site d'Internet, et lui envoyer ce qu'il sait. » |
+| `https://*` | Toute adresse publique chiffrée | Selon le moyen, ci-dessous |
 | `http://*` | Toute adresse publique non chiffrée | Le même, et « Le réseau peut lire ou changer ce qui passe. » |
 
+- **L'avertissement suit le moyen :** par `media`, « pourra jouer un média de n'importe quel site » ; par `http` ou `websocket`, plus fort, « pourra envoyer ce qu'il sait à n'importe quel site ». Il l'est encore plus si le module a un mot de passe. Même par `media`, une adresse peut cacher quelques données : le premier avertissement le dit aussi.
 - **`*` ne couvre jamais la maison :** adresses privées, locales ou de l'appareil lui-même. Une caméra se nomme toujours, par son adresse. `*:*` et `192.168.1.*` n'existent pas.
-- **Radio Browser demande les deux :** ICI Musique, par exemple, s'annonce en `http`. Refuser `http://*` cache ces stations, sans bloquer les autres.
-- **L'avertissement reste visible** sur la fiche du module, avec un bouton pour retirer la règle. Une mise à jour qui ajoute une règle large attend toujours un accord, même signée.
-- **Avec un secret :** un module qui a un mot de passe et une règle large hors de `media` reçoit un avertissement de plus.
+- **Radio Browser demande `https://*` et `http://*` :** ICI Musique, par exemple, s'annonce en `http`. Refuser le second cache ces stations, sans bloquer les autres.
+- **Sur la fiche du module,** chaque règle montre ses moyens et son avertissement, avec un bouton pour la retirer. Une mise à jour qui ajoute une adresse, un moyen ou une règle large attend toujours un accord, même signée.
+- **Réglages gardés :** les hôtes déjà permis deviennent des règles `http` et `websocket`.
 - **Source :** `"media": { "source": { "title": "Radios", "icon": "radio", "search": true, "browse": true } }`. Le core appelle le module par `call`, sous des noms réservés, comme pour les listes :
 
 | Appel | Reçoit | Rend |
@@ -727,7 +745,7 @@ interface media {
 - **Notifications :** `notify` reçoit un `record`, avec une image et jusqu'à trois boutons facultatifs. Un toucher arrive dans `on-action`, qui peut ouvrir la caméra.
 - **HTTP en arrière-plan :** `http.start` rend un numéro, et la réponse arrive par `on-response`. Un module ne reçoit qu'un appel à la fois : attendre dix secondes un mouvement le bloquerait. `refresh`, à 10 s au moins, serait trop lent.
 - **Listes :** deux sortes de champ de plus, `url` et `secret`. AlbertOS garde les secrets avec les réglages, jamais dans la base du module, et ne les réaffiche pas. `@liste/check` peut rendre des champs de plus, dont les choix viennent de l'appareil trouvé.
-- **Hôtes d'une liste :** enregistrer un champ `url` permet son hôte. Avec `"ports": "all"`, il permet `adresse:*`, après l'avertissement : une caméra répond sur plusieurs ports, pour ONVIF, RTSP et les événements.
+- **Adresse saisie :** enregistrer un réglage ou un champ `url` permet son hôte, pour les moyens de son propre `for`. Une caméra demande `http` pour ONVIF et `media` pour ses flux. Avec `"ports": "all"`, il permet `adresse:*`, après l'avertissement : une caméra répond sur plusieurs ports, pour ONVIF, RTSP et les événements.
 - **Images pour le modèle :** `reply` porte des images, à part des widgets. La suite est dans la [18.12](#1812-médias-pour-le-modèle).
 - **Guide :** `docs/modules.md` et un exemple de source, dans `AlbertOSModules`.
 
