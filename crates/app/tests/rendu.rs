@@ -238,6 +238,9 @@ fn parcours_complet() {
     bench.apply(Event::Level(0.7));
     assert_eq!(state.get_page(), Page::Talk);
     assert_eq!(bench.kinds(), [EntryKind::Request]);
+    for (width, height) in SIZES {
+        bench.draw("ecoute", width, height);
+    }
     let listening = bench.draw("ecoute", 800, 480);
 
     bench.apply(Event::Phase(Phase::Thinking));

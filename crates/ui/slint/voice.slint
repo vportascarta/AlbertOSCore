@@ -108,18 +108,70 @@ component Ear inherits Rectangle {
     touch := TouchArea { clicked => { Logic.pause-wake(!State.wake-paused); Logic.touched(); } }
 }
 
+// Fin d'une écoute : l'envoyer, en vert, ou l'abandonner, en rouge. L'icône et le nom
+// disent la même chose sans la couleur.
+component Outcome inherits Rectangle {
+    in property <IconGlyph> glyph;
+    in property <string> label;
+    in property <color> tint;
+    callback activated();
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    min-width: 48px;
+    height: 52px;
+    border-radius: KitThemeContext.current.shape.radius-control;
+    border-width: 1px;
+    border-color: root.tint;
+    background: root.tint.with-alpha(touch.pressed ? 0.32 : 0.18);
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.activated(); }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            KitIcon { control-size: ControlSize.comfortable; glyph: root.glyph; ink: root.tint; }
+        }
+        if !Look.compact: Text {
+            text: root.label;
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+    Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
+    touch := TouchArea { clicked => { root.activated(); } }
+}
+
+component Finish inherits Outcome {
+    glyph: LucideIcons.check();
+    label: @tr("Terminer");
+    tint: Look.good;
+    activated => { Logic.talk(); }
+}
+
+component Cancel inherits Outcome {
+    glyph: LucideIcons.x();
+    label: @tr("Annuler");
+    tint: Look.danger;
+    activated => { Logic.stop(); }
+}
+
 component Talk inherits ActionButton {
     private property <bool> busy: State.phase == Phase.thinking || State.phase == Phase.speaking;
     horizontal-stretch: 1;
     fill: true;
     intent: ButtonIntent.primary;
     disabled: !State.voice && !root.busy;
-    glyph: State.phase == Phase.listening ? LucideIcons.check() : root.busy ? LucideIcons.circle-stop() : LucideIcons.mic();
-    label: State.phase == Phase.listening ? @tr("Terminer") : root.busy ? @tr("Arrêter") : @tr("Parler");
+    glyph: root.busy ? LucideIcons.circle-stop() : LucideIcons.mic();
+    label: root.busy ? @tr("Arrêter") : @tr("Parler");
     activated => { if root.busy { Logic.stop(); } else { Logic.talk(); } }
 }
 
 export component VoicePanel inherits Rectangle {
+    private property <bool> listening: State.phase == Phase.listening;
 
     background: KitThemeContext.current.surface;
     border-radius: 20px;
@@ -189,12 +241,20 @@ export component VoicePanel inherits Rectangle {
             font-size: 14px;
             horizontal-alignment: center;
         }
-        if !Look.compact: Talk { }
+        if !Look.compact && !root.listening: Talk { }
+        if !Look.compact && root.listening: HorizontalLayout {
+            spacing: 8px;
+            Finish { }
+            Cancel { }
+        }
         HorizontalLayout {
             spacing: 8px;
-            // Sans texte, les quatre commandes tiennent sur une rangée.
-            if Look.compact: Talk { }
-            PanelButton {
+            // Sans texte, les quatre commandes tiennent sur une rangée ; pendant l'écoute,
+            // « Annuler » y prend la place d'« Écrire ».
+            if Look.compact && !root.listening: Talk { }
+            if Look.compact && root.listening: Finish { }
+            if Look.compact && root.listening: Cancel { }
+            if !(Look.compact && root.listening): PanelButton {
                 glyph: LucideIcons.keyboard();
                 label: @tr("Écrire");
                 activated => { State.typing = true; State.page = Page.talk; Logic.touched(); }

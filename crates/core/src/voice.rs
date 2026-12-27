@@ -42,6 +42,9 @@ const MAX_SPEECH: Duration = Duration::from_secs(30);
 const PLAYBACK_LEAD: Duration = Duration::from_millis(250);
 /// Pause avant de rappeler un service de mot de réveil en panne.
 const WAKE_RETRY: Duration = Duration::from_secs(10);
+/// Repos du mot de réveil après une annulation : ni son signal ni la fin d'une phrase ne
+/// relancent l'écoute.
+const WAKE_REST: Duration = Duration::from_secs(2);
 /// Durée d'un essai du micro.
 const TEST: Duration = Duration::from_secs(4);
 /// Volume affiché à partir duquel un essai a capté une voix.
@@ -374,12 +377,14 @@ impl Session {
         let mut next = None;
         // Vrai si la commande reçue a coupé un échange.
         let mut cut = false;
+        // Fin du repos du mot de réveil.
+        let mut rested = Instant::now();
         loop {
             let (command, origin) = match next.take() {
                 Some((command, Some(origin))) => (command, origin),
                 Some((Command::Ask(text), None)) => (Command::Ask(text), Origin::Text),
                 Some((command, None)) => (command, Origin::Button),
-                None => match self.idle(&mut commands).await {
+                None => match self.idle(&mut commands, rested).await {
                     Some(start) => start,
                     None => return,
                 },
@@ -388,6 +393,7 @@ impl Session {
             if command == Command::Stop {
                 self.emit(Event::Phase(Phase::Idle));
                 if was_cut {
+                    rested = Instant::now() + WAKE_REST;
                     // À part : la prochaine demande n'attend pas la fin du son.
                     let session = self.clone();
                     tokio::spawn(async move {
@@ -454,8 +460,13 @@ impl Session {
         }
     }
 
-    /// Attend une commande ou le mot de réveil, et dit ce qui est arrivé.
-    async fn idle(&self, commands: &mut mpsc::Receiver<Command>) -> Option<(Command, Origin)> {
+    /// Attend une commande ou le mot de réveil, et dit ce qui est arrivé. Le micro reste
+    /// fermé jusqu'à `rested`.
+    async fn idle(
+        &self,
+        commands: &mut mpsc::Receiver<Command>,
+        rested: Instant,
+    ) -> Option<(Command, Origin)> {
         let named = |command: Command| {
             let origin = match command {
                 Command::Ask(_) => Origin::Text,
@@ -472,6 +483,7 @@ impl Session {
                 }
             };
             let heard = async {
+                sleep_until(rested).await;
                 match self.inner.microphone.open() {
                     Ok(audio) => wake.detect(audio).await,
                     Err(error) => Err(error),

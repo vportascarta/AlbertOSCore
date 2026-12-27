@@ -9,6 +9,7 @@ use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
+    WakeWord,
 };
 use albertos_core::reminder::{Action, Post, Reminders, Repeat};
 use albertos_core::tool::{Builtin, ToolOutput, ToolProvider};
@@ -386,6 +387,54 @@ async fn reprendre_la_parole_coupe_la_voix() {
     );
     assert_eq!(cut.reply, "Salut");
     assert_eq!(cut.steps.last().unwrap().status, Status::Interrupted);
+}
+
+/// Croit entendre son mot dès que le micro s'ouvre.
+struct Jumpy;
+
+#[async_trait]
+impl WakeWord for Jumpy {
+    async fn detect(&self, _audio: mpsc::Receiver<Vec<u8>>) -> Result<bool, Error> {
+        Ok(true)
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn annuler_une_ecoute_laisse_reposer_le_mot_de_reveil() {
+    let journal = Journal::default();
+    let (events, mut received) = mpsc::unbounded_channel();
+    let script = Script::new([say("Salut")]);
+    let assistant = Assistant::new(script.clone(), tools(), events.clone(), &journal);
+    let voice = Voice {
+        stt: Some(Arc::new(Speech)),
+        wake: Some(Arc::new(Jumpy)),
+        ..Voice::default()
+    };
+    let session = Session::new(assistant, voice, Paced, Output::default(), events, &journal);
+    let (commands, queue) = mpsc::channel(4);
+    tokio::spawn(session.run(queue));
+    until(&mut received, Phase::Listening).await;
+    sleep(Duration::from_millis(300)).await;
+    commands.send(Command::Stop).await.unwrap();
+    until(&mut received, Phase::Idle).await;
+    let start = tokio::time::Instant::now();
+    // Rien de ce qui a été entendu n'est envoyé.
+    let cut = journal.conversations().get(1).unwrap();
+    assert_eq!(cut.status, Status::Interrupted);
+    assert!(script.seen.lock().unwrap().is_empty());
+    until(&mut received, Phase::Listening).await;
+    assert!(
+        start.elapsed() >= Duration::from_secs(2),
+        "{:?}",
+        start.elapsed()
+    );
+    // Le bouton, lui, répond pendant ce repos.
+    commands.send(Command::Stop).await.unwrap();
+    until(&mut received, Phase::Idle).await;
+    let start = tokio::time::Instant::now();
+    commands.send(Command::Talk).await.unwrap();
+    until(&mut received, Phase::Listening).await;
+    assert!(start.elapsed() < Duration::from_secs(1));
 }
 
 /// Compte les écoutes jusqu'à ce que la session se taise pour de bon.
