@@ -23,7 +23,7 @@ const FRAMES: usize = 76;
 const PRINT: usize = 96;
 /// Note à partir de laquelle un mot est reconnu.
 const THRESHOLD: f32 = 0.5;
-/// Blocs ignorés au début : le modèle n'a encore entendu que du vide.
+/// Blocs ignorés au début, comme openWakeWord.
 const BLIND: usize = 5;
 
 struct Word {
@@ -38,7 +38,18 @@ struct Shared {
     words: BTreeMap<String, Word>,
 }
 
-pub struct Words(Arc<Shared>);
+/// Ce qu'une écoute garde du son passé.
+#[derive(Clone)]
+struct Memory {
+    frames: Vec<f32>,
+    prints: Vec<f32>,
+}
+
+pub struct Words {
+    shared: Arc<Shared>,
+    /// Mémoire d'une pièce silencieuse, d'où part chaque écoute.
+    quiet: Memory,
+}
 
 fn detail(error: impl std::fmt::Display) -> String {
     error.to_string()
@@ -81,16 +92,18 @@ impl Words {
         if known.is_empty() {
             return Err(wrong);
         }
-        Ok(Self(Arc::new(Shared {
+        let shared = Arc::new(Shared {
             spectrogram: Mutex::new(open(&environment, &folder.join("melspectrogram.onnx"))?),
             print: Mutex::new(open(&environment, &folder.join("embedding_model.onnx"))?),
             words: known,
-        })))
+        });
+        let quiet = quiet(&shared)?;
+        Ok(Self { shared, quiet })
     }
 
     /// Commence une écoute de `names`, ou de tous les mots si la liste est vide.
     pub fn listen(&self, names: &[String]) -> Outcome<Listener> {
-        let known = self.0.words.keys();
+        let known = self.shared.words.keys();
         let names: Vec<String> = known
             .filter(|name| names.is_empty() || names.contains(name))
             .cloned()
@@ -98,16 +111,43 @@ impl Words {
         if names.is_empty() {
             return Err("ce mot de réveil n'est pas installé".to_owned());
         }
-        let most = names.iter().map(|name| self.0.words[name].prints).max();
+        let most = names
+            .iter()
+            .map(|name| self.shared.words[name].prints)
+            .max();
         Ok(Listener {
-            shared: Arc::clone(&self.0),
+            shared: Arc::clone(&self.shared),
             names,
             sound: vec![0.0; BEFORE],
-            frames: vec![1.0; FRAMES * BANDS],
-            prints: vec![0.0; most.unwrap_or(0) * PRINT],
+            frames: self.quiet.frames.clone(),
+            prints: self.quiet.prints[self.quiet.prints.len() - most.unwrap_or(0) * PRINT..]
+                .to_vec(),
             blocks: 0,
         })
     }
+}
+
+/// Écoute du silence jusqu'à remplir la mémoire. Vide, elle ne ressemble à aucun son : un
+/// modèle y reconnaissait son mot une demi-seconde après l'ouverture du micro.
+fn quiet(shared: &Arc<Shared>) -> Outcome<Memory> {
+    /// Blocs dont les trames remplissent une empreinte, à huit trames par bloc.
+    const FILL: usize = FRAMES.div_ceil(8);
+    let most = shared.words.values().map(|word| word.prints).max();
+    let most = most.unwrap_or(0);
+    let mut listener = Listener {
+        shared: Arc::clone(shared),
+        // Aucun mot : seule la mémoire compte.
+        names: Vec::new(),
+        sound: vec![0.0; BEFORE],
+        frames: vec![1.0; FRAMES * BANDS],
+        prints: vec![0.0; most * PRINT],
+        blocks: 0,
+    };
+    listener.push(&vec![0.0; (FILL + most) * BLOCK])?;
+    Ok(Memory {
+        frames: listener.frames,
+        prints: listener.prints,
+    })
 }
 
 impl Word {

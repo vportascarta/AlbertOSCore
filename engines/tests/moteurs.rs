@@ -4,7 +4,8 @@
 //! ALBERTOS_MODELES=dossier cargo test --release -- --ignored
 //! ```
 //!
-//! Le dossier contient `speech/`, `voice/`, `wake/` et `wake/hey_jarvis_v0.1.onnx`.
+//! Le dossier contient `speech/`, `voice/`, `wake/` et `wake/hey_jarvis_v0.1.onnx`. Pour
+//! `le_silence_ne_reveille_pas`, `wake/` suffit, avec les mots de réveil à essayer.
 
 use std::io::Write;
 use std::os::fd::OwnedFd;
@@ -143,5 +144,57 @@ fn parle_puis_se_comprend() {
         let heard = engines.hear(6, Ask::Listen { words }, &long);
         let word = "hey_jarvis".to_owned();
         assert_eq!(heard, Reply::Heard { word });
+    }
+}
+
+/// Une écoute qui s'ouvre ne se croit pas appelée : ni par le vide, ni par le souffle d'un
+/// micro. Un modèle fait maison y reconnaissait son mot en une demi-seconde.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn le_silence_ne_reveille_pas() {
+    let folder = PathBuf::from(std::env::var_os("ALBERTOS_MODELES").expect("ALBERTOS_MODELES"));
+    let wake = folder.join("wake");
+    let files = std::fs::read_dir(&wake)
+        .unwrap()
+        .map(|entry| entry.unwrap().path());
+    let words: std::collections::BTreeMap<String, PathBuf> = files
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "onnx")
+        })
+        .map(|path| {
+            (
+                path.file_stem().unwrap().to_string_lossy().into_owned(),
+                path,
+            )
+        })
+        .filter(|(name, _)| !matches!(name.as_str(), "melspectrogram" | "embedding_model"))
+        .collect();
+    assert!(!words.is_empty(), "aucun mot de réveil à essayer");
+    let mut engines = Engines::start(Models {
+        speech: None,
+        voices: std::collections::BTreeMap::new(),
+        wake: Some(wake),
+        words: words.clone(),
+    });
+    let mut random = 0x2545_F491_u32;
+    let mut breath = |loudest: i32| -> Vec<u8> {
+        let mut sample = || {
+            random ^= random << 13;
+            random ^= random >> 17;
+            random ^= random << 5;
+            let value = i32::try_from(random % 65_536).unwrap() - 32_768;
+            i16::try_from(value * loudest / 32_768).unwrap()
+        };
+        (0..64_000).flat_map(|_| sample().to_le_bytes()).collect()
+    };
+    let mut job = 10;
+    for name in words.keys() {
+        for loudest in [0, 30, 300, 3_000] {
+            job += 1;
+            let words = vec![name.clone()];
+            let heard = engines.hear(job, Ask::Listen { words }, &breath(loudest));
+            assert_eq!(heard, Reply::Done, "{name}, souffle de {loudest}");
+        }
     }
 }
