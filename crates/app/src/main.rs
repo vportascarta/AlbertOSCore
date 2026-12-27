@@ -185,6 +185,35 @@ fn locale() -> String {
         .unwrap_or_default()
 }
 
+/// Relie ce qui interrompt un échange : arrêter, annuler, ou fermer la conversation.
+fn connect_stop(
+    window: &MainWindow,
+    control: &Control,
+    commands: &mpsc::Sender<Command>,
+    view: &Rc<RefCell<View>>,
+) {
+    let stop = {
+        let (commands, view) = (commands.clone(), Rc::clone(view));
+        move || {
+            view.borrow_mut().dismiss();
+            // Pleine, la file contient déjà de quoi interrompre l'échange en cours.
+            drop(commands.try_send(Command::Stop));
+        }
+    };
+    let logic = window.global::<Logic>();
+    logic.on_stop(stop.clone());
+    logic.on_leave_talk({
+        let (window, control, view) = (window.as_weak(), control.clone(), Rc::clone(view));
+        move || {
+            stop();
+            control.leave_talk();
+            if let Some(window) = window.upgrade() {
+                view.borrow_mut().leave_talk(&window);
+            }
+        }
+    });
+}
+
 /// Relie l'écran aux services, dans les deux sens.
 fn connect(
     window: &MainWindow,
@@ -201,7 +230,6 @@ fn connect(
         move || drop(commands.try_send(command.clone()))
     };
     logic.on_talk(send(Command::Talk));
-    logic.on_stop(send(Command::Stop));
     logic.on_ask({
         let commands = commands.clone();
         move |text| drop(commands.try_send(Command::Ask(text.into())))
@@ -242,15 +270,7 @@ fn connect(
     logic.on_wake(with(View::wake));
     follow_pointer(window, &view);
     logic.on_petted(with(View::pet));
-    logic.on_leave_talk({
-        let (stop, leave) = (send(Command::Stop), with(View::leave_talk));
-        let control = control.clone();
-        move || {
-            stop();
-            control.leave_talk();
-            leave();
-        }
-    });
+    connect_stop(window, control, commands, &view);
     zoom::connect(window);
     logic.on_columns_changed({
         let (window, view) = (window.as_weak(), Rc::clone(&view));

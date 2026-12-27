@@ -67,8 +67,20 @@ const PET_PAUSE: Duration = Duration::from_secs(2);
 /// Calme avant de somnoler, puis de dormir : plus aucune animation ensuite.
 const DOZE_AFTER: Duration = Duration::from_secs(280);
 const SLEEP_AFTER: Duration = Duration::from_mins(5);
+/// Sommeil d'au moins autant avant un sursaut ; le hasard en ajoute jusqu'à dix minutes.
+const STARTLE_AFTER: Duration = Duration::from_mins(5);
 /// Un outil rapide ne fait pas clignoter le visage.
 const WORK_SHOWN: Duration = Duration::from_millis(1_200);
+
+/// Où il en est de son sommeil, depuis le dernier geste.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Drowse {
+    Fresh,
+    /// A déjà lutté contre le sommeil.
+    Dozed,
+    /// Vient de sursauter en dormant, et va regarder autour de lui.
+    Startled,
+}
 
 /// Visage et ce qu'il a vécu récemment.
 #[derive(Debug)]
@@ -80,10 +92,11 @@ pub struct Avatar {
     since: Duration,
     calm_since: Duration,
     next_fidget: Duration,
-    dozed: bool,
+    drowse: Drowse,
+    next_startle: Duration,
     working: bool,
     ringing: bool,
-    /// Expression qui conclura la demande, si un outil en a décidé.
+    /// Expression qui conclura la demande ; aucune tant que rien n'est compris.
     ending: Option<Mood>,
     failures: usize,
     pets: u32,
@@ -103,7 +116,8 @@ impl Avatar {
             since: Duration::ZERO,
             calm_since: Duration::ZERO,
             next_fidget: Duration::from_secs(20),
-            dozed: false,
+            drowse: Drowse::Fresh,
+            next_startle: Duration::ZERO,
             working: false,
             ringing: false,
             ending: None,
@@ -133,16 +147,39 @@ impl Avatar {
             Phase::Thinking => self.pick(&THINK),
             Phase::Speaking => Mood::Speaking,
             Phase::Error => self.failed(),
-            Phase::Idle if matches!(before, Phase::Thinking | Phase::Speaking) => {
+            Phase::Idle if !matches!(before, Phase::Idle | Phase::Error) => {
                 self.failures = 0;
-                match self.ending.take() {
-                    Some(mood) => mood,
-                    None => self.pick(&DONE),
-                }
+                // Personne n'a parlé : il cherche autour de lui.
+                self.ending.take().unwrap_or(Mood::Observing)
             }
             Phase::Idle => Mood::Idle,
         };
         self.show(mood, now);
+    }
+
+    /// Une demande vient d'être comprise.
+    pub fn heard(&mut self) {
+        self.ending = Some(self.pick(&DONE));
+    }
+
+    /// La personne interrompt l'écoute ou la réponse.
+    pub fn dismiss(&mut self) {
+        if !self.is_calm() {
+            self.ending = Some(Mood::Shaking);
+        }
+    }
+
+    /// La page de widgets change ; les yeux filent avec elle, vers la droite ou la gauche.
+    pub fn turn(&mut self, right: bool, now: Duration) {
+        if self.is_calm() && !self.ringing {
+            self.stir(now);
+            let mood = if right {
+                Mood::FlyingRight
+            } else {
+                Mood::FlyingLeft
+            };
+            self.show(mood, now);
+        }
     }
 
     /// Volume du micro ou de la voix, entre 0 et 1.
@@ -167,7 +204,11 @@ impl Avatar {
         }
         // Une confirmation attendue compte plus que le succès de l'outil.
         if self.ending != Some(Mood::Wary) {
-            self.ending = (!failed).then_some(Mood::Agreeing);
+            self.ending = Some(if failed {
+                self.pick(&DONE)
+            } else {
+                Mood::Agreeing
+            });
         }
     }
 
@@ -302,17 +343,28 @@ impl Avatar {
             Mood::Idle => {
                 let calm = now.saturating_sub(self.calm_since);
                 if calm > SLEEP_AFTER {
-                    self.show(Mood::Asleep, now);
+                    if self.drowse == Drowse::Startled {
+                        self.drowse = Drowse::Dozed;
+                        self.show(Mood::Observing, now);
+                    } else {
+                        self.plan_startle(now);
+                        self.show(Mood::Asleep, now);
+                    }
                 } else if still {
                     // Sans mouvement, un caprice ne serait qu'un changement inexpliqué.
-                } else if calm > DOZE_AFTER && !self.dozed {
-                    self.dozed = true;
+                } else if calm > DOZE_AFTER && self.drowse == Drowse::Fresh {
+                    self.drowse = Drowse::Dozed;
                     self.show(Mood::Dozing, now);
                 } else if now >= self.next_fidget {
                     let mood = self.pick(&FIDGET);
                     self.show(mood, now);
                     self.plan_fidget(now);
                 }
+            }
+            // Un sursaut, un regard autour de lui, et il se rendort.
+            Mood::Asleep if !still && now >= self.next_startle => {
+                self.drowse = Drowse::Startled;
+                self.show(Mood::Surprised, now);
             }
             _ => {}
         }
@@ -324,8 +376,13 @@ impl Avatar {
 
     fn stir(&mut self, now: Duration) {
         self.calm_since = now;
-        self.dozed = false;
+        self.drowse = Drowse::Fresh;
         self.plan_fidget(now);
+    }
+
+    fn plan_startle(&mut self, now: Duration) {
+        self.next_startle =
+            now + STARTLE_AFTER + Duration::from_secs(u64::from(self.next_random() % 600));
     }
 
     /// Prochain caprice dans 20 à 45 secondes.
@@ -444,6 +501,49 @@ mod tests {
         assert_eq!(avatar.mood(), Mood::Asleep);
         avatar.pet(now);
         assert_eq!(avatar.mood(), Mood::Awake);
+    }
+
+    #[test]
+    fn sursaute_puis_se_rendort() {
+        let (mut avatar, mut now) = (Avatar::new(5), Duration::ZERO);
+        live(&mut avatar, &mut now, SLEEP_AFTER + Duration::from_secs(10));
+        assert_eq!(avatar.mood(), Mood::Asleep);
+        let quiet = live(&mut avatar, &mut now, Duration::from_mins(4));
+        assert_eq!(quiet, HashSet::from([Mood::Asleep]));
+        let seen = live(&mut avatar, &mut now, Duration::from_mins(12));
+        assert!(seen.contains(&Mood::Surprised) && seen.contains(&Mood::Observing));
+        live(&mut avatar, &mut now, Duration::from_secs(20));
+        assert_eq!(avatar.mood(), Mood::Asleep);
+        // Sans mouvement, rien ne trouble son sommeil.
+        for _ in 0..1_200 {
+            now += Duration::from_secs(1);
+            avatar.draw(now, false, true);
+            assert_eq!(avatar.mood(), Mood::Asleep);
+        }
+    }
+
+    #[test]
+    fn reagit_a_une_ecoute_sans_suite() {
+        let (mut avatar, now) = (Avatar::new(5), Duration::from_secs(1));
+        avatar.set_phase(Phase::Listening, now);
+        avatar.dismiss();
+        avatar.set_phase(Phase::Idle, now);
+        assert_eq!(avatar.mood(), Mood::Shaking);
+        // Personne n'a parlé.
+        avatar.set_phase(Phase::Listening, now);
+        avatar.set_phase(Phase::Thinking, now);
+        avatar.set_phase(Phase::Idle, now);
+        assert_eq!(avatar.mood(), Mood::Observing);
+        avatar.set_phase(Phase::Thinking, now);
+        avatar.heard();
+        avatar.set_phase(Phase::Idle, now);
+        assert!(DONE.contains(&avatar.mood()));
+        // Fermer une conversation finie n'annule rien.
+        avatar.dismiss();
+        avatar.turn(true, now);
+        assert_eq!(avatar.mood(), Mood::FlyingRight);
+        avatar.turn(false, now);
+        assert_eq!(avatar.mood(), Mood::FlyingLeft);
     }
 
     #[test]

@@ -192,6 +192,7 @@ impl View {
             }
             Event::Level(level) => self.avatar.set_level(level, (self.clock)()),
             Event::Request { text, trace } => {
+                self.avatar.heard();
                 self.open_talk(window);
                 self.hear(text, trace);
             }
@@ -372,6 +373,11 @@ impl View {
         }
     }
 
+    /// Note que la personne interrompt l'échange en cours.
+    pub fn dismiss(&mut self) {
+        self.avatar.dismiss();
+    }
+
     /// Referme la conversation et l'efface de l'écran.
     pub fn leave_talk(&mut self, window: &MainWindow) {
         let state = window.global::<State>();
@@ -473,6 +479,7 @@ impl View {
 
     fn turn(&mut self, window: &MainWindow, rank: usize) {
         if self.board != rank {
+            self.avatar.turn(rank > self.board, (self.clock)());
             self.board = rank;
             self.refresh(window);
         }
