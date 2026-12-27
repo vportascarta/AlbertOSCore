@@ -471,7 +471,7 @@ L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la po
 
 **Fait le 26 décembre 2026.** `crates/app/tests/pages.rs` joue les gestes sur une vraie configuration, en 800×480. **Reste :** l'essai au doigt sur le PC réel.
 
-- **Écran :** on glisse d'une page à l'autre ; huit au plus. En bas, dans la marge, un point par page, ou son icône. À la souris, une flèche s'affiche de chaque côté des points. Retour à la première après une minute de calme.
+- **Écran :** on glisse d'une page à l'autre ; huit au plus. En bas, dans la marge, un point par page, ou son icône. À la souris, une flèche s'affiche de chaque côté des points. Retour à la première après une minute de calme, ou défilement de l'une à l'autre (Réglages > Widgets, 10 s à 5 min), qui saute les pages vides et que tout geste suspend une minute.
 - **Édition :** ajouter, nommer, choisir une icône, ranger et supprimer dans Réglages > Widgets. Tenir un widget au bord de l'écran pendant qu'on le déplace le pose en tête de la page voisine, qui s'affiche. Supprimer une page rend ses widgets à la première.
 - **Configuration :** `display.pages` remplace `display.layout`, qui reste écrit, figé, pour un retour à la version précédente. La disposition d'avant devient la page 1 au premier changement ; un widget nouveau va sur la première page.
 - **Voix :** « montre la page Énergie », par l'outil `show_page` du core. La page s'affiche dès la réponse finie.

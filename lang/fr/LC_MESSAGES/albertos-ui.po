@@ -280,6 +280,9 @@ msgstr "Essayer le micro"
 msgid "Essayer le son"
 msgstr "Essayer le son"
 
+msgid "Faire défiler les pages"
+msgstr "Faire défiler les pages"
+
 msgid "Faire maintenant : {}"
 msgstr "Faire maintenant : {}"
 
@@ -297,6 +300,9 @@ msgstr "Garder en silence"
 
 msgid "Garder l’historique"
 msgstr "Garder l’historique"
+
+msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». Elles défilent après une minute sans toucher l’écran ; une page vide est sautée."
+msgstr "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». Elles défilent après une minute sans toucher l’écran ; une page vide est sautée."
 
 msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme."
 msgstr "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme."
@@ -690,6 +696,18 @@ msgstr "Tout est à jour"
 
 msgid "Tout écarter"
 msgstr "Tout écarter"
+
+msgid "Toutes les 10 secondes"
+msgstr "Toutes les 10 secondes"
+
+msgid "Toutes les 30 secondes"
+msgstr "Toutes les 30 secondes"
+
+msgid "Toutes les 5 minutes"
+msgstr "Toutes les 5 minutes"
+
+msgid "Toutes les minutes"
+msgstr "Toutes les minutes"
 
 msgid "Transforme ta parole en texte."
 msgstr "Transforme ta parole en texte."

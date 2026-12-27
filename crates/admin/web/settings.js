@@ -759,6 +759,8 @@ export function display(root) {
         rest.mode === "schedule" && h("div", { class: "wa-cluster" }, hour(t("De"), "start"), hour(t("À"), "end")),
         rest.mode !== "off" && toggle(["notify", "rest", "alarms"], t("Laisser sonner minuteurs et rappels"), t("Tu en as choisi l’heure toi-même.")),
         rest.mode !== "off" && toggle(["notify", "rest", "screen"], t("Éteindre l’écran"), t("Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."))),
+      (draft.display.pages.length > 1 || draft.display.rotation > 0) && group(t("Pages de widgets"), t("Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."),
+        choice(t("Faire défiler les pages"), String(draft.display.rotation), [["0", t("Jamais")], ["10", t("Toutes les 10 secondes")], ["30", t("Toutes les 30 secondes")], ["60", t("Toutes les minutes")], ["300", t("Toutes les 5 minutes")]], (pause) => set(["display", "rotation"], Number(pause)))),
       group(t("Widgets de la page de repos"), t("Un widget masqué reste disponible dans les conversations."),
         offered === null ? h("wa-spinner", {})
           : known.length ? known.map(([module, offer]) => widgets(module, offer, draw))

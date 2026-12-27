@@ -215,6 +215,9 @@ export global State {
     in property <[Board]> boards;
     in property <int> board;
     in property <int> most-boards: 8;
+    // Rang du délai choisi entre deux pages, 0 si elles ne défilent pas ; -1 si l'écran ne le
+    // propose pas.
+    in property <int> rotation;
     in property <[BoardIcon]> board-icons;
     // Vrai pendant que l'on déplace les widgets.
     in property <bool> editing;
@@ -343,6 +346,8 @@ export global Logic {
     callback show-widget(module: string, key: string, shown: bool);
     // Montre un widget sur la page `board`.
     callback place-widget(module: string, key: string, board: int);
+    // Rang du délai entre deux pages.
+    callback choose-rotation(index: int);
     callback choose-theme(id: string);
     callback choose-language(index: int);
     // En pour cent ; 0 pour suivre l'écran.

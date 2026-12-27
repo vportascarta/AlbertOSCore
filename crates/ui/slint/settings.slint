@@ -276,7 +276,11 @@ component WidgetsPage inherits VerticalLayout {
     }
     Group {
         title: @tr("Pages");
-        Note { text: @tr("Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme."); }
+        Note {
+            text: State.rotation == 0 || State.boards.length < 2
+                ? @tr("Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme.")
+                : @tr("Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». Elles défilent après une minute sans toucher l’écran ; une page vide est sautée.");
+        }
         for board[index] in State.boards: BoardRow { board: board; index: index; }
         if State.boards.length < State.most-boards: HorizontalLayout {
             alignment: start;
@@ -287,6 +291,12 @@ component WidgetsPage inherits VerticalLayout {
                 text: @tr("Ajouter une page");
                 activated => { Logic.add-board(); }
             }
+        }
+        if State.boards.length >= 2: Dropdown {
+            label: @tr("Faire défiler les pages");
+            options: [@tr("Jamais"), @tr("Toutes les 10 secondes"), @tr("Toutes les 30 secondes"), @tr("Toutes les minutes"), @tr("Toutes les 5 minutes")];
+            current: State.rotation;
+            chosen(index) => { Logic.choose-rotation(index); }
         }
     }
     for group in State.widget-groups: Group {

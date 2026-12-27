@@ -216,6 +216,8 @@ fn pages_de_widgets() {
     bench.view.borrow_mut().tick(&bench.ui);
     assert_eq!(bench.board(), 0);
 
+    defilement(&bench);
+
     // Un module qui arrive va sur la première page.
     let pages = bench.control.config().display.pages;
     assert_eq!(pages.len(), 2);
@@ -242,6 +244,54 @@ fn pages_de_widgets() {
     state.set_section(Section::Widgets);
     bench.draw("reglages");
     voix(&bench);
+}
+
+/// Les pages défilent seules au calme, sautent une page vide, et s'arrêtent au toucher.
+fn defilement(bench: &Bench) {
+    let (state, logic) = (bench.ui.global::<State>(), bench.ui.global::<Logic>());
+    let after = |seconds: u64| {
+        bench
+            .clock
+            .set(bench.clock.get() + Duration::from_secs(seconds));
+        bench.view.borrow_mut().tick(&bench.ui);
+        bench.board()
+    };
+    logic.invoke_add_board();
+    logic.invoke_choose_rotation(2);
+    bench.pass(50);
+    assert_eq!(bench.control.config().display.rotation, 30);
+    assert_eq!(
+        (state.get_rotation(), state.get_boards().row_count()),
+        (2, 3)
+    );
+    bench.view.borrow_mut().show_board(&bench.ui, 0);
+    assert_eq!(after(59), 0, "une minute de calme d'abord");
+    assert_eq!(after(2), 1);
+    assert_eq!(after(29), 1);
+    // La troisième page est vide : la première revient.
+    assert_eq!(after(2), 0);
+    assert_eq!(after(31), 1);
+    // Une page choisie reste une minute.
+    bench.view.borrow_mut().show_board(&bench.ui, 1);
+    assert_eq!(after(40), 1);
+    assert_eq!(after(21), 0);
+    // Dans les réglages, rien ne bouge derrière.
+    state.set_page(Page::Settings);
+    assert_eq!(after(90), 0);
+    state.set_section(Section::Widgets);
+    // La liste est sous les pages : l'image la montre après un défilement.
+    bench.draw("defilement-haut");
+    bench.window.dispatch_event(WindowEvent::PointerScrolled {
+        position: LogicalPosition::new(560.0, 310.0),
+        delta_x: 0.0,
+        delta_y: -330.0,
+    });
+    bench.draw("defilement");
+    state.set_page(Page::Home);
+    logic.invoke_choose_rotation(0);
+    logic.invoke_remove_board(2);
+    bench.pass(50);
+    bench.view.borrow_mut().show_board(&bench.ui, 0);
 }
 
 /// Choisir la page d'un widget dans les réglages l'y emmène, et le montre s'il était masqué.

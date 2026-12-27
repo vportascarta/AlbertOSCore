@@ -433,6 +433,9 @@ msgstr "Erreur {status} de l’appareil."
 msgid "Essaie un autre mot ou un autre jour."
 msgstr "Essaie un autre mot ou un autre jour."
 
+msgid "Faire défiler les pages"
+msgstr "Faire défiler les pages"
+
 msgid "Fermer le message"
 msgstr "Fermer le message"
 
@@ -769,6 +772,9 @@ msgstr "Ouvrir le menu"
 msgid "Où se fait le travail"
 msgstr "Où se fait le travail"
 
+msgid "Pages de widgets"
+msgstr "Pages de widgets"
+
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 
@@ -828,6 +834,9 @@ msgstr "Quand elle arrive"
 
 msgid "Quand l’assistant l’utilise"
 msgstr "Quand l’assistant l’utilise"
+
+msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
+msgstr "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
 
 msgid "Rappels"
 msgstr "Rappels"
@@ -1053,6 +1062,18 @@ msgstr "Tout est à jour."
 
 msgid "Toutes"
 msgstr "Toutes"
+
+msgid "Toutes les 10 secondes"
+msgstr "Toutes les 10 secondes"
+
+msgid "Toutes les 30 secondes"
+msgstr "Toutes les 30 secondes"
+
+msgid "Toutes les 5 minutes"
+msgstr "Toutes les 5 minutes"
+
+msgid "Toutes les minutes"
+msgstr "Toutes les minutes"
 
 msgid "Transcription"
 msgstr "Transcription"

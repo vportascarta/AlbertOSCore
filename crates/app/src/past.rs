@@ -236,6 +236,16 @@ fn connect_boards(window: &MainWindow, control: &Control, view: &Rc<RefCell<View
             }
         }
     });
+    logic.on_choose_rotation({
+        let control = control.clone();
+        move |rank| {
+            let rank = usize::try_from(rank).unwrap_or(0);
+            let pause = Display::ROTATIONS.get(rank).copied().unwrap_or(0);
+            if let Err(error) = control.change(|config| config.display.rotation = pause) {
+                control.report(&error);
+            }
+        }
+    });
     logic.on_name_board({
         let control = control.clone();
         move |rank, name| {

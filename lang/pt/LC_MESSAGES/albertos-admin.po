@@ -433,6 +433,9 @@ msgstr "Erro {status} do dispositivo."
 msgid "Essaie un autre mot ou un autre jour."
 msgstr "Tente outra palavra ou outro dia."
 
+msgid "Faire défiler les pages"
+msgstr "Alternar as páginas"
+
 msgid "Fermer le message"
 msgstr "Fechar a mensagem"
 
@@ -769,6 +772,9 @@ msgstr "Abrir o menu"
 msgid "Où se fait le travail"
 msgstr "Onde o trabalho é feito"
 
+msgid "Pages de widgets"
+msgstr "Páginas de widgets"
+
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Fale com o dispositivo ou escreva um pedido: cada etapa aparecerá aqui."
 
@@ -828,6 +834,9 @@ msgstr "Quando ela chega"
 
 msgid "Quand l’assistant l’utilise"
 msgstr "Quando o assistente a usa"
+
+msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
+msgstr "Quando ninguém toca na tela há um minuto. Uma página vazia é pulada."
 
 msgid "Rappels"
 msgstr "Lembretes"
@@ -1053,6 +1062,18 @@ msgstr "Está tudo atualizado."
 
 msgid "Toutes"
 msgstr "Todas"
+
+msgid "Toutes les 10 secondes"
+msgstr "A cada 10 segundos"
+
+msgid "Toutes les 30 secondes"
+msgstr "A cada 30 segundos"
+
+msgid "Toutes les 5 minutes"
+msgstr "A cada 5 minutos"
+
+msgid "Toutes les minutes"
+msgstr "A cada minuto"
 
 msgid "Transcription"
 msgstr "Transcrição"

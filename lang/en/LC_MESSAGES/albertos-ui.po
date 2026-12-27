@@ -280,6 +280,9 @@ msgstr "Test the microphone"
 msgid "Essayer le son"
 msgstr "Test the sound"
 
+msgid "Faire défiler les pages"
+msgstr "Rotate the pages"
+
 msgid "Faire maintenant : {}"
 msgstr "Do now: {}"
 
@@ -297,6 +300,9 @@ msgstr "Keep silently"
 
 msgid "Garder l’historique"
 msgstr "Keep history"
+
+msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». Elles défilent après une minute sans toucher l’écran ; une page vide est sautée."
+msgstr "Swipe to go from one to the next, or ask: “show the Energy page”. They rotate after a minute without touching the screen; an empty page is skipped."
 
 msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme."
 msgstr "Swipe to go from one to the next, or ask: “show the Energy page”. The first one returns after a minute of calm."
@@ -690,6 +696,18 @@ msgstr "Everything is up to date"
 
 msgid "Tout écarter"
 msgstr "Dismiss all"
+
+msgid "Toutes les 10 secondes"
+msgstr "Every 10 seconds"
+
+msgid "Toutes les 30 secondes"
+msgstr "Every 30 seconds"
+
+msgid "Toutes les 5 minutes"
+msgstr "Every 5 minutes"
+
+msgid "Toutes les minutes"
+msgstr "Every minute"
 
 msgid "Transforme ta parole en texte."
 msgstr "Turns your speech into text."

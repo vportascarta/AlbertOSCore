@@ -280,6 +280,9 @@ msgstr "Probar el micrófono"
 msgid "Essayer le son"
 msgstr "Probar el sonido"
 
+msgid "Faire défiler les pages"
+msgstr "Pasar las páginas solas"
+
 msgid "Faire maintenant : {}"
 msgstr "Hacer ahora: {}"
 
@@ -297,6 +300,9 @@ msgstr "Guardar en silencio"
 
 msgid "Garder l’historique"
 msgstr "Conservar el historial"
+
+msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». Elles défilent après une minute sans toucher l’écran ; une page vide est sautée."
+msgstr "Desliza el dedo para pasar de una a otra, o pide: «muestra la página Energía». Pasan solas tras un minuto sin tocar la pantalla; una página vacía se salta."
 
 msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme."
 msgstr "Desliza el dedo para pasar de una a otra, o pide: «muestra la página Energía». La primera vuelve tras un minuto de calma."
@@ -690,6 +696,18 @@ msgstr "Todo está al día"
 
 msgid "Tout écarter"
 msgstr "Descartar todo"
+
+msgid "Toutes les 10 secondes"
+msgstr "Cada 10 segundos"
+
+msgid "Toutes les 30 secondes"
+msgstr "Cada 30 segundos"
+
+msgid "Toutes les 5 minutes"
+msgstr "Cada 5 minutos"
+
+msgid "Toutes les minutes"
+msgstr "Cada minuto"
 
 msgid "Transforme ta parole en texte."
 msgstr "Convierte tu voz en texto."

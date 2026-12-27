@@ -85,6 +85,8 @@ pub struct View {
     columns: usize,
     /// Page de widgets montrée.
     board: usize,
+    /// Moment où une page a laissé sa place d'elle-même.
+    turned: Duration,
     /// Une page a été demandée à voix haute : la montrer dès la réponse finie.
     asked: bool,
     display: Display,
@@ -150,6 +152,7 @@ impl View {
         let view = Self {
             columns: 1,
             board: 0,
+            turned: Duration::ZERO,
             asked: false,
             display: Display::default(),
             language: i18n::language(),
@@ -271,6 +274,10 @@ impl View {
                     theme::apply(window, &display.theme, display.reduce_motion);
                 }
                 zoom::choose(window, display.scale);
+                let rotation = Display::ROTATIONS
+                    .iter()
+                    .position(|&pause| pause == display.rotation);
+                state.set_rotation(rotation.and_then(|rank| rank.try_into().ok()).unwrap_or(-1));
                 self.display = display;
                 self.relabel(window);
                 self.refresh(window);
@@ -485,6 +492,39 @@ impl View {
         }
     }
 
+    /// Montre la page suivante si celle-ci a fait son temps.
+    fn rotate(&mut self, window: &MainWindow) {
+        let state = window.global::<State>();
+        if state.get_page() != Page::Home || state.get_asleep() {
+            return;
+        }
+        let now = (self.clock)();
+        // Un fichier écrit à la main ne doit pas faire clignoter l'écran.
+        let pause = Duration::from_secs(self.display.rotation.max(5).into());
+        if now.saturating_sub(self.turned.max(self.active)) >= pause {
+            self.turned = now;
+            self.turn(window, self.next_board());
+        }
+    }
+
+    /// Page suivante qui a quelque chose à montrer ; après la dernière, la première.
+    fn next_board(&self) -> usize {
+        let pages = self.display.home();
+        let mut full = vec![false; pages.len()];
+        for (module, tile) in &self.tiles {
+            for widget in &tile.widgets {
+                if !is_hidden(&self.display.hidden, module, widget.key()) {
+                    let place = [module.clone(), widget.key().to_owned()];
+                    full[layout::page_of(&pages, &place)] = true;
+                }
+            }
+        }
+        (1..=pages.len())
+            .map(|step| (self.board + step) % pages.len())
+            .find(|&rank| full[rank])
+            .unwrap_or(0)
+    }
+
     /// Bulles d'une conversation gardée.
     #[must_use]
     pub fn replay(items: Vec<Item>) -> ModelRc<Entry> {
@@ -541,8 +581,12 @@ impl View {
             Page::Home if state.get_editing() => self.edit(window, false),
             _ => {}
         }
-        // Au calme, la première page revient.
-        self.turn(window, 0);
+        if self.display.rotation == 0 {
+            // Au calme, la première page revient.
+            self.turn(window, 0);
+        } else {
+            self.rotate(window);
+        }
         state.set_shade(false);
     }
 

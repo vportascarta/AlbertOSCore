@@ -433,6 +433,9 @@ msgstr "Device error {status}."
 msgid "Essaie un autre mot ou un autre jour."
 msgstr "Try another word or another day."
 
+msgid "Faire défiler les pages"
+msgstr "Rotate the pages"
+
 msgid "Fermer le message"
 msgstr "Close the message"
 
@@ -769,6 +772,9 @@ msgstr "Open the menu"
 msgid "Où se fait le travail"
 msgstr "Where the work is done"
 
+msgid "Pages de widgets"
+msgstr "Widget pages"
+
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Talk to the device or write it a request: each step will appear here."
 
@@ -828,6 +834,9 @@ msgstr "When it arrives"
 
 msgid "Quand l’assistant l’utilise"
 msgstr "When the assistant uses it"
+
+msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
+msgstr "When nobody has touched the screen for a minute. An empty page is skipped."
 
 msgid "Rappels"
 msgstr "Reminders"
@@ -1053,6 +1062,18 @@ msgstr "Everything is up to date."
 
 msgid "Toutes"
 msgstr "All"
+
+msgid "Toutes les 10 secondes"
+msgstr "Every 10 seconds"
+
+msgid "Toutes les 30 secondes"
+msgstr "Every 30 seconds"
+
+msgid "Toutes les 5 minutes"
+msgstr "Every 5 minutes"
+
+msgid "Toutes les minutes"
+msgstr "Every minute"
 
 msgid "Transcription"
 msgstr "Transcription"

@@ -237,6 +237,9 @@ pub struct Display {
     pub scale: u16,
     /// Luminosité de l'écran, en pour cent ; 0, elle reste telle quelle.
     pub brightness: u8,
+    /// Secondes entre deux pages de widgets quand personne ne touche l'écran ; 0, elles ne
+    /// changent pas toutes seules.
+    pub rotation: u16,
     /// Garde les conversations pour les relire à l'écran.
     pub history: bool,
 }
@@ -252,6 +255,7 @@ impl Default for Display {
             other_layouts: Vec::new(),
             scale: 0,
             brightness: 0,
+            rotation: 0,
             history: true,
         }
     }
@@ -260,6 +264,8 @@ impl Default for Display {
 impl Display {
     /// Pages de repos au plus.
     pub const MOST_PAGES: usize = 8;
+    /// Délais proposés entre deux pages, en secondes.
+    pub const ROTATIONS: [u16; 5] = [0, 10, 30, 60, 300];
 
     /// Pages de repos : toujours au moins une.
     #[must_use]
