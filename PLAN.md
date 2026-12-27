@@ -657,6 +657,13 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
   - **Deux protocoles, une seule liste :** mDNS (Zeroconf) d’abord, pour Home Assistant et un serveur Wyoming qui s’annonce ; WS-Discovery ensuite (UDP multicast, port 3702), que demandent les caméras ONVIF.
   - **Pare-feu :** pour la découverte, il n’ouvre que mDNS (UDP 5353). Les réponses de WS-Discovery arrivent d’une adresse à qui rien n’a été envoyé directement : vérifier qu’elles passent.
   - **Un nom annoncé ne prouve rien :** n’importe quel appareil peut se dire Home Assistant. La liste montre aussi l’adresse, et aucun secret ne part avant le choix.
+- [ ] **Mémoire durable de l’assistant** (idée retenue le 27 décembre 2026, à faire plus tard) : Albert retient des faits d’une conversation à l’autre, comme « les poubelles passent le mardi » ou « la lampe, c’est celle du salon ». Aujourd’hui, il oublie les échanges après dix minutes de silence, et seules les consignes de la configuration durent.
+  - **Des faits courts,** une phrase chacun, dans la base SQLite, une cinquantaine au plus.
+  - **Un seul outil, `edit_memory` :** ajouter, corriger, supprimer. Pas d’outil de lecture : les faits, avec leur numéro, suivent les consignes à chaque demande, soit environ 1 000 jetons pour cinquante. À mesurer avec un petit modèle.
+  - **Seulement si la personne le demande :** retenir de lui-même garderait aussi les erreurs de transcription.
+  - **Rien depuis l’extérieur :** ni une notification ni une tâche en arrière-plan n’ont cet outil, sinon un message piégé resterait dans les consignes.
+  - **Dans les réglages et l’administration :** voir, corriger et effacer les faits. Dire qu’ils partent chez le fournisseur du modèle à chaque demande, et refuser les codes et les mots de passe.
+  - **Commune à la maison d’abord :** avec les profils (étape 15), chacun a aussi la sienne, dans sa propre base, et elle ne sert que s’il est reconnu.
 
 Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scripts/essayer-appareil.py` ; veille et réveil d’un moniteur, luminosité, bouton d’alimentation et taille de l’affichage confirmés sur le PC réel (26 décembre 2026) :
 
