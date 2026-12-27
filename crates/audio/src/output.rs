@@ -1,5 +1,6 @@
 //! Sorties : la carte son, ou une horloge muette.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -51,7 +52,13 @@ impl Output for Card {
         let device = if name.is_empty() || name == "default" {
             host.default_output_device()
         } else {
-            host.device_by_id(&DeviceId::new(HostId::Alsa, &name))
+            let find = |name: &str| host.device_by_id(&DeviceId::new(HostId::Alsa, name));
+            // cpal ne connaît que les noms qu'ALSA annonce. Selon sa configuration, une
+            // carte y est par son nom ou non, mais toujours par son rang.
+            let ranked = by_rank(&name, |card| {
+                std::fs::read_link(format!("/proc/asound/{card}")).ok()
+            });
+            find(&name).or_else(|| find(&ranked?))
         };
         let device = device.ok_or_else(|| tr!("{name} est absent", name))?;
         let config = StreamConfig {
@@ -80,6 +87,20 @@ impl Output for Card {
     }
 }
 
+/// Remplace le nom de la carte par son rang : `plughw:CARD=PCH,DEV=0` devient
+/// `plughw:CARD=0,DEV=0`. `link` lit où mène le nom d'une carte, comme `card0`.
+fn by_rank(name: &str, link: impl Fn(&str) -> Option<PathBuf>) -> Option<String> {
+    let (kind, rest) = name.split_once(":CARD=")?;
+    let (card, device) = rest.split_once(',').unwrap_or((rest, "DEV=0"));
+    // Un nom, jamais un chemin.
+    if card.is_empty() || card.contains(['/', '.']) {
+        return None;
+    }
+    let target = link(card)?;
+    let rank: u32 = target.to_str()?.strip_prefix("card")?.parse().ok()?;
+    Some(format!("{kind}:CARD={rank},{device}"))
+}
+
 /// Sortie muette, au rythme d'une vraie : démonstration et essais.
 pub struct Silent;
 
@@ -105,5 +126,24 @@ impl Output for Silent {
             }
         });
         Ok(Box::new(clock))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trouve_une_carte_par_son_rang() {
+        let link = |card: &str| (card == "sofhdadsp").then(|| PathBuf::from("card1"));
+        for (name, expected) in [
+            ("plughw:CARD=sofhdadsp,DEV=3", Some("plughw:CARD=1,DEV=3")),
+            ("plughw:CARD=sofhdadsp", Some("plughw:CARD=1,DEV=0")),
+            ("plughw:CARD=absente,DEV=0", None),
+            ("plughw:CARD=../x,DEV=0", None),
+            ("default", None),
+        ] {
+            assert_eq!(by_rank(name, link).as_deref(), expected, "{name}");
+        }
     }
 }

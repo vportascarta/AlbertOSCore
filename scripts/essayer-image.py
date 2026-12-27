@@ -64,6 +64,7 @@ class Appareil:
     """Une machine virtuelle, avec son disque jetable."""
 
     memoire = "2G"
+    materiel = ()
 
     def __init__(self, image, dossier):
         self.dossier, self.disque = dossier, dossier / "disque.img"
@@ -89,7 +90,7 @@ class Appareil:
             "-display", ECRAN, "-device", "virtio-vga,xres=1280,yres=720", "-device", "i6300esb",
             "-serial", f"file:{self.serie}", "-qmp", f"unix:{self.dossier}/qmp,server,nowait",
             "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{self.port}-:8080", "-device", "virtio-net-pci,netdev=n",
-            "-device", "virtio-tablet-pci", "-device", "virtio-keyboard-pci",
+            "-device", "virtio-tablet-pci", "-device", "virtio-keyboard-pci", *self.materiel,
         ])
 
     def __enter__(self):
