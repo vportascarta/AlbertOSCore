@@ -887,8 +887,8 @@ Le modèle ne reçoit que du texte pour l'instant. **Décidé le 27 décembre 20
 - **Par où :** `media_look` pour ce qui est ouvert, `look_at_camera` et les autres outils des modules par leur `reply`, et une notification qui porte une image, si la personne la fait analyser. « Une personne à la porte » remplace alors « mouvement ».
 - **Dans le core :** `Message` porte des médias, que chaque adaptateur de `crates/llm` traduit : dans le résultat de l'outil pour Claude, dans un message de la personne pour les services compatibles OpenAI, dont Ollama.
 - **Ce que sait le modèle :** demandé au service quand il le dit, sinon réglé à la main, avec un essai sur une image connue. Il n'est jamais supposé.
-- **Second modèle, facultatif :** si le modèle principal ne voit pas, un autre décrit l'image et lui rend du texte. Utile en local, où un petit modèle rapide peut garder la conversation.
-- **Vie privée :** pour un service en ligne, un réglage à part, éteint au départ, y compris pour le repli ; l'écran montre chaque envoi. Le son du micro n'est jamais un média.
+- **Second modèle, facultatif (décidé le 27 décembre 2026) :** si le modèle principal ne voit pas, un autre décrit l'image et lui rend du texte. Utile en local, où un petit modèle rapide peut garder la conversation.
+- **Vie privée (décidé le 27 décembre 2026) :** pour un service en ligne, un réglage à part, éteint au départ, y compris pour le repli ; l'écran montre chaque envoi. Le son du micro n'est jamais un média.
 - **Mémoire :** un média sert à la question en cours. Il ne va ni dans l'historique, ni dans le journal, qui note seulement sa sorte et sa taille.
 - **Confiance :** ce que le modèle voit ou entend ne confirme jamais une action, et un texte lu dans un média est une donnée, pas une consigne.
 - **À mesurer :** le délai avec Ollama, pour une image puis huit.
