@@ -669,7 +669,7 @@ Fait en dehors des versions :
 - [ ] **Points des icônes :** le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette comme trop courts.
 - [ ] **Mot « OK Albert » :** essayer sur de vraies voix. Avec une voix de synthèse, les trois modèles reconnaissent 16, 17 et 19 « OK Albert » sur 20 à la française, aucun sur 3 à l’anglaise, et ne se trompent sur aucun des 224 autres sons (27 décembre 2026). `rung3_quarter` est le meilleur.
 
-Corrigé après la 0.11.0, pour la prochaine version ; relevé sur le PC réel, vérifié par des tests, à confirmer sur le PC réel :
+Corrigé dans la 0.12.0, pas encore publiée ; relevé sur le PC réel, vérifié par des tests, à confirmer sur le PC réel :
 
 - [x] **Annuler pendant l’écoute :** « Terminer » envoyait la phrase, et une question de l’assistant pouvait tourner en boucle. « Terminer », en vert, et « Annuler », en rouge, se partagent la rangée. Après une annulation, le mot de réveil se repose deux secondes.
 - [x] **Réveil sans raison :** chaque écoute partait d’une mémoire vide, qu’un modèle fait maison prenait pour son mot une demi-seconde plus tard, même dans le silence. Elle part maintenant d’une pièce silencieuse. L’essai `le_silence_ne_reveille_pas` des moteurs essaie tous les mots d’un dossier.
