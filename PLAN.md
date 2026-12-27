@@ -660,6 +660,10 @@ Fait en dehors des versions :
 
 ## À corriger
 
+À faire, relevé sur le PC réel avec la 0.11.0 :
+
+- [ ] **Glissement entre les pages de widgets :** le panneau de gauche, avec le visage, doit rester au-dessus. Pendant l’animation, les widgets doivent passer dessous.
+
 Corrigé dans la 0.11.0, après la dernière bêta ; vérifié dans QEMU :
 
 - [x] **Administration introuvable après un redémarrage :** relevé et confirmé sur le PC réel, son adresse avait changé. `machine-id`, tiré au hasard à chaque démarrage, servait d’identité auprès du routeur ; c’est maintenant l’adresse MAC. QEMU le cachait en donnant une identité stable : `scripts/essayer-adresse.py` imite un vrai PC. Le port de l’administration, lui, est redemandé tant qu’il est pris.
