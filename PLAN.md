@@ -312,6 +312,7 @@ Deux yeux animés sur un rond coloré montrent ce que fait le core.
 - **Toucher :** le visage réagit au doigt, a le vertige à force, puis se fâche. Annuler une action lui fait dire non.
 - **Lisibilité :** chaque état a aussi un libellé, pour ne dépendre ni de la couleur ni du mouvement. Le contraste des thèmes est vérifié par un test.
 - **Sobriété :** une option fige le visage ; mesurer le processeur au repos sur le Pi.
+- **Petites machines, à mesurer plus tard** (décidé le 26 décembre 2026) : le processeur au repos et pendant une demande, limité à deux puis quatre cœurs, puis sur un vrai mini PC. À surveiller : le dessin de l'écran, fait par le processeur sur un seul fil, surtout en 4K ; la compréhension, qui prend jusqu'à quatre fils ; l'absence d'avertissement si la machine est trop faible pour la voix. Le conseil du guide, quatre cœurs et 8 Go, reste une estimation.
 
 ## Image et cibles
 
