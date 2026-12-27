@@ -45,7 +45,8 @@ export component MainWindow inherits Window {
     if State.page == Page.home || State.page == Page.talk || State.page == Page.history: HorizontalLayout {
         padding: Look.margin;
         spacing: Look.margin;
-        VoicePanel { width: root.side; }
+        // Au-dessus : une page de widgets qui glisse passe dessous.
+        VoicePanel { z: 1; width: root.side; }
         Rectangle {
             horizontal-stretch: 1;
             home := HomePage {

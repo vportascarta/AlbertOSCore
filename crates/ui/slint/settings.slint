@@ -220,6 +220,9 @@ component BoardRow inherits VerticalLayout {
         for icon[i] in State.board-icons: KitIconButton {
             x: mod(i, choices.across) * 52px;
             y: floor(i / choices.across) * 52px;
+            // Sans taille, chaque bouton occuperait toute la grille et cacherait les autres.
+            width: 52px;
+            height: 52px;
             control-size: ControlSize.comfortable;
             glyph: icon.glyph;
             accessible-name: icon.name;

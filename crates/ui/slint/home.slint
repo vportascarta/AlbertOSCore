@@ -137,7 +137,7 @@ component Turn inherits TouchArea {
     if root.shown && root.possible: KitIcon { width: 16px; height: 16px; glyph: root.glyph; ink: KitThemeContext.current.text-primary; }
 }
 
-// Un point par page, dans la marge du bas ; une flèche de chaque côté à la souris.
+// Un point par page, sous les widgets ; une flèche de chaque côté à la souris.
 component Pager inherits HorizontalLayout {
     private property <bool> hovered: before.has-hover || after.has-hover;
     alignment: center;
@@ -189,9 +189,22 @@ component Beside inherits Rectangle {
     }
 }
 
+// Bord où les widgets qui défilent se fondent dans l'écran, au lieu d'être coupés net.
+component Fade inherits Rectangle {
+    in property <angle> toward;
+    // Ce qui reste à voir de ce côté : au bout de la page, rien ne voile le dernier widget.
+    in property <length> hidden;
+    private property <color> canvas: KitThemeContext.current.canvas;
+    height: 32px;
+    opacity: clamp(root.hidden / self.height, 0, 1);
+    background: @linear-gradient(root.toward, root.canvas 0%, root.canvas.with-alpha(0) 100%);
+}
+
 // Page de repos : les widgets choisis, à la place qu'on leur a donnée.
 export component HomePage inherits Rectangle {
     private property <bool> several: State.boards.length > 1;
+    // Avec la marge de l'écran, de l'air de chaque côté des icônes des pages.
+    private property <length> foot: root.several ? 20px : 0px;
     // La page qui arrive vient du côté où l'on va.
     private property <length> arrival;
     private property <int> board: State.board;
@@ -262,6 +275,9 @@ export component HomePage inherits Rectangle {
         // L'ascenseur passe dans la marge, à côté des cartes.
         x: Swipe.pull + root.arrival;
         width: root.width + Look.margin;
+        // Calée en haut : l'air ajouté va tout entier sous les widgets.
+        y: 0px;
+        height: root.height - root.foot;
         spacing: 12px;
         if State.editing: HorizontalLayout {
             padding-right: Look.margin;
@@ -326,9 +342,19 @@ export component HomePage inherits Rectangle {
         }
     }
     }
+    Fade {
+        toward: 180deg;
+        hidden: -scroll.content-y;
+        y: scroll.absolute-position.y - root.absolute-position.y;
+    }
+    Fade {
+        toward: 0deg;
+        hidden: scroll.content-height + scroll.content-y - scroll.height;
+        y: scroll.absolute-position.y - root.absolute-position.y + scroll.height - self.height;
+    }
     // Une page qui défile garde le doigt encore un instant.
     rolling := Timer { interval: 200ms; running: false; triggered => { self.running = false; } }
-    if root.several: Pager { y: root.height; height: Look.margin; }
+    if root.several: Pager { y: root.height - root.foot; height: root.foot + Look.margin; }
     if root.several && State.editing: Beside { by: -1; edge: root.absolute-position.x; x: 0px; }
     if root.several && State.editing: Beside { by: 1; edge: root.absolute-position.x + root.width; x: root.width - self.width; }
     // Tenu au bord assez longtemps, le widget passe sur la page voisine, qui s'affiche.
