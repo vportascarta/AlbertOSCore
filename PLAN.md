@@ -301,15 +301,15 @@ Deux yeux animés sur un rond coloré montrent ce que fait le core.
 
 | État | Expression | Couleur |
 | --- | --- | --- |
-| En attente | regarde autour, cligne ; un caprice toutes les 20 à 45 s, somnole, puis dort après 5 min | celle du thème |
+| En attente | regarde autour, cligne ; un caprice toutes les 20 à 45 s, somnole, puis dort après 5 min, avec un sursaut de temps en temps | celle du thème |
 | En écoute | un seul grand œil qui suit le volume du micro | vert |
 | En réflexion | ovales qui tournent ; pendant un outil, examine, observe ou patiente | violet |
 | En réponse | yeux qui suivent la voix | orange |
-| Après la réponse | content ; approuve si un outil a réussi, se méfie si une confirmation attend | celle du thème |
+| Après la réponse | content ; fait non si on l’a interrompu, cherche autour de lui si personne n’a parlé ; approuve si un outil a réussi, se méfie si une confirmation attend | celle du thème |
 | En erreur | déçu, puis refuse, puis se fâche si les échecs se suivent | rouge |
 
 - **Expressions :** les 41 de BoopFace Embedded, déclenchées par `crates/app/src/avatar.rs`. La tête en 3D, les formes et les habillages de la version web ne sont pas repris.
-- **Toucher :** le visage réagit au doigt, a le vertige à force, puis se fâche. Annuler une action lui fait dire non.
+- **Toucher :** le visage réagit au doigt, a le vertige à force, puis se fâche. Annuler une action lui fait dire non. Ses yeux filent du côté de la page de widgets qui arrive.
 - **Lisibilité :** chaque état a aussi un libellé, pour ne dépendre ni de la couleur ni du mouvement. Le contraste des thèmes est vérifié par un test.
 - **Sobriété :** une option fige le visage ; mesurer le processeur au repos sur le Pi.
 - **Petites machines, à mesurer plus tard** (décidé le 26 décembre 2026) : le processeur au repos et pendant une demande, limité à deux puis quatre cœurs, puis sur un vrai mini PC. À surveiller : le dessin de l'écran, fait par le processeur sur un seul fil, surtout en 4K ; la compréhension, qui prend jusqu'à quatre fils ; l'absence d'avertissement si la machine est trop faible pour la voix. Le conseil du guide, quatre cœurs et 8 Go, reste une estimation.
@@ -664,10 +664,18 @@ Fait en dehors des versions :
 
 ## À corriger
 
-À faire, relevé sur le PC réel avec la 0.11.0 :
+À faire :
 
-- [ ] **Glissement entre les pages de widgets :** le panneau de gauche, avec le visage, doit rester au-dessus. Pendant l’animation, les widgets doivent passer dessous.
-- [ ] **Icônes des pages, en bas :** leur ajouter une petite marge ; elles sont trop serrées contre le bord de l’écran et les widgets.
+- [ ] **Points des icônes :** le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette comme trop courts.
+- [ ] **Mot « OK Albert » :** noter le modèle sur de vraies voix et sur du bruit. Les relances après une annulation viennent peut-être aussi de lui.
+
+Corrigé après la 0.11.0, pour la prochaine version ; relevé sur le PC réel, vérifié par des tests, à confirmer sur le PC réel :
+
+- [x] **Annuler pendant l’écoute :** « Terminer » envoyait la phrase, et une question de l’assistant pouvait tourner en boucle. « Terminer », en vert, et « Annuler », en rouge, se partagent la rangée. Après une annulation, le mot de réveil se repose deux secondes.
+- [x] **Bandes claires sur un graphique survolé :** Slint peignait deux fois un tracé translucide là où deux zones à redessiner se croisent. `vendor/i-slint-renderer-software` reprend le correctif proposé à Slint ([slint-ui/slint#15777](https://github.com/slint-ui/slint/pull/15777)) ; à retirer dès qu’il est publié.
+- [x] **Icône d’une page :** la grille s’ouvrait décalée, et l’icône prise n’était pas celle qu’on touchait.
+- [x] **Glissement entre les pages de widgets :** les widgets passent sous le panneau du visage.
+- [x] **Icônes des pages, en bas :** une marge les sépare du bord de l’écran et des widgets. Une page plus longue que l’écran s’y fond au lieu d’être coupée net.
 
 Corrigé dans la 0.11.0, après la dernière bêta ; vérifié dans QEMU :
 
