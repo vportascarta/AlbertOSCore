@@ -10,8 +10,8 @@ use std::time::Duration;
 use albertos::control::Control;
 use albertos::history::Item;
 use albertos::past;
+use albertos::settings;
 use albertos::view::View;
-use albertos::welcome;
 use albertos::zoom;
 use albertos_admin::Backend;
 use albertos_core::config::{Display, Rest, RestMode};
@@ -19,6 +19,7 @@ use albertos_core::conversation::Origin;
 use albertos_core::database::Search;
 use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
+use albertos_i18n::Language;
 use albertos_ui::{
     Card, Channel, EntryKind, Fact, FactGroup, Grip, Keys, Logic, MainWindow, ModuleRow,
     NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel, SoundStep, State, Typing,
@@ -322,7 +323,11 @@ fn langues(bench: &Bench) {
         while let Ok(event) = received.try_recv() {
             bench.apply(event);
         }
-        welcome::mark_language(&bench.ui, code);
+        settings::mirror(&bench.ui, &control);
+        // La liste coche la langue des textes, même changée depuis l'administration.
+        let state = bench.ui.global::<State>();
+        let index = usize::try_from(state.get_language_index()).unwrap();
+        assert_eq!(Language::all().nth(index).unwrap().code(), code);
     };
     let state = bench.ui.global::<State>();
     let draw = |language: &str| -> Vec<Vec<u8>> {

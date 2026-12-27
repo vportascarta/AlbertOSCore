@@ -14,7 +14,7 @@ use crate::control::Control;
 use crate::helper::Helper;
 use crate::system;
 use crate::view::choose;
-use crate::{local, notices, past, screen, shelf, update, welcome};
+use crate::{local, notices, past, screen, shelf, sound, update, welcome};
 use albertos_admin::Backend;
 use albertos_admin::device::{Facts, Request, Step};
 
@@ -163,6 +163,14 @@ fn report(control: &Control, result: Result<(), Error>) {
     if let Err(error) = result {
         control.report(&error);
     }
+}
+
+/// Remet l'écran d'accord avec les réglages enregistrés : la voix ou l'administration ont pu
+/// changer un volume, un modèle ou la langue.
+pub fn mirror(window: &MainWindow, control: &Control) {
+    sound::show_volumes(window, control);
+    local::show(window, control);
+    welcome::show_language(window, control);
 }
 
 /// Met à jour la page de paramètres ouverte ; à appeler chaque seconde.
