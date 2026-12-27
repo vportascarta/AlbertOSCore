@@ -390,20 +390,20 @@ flowchart TD
 
 ## Suite proposée : étapes 12 à 19
 
-24 décembre 2026 · **proposition à approuver**, étape par étape. L'étape 12 est faite ; la 13 a été approuvée et faite le 26 décembre 2026. Les versions citées ont été vérifiées ce jour-là.
+24 décembre 2026 · **proposition à approuver**, étape par étape. L'étape 12 est faite ; les 13 et 14 ont été approuvées et faites le 26 décembre 2026, et la 17 est approuvée. Les versions citées ont été vérifiées ce jour-là.
 
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
 | 12. API des modules à interfaces versionnées | **Fait (0.11.0-beta.1)** : API v1.beta1 ; la cohabitation des versions vient avec la v1 | |
 | 13. Mélangeur et volumes | **Fait (0.11.0-beta.5)**, à essayer sur un haut-parleur USB : volumes séparés, sons qui se superposent | |
-| 14. Pages de widgets | Plusieurs pages de repos | |
+| 14. Pages de widgets | **Fait (0.11.0-beta.6)**, à essayer au doigt sur le PC réel : plusieurs pages de repos | |
+| 17. Voix locale | openWakeWord, Whisper et Piper dans l'appareil, sur le processeur | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
 | 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
-| 17. Voix locale | openWakeWord, faster-whisper et Piper dans l'appareil | |
 | 18. Musique | Lecteur Sendspin | 13 |
 | 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
 
-L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17, et la 18 après la 13, peuvent être avancées : elles ne touchent pas aux profils.
+L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17 passe avant la 15 (décidé le 26 décembre 2026) ; les étapes gardent leur numéro. La 18 peut aussi être avancée : elle ne touche pas aux profils.
 
 ### 12. API des modules à interfaces versionnées
 
@@ -468,13 +468,13 @@ L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la po
 
 ### 14. Pages de widgets
 
-- **Écran :** on glisse d'une page à l'autre, avec des points en bas et une flèche de chaque côté à la souris ; huit pages au plus. Retour à la première après une minute de calme, comme aujourd'hui.
-- **Édition :** ajouter, nommer, choisir une icône, réordonner, supprimer. Tenir un widget au bord de l'écran l'emmène sur la page voisine.
-- **Configuration :** `display.pages` remplace `display.layout`. La disposition actuelle devient la page 1 ; un widget nouveau va sur la première page.
-- **Voix :** « montre la page énergie ».
-- **Attention :** le défilement vertical, le glisser-déposer et le changement de page se disputent le même doigt. À essayer d'abord, en 800×480.
+**Fait le 26 décembre 2026.** `crates/app/tests/pages.rs` joue les gestes sur une vraie configuration, en 800×480. **Reste :** l'essai au doigt sur le PC réel.
 
-**Fini quand :** `rendu.rs` dessine deux pages aux trois tailles, et une ancienne configuration garde sa disposition.
+- **Écran :** on glisse d'une page à l'autre ; huit au plus. En bas, dans la marge, un point par page, ou son icône. À la souris, une flèche s'affiche de chaque côté des points. Retour à la première après une minute de calme.
+- **Édition :** ajouter, nommer, choisir une icône, ranger et supprimer dans Réglages > Widgets. Tenir un widget au bord de l'écran pendant qu'on le déplace le pose en tête de la page voisine, qui s'affiche. Supprimer une page rend ses widgets à la première.
+- **Configuration :** `display.pages` remplace `display.layout`, qui reste écrit, figé, pour un retour à la version précédente. La disposition d'avant devient la page 1 au premier changement ; un widget nouveau va sur la première page.
+- **Voix :** « montre la page Énergie », par l'outil `show_page` du core. La page s'affiche dès la réponse finie.
+- **Un seul doigt pour trois gestes :** une page qui défile, un curseur tenu ou un widget déplacé gardent le doigt. Un geste vif parti sur un curseur règle le curseur, pas la page.
 
 ### 15. Profils et page de configuration
 
@@ -542,19 +542,20 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 
 Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** sur une socket locale. Le core garde ses interfaces : « Dans cet appareil » n'est qu'un choix de plus à côté de l'adresse d'un serveur, et la même chose marche en mode application.
 
-| Usage | Moteur | Modèle |
-| --- | --- | --- |
-| Mot de réveil | openWakeWord, par `ort` | petit |
-| Transcription | CTranslate2, le moteur de faster-whisper, par `ct2rs` 0.12 | `base` 147 Mo, `small` 486 Mo, `medium` 1,5 Go |
-| Synthèse | Piper, par `sherpa-onnx` 2.0 ou `libpiper` 1.9 | une voix par langue |
+**Un seul moteur, ONNX Runtime, sur le processeur** (décidé le 26 décembre 2026) : il fait tourner les modèles d'openWakeWord, de Whisper et de Piper. Les projets `wyoming-*` en sous-modules ont été écartés : ils auraient mis Python et deux moteurs dans l'image.
 
-- **Pas de Python :** faster-whisper est une enveloppe Python autour de CTranslate2. On appelle le même moteur, sans ajouter Python, NumPy et leurs mises à jour à l'image.
+| Usage | Modèle | Bibliothèque |
+| --- | --- | --- |
+| Mot de réveil | openWakeWord | à choisir à l'essai |
+| Transcription | Whisper, `base` ou `small` | `sherpa-onnx` |
+| Synthèse | Piper, une voix par langue | `sherpa-onnx` |
+
 - **Interrupteurs :** un par usage, éteints par défaut. L'écran donne la taille à télécharger et déconseille l'option sous 4 cœurs, 8 Go ou sans AVX2 ; ces seuils sont à confirmer par la mesure. Un bouton « Essayer » donne le délai réel sur cette machine.
 - **Modèles sur `/data`, jamais dans l'image :** chaque emplacement A/B fait 1 Go, dont 176 Mo déjà pris, et une mise à jour ne peut pas l'agrandir. Le catalogue, dans l'image, donne l'adresse et l'empreinte SHA-256 ; un modèle altéré est refusé. Reprise après coupure, et suppression à l'écran.
 - **Panne :** le programme est lancé par l'interface et choisi en premier par le noyau si la mémoire manque. `OOMPolicy=continue` évite que sa mort arrête l'interface. Repli possible vers un serveur Wyoming.
 - **Espace de travail séparé,** `engines/`, dans `AlbertOSCore` mais hors de son `Cargo.toml` : il part dans l'image avec le programme, mais ces bibliothèques C++, longues à compiler, ne doivent pas ralentir le reste.
 
-**À essayer avant tout le reste,** car trois points peuvent changer le choix : compiler ces bibliothèques hors ligne dans Buildroot (`sherpa-onnx` télécharge les siennes) ; faire cohabiter `ort` et `sherpa-onnx` avec un seul ONNX Runtime ; lire les voix Piper récentes, dont certaines exigent Piper 1.5.
+**À essayer avant tout le reste,** car deux points peuvent changer le choix : compiler ces bibliothèques hors ligne dans Buildroot (`sherpa-onnx` télécharge les siennes) ; le délai et la qualité de Whisper en français, comparés au serveur faster-whisper.
 
 **Licences :** les modèles fournis par openWakeWord sont réservés à un usage non commercial, et chaque voix Piper a la sienne. Cela convient à AlbertOS, projet ouvert sans but commercial. Le dépôt et l'image ne les contiennent pas, car la GPLv3 permet à d'autres un usage commercial que ces modèles interdisent : l'appareil les télécharge à la source, après avoir montré leur licence.
 

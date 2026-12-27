@@ -9,7 +9,7 @@ import { TintSlider } from "controls.slint";
 import { SizePicker } from "display.slint";
 import { SoundPicker } from "sound.slint";
 import { Look } from "look.slint";
-import { Channel, FactGroup, FollowUp, Logic, ModuleRow, Page, RestMode, Section, State, ThemeChoice, UpdateStep } from "state.slint";
+import { Board, Channel, FactGroup, FollowUp, Logic, ModuleRow, Page, RestMode, Section, State, ThemeChoice, UpdateStep } from "state.slint";
 
 component Title inherits Text {
     color: KitThemeContext.current.text-primary;
@@ -167,6 +167,65 @@ component Facts inherits VerticalLayout {
     }
 }
 
+// Une page : son icône, son nom, sa place. L'effacer rend ses widgets à la première.
+component BoardRow inherits VerticalLayout {
+    in property <Board> board;
+    in property <int> index;
+    private property <bool> choosing;
+    private property <string> title: root.board.name == "" ? @tr("Page {}", root.index + 1) : root.board.name;
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 8px;
+        KitIconButton {
+            control-size: ControlSize.comfortable;
+            glyph: root.board.has-icon ? root.board.glyph : LucideIcons.circle-small();
+            accessible-name: @tr("Icône de {}", root.title);
+            activated => { root.choosing = !root.choosing; }
+        }
+        EntryField {
+            horizontal-stretch: 1;
+            eager: false;
+            name: @tr("Nom de la page {}", root.index + 1);
+            placeholder: @tr("Page {}", root.index + 1);
+            text: root.board.name;
+            changed text => { if self.text != root.board.name { Logic.name-board(root.index, self.text); } }
+        }
+        KitIconButton {
+            control-size: ControlSize.comfortable;
+            glyph: LucideIcons.arrow-up();
+            accessible-name: @tr("Monter {}", root.title);
+            disabled: root.index == 0;
+            activated => { Logic.move-board(root.index, -1); }
+        }
+        KitIconButton {
+            control-size: ControlSize.comfortable;
+            glyph: LucideIcons.arrow-down();
+            accessible-name: @tr("Descendre {}", root.title);
+            disabled: root.index >= State.boards.length - 1;
+            activated => { Logic.move-board(root.index, 1); }
+        }
+        KitIconButton {
+            control-size: ControlSize.comfortable;
+            glyph: LucideIcons.trash();
+            accessible-name: @tr("Supprimer {}", root.title);
+            disabled: State.boards.length < 2;
+            activated => { Logic.remove-board(root.index); }
+        }
+    }
+    if root.choosing: choices := Rectangle {
+        private property <int> across: max(1, floor(self.width / 52px));
+        height: ceil(State.board-icons.length / self.across) * 52px;
+        for icon[i] in State.board-icons: KitIconButton {
+            x: mod(i, choices.across) * 52px;
+            y: floor(i / choices.across) * 52px;
+            control-size: ControlSize.comfortable;
+            glyph: icon.glyph;
+            accessible-name: icon.name;
+            activated => { root.choosing = false; Logic.mark-board(root.index, icon.name); }
+        }
+    }
+}
+
 component WidgetsPage inherits VerticalLayout {
     spacing: 20px;
     Note { text: @tr("Ce qui reste affiché sur la page de repos. Un widget masqué reste disponible dans les conversations."); }
@@ -178,6 +237,21 @@ component WidgetsPage inherits VerticalLayout {
             leading-icon: LucideIcons.grip-vertical();
             text: @tr("Déplacer les widgets");
             activated => { Logic.edit-home(true); }
+        }
+    }
+    Group {
+        title: @tr("Pages");
+        Note { text: @tr("Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme."); }
+        for board[index] in State.boards: BoardRow { board: board; index: index; }
+        if State.boards.length < State.most-boards: HorizontalLayout {
+            alignment: start;
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.secondary;
+                leading-icon: LucideIcons.plus();
+                text: @tr("Ajouter une page");
+                activated => { Logic.add-board(); }
+            }
         }
     }
     if State.widget-groups.length == 0: Group {

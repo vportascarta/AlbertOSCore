@@ -33,6 +33,19 @@ export global Grip {
     callback released();
 }
 
+// Doigt qui balaie la page de repos. Un geste vif échappe au curseur sur lequel il part :
+// la page le reçoit la première. Le curseur le reprend alors, et la page ne bouge pas.
+export global Swipe {
+    in-out property <bool> active;
+    in-out property <Point> start;
+    in-out property <Point> finger;
+    // Un curseur s'en occupe.
+    in-out property <bool> taken;
+    // Part du geste que suit la page : elle résiste au bout. Puis son déplacement.
+    in-out property <float> give: 1;
+    out property <length> pull: root.active && !root.taken ? (root.finger.x - root.start.x) * root.give : 0px;
+}
+
 // Nom et valeur au-dessus d'une barre ; toute la hauteur se saisit du doigt.
 export component TintSlider inherits Rectangle {
     in property <SliderItem> item;
@@ -56,9 +69,30 @@ export component TintSlider inherits Rectangle {
     function snap(value: float) -> float {
         return clamp(root.item.minimum + round((value - root.item.minimum) / root.item.step) * root.item.step, root.item.minimum, root.item.maximum);
     }
-    function follow() {
-        root.value = root.snap(root.item.minimum + clamp((touch.mouse-x - knob.width / 2) / (root.width - knob.width), 0, 1) * root.span);
+    function follow(x: length) {
+        root.value = root.snap(root.item.minimum + clamp((x - knob.width / 2) / (root.width - knob.width), 0, 1) * root.span);
     }
+    // Curseur d'un widget : lui seul est sur la page que l'on balaie. Celui du volet est au
+    // même endroit, même refermé.
+    in property <bool> on-board;
+    private property <bool> swiped: root.on-board && Swipe.active
+        // La page, et ce curseur avec elle, a pu déjà bouger sous le doigt.
+        && Swipe.start.x + Swipe.pull >= root.absolute-position.x && Swipe.start.x + Swipe.pull < root.absolute-position.x + root.width
+        && Swipe.start.y >= root.absolute-position.y && Swipe.start.y < root.absolute-position.y + root.height;
+    changed swiped => {
+        if root.swiped {
+            Swipe.taken = true;
+            Grip.held = true;
+            root.follow(Swipe.finger.x - root.absolute-position.x);
+        } else if Swipe.taken {
+            Swipe.taken = false;
+            Grip.held = false;
+            root.chosen(root.value);
+            Grip.released();
+        }
+    }
+    private property <length> swept: root.swiped ? Swipe.finger.x : 0px;
+    changed swept => { if root.swiped { root.follow(Swipe.finger.x - root.absolute-position.x); } }
     function nudge(steps: float) {
         root.value = root.snap(root.value + steps * root.item.step);
         root.chosen(root.value);
@@ -171,7 +205,7 @@ export component TintSlider inherits Rectangle {
             if event.kind == PointerEventKind.down {
                 root.before = root.value;
                 Grip.held = true;
-                root.follow();
+                root.follow(self.mouse-x);
             } else if event.kind == PointerEventKind.up && Grip.held {
                 Grip.held = false;
                 root.chosen(root.value);
@@ -183,7 +217,7 @@ export component TintSlider inherits Rectangle {
                 Grip.released();
             }
         }
-        moved => { if Grip.held { root.follow(); } }
+        moved => { if Grip.held { root.follow(self.mouse-x); } }
     }
 }
 
@@ -345,7 +379,7 @@ component SliderRow inherits HorizontalLayout {
         alignment: center;
         StateIcon { glyph: root.item.glyph; }
     }
-    TintSlider { item: root.item; chosen(value) => { root.slid(root.item.id, value); } }
+    TintSlider { on-board: true; item: root.item; chosen(value) => { root.slid(root.item.id, value); } }
 }
 
 // Un appareil. Un seul bouton prend la place de l'icône ; plusieurs font une ligne.

@@ -22,6 +22,9 @@ msgstr "Exibição"
 msgid "Afficher et sonner"
 msgstr "Mostrar e tocar"
 
+msgid "Ajouter une page"
+msgstr "Adicionar uma página"
+
 msgid "Albert écoute, répond et écrit dans cette langue. La voix, elle, se choisit dans la page d’administration."
 msgstr "O Albert ouve, responde e escreve neste idioma. A voz é escolhida na página de administração."
 
@@ -187,6 +190,9 @@ msgstr "Cores e animações"
 msgid "Dans 10 min"
 msgstr "Em 10 min"
 
+msgid "Dans Réglages > Widgets, choisis « Déplacer les widgets », puis tiens-en un au bord de l’écran pour l’amener ici."
+msgstr "Em Configurações > Widgets, escolha “Mover os widgets” e segure um na borda da tela para trazê-lo aqui."
+
 msgid "Date et heure"
 msgstr "Data e hora"
 
@@ -201,6 +207,9 @@ msgstr "Peça ao Albert um temporizador, um lembrete ou uma verificação regula
 
 msgid "Demande écrite"
 msgstr "Pedido escrito"
+
+msgid "Descendre {}"
+msgstr "Descer {}"
 
 msgid "Diminuer : {}"
 msgstr "Diminuir: {}"
@@ -259,6 +268,9 @@ msgstr "Guardar em silêncio"
 msgid "Garder l’historique"
 msgstr "Manter o histórico"
 
+msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme."
+msgstr "Deslize o dedo para passar de uma a outra, ou peça: “mostre a página Energia”. A primeira volta após um minuto de calma."
+
 msgid "Glisse les widgets"
 msgstr "Arraste os widgets"
 
@@ -273,6 +285,9 @@ msgstr "Hora"
 
 msgid "Historique"
 msgstr "Histórico"
+
+msgid "Icône de {}"
+msgstr "Ícone de {}"
 
 msgid "Il reste à me régler"
 msgstr "Falta me configurar"
@@ -403,6 +418,9 @@ msgstr "Módulos"
 msgid "Mois"
 msgstr "Mês"
 
+msgid "Monter {}"
+msgstr "Subir {}"
+
 msgid "Mot de passe"
 msgstr "Senha"
 
@@ -417,6 +435,9 @@ msgstr "Não perturbe"
 
 msgid "Ne rien montrer"
 msgstr "Não mostrar nada"
+
+msgid "Nom de la page {}"
+msgstr "Nome da página {}"
 
 msgid "Non signée : installe-la seulement si tu connais son auteur."
 msgstr "Não assinada: instale-a apenas se conhecer o autor."
@@ -448,8 +469,26 @@ msgstr "Abra este endereço neste computador, ou escaneie o código com um telef
 msgid "Ouvrir les notifications"
 msgstr "Abrir as notificações"
 
+msgid "Page"
+msgstr "Página"
+
 msgid "Page de repos"
 msgstr "Página inicial"
+
+msgid "Page précédente"
+msgstr "Página anterior"
+
+msgid "Page suivante"
+msgstr "Próxima página"
+
+msgid "Page vide"
+msgstr "Página vazia"
+
+msgid "Page {}"
+msgstr "Página {}"
+
+msgid "Pages"
+msgstr "Páginas"
 
 msgid "Par exemple LUNE42"
 msgstr "Por exemplo LUA420"
@@ -561,6 +600,9 @@ msgstr "Som"
 
 msgid "Sons"
 msgstr "Sons"
+
+msgid "Supprimer {}"
+msgstr "Excluir {}"
 
 msgid "Taille"
 msgstr "Tamanho"

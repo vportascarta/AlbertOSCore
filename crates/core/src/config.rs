@@ -8,6 +8,7 @@
 //! réservés à son propriétaire, et remplacé d'un seul coup pour survivre à une
 //! coupure de courant.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
@@ -177,6 +178,23 @@ impl Default for Audio {
     }
 }
 
+/// Widgets d'une page, colonne par colonne : identifiants du module et du widget.
+pub type Layout = Vec<Vec<[String; 2]>>;
+
+/// Une page de widgets.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HomePage {
+    /// Nom, montré pendant l'édition et compris à la voix ; peut être vide.
+    pub name: String,
+    /// Icône, par son nom Lucide ; vide, un simple point.
+    pub icon: String,
+    /// Dernière disposition choisie.
+    pub layout: Layout,
+    /// Dispositions choisies avec un autre nombre de colonnes ; elles reviennent avec lui.
+    pub other_layouts: Vec<Layout>,
+}
+
 /// Réglages de l'écran.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -190,10 +208,13 @@ pub struct Display {
     /// On note ce qui est masqué et non ce qui est montré, pour qu'un widget
     /// nouveau apparaisse de lui-même.
     pub hidden: BTreeMap<String, Vec<String>>,
-    /// Widgets de la page de repos, colonne par colonne : identifiants du module et du widget.
-    pub layout: Vec<Vec<[String; 2]>>,
-    /// Dispositions choisies avec un autre nombre de colonnes ; elles reviennent avec lui.
-    pub other_layouts: Vec<Vec<Vec<[String; 2]>>>,
+    /// Pages de repos, dans l'ordre ; vide, il n'y en a qu'une, faite de `layout`.
+    pub pages: Vec<HomePage>,
+    /// Disposition d'avant les pages. Elle reste écrite, figée, pour un retour à la version
+    /// précédente ; [`Display::home`] la lit tant que personne n'a rien changé.
+    pub layout: Layout,
+    /// Même chose pour les autres nombres de colonnes.
+    pub other_layouts: Vec<Layout>,
     /// Taille de l'affichage, en pour cent ; 0, elle suit l'écran.
     pub scale: u16,
     /// Luminosité de l'écran, en pour cent ; 0, elle reste telle quelle.
@@ -208,12 +229,40 @@ impl Default for Display {
             theme: "ocean".to_owned(),
             reduce_motion: false,
             hidden: BTreeMap::new(),
+            pages: Vec::new(),
             layout: Vec::new(),
             other_layouts: Vec::new(),
             scale: 0,
             brightness: 0,
             history: true,
         }
+    }
+}
+
+impl Display {
+    /// Pages de repos au plus.
+    pub const MOST_PAGES: usize = 8;
+
+    /// Pages de repos : toujours au moins une.
+    #[must_use]
+    pub fn home(&self) -> Cow<'_, [HomePage]> {
+        if self.pages.is_empty() {
+            Cow::Owned(vec![HomePage {
+                layout: self.layout.clone(),
+                other_layouts: self.other_layouts.clone(),
+                ..HomePage::default()
+            }])
+        } else {
+            Cow::Borrowed(&self.pages)
+        }
+    }
+
+    /// Même chose, à changer.
+    pub fn home_mut(&mut self) -> &mut Vec<HomePage> {
+        if self.pages.is_empty() {
+            self.pages = self.home().into_owned();
+        }
+        &mut self.pages
     }
 }
 

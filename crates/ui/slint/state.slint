@@ -1,3 +1,4 @@
+import { IconGlyph } from "@kit";
 import { Phase } from "look.slint";
 import { Card } from "cards.slint";
 
@@ -64,6 +65,9 @@ export struct Entry {
     live: bool,
 }
 
+// Page de widgets ; sans icône, un simple point.
+export struct Board { name: string, icon: string, has-icon: bool, glyph: IconGlyph }
+export struct BoardIcon { name: string, glyph: IconGlyph }
 export struct WidgetChoice { key: string, title: string, shown: bool }
 export struct WidgetGroup { module: string, source: string, shown: bool, widgets: [WidgetChoice] }
 export struct ThemeChoice { id: string, name: string, canvas: color, surface: color, accent: color, text: color }
@@ -176,6 +180,11 @@ export global State {
     // Cartes déjà réparties : une liste par colonne.
     in property <[[Card]]> columns;
     in property <[Entry]> entries;
+    // Pages de widgets, rang de celle qui est montrée, et icônes proposées.
+    in property <[Board]> boards;
+    in property <int> board;
+    in property <int> most-boards: 8;
+    in property <[BoardIcon]> board-icons;
     // Vrai pendant que l'on déplace les widgets.
     in property <bool> editing;
 
@@ -248,6 +257,16 @@ export global Logic {
     callback resized();
     callback edit-home(on: bool);
     callback move-widget(from-column: int, from-row: int, to-column: int, to-row: int);
+    // Montre la page `index`.
+    callback show-board(index: int);
+    // Emmène un widget de la page montrée sur la page `board`.
+    callback send-widget(column: int, row: int, board: int);
+    callback add-board();
+    callback name-board(index: int, name: string);
+    // Nom de l'icône, vide pour un point.
+    callback mark-board(index: int, icon: string);
+    callback move-board(index: int, by: int);
+    callback remove-board(index: int);
 
     callback notice(id: string, action: NoticeAction);
     callback clear-notices();

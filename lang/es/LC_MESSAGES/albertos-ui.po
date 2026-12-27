@@ -22,6 +22,9 @@ msgstr "Visualización"
 msgid "Afficher et sonner"
 msgstr "Mostrar y hacer sonar"
 
+msgid "Ajouter une page"
+msgstr "Añadir una página"
+
 msgid "Albert écoute, répond et écrit dans cette langue. La voix, elle, se choisit dans la page d’administration."
 msgstr "Albert escucha, responde y escribe en este idioma. La voz se elige en la página de administración."
 
@@ -187,6 +190,9 @@ msgstr "Colores y animaciones"
 msgid "Dans 10 min"
 msgstr "En 10 min"
 
+msgid "Dans Réglages > Widgets, choisis « Déplacer les widgets », puis tiens-en un au bord de l’écran pour l’amener ici."
+msgstr "En Ajustes > Widgets, elige «Mover los widgets» y mantén uno en el borde de la pantalla para traerlo aquí."
+
 msgid "Date et heure"
 msgstr "Fecha y hora"
 
@@ -201,6 +207,9 @@ msgstr "Pide a Albert un temporizador, un recordatorio o una comprobación peri�
 
 msgid "Demande écrite"
 msgstr "Petición escrita"
+
+msgid "Descendre {}"
+msgstr "Bajar {}"
 
 msgid "Diminuer : {}"
 msgstr "Disminuir: {}"
@@ -259,6 +268,9 @@ msgstr "Guardar en silencio"
 msgid "Garder l’historique"
 msgstr "Conservar el historial"
 
+msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme."
+msgstr "Desliza el dedo para pasar de una a otra, o pide: «muestra la página Energía». La primera vuelve tras un minuto de calma."
+
 msgid "Glisse les widgets"
 msgstr "Arrastra los widgets"
 
@@ -273,6 +285,9 @@ msgstr "Hora"
 
 msgid "Historique"
 msgstr "Historial"
+
+msgid "Icône de {}"
+msgstr "Icono de {}"
 
 msgid "Il reste à me régler"
 msgstr "Falta configurarme"
@@ -403,6 +418,9 @@ msgstr "Módulos"
 msgid "Mois"
 msgstr "Mes"
 
+msgid "Monter {}"
+msgstr "Subir {}"
+
 msgid "Mot de passe"
 msgstr "Contraseña"
 
@@ -417,6 +435,9 @@ msgstr "No molestar"
 
 msgid "Ne rien montrer"
 msgstr "No mostrar nada"
+
+msgid "Nom de la page {}"
+msgstr "Nombre de la página {}"
 
 msgid "Non signée : installe-la seulement si tu connais son auteur."
 msgstr "Sin firma: instálala solo si conoces a su autor."
@@ -448,8 +469,26 @@ msgstr "Abre esta dirección en este ordenador, o escanea el código con un tel�
 msgid "Ouvrir les notifications"
 msgstr "Abrir las notificaciones"
 
+msgid "Page"
+msgstr "Página"
+
 msgid "Page de repos"
 msgstr "Página de inicio"
+
+msgid "Page précédente"
+msgstr "Página anterior"
+
+msgid "Page suivante"
+msgstr "Página siguiente"
+
+msgid "Page vide"
+msgstr "Página vacía"
+
+msgid "Page {}"
+msgstr "Página {}"
+
+msgid "Pages"
+msgstr "Páginas"
 
 msgid "Par exemple LUNE42"
 msgstr "Por ejemplo LUNA42"
@@ -561,6 +600,9 @@ msgstr "Sonido"
 
 msgid "Sons"
 msgstr "Sonidos"
+
+msgid "Supprimer {}"
+msgstr "Eliminar {}"
 
 msgid "Taille"
 msgstr "Tamaño"

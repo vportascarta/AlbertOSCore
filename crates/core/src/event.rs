@@ -78,6 +78,8 @@ pub enum Event {
         /// Blocs à afficher.
         widgets: Vec<Widget>,
     },
+    /// La personne demande une page de widgets, par son rang.
+    ShowPage(usize),
     /// Minuteurs et rappels, à chaque changement, le plus proche d'abord.
     Reminders(Vec<Reminder>),
     /// Un minuteur est terminé ou un rappel arrive.

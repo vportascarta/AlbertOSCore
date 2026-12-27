@@ -1,30 +1,78 @@
 //! Disposition des widgets de la page de repos, telle que la personne l'a glissée.
 
 use albertos_admin::device::Offer;
-use albertos_core::config::Display;
+use albertos_core::config::{Display, HomePage, Layout};
 
 /// Identifiants d'un module et d'un de ses widgets.
 pub type Place = [String; 2];
 
-/// Disposition à montrer en `count` colonnes : celle choisie pour ce nombre, sinon la
-/// dernière choisie.
+/// Disposition de `page` à montrer en `count` colonnes : celle choisie pour ce nombre,
+/// sinon la dernière choisie.
 #[must_use]
-pub fn chosen(display: &Display, count: usize) -> &[Vec<Place>] {
-    let all = std::iter::once(&display.layout).chain(&display.other_layouts);
-    all.into_iter()
+pub fn chosen(page: &HomePage, count: usize) -> &[Vec<Place>] {
+    layouts(page)
         .find(|layout| layout.len() == count)
-        .unwrap_or(&display.layout)
+        .unwrap_or(&page.layout)
 }
 
 /// Garde `layout`, sans perdre celles choisies avec un autre nombre de colonnes.
-pub fn keep(display: &mut Display, layout: Vec<Vec<Place>>) {
+pub fn keep(page: &mut HomePage, layout: Layout) {
     let count = layout.len();
-    let before = std::mem::replace(&mut display.layout, layout);
-    let others = &mut display.other_layouts;
+    let before = std::mem::replace(&mut page.layout, layout);
+    let others = &mut page.other_layouts;
     others.retain(|other| other.len() != count && other.len() != before.len());
     if !before.is_empty() && before.len() != count {
         others.push(before);
     }
+}
+
+fn layouts(page: &HomePage) -> impl Iterator<Item = &Layout> {
+    std::iter::once(&page.layout).chain(&page.other_layouts)
+}
+
+fn layouts_mut(page: &mut HomePage) -> impl Iterator<Item = &mut Layout> {
+    std::iter::once(&mut page.layout).chain(&mut page.other_layouts)
+}
+
+/// Rang de la page où se trouve `place` : la première, s'il n'a jamais été placé.
+#[must_use]
+pub fn page_of(pages: &[HomePage], place: &Place) -> usize {
+    let holds = |page: &HomePage| {
+        layouts(page)
+            .flatten()
+            .flatten()
+            .any(|known| known == place)
+    };
+    pages.iter().position(holds).unwrap_or(0)
+}
+
+/// Emmène un widget en tête de la page `to`, montrée en `count` colonnes.
+///
+/// Rend faux si cette page n'existe pas.
+pub fn send(pages: &mut [HomePage], place: &Place, to: usize, count: usize) -> bool {
+    if to >= pages.len() {
+        return false;
+    }
+    for layout in pages.iter_mut().flat_map(layouts_mut) {
+        for column in layout {
+            column.retain(|known| known != place);
+        }
+    }
+    let page = &mut pages[to];
+    if !layouts(page).any(|layout| layout.len() == count) {
+        // Ce nombre de colonnes n'a pas encore sa disposition : elle part de l'autre.
+        let known: Vec<Place> = chosen(page, count).iter().flatten().cloned().collect();
+        let ranks = arrange(&page.layout, &known, count);
+        let column = |ranks: Vec<usize>| ranks.into_iter().map(|rank| known[rank].clone());
+        let layout = ranks.into_iter().map(|ranks| column(ranks).collect());
+        keep(page, layout.collect());
+    }
+    for layout in layouts_mut(page) {
+        if let Some(first) = layout.first_mut() {
+            first.insert(0, place.clone());
+        }
+    }
+    true
 }
 
 /// Répartit `shown` en `count` colonnes ; rend leur rang dans `shown`.
@@ -109,7 +157,9 @@ pub fn adopt(display: &mut Display, module: &str, offer: &Offer) -> bool {
     for name in display.hidden.get_mut(module).into_iter().flatten() {
         changed |= key(name);
     }
-    let layouts = std::iter::once(&mut display.layout).chain(&mut display.other_layouts);
+    // La disposition d'avant les pages suit aussi, tant qu'elle est montrée.
+    let old = std::iter::once(&mut display.layout).chain(&mut display.other_layouts);
+    let layouts = display.pages.iter_mut().flat_map(layouts_mut).chain(old);
     for [owner, name] in layouts.flatten().flatten() {
         if *owner == offer.name && offer.name != module {
             module.clone_into(owner);
@@ -183,19 +233,46 @@ mod tests {
             vec![places("d a"), places("b c")],
             vec![places("a"), places("b"), places("c d")],
         );
-        let mut display = Display::default();
-        assert_eq!(chosen(&display, 2), [] as [Vec<Place>; 0]);
-        keep(&mut display, two.clone());
-        assert_eq!(chosen(&display, 3), two);
-        keep(&mut display, three.clone());
-        assert_eq!(chosen(&display, 2), two);
-        assert_eq!(chosen(&display, 3), three);
+        let mut page = HomePage::default();
+        assert_eq!(chosen(&page, 2), [] as [Vec<Place>; 0]);
+        keep(&mut page, two.clone());
+        assert_eq!(chosen(&page, 3), two);
+        keep(&mut page, three.clone());
+        assert_eq!(chosen(&page, 2), two);
+        assert_eq!(chosen(&page, 3), three);
         // Changée de nouveau, elle remplace l'ancienne au lieu de s'y ajouter.
         let again = vec![places("a b c"), places("d")];
-        keep(&mut display, again.clone());
-        assert_eq!(chosen(&display, 2), again);
-        assert_eq!(chosen(&display, 3), three);
-        assert_eq!(display.other_layouts.len(), 1);
+        keep(&mut page, again.clone());
+        assert_eq!(chosen(&page, 2), again);
+        assert_eq!(chosen(&page, 3), three);
+        assert_eq!(page.other_layouts.len(), 1);
+    }
+
+    #[test]
+    fn emmene_un_widget_sur_une_autre_page() {
+        let mut display = Display {
+            layout: vec![places("a b"), places("c")],
+            other_layouts: vec![vec![places("a b c")]],
+            ..Display::default()
+        };
+        // Une configuration d'avant les pages en donne une, sans rien perdre.
+        assert_eq!(display.home()[0].layout, display.layout);
+        display.home_mut().push(HomePage::default());
+        let old = display.layout.clone();
+        let pages = display.home_mut();
+        assert_eq!(page_of(pages, &place("b")), 0);
+        assert!(send(pages, &place("b"), 1, 2));
+        assert_eq!(page_of(pages, &place("b")), 1);
+        assert_eq!(pages[0].layout, [places("a"), places("c")]);
+        assert_eq!(pages[0].other_layouts, [[places("a c")]]);
+        assert_eq!(pages[1].layout, [places("b"), vec![]]);
+        // Vu en trois colonnes, puis de retour en deux : il y est toujours.
+        assert!(send(pages, &place("c"), 1, 3));
+        assert_eq!(chosen(&pages[1], 3), [places("c b"), vec![], vec![]]);
+        assert_eq!(chosen(&pages[1], 2), [places("c b"), vec![]]);
+        assert!(!send(pages, &place("a"), 5, 2));
+        assert_eq!(page_of(pages, &place("jamais")), 0);
+        assert_eq!(display.layout, old, "figée pour la version précédente");
     }
 
     #[test]

@@ -2,10 +2,11 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use albertos_admin::Backend;
 use albertos_core::clock;
-use albertos_core::config::FollowUp;
+use albertos_core::config::{Display, FollowUp, HomePage};
 use albertos_i18n::trn;
 use albertos_ui::{FollowUp as Mode, Logic, MainWindow, Page, PastTalk, State};
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -15,6 +16,9 @@ use crate::dates::moment;
 use crate::history::local;
 use crate::layout;
 use crate::view::View;
+
+/// Lettres d'un nom de page, au plus.
+const LONGEST: usize = 24;
 
 /// Relie ces commandes ; `view` garde les conversations à partir de maintenant.
 pub fn connect(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>) {
@@ -84,6 +88,7 @@ pub fn connect(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>)
     });
     connect_settings(window, control);
     connect_home(window, control, view);
+    connect_boards(window, control, view);
     show(window, control);
 }
 
@@ -139,14 +144,127 @@ fn connect_home(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>
             else {
                 return;
             };
-            let layout = view.borrow().moved(from, to);
-            if let Err(error) = control.change(|config| layout::keep(&mut config.display, layout)) {
+            let (layout, (board, _)) = (view.borrow().moved(from, to), view.borrow().board());
+            let result = control.change(|config| {
+                if let Some(page) = config.display.home_mut().get_mut(board) {
+                    layout::keep(page, layout);
+                }
+            });
+            if let Err(error) = result {
                 control.report(&error);
             }
             // Le réglage revient par un événement ; l'édition, elle, continue.
             if let Some(window) = window.upgrade() {
                 window.global::<Logic>().invoke_touched();
             }
+        }
+    });
+}
+
+/// Pages de widgets : en changer, en ajouter, les nommer, les ranger.
+fn connect_boards(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>) {
+    let logic = window.global::<Logic>();
+    let show = {
+        let (window, view) = (window.as_weak(), Rc::clone(view));
+        move |rank: usize| {
+            if let Some(window) = window.upgrade() {
+                view.borrow_mut().show_board(&window, rank);
+            }
+        }
+    };
+    logic.on_show_board({
+        let show = show.clone();
+        move |rank| show(usize::try_from(rank).unwrap_or(0))
+    });
+    logic.on_send_widget({
+        let (control, view, show) = (control.clone(), Rc::clone(view), show.clone());
+        move |column, row, to| {
+            let index = |number: i32| usize::try_from(number).ok();
+            let (Some(column), Some(row), Some(to)) = (index(column), index(row), index(to)) else {
+                return;
+            };
+            let ((_, count), place) = (view.borrow().board(), view.borrow().place_at(column, row));
+            let Some(place) = place else {
+                return;
+            };
+            // La page d'abord : le réglage revient par un événement, qui la redessine.
+            show(to);
+            change(&control, |pages| {
+                layout::send(pages, &place, to, count);
+            });
+        }
+    });
+    logic.on_add_board({
+        let (control, show) = (control.clone(), show);
+        let window = window.as_weak();
+        move || {
+            let mut last = 0;
+            change(&control, |pages| {
+                if pages.len() < Display::MOST_PAGES {
+                    pages.push(HomePage::default());
+                }
+                last = pages.len() - 1;
+            });
+            // Pendant l'édition, la nouvelle page s'ouvre une fois le réglage revenu.
+            let show = show.clone();
+            if window
+                .upgrade()
+                .is_some_and(|window| window.global::<State>().get_editing())
+            {
+                slint::Timer::single_shot(Duration::from_millis(50), move || show(last));
+            }
+        }
+    });
+    logic.on_name_board({
+        let control = control.clone();
+        move |rank, name| {
+            edit(&control, rank, |page| {
+                page.name = name.trim().chars().take(LONGEST).collect();
+            });
+        }
+    });
+    logic.on_mark_board({
+        let control = control.clone();
+        move |rank, icon| edit(&control, rank, |page| page.icon = icon.into())
+    });
+    logic.on_move_board({
+        let control = control.clone();
+        move |rank, by| {
+            let index = |number: i32| usize::try_from(number).ok();
+            if let (Some(from), Some(to)) = (index(rank), index(rank + by)) {
+                change(&control, |pages| {
+                    if from.max(to) < pages.len() {
+                        pages.swap(from, to);
+                    }
+                });
+            }
+        }
+    });
+    logic.on_remove_board({
+        let control = control.clone();
+        move |rank| {
+            let rank = usize::try_from(rank).unwrap_or(usize::MAX);
+            change(&control, |pages| {
+                // Ses widgets, qui n'ont plus de place, vont sur la première page.
+                if pages.len() > 1 && rank < pages.len() {
+                    pages.remove(rank);
+                }
+            });
+        }
+    });
+}
+
+fn change(control: &Control, edit: impl FnOnce(&mut Vec<HomePage>)) {
+    if let Err(error) = control.change(|config| edit(config.display.home_mut())) {
+        control.report(&error);
+    }
+}
+
+fn edit(control: &Control, rank: i32, edit: impl FnOnce(&mut HomePage)) {
+    let rank = usize::try_from(rank).unwrap_or(usize::MAX);
+    change(control, |pages| {
+        if let Some(page) = pages.get_mut(rank) {
+            edit(page);
         }
     });
 }

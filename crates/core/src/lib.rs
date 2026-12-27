@@ -22,6 +22,7 @@ mod error;
 mod event;
 pub mod icon;
 pub mod journal;
+pub mod page;
 pub mod provider;
 pub mod reminder;
 mod sentence;

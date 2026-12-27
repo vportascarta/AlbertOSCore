@@ -16,8 +16,8 @@ use albertos_core::widget::{
 use albertos_core::{Event, Phase as CorePhase};
 use albertos_i18n::{self as i18n, Language, tr};
 use albertos_ui::{
-    Card, CardAction, CardKind, ControlGroup, Entry, EntryKind, Grip, IconAction, IconGlyph,
-    MainWindow, Page, Phase, SliderItem, State, Step, Tint, Tone, Typing, WidgetChoice,
+    Board, BoardIcon, Card, CardAction, CardKind, ControlGroup, Entry, EntryKind, Grip, IconAction,
+    IconGlyph, MainWindow, Page, Phase, SliderItem, State, Step, Tint, Tone, Typing, WidgetChoice,
     WidgetGroup,
 };
 use base64::Engine;
@@ -49,6 +49,27 @@ const MAX_ENTRIES: usize = 60;
 /// Marque un module entièrement masqué.
 const WHOLE: &str = "*";
 
+/// Icônes proposées pour une page.
+const BOARD_ICONS: [&str; 17] = [
+    "house",
+    "sofa",
+    "lightbulb",
+    "zap",
+    "thermometer",
+    "cloud-sun",
+    "headphones",
+    "calendar",
+    "utensils",
+    "bed",
+    "bath",
+    "baby",
+    "car",
+    "shield",
+    "camera",
+    "leaf",
+    "star",
+];
+
 /// Temps écoulé depuis une origine quelconque.
 type Clock = Box<dyn Fn() -> Duration>;
 
@@ -62,6 +83,10 @@ struct Tile {
 /// État affiché par une fenêtre.
 pub struct View {
     columns: usize,
+    /// Page de widgets montrée.
+    board: usize,
+    /// Une page a été demandée à voix haute : la montrer dès la réponse finie.
+    asked: bool,
     display: Display,
     /// Langue dans laquelle l'écran est dessiné.
     language: Language,
@@ -124,6 +149,8 @@ impl View {
         label(window);
         let view = Self {
             columns: 1,
+            board: 0,
+            asked: false,
             display: Display::default(),
             language: i18n::language(),
             tiles: BTreeMap::new(),
@@ -169,7 +196,7 @@ impl View {
                 self.hear(text, trace);
             }
             // Déjà traités par `attend`.
-            Event::Microphone(_) | Event::Reminders(_) | Event::Rang(_) => {}
+            Event::Microphone(_) | Event::Reminders(_) | Event::Rang(_) | Event::ShowPage(_) => {}
             Event::Turn => match self.live(EntryKind::Reply) {
                 Some(row) if !self.text(row).is_empty() => {
                     self.settle(row);
@@ -276,8 +303,10 @@ impl View {
             }
             CorePhase::Idle | CorePhase::Error => {
                 self.settle_all();
-                // Une écoute sans parole ne laisse pas une conversation vide.
-                if self.entries.row_count() == 0 && !state.get_typing() {
+                let asked = std::mem::take(&mut self.asked) && phase == CorePhase::Idle;
+                // Une écoute sans parole ne laisse pas une conversation vide, et une page
+                // demandée ne reste pas cachée derrière la réponse.
+                if asked || (self.entries.row_count() == 0 && !state.get_typing()) {
                     self.leave_talk(window);
                 }
             }
@@ -290,6 +319,10 @@ impl View {
         let now = (self.clock)();
         match event {
             Event::Microphone(_) => sound::show(window, &event),
+            Event::ShowPage(rank) => {
+                self.show_board(window, rank);
+                self.asked = true;
+            }
             Event::Reminders(items) => {
                 self.notices.set(window, items, now);
                 self.follow_ring();
@@ -403,7 +436,11 @@ impl View {
     #[must_use]
     pub fn moved(&self, from: (usize, usize), to: (usize, usize)) -> Vec<Vec<Place>> {
         let mut layout = layout::moved(self.shown.clone(), from, to);
-        let old = layout::chosen(&self.display, layout.len());
+        let pages = self.display.home();
+        let Some(page) = pages.get(self.board) else {
+            return layout;
+        };
+        let old = layout::chosen(page, layout.len());
         if old.len() == layout.len() {
             for (column, places) in old.iter().enumerate() {
                 for place in places {
@@ -414,6 +451,31 @@ impl View {
             }
         }
         layout
+    }
+
+    /// Page de widgets montrée, et nombre de ses colonnes.
+    #[must_use]
+    pub fn board(&self) -> (usize, usize) {
+        (self.board, self.columns)
+    }
+
+    /// Widget affiché à cette colonne et à ce rang.
+    #[must_use]
+    pub fn place_at(&self, column: usize, row: usize) -> Option<Place> {
+        self.shown.get(column)?.get(row).cloned()
+    }
+
+    /// Montre la page `rank`, ou la dernière s'il n'y en a pas autant.
+    pub fn show_board(&mut self, window: &MainWindow, rank: usize) {
+        self.active = (self.clock)();
+        self.turn(window, rank);
+    }
+
+    fn turn(&mut self, window: &MainWindow, rank: usize) {
+        if self.board != rank {
+            self.board = rank;
+            self.refresh(window);
+        }
     }
 
     /// Bulles d'une conversation gardée.
@@ -472,6 +534,8 @@ impl View {
             Page::Home if state.get_editing() => self.edit(window, false),
             _ => {}
         }
+        // Au calme, la première page revient.
+        self.turn(window, 0);
         state.set_shade(false);
     }
 
@@ -697,6 +761,8 @@ impl View {
 
     fn refresh(&mut self, window: &MainWindow) {
         self.stale = false;
+        let pages = self.display.home();
+        self.board = self.board.min(pages.len() - 1);
         let widgets: Vec<(&String, &str, &Widget)> = self
             .tiles
             .iter()
@@ -707,13 +773,17 @@ impl View {
                     .map(move |widget| (module, source, widget))
             })
             .filter(|(module, _, widget)| !is_hidden(&self.display.hidden, module, widget.key()))
+            .filter(|(module, _, widget)| {
+                let place = [(*module).clone(), widget.key().to_owned()];
+                layout::page_of(&pages, &place) == self.board
+            })
             .collect();
         let places: Vec<Place> = widgets
             .iter()
             .map(|(module, _, widget)| [(*module).clone(), widget.key().to_owned()])
             .collect();
         let arranged = layout::arrange(
-            layout::chosen(&self.display, self.columns),
+            layout::chosen(&pages[self.board], self.columns),
             &places,
             self.columns,
         );
@@ -742,6 +812,14 @@ impl View {
             columns.clear();
         }
         let state = window.global::<State>();
+        // La page change avant son contenu : l'arrivée est animée avec les bons widgets.
+        state.set_boards(model(pages.iter().map(|page| Board {
+            name: page.name.as_str().into(),
+            icon: page.icon.as_str().into(),
+            has_icon: icon::find(&page.icon).is_some(),
+            glyph: glyph(&page.icon),
+        })));
+        state.set_board(i32::try_from(self.board).unwrap_or(0));
         state.set_columns(model(columns.into_iter().map(model)));
         state.set_widget_groups(model(self.tiles.iter().map(|(module, tile)| {
             let shown = |widget: &Widget| !is_hidden(&self.display.hidden, module, widget.key());
@@ -768,6 +846,17 @@ fn label(window: &MainWindow) {
     }
     theme::offer(window);
     welcome::offer_choices(window);
+    let icons = std::iter::once("").chain(BOARD_ICONS);
+    window
+        .global::<State>()
+        .set_board_icons(model(icons.map(|name| BoardIcon {
+            name: name.into(),
+            glyph: glyph(if name.is_empty() {
+                "circle-small"
+            } else {
+                name
+            }),
+        })));
 }
 
 /// Note le choix d'afficher ou non un widget ; `name` vide vaut pour tout le module.

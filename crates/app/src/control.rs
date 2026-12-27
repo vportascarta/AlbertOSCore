@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, WidgetName};
 use albertos_admin::store::Offered;
@@ -14,6 +14,7 @@ use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret};
 use albertos_core::conversation::Conversations;
 use albertos_core::database::{Database, Search};
 use albertos_core::journal::Journal;
+use albertos_core::page::Pages;
 use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
@@ -89,7 +90,7 @@ impl Control {
             config.admin.code = albertos_admin::new_code();
             config.save(folder)?;
         }
-        let volumes = Volumes::default();
+        let (volumes, pages) = (Volumes::default(), Pages::default());
         let model = albertos_llm::OpenAi::new("http://localhost", Secret::default())?;
         let database = Database::open(&folder.join("history.db"))?;
         let reminders = Reminders::open(database.clone(), events.clone())?;
@@ -108,6 +109,7 @@ impl Control {
             vec![
                 Arc::new(Builtin),
                 Arc::new(volumes.clone()),
+                Arc::new(pages.clone()),
                 Arc::new(reminders.clone()),
                 Arc::new(modules.clone()),
             ],
@@ -142,6 +144,22 @@ impl Control {
             }),
         };
         let weak = Arc::downgrade(&control.inner);
+        pages.connect(
+            {
+                let weak = Weak::clone(&weak);
+                move || {
+                    let config = weak.upgrade().map(|inner| Self { inner }.config());
+                    let display = config.map_or_default(|config| config.display);
+                    let pages = display.home().into_owned();
+                    pages.into_iter().map(|page| page.name).collect()
+                }
+            },
+            {
+                let events = control.inner.events.clone();
+                // L'interface a pu se fermer : il n'y a alors plus rien à montrer.
+                move |rank| drop(events.send(Event::ShowPage(rank)))
+            },
+        );
         volumes.connect(move |target, change| {
             let inner = weak
                 .upgrade()

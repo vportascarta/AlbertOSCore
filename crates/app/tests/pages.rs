@@ -1,0 +1,302 @@
+//! Pages de widgets : gestes, édition et enregistrement, sur une vraie configuration.
+//!
+//! `ALBERTOS_APERCUS=dossier cargo test -p albertos --test pages` enregistre les images.
+
+use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Duration;
+
+use albertos::control::Control;
+use albertos::past;
+use albertos::view::View;
+use albertos_admin::Backend;
+use albertos_core::{Event, Phase, widget};
+use albertos_ui::{Grip, Logic, MainWindow, Page, Section, State};
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::{
+    ComponentHandle, LogicalPosition, Model, PhysicalSize, PlatformError, Rgb8Pixel,
+    SharedPixelBuffer,
+};
+use tokio::sync::mpsc;
+
+/// Un curseur en haut, puis de quoi remplir plus que l'écran.
+const WIDGETS: &str = r#"[
+  {"type":"controls","id":"lampe","title":"Lampe","groups":[{"sliders":[{"id":"dim","label":"Plafonnier","value":60,"unit":"%"}]}]},
+  {"type":"text","id":"un","title":"Un","body":"Premier texte"},
+  {"type":"text","id":"deux","title":"Deux","body":"Deuxième texte"},
+  {"type":"text","id":"trois","title":"Trois","body":"Troisième texte"},
+  {"type":"text","id":"quatre","title":"Quatre","body":"Quatrième texte"},
+  {"type":"text","id":"cinq","title":"Cinq","body":"Cinquième texte"}
+]"#;
+
+struct Offscreen(Rc<MinimalSoftwareWindow>, Rc<Cell<Duration>>);
+
+impl Platform for Offscreen {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(Rc::<MinimalSoftwareWindow>::clone(&self.0))
+    }
+
+    fn duration_since_start(&self) -> Duration {
+        self.1.get()
+    }
+}
+
+struct Bench {
+    window: Rc<MinimalSoftwareWindow>,
+    clock: Rc<Cell<Duration>>,
+    ui: MainWindow,
+    view: Rc<RefCell<View>>,
+    control: Control,
+    events: RefCell<mpsc::UnboundedReceiver<Event>>,
+    folder: PathBuf,
+    /// Dernière valeur envoyée par le curseur.
+    slid: Rc<Cell<f32>>,
+}
+
+impl Bench {
+    /// Traite les événements reçus et laisse passer `millis`.
+    fn pass(&self, millis: u64) {
+        for _ in 0..millis.div_ceil(8) {
+            while let Ok(event) = self.events.borrow_mut().try_recv() {
+                self.view.borrow_mut().apply(&self.ui, event);
+            }
+            self.clock.set(self.clock.get() + Duration::from_millis(8));
+            slint::platform::update_timers_and_animations();
+        }
+    }
+
+    fn draw(&self, name: &str) {
+        self.pass(400);
+        let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(800, 480);
+        self.window.request_redraw();
+        self.window.draw_if_needed(|renderer| {
+            renderer.render(pixels.make_mut_slice(), 800);
+        });
+        if let Some(folder) = std::env::var_os("ALBERTOS_APERCUS").map(PathBuf::from) {
+            let path = folder.join(format!("pages-{name}.png"));
+            let color = image::ColorType::Rgb8;
+            image::save_buffer(path, pixels.as_bytes(), 800, 480, color).unwrap();
+        }
+    }
+
+    /// Glisse un doigt en ligne droite, en `millis`, puis le tient `hold` avant de le lever.
+    fn drag(&self, from: (f32, f32), to: (f32, f32), millis: u16, hold: u64) {
+        let button = PointerEventButton::Left;
+        let send = |event| self.window.dispatch_event(event);
+        let position = LogicalPosition::new(from.0, from.1);
+        send(WindowEvent::PointerMoved { position });
+        send(WindowEvent::PointerPressed { position, button });
+        let steps = millis / 16;
+        for step in 1..=steps {
+            self.pass(16);
+            let part = f32::from(step) / f32::from(steps);
+            let position = LogicalPosition::new(
+                from.0 + (to.0 - from.0) * part,
+                from.1 + (to.1 - from.1) * part,
+            );
+            send(WindowEvent::PointerMoved { position });
+        }
+        self.pass(hold.max(8));
+        let position = LogicalPosition::new(to.0, to.1);
+        send(WindowEvent::PointerReleased { position, button });
+        send(WindowEvent::PointerExited);
+        self.pass(600);
+    }
+
+    fn board(&self) -> i32 {
+        self.ui.global::<State>().get_board()
+    }
+
+    /// Titres de la page montrée.
+    fn titles(&self) -> Vec<String> {
+        let columns = self.ui.global::<State>().get_columns();
+        let cards = columns
+            .iter()
+            .flat_map(|column| column.iter().collect::<Vec<_>>());
+        cards.map(|card| card.title.into()).collect()
+    }
+}
+
+fn bench(folder: &std::path::Path) -> Bench {
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    let clock = Rc::new(Cell::new(Duration::from_secs(1)));
+    let platform = Offscreen(Rc::clone(&window), Rc::clone(&clock));
+    slint::platform::set_platform(Box::new(platform)).unwrap();
+    let ui = MainWindow::new().unwrap();
+    albertos_ui::connect(&ui);
+    let view = Rc::new(RefCell::new(View::with_clock(&ui, {
+        let clock = Rc::clone(&clock);
+        move || clock.get()
+    })));
+    let (events, received) = mpsc::unbounded_channel();
+    let control = Control::new(folder, events).unwrap();
+    past::connect(&ui, &control, &view);
+    // Le curseur du volet, fermé, est au même endroit : il ne doit pas prendre le geste.
+    ui.global::<Logic>()
+        .on_choose_volume(|_, _| panic!("le volume de l'appareil ne change pas"));
+    let slid = Rc::new(Cell::new(0.0));
+    ui.global::<Logic>().on_slide({
+        let slid = Rc::clone(&slid);
+        move |_source, _id, value| slid.set(value)
+    });
+    ui.global::<Grip>().on_released({
+        let (ui, view) = (ui.as_weak(), Rc::clone(&view));
+        move || view.borrow_mut().release(&ui.unwrap())
+    });
+    ui.show().unwrap();
+    window.set_size(PhysicalSize::new(800, 480));
+    let bench = Bench {
+        window,
+        clock,
+        ui,
+        view,
+        control,
+        events: RefCell::new(received),
+        folder: folder.to_owned(),
+        slid,
+    };
+    bench.view.borrow_mut().apply(
+        &bench.ui,
+        Event::Tile {
+            module: "maison".to_owned(),
+            source: "Maison".to_owned(),
+            widgets: widget::parse(WIDGETS).unwrap(),
+        },
+    );
+    bench.pass(400);
+    bench
+}
+
+/// Le curseur de la première carte, en 800 × 480.
+const SLIDER: f32 = 100.0;
+
+#[test]
+fn pages_de_widgets() {
+    let folder = tempfile::tempdir().unwrap();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _context = runtime.enter();
+    let bench = bench(folder.path());
+    let (state, logic) = (bench.ui.global::<State>(), bench.ui.global::<Logic>());
+    bench.draw("une");
+    assert_eq!(state.get_boards().row_count(), 1);
+    // Seule, la page ne bouge pas.
+    bench.drag((700.0, 300.0), (400.0, 300.0), 160, 0);
+    assert_eq!(bench.board(), 0);
+
+    logic.invoke_add_board();
+    logic.invoke_name_board(1, "  Énergie ".into());
+    logic.invoke_mark_board(1, "zap".into());
+    bench.pass(50);
+    let boards = state.get_boards();
+    let second = boards.row_data(1).unwrap();
+    assert_eq!((second.name.as_str(), second.has_icon), ("Énergie", true));
+    bench.draw("deux");
+    gestes(&bench);
+    edition(&bench);
+
+    // Demandée à voix haute, une page attend la fin de la réponse, puis se montre.
+    let apply = |event| bench.view.borrow_mut().apply(&bench.ui, event);
+    apply(Event::Request {
+        text: "Montre la page Énergie".to_owned(),
+        trace: 1,
+    });
+    apply(Event::Phase(Phase::Thinking));
+    apply(Event::ShowPage(1));
+    apply(Event::Reply("La voilà.".to_owned()));
+    assert_eq!(state.get_page(), Page::Talk);
+    apply(Event::Phase(Phase::Idle));
+    assert_eq!((state.get_page(), bench.board()), (Page::Home, 1));
+    // Une minute de calme, et la première revient.
+    bench.clock.set(bench.clock.get() + Duration::from_secs(61));
+    bench.view.borrow_mut().tick(&bench.ui);
+    assert_eq!(bench.board(), 0);
+
+    // Un module qui arrive va sur la première page.
+    let pages = bench.control.config().display.pages;
+    assert_eq!(pages.len(), 2);
+    logic.invoke_move_board(0, 1);
+    bench.pass(50);
+    assert_eq!(state.get_boards().row_data(0).unwrap().name, "Énergie");
+    logic.invoke_move_board(0, 1);
+    bench.pass(50);
+    // Effacer une page rend ses widgets à la première.
+    let all = 6;
+    assert!(bench.titles().len() < all);
+    logic.invoke_remove_board(1);
+    bench.pass(50);
+    assert_eq!(bench.titles().len(), all);
+    logic.invoke_remove_board(0);
+    bench.pass(50);
+    assert_eq!(state.get_boards().row_count(), 1, "la dernière reste");
+    for _ in 0..12 {
+        logic.invoke_add_board();
+    }
+    bench.pass(50);
+    assert_eq!(state.get_boards().row_count(), 8);
+    state.set_page(Page::Settings);
+    state.set_section(Section::Widgets);
+    bench.draw("reglages");
+}
+
+/// Le même doigt défile, règle un curseur ou change de page.
+fn gestes(bench: &Bench) {
+    let first = bench.titles();
+    // Vif ou lent, un geste de côté change de page ; trop court, non.
+    bench.drag((700.0, 300.0), (450.0, 310.0), 96, 0);
+    assert_eq!(bench.board(), 1);
+    assert_eq!(bench.titles(), [] as [String; 0]);
+    bench.draw("vide");
+    // Au bout, il n'y a plus rien.
+    bench.drag((700.0, 300.0), (450.0, 300.0), 160, 0);
+    assert_eq!(bench.board(), 1);
+    bench.drag((400.0, 300.0), (700.0, 290.0), 480, 0);
+    assert_eq!((bench.board(), bench.titles()), (0, first));
+    bench.drag((700.0, 300.0), (670.0, 300.0), 160, 0);
+    assert_eq!(bench.board(), 0);
+
+    // Un défilement, même un peu de travers, ne change pas de page.
+    bench.drag((600.0, 400.0), (520.0, 120.0), 240, 0);
+    assert_eq!(bench.board(), 0);
+    bench.drag((520.0, 120.0), (600.0, 440.0), 240, 0);
+    assert_eq!(bench.board(), 0);
+    bench.pass(1_500);
+
+    // Un curseur garde le doigt, même vif, et la page ne bouge pas.
+    for millis in [640, 64] {
+        bench.drag((420.0, SLIDER), (740.0, SLIDER), millis, 200);
+        let high = bench.slid.get();
+        assert!(high > 85.0, "{millis} ms : {high}");
+        assert_eq!(bench.board(), 0);
+        bench.drag((740.0, SLIDER), (420.0, SLIDER), millis, 200);
+        let low = bench.slid.get();
+        assert!(low < 45.0, "{millis} ms : {low}");
+        assert_eq!(bench.board(), 0);
+        assert!(!bench.ui.global::<Grip>().get_held());
+    }
+
+    // Un toucher sur un point montre sa page.
+    bench.drag((556.0, 472.0), (556.0, 472.0), 16, 0);
+    assert_eq!(bench.board(), 1);
+    bench.drag((524.0, 472.0), (524.0, 472.0), 16, 0);
+    assert_eq!(bench.board(), 0);
+}
+
+/// Tenu au bord, un widget passe sur la page voisine.
+fn edition(bench: &Bench) {
+    bench.view.borrow_mut().edit(&bench.ui, true);
+    bench.draw("edition");
+    // Le doigt ne fait que passer près du bord : rien ne part.
+    bench.drag((500.0, 130.0), (780.0, 130.0), 320, 100);
+    assert_eq!(bench.board(), 0);
+    let before = bench.titles();
+    bench.drag((500.0, 130.0), (780.0, 130.0), 320, 900);
+    assert_eq!(bench.board(), 1);
+    assert_eq!(bench.titles(), before[..1]);
+    bench.draw("emmene");
+    let saved = Control::new(&bench.folder, mpsc::unbounded_channel().0).unwrap();
+    let pages = saved.config().display.pages;
+    assert_eq!(pages[1].layout[0].len(), 1, "enregistré");
+    bench.view.borrow_mut().edit(&bench.ui, false);
+}
