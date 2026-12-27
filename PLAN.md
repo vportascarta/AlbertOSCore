@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.12.0** stable (27 décembre 2026) : annuler une écoute, réveil fiable avec un mot fait maison, visage plus vivant. Essayée dans QEMU, à confirmer sur le PC réel. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.12.0** stable (27 décembre 2026) : annuler une écoute, réveil fiable avec un mot fait maison, visage plus vivant. Essayée dans QEMU, puis confirmée sur le mini PC final. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -668,7 +668,7 @@ Fait en dehors des versions :
 - [ ] **Points des icônes :** le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette comme trop courts.
 - [ ] **Mot « OK Albert » :** essayer sur de vraies voix. Avec une voix de synthèse, les trois modèles reconnaissent 16, 17 et 19 « OK Albert » sur 20 à la française, aucun sur 3 à l’anglaise, et ne se trompent sur aucun des 224 autres sons (27 décembre 2026). `rung3_quarter` est le meilleur.
 
-Corrigé dans la 0.12.0, publiée le 27 décembre 2026 ; relevé sur le PC réel, vérifié par des tests, à confirmer sur le PC réel :
+Corrigé dans la 0.12.0, publiée le 27 décembre 2026 ; relevé sur le PC réel, vérifié par des tests et confirmé sur le mini PC final :
 
 - [x] **Annuler pendant l’écoute :** « Terminer » envoyait la phrase, et une question de l’assistant pouvait tourner en boucle. « Terminer », en vert, et « Annuler », en rouge, se partagent la rangée. Après une annulation, le mot de réveil se repose deux secondes.
 - [x] **Réveil sans raison :** chaque écoute partait d’une mémoire vide, qu’un modèle fait maison prenait pour son mot une demi-seconde plus tard, même dans le silence. Elle part maintenant d’une pièce silencieuse. L’essai `le_silence_ne_reveille_pas` des moteurs essaie tous les mots d’un dossier.
