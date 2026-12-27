@@ -543,7 +543,7 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 
 Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle **en direct**, par un canal privé et sans port réseau (décidé le 26 décembre 2026) ; Wyoming reste pour un serveur externe. Le core garde ses interfaces : « Dans cet appareil » n'est qu'un choix de plus à côté de l'adresse d'un serveur, et la même chose marche en mode application.
 
-**Fait (0.11.0-beta.7), essayé sur un PC avec les vrais modèles.** La voix suit la langue de l'interface, un message et une notification suivent l'installation, et les modèles choisis restent en mémoire. Essayée sur le PC réel. **Reste :** le mot « OK Albert », et les délais à mesurer. Il n'y a pas de repli automatique vers un serveur si les moteurs tombent.
+**Fait (0.11.0-beta.7), essayé sur un PC avec les vrais modèles.** La voix suit la langue de l'interface, un message et une notification suivent l'installation, et les modèles choisis restent en mémoire. Essayée sur le PC réel. Le mot « OK Albert » est confirmé avec une vraie voix (27 décembre 2026). **Reste :** les délais à mesurer. Il n'y a pas de repli automatique vers un serveur si les moteurs tombent.
 
 **Un seul moteur, ONNX Runtime, sur le processeur** (décidé le 26 décembre 2026) : il fait tourner les modèles d'openWakeWord, de Whisper et de Piper. Les projets `wyoming-*` en sous-modules ont été écartés : ils auraient mis Python et deux moteurs dans l'image.
 
@@ -707,8 +707,11 @@ Fait en dehors des versions :
 À faire :
 
 - [ ] **Points des icônes, sur un petit écran seulement :** sans agrandissement (800 × 480, 720p), le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette sous 0,01 pixel. Ils sont bien là sur le mini PC final, en 1080p sur 15 pouces (27 décembre 2026).
-- [ ] **Mot « OK Albert » :** essayer sur de vraies voix. Avec une voix de synthèse, les trois modèles reconnaissent 16, 17 et 19 « OK Albert » sur 20 à la française, aucun sur 3 à l’anglaise, et ne se trompent sur aucun des 224 autres sons (27 décembre 2026). `rung3_quarter` est le meilleur.
 - [ ] **Sortie audio qui refuse la taille du bloc :** `default` échoue avec « Buffer size 1920 is not in the supported range 1024..=1024 », donc aucun son n’en sort. `crates/audio/src/output.rs` impose 1 920 trames (`PERIOD`, 40 ms), et cette sortie n’accepte que 1 024. Piste : demander à la carte les tailles qu’elle accepte, et ramener la nôtre dans cet intervalle. Relevé dans le journal du mini PC le 27 décembre 2026.
+
+Confirmé à l’usage, en dehors des versions :
+
+- [x] **Mot « OK Albert » :** il fonctionne bien à l’usage, sans raté ni réveil sans raison (27 décembre 2026). Avant cela, avec une voix de synthèse, les trois modèles reconnaissent 16, 17 et 19 « OK Albert » sur 20 à la française, aucun sur 3 à l’anglaise, et ne se trompent sur aucun des 224 autres sons (27 décembre 2026). `rung3_quarter` est le meilleur.
 
 Fait dans la 0.13.0, publiée le 27 décembre 2026 :
 
