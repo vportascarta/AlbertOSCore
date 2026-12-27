@@ -401,7 +401,7 @@ flowchart TD
 | 17. Voix locale | **Fait (0.11.0)** : mot de réveil, transcription et voix dans l'appareil, sur le processeur | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
 | 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
-| 18. Musique | Page de musique autonome : radios, puis Bluetooth | 13, 14 |
+| 18. Média | Une page pour la musique, les images et la vidéo, ouverte aux modules : radios, Bluetooth, caméras | 13, 14 |
 | 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
 
 L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17 passe avant la 15 (décidé le 26 décembre 2026) ; les étapes gardent leur numéro. La 18 peut aussi être avancée : elle ne touche pas aux profils.
@@ -584,27 +584,33 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 **Fini quand :** Internet coupé et aucun serveur vocal, avec Ollama sur le réseau de la maison, on réveille Albert, on lui parle et il répond ; délais mesurés et notés ici.
 
-### 18. Musique
+### 18. Média
 
-**Décidé le 27 décembre 2026 :** l'appareil joue la musique seul, sans aucun autre serveur. Sendspin est donc écarté, car il demande Music Assistant. La musique a sa propre page, et tout est dans le core.
+**Décidé le 27 décembre 2026 :** l'appareil joue la musique seul, sans aucun autre serveur. Sendspin est donc écarté, car il demande Music Assistant. Tout est dans le core.
+
+**Une seule page Média (décidé le 27 décembre 2026) :** elle remplace la page Musique prévue d'abord. Musique, radio, image et vidéo s'ouvrent au même endroit, dans le même lecteur. Un module peut y ouvrir un média, avec les informations à montrer autour.
 
 **Ordre proposé :**
 
 | | Donne | Fini quand |
 | --- | --- | --- |
 | 18.1 Lecteur et radios | Recherche, favoris, adresse saisie, reprise après une panne du réseau | Une heure de radio sans coupure, reprise seule après une panne du réseau |
-| 18.2 Page et voix | Page Musique, rappel dans le panneau de la voix, outils du core | Tout se commande au doigt et à la voix, avec des notifications et des questions par-dessus |
+| 18.2 Page et voix | Page Média, rappel dans le panneau de la voix, outils du core | Tout se commande au doigt et à la voix, avec des notifications et des questions par-dessus |
 | 18.3 Autre sortie | Interrupteur et liste | Albert parle sur l'EMEET pendant que la musique joue, et baisse, sur l'audio Intel |
 | 18.4 Pochettes en ligne | Option éteinte par défaut | Rien ne part vers un service externe tant qu'elle est éteinte |
 | 18.5 Bluetooth | Le téléphone joue sur l'appareil, puis les enceintes | Une heure de musique d'un vrai téléphone, avec titre, artiste et commandes |
-| 18.6 Modules | Interface `music` de l'API | Un module d'exemple fait jouer une adresse |
+| 18.6 Modules | Interface `media` de l'API : photo, puis ouvrir un média dans la page | Un module d'exemple fait jouer une adresse ; le module caméra montre une photo |
+| 18.7 Vidéo | Vidéo en direct ou d'un fichier, dans la page Média | Une caméra H.264 en direct sur le mini PC, sans gêner la voix ; charge mesurée et notée ici |
 
-`ffmpeg` est déjà dans l'image depuis la 0.15.0-beta.1, mais rien ne s'en sert encore. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
+`ffmpeg` est déjà dans l'image depuis la 0.15.0-beta.1, mais rien ne s'en sert encore. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après. La photo de la 18.6 ne demande que le programme isolé de la 18.1 : elle peut passer avant le reste, pour le module caméra.
 
-- **Lecteur dans le core :** un nouveau `crates/music` tient la source, la file, l'état et la reconnexion, et joue sur la voie musique du mélangeur. Un module n'a pas accès au son.
-- **Page Musique :** une sorte de page à part, sans grille de widgets, à côté des autres. Grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume ; les favoris en pochettes à toucher. L'avancement ne s'affiche que si la durée est connue. Un rappel discret dans le panneau de la voix quand une autre page est affichée.
+- **Lecteur dans le core :** un nouveau `crates/media` tient la source, la file, l'état et la reconnexion, et joue sur la voie musique du mélangeur. Un module n'a pas accès au son.
+- **Page Média :** une sorte de page à part, sans grille de widgets, à côté des autres. Un rappel discret dans le panneau de la voix quand une autre page est affichée. Elle s'adapte à ce qui est ouvert :
+  - **Son :** grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume. L'avancement ne s'affiche que si la durée est connue.
+  - **Image ou vidéo :** elle prend la place de la pochette, avec le titre et la source autour, et le plein écran d'un toucher.
+  - **Rien d'ouvert :** les favoris, en pochettes à toucher.
 - **Pochette :** celle que la source envoie, sinon celle trouvée en ligne si l'option est activée, sinon le logo de la station, sinon une image dessinée par l'appareil.
-- **Sortie propre à la musique (décidé le 27 décembre 2026) :** la musique peut jouer sur un autre haut-parleur que la voix et les notifications, par exemple une chaîne en USB ou une télé en HDMI. Dans Réglages > Son, un interrupteur « Autre sortie pour la musique », éteint au départ ; allumé, il montre la liste des haut-parleurs, avec un essai. Éteint, la musique suit la sortie normale, et le dernier choix est retenu. La page Musique donne le même réglage ; il change sans arrêter la chanson.
+- **Sortie propre à la musique (décidé le 27 décembre 2026) :** la musique peut jouer sur un autre haut-parleur que la voix et les notifications, par exemple une chaîne en USB ou une télé en HDMI. Dans Réglages > Son, un interrupteur « Autre sortie pour la musique », éteint au départ ; allumé, il montre la liste des haut-parleurs, avec un essai. Éteint, la musique suit la sortie normale, et le dernier choix est retenu. La page Média donne le même réglage ; il change sans arrêter la chanson.
   - Le mélangeur garde une sortie par carte. Si les deux choix désignent la même carte, il n'en ouvre qu'une : une carte n'accepte qu'un programme.
   - La musique baisse aussi sur l'autre carte quand Albert écoute ou parle, et pendant un minuteur.
   - Haut-parleur débranché : la musique se met en pause et la page le dit, plutôt que de sortir ailleurs sans prévenir.
@@ -619,7 +625,12 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
   - **Certificats :** toujours passer `-tls_verify 1`. Une caméra en RTSPS a presque toujours un certificat autosigné : il faudra montrer le sien et le retenir, jamais tout accepter.
   - **Essai :** `scripts/essayer-ffmpeg.py`, sur les quatre protocoles ; réussi le 27 décembre 2026 avec FFmpeg 9.0.3 celui de l'image 0.15.0-beta.1. Une vraie caméra reste à essayer avec lui.
 - **Voix :** « mets Radio X », pause, suivant et volume, par des outils du core.
-- **Modules, ensuite :** une interface `music` dans l'API donnera au lecteur une adresse, un titre et une pochette, jamais du son.
+- **Modules (proposé, à approuver) :** une interface `media` dans l'API. Le module demande, le core fait ; il ne reçoit jamais de son, et ne donne jamais d'options à `ffmpeg`.
+  - `snapshot` rend une image JPEG d'un flux, pour une tuile ; `probe` dit ce qu'il contient.
+  - `open` ouvre une adresse approuvée dans la page, avec titre, artiste ou source, et couverture. Le core reconnaît lui-même un son, une image ou une vidéo ; la couverture ne sert que pour un son. `update` change ces textes, `close` ferme, `status` dit où en est la lecture. Un module ne touche qu'à ce qu'il a ouvert.
+  - **Seulement à la demande de la personne :** par la voix ou un bouton, jamais depuis `refresh`. Une sonnette passe par une notification, dont le bouton ouvre la caméra.
+  - **Une image ou une caméra n'arrête pas la musique :** la vidéo d'une caméra s'ouvre sans son. L'activer met la musique en pause, qui reprend à la fermeture.
+  - **Droits :** chaque module qui ouvre des médias le demande dans `describe`, et la personne l'accepte comme les autres accès.
 
 **Services de musique :** Spotify a un lecteur officiel sans écran, [Soloist](https://developer.spotify.com/personal/documentation/soloist), qui donne titre, pochette et commandes. Il n'est pas retenu pour l'instant : ses règles pour développeurs interdisent la commande par un assistant vocal et la superposition avec d'autres sons ; il demande Premium, une clé par personne et PipeWire ou PulseAudio ; ses versions expirent après 90 jours et ne peuvent pas être livrées dans l'image. `librespot`, non officiel, se voit refuser les clés de lecture sur certains comptes.
 
@@ -679,8 +690,8 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 - [ ] **Publication par la CI :** voir l’étape 11 et les [risques](#risques).
 - [ ] **Module caméra par ONVIF** (à approuver) : « montre-moi la cour », une photo sur la page de repos et une notification de mouvement, éteinte au départ. Essayé à la main avec une Tapo C100 le 27 décembre 2026 : ONVIF et les événements de mouvement répondent, mais pas sa photo ONVIF. Son flux RTSP `stream8` donne du MJPEG en 640 × 360, lu en TCP par le `ffmpeg` d’Ubuntu.
-  - **Photos sans `ffmpeg` :** il manque à l’API des modules une connexion TCP, vers les adresses approuvées seulement. Elle ouvre plus que HTTP : l’approbation doit le dire. Nouvelle bêta de l’API, donc tous les modules à recompiler.
-  - **Caméras sans MJPEG et vidéo en direct :** par `ffmpeg` ([étape 18](#18-musique)), avec un nouveau widget pour la vidéo.
+  - **Images :** par l’interface `media` de l’[étape 18](#18-média), qui remplace la connexion TCP d’abord envisagée. Elle marche aussi avec les caméras en H.264 et H.265.
+  - **Mouvement :** par ONVIF en HTTP, que l’API permet déjà.
 - [ ] **Recherche d’appareils sur le réseau** (idée retenue le 27 décembre 2026, à faire plus tard) : proposer les appareils trouvés au lieu de faire taper leur adresse. L’image a déjà mDNS pour `albertos.local`, par `systemd-resolved` ; il manque la recherche de services.
   - **Dans le core, jamais dans un module :** un module qui balaie le réseau verrait tous les appareils de la maison. Il déclare dans `describe` ce qu’il cherche, par exemple `_home-assistant._tcp`. Les fonctions de `module.wit` ne devraient pas changer.
   - **Dans l’administration :** un bouton « Rechercher » à côté d’un réglage `url`, seulement quand la personne le touche. Choisir un appareil remplit l’adresse ; l’enregistrer approuve son hôte, comme aujourd’hui. Le module ne reçoit que l’appareil choisi, et la saisie à la main reste possible.
