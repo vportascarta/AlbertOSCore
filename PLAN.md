@@ -554,7 +554,9 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 - **Interrupteurs :** un par usage, éteints par défaut. L'écran donne la taille à télécharger et déconseille l'option sous 4 cœurs, 8 Go ou sans AVX2 ; ces seuils sont à confirmer par la mesure. Un bouton « Essayer » donne le délai réel sur cette machine.
 - **Modèles sur `/data`, jamais dans l'image :** chaque emplacement A/B fait 1 Go, dont 176 Mo déjà pris, et une mise à jour ne peut pas l'agrandir. Le catalogue, dans l'image, donne l'adresse et l'empreinte SHA-256 ; un modèle altéré est refusé. Reprise après coupure, et suppression à l'écran.
-- **Panne :** le programme est lancé par l'interface et choisi en premier par le noyau si la mémoire manque. `OOMPolicy=continue` évite que sa mort arrête l'interface. Repli possible vers un serveur Wyoming.
+- **Service systemd à part, dans l'image** (décidé le 26 décembre 2026) : `albertos-engines.socket` ouvre une socket Unix que seul AlbertOS peut joindre. Le service ne démarre qu'à la première connexion, donc jamais si aucun usage n'est réglé sur « Dans cet appareil », et s'arrête quand AlbertOS raccroche. Il a sa propre limite de mémoire et ses propres droits.
+- **Panne :** la connexion se ferme, AlbertOS se reconnecte après une courte pause et systemd relance le programme ; l'écran ne s'arrête pas. Repli possible vers un serveur Wyoming.
+- **Sur un PC, sans l'image :** pas de service à installer, AlbertOS lance le programme lui-même, avec les mêmes messages.
 - **Espace de travail séparé,** `engines/`, dans `AlbertOSCore` mais hors de son `Cargo.toml` : il part dans l'image avec le programme, mais ces bibliothèques C++, longues à compiler, ne doivent pas ralentir le reste.
 
 - **Ton propre mot de réveil :** un fichier `.onnx` ajouté depuis l'administration, avec le texte à afficher, comme « OK Albert », montré partout à la place du nom du fichier. Le mot se choisit aussi à l'écran.
