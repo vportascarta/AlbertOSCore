@@ -10,6 +10,7 @@ use albertos_core::config::{Channel, ChannelMode, Config, Module, Secret, ToolMo
 use albertos_core::database::Database;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::Reminders;
+use albertos_core::theme::find;
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
 use albertos_host::{Gesture, Limits, Modules, State, digest};
@@ -157,8 +158,11 @@ async fn approbation_et_reglages() {
     assert_eq!(bench.call("compte", json!({})).await.unwrap(), "1");
     assert_eq!(bench.call("compte", json!({})).await.unwrap(), "2");
     let seen = bench.call("config", json!({})).await.unwrap();
+    let mut seen: Value = serde_json::from_str(&seen).unwrap();
+    let theme = seen.as_object_mut().unwrap().remove("theme").unwrap();
+    assert_eq!(theme, find("ocean").colors());
     assert_eq!(
-        serde_json::from_str::<Value>(&seen).unwrap(),
+        seen,
         json!({ "language": "fr", "mot": "défaut", "source": "" })
     );
 
@@ -331,6 +335,19 @@ async fn un_module_suit_la_langue() {
     named("Trial").await;
     let seen = bench.call("config", json!({})).await.unwrap();
     assert!(seen.contains(r#""language":"en""#), "{seen}");
+    // Ce module demande les couleurs : il est relancé avec celles du nouveau thème.
+    "clair".clone_into(&mut config.display.theme);
+    bench.modules.set_config(&config);
+    let wait = async {
+        while !bench
+            .call("config", json!({}))
+            .await
+            .is_ok_and(|seen| seen.contains(r##""surface":"#ffffff""##))
+        {
+            sleep(Duration::from_millis(20)).await;
+        }
+    };
+    timeout(Duration::from_secs(10), wait).await.unwrap();
 }
 
 /// Sans réseau, la tuile attend, mais le module répond déjà ; passé la limite, il essaie.

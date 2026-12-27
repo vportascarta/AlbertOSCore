@@ -4,152 +4,13 @@
 //! tailles : boutons, champs et bulles suivent donc sans code à part. Les couples
 //! de couleurs sont vérifiés par un test de contraste.
 
-use albertos_i18n::{mark, translate};
+use albertos_core::theme::{PALETTES, find};
+use albertos_i18n::translate;
 use albertos_ui::{
     ButtonContentLayout, ChartTheme, KitThemeContext, KitThemes, Look, MainWindow, State,
     ThemeChoice,
 };
 use slint::{Color, ComponentHandle, ModelRc, VecModel};
-
-/// Couleurs principales d'un thème ; les autres en découlent.
-#[derive(Debug, Clone, Copy)]
-struct Palette {
-    id: &'static str,
-    name: &'static str,
-    dark: bool,
-    canvas: u32,
-    surface: u32,
-    /// Bordures et creux.
-    line: u32,
-    text: u32,
-    muted: u32,
-    accent: u32,
-    /// Texte posé sur la couleur principale.
-    on_accent: u32,
-}
-
-const PALETTES: [Palette; 10] = [
-    Palette {
-        id: "ocean",
-        name: mark!("Océan"),
-        dark: true,
-        canvas: 0x0a_1018,
-        surface: 0x14_1d2a,
-        line: 0x2b_3a4f,
-        text: 0xe9_eef5,
-        muted: 0xa3_b0c2,
-        accent: 0x63_a8ff,
-        on_accent: 0x08_111d,
-    },
-    Palette {
-        id: "foret",
-        name: mark!("Forêt"),
-        dark: true,
-        canvas: 0x0a_130f,
-        surface: 0x13_201a,
-        line: 0x2b_4236,
-        text: 0xe8_f3ec,
-        muted: 0xa2_b8ab,
-        accent: 0x4f_d69a,
-        on_accent: 0x06_140d,
-    },
-    Palette {
-        id: "amethyste",
-        name: mark!("Améthyste"),
-        dark: true,
-        canvas: 0x11_0d19,
-        surface: 0x1d_172a,
-        line: 0x3d_3252,
-        text: 0xf0_ebf8,
-        muted: 0xb5_a9c9,
-        accent: 0xb7_94ff,
-        on_accent: 0x14_0b22,
-    },
-    Palette {
-        id: "braise",
-        name: mark!("Braise"),
-        dark: true,
-        canvas: 0x15_0e0a,
-        surface: 0x23_1812,
-        line: 0x4a_3527,
-        text: 0xf7_ede5,
-        muted: 0xc7_b0a0,
-        accent: 0xff_9d5c,
-        on_accent: 0x1c_0d04,
-    },
-    Palette {
-        id: "framboise",
-        name: mark!("Framboise"),
-        dark: true,
-        canvas: 0x16_0c11,
-        surface: 0x25_151d,
-        line: 0x4e_2f3f,
-        text: 0xf8_eaf0,
-        muted: 0xcb_a8b7,
-        accent: 0xff_7ba5,
-        on_accent: 0x1f_0710,
-    },
-    Palette {
-        id: "clair",
-        name: mark!("Plein jour"),
-        dark: false,
-        canvas: 0xf0_f3f7,
-        surface: 0xff_ffff,
-        line: 0xd2_dae4,
-        text: 0x17_202c,
-        muted: 0x50_5e74,
-        accent: 0x1d_62d1,
-        on_accent: 0xff_ffff,
-    },
-    Palette {
-        id: "clairiere",
-        name: mark!("Clairière"),
-        dark: false,
-        canvas: 0xee_f6f1,
-        surface: 0xff_ffff,
-        line: 0xcb_dfd3,
-        text: 0x14_241b,
-        muted: 0x4a_6254,
-        accent: 0x0e_7848,
-        on_accent: 0xff_ffff,
-    },
-    Palette {
-        id: "lilas",
-        name: mark!("Lilas"),
-        dark: false,
-        canvas: 0xf4_f1fb,
-        surface: 0xff_ffff,
-        line: 0xdb_d2ec,
-        text: 0x22_1a33,
-        muted: 0x60_557a,
-        accent: 0x6b_42c6,
-        on_accent: 0xff_ffff,
-    },
-    Palette {
-        id: "abricot",
-        name: mark!("Abricot"),
-        dark: false,
-        canvas: 0xfb_f3ec,
-        surface: 0xff_ffff,
-        line: 0xec_dacb,
-        text: 0x2b_1c11,
-        muted: 0x72_5747,
-        accent: 0xad_480b,
-        on_accent: 0xff_ffff,
-    },
-    Palette {
-        id: "petale",
-        name: mark!("Pétale"),
-        dark: false,
-        canvas: 0xfc_f1f5,
-        surface: 0xff_ffff,
-        line: 0xf0_d3dd,
-        text: 0x2e_1620,
-        muted: 0x78_5061,
-        accent: 0xbd_245d,
-        on_accent: 0xff_ffff,
-    },
-];
 
 /// Couleurs des états : lumière, chaleur, froid, en ordre, à surveiller, problème.
 const TINTS_DARK: [u32; 6] = [
@@ -165,13 +26,6 @@ const WHITE: u32 = 0xff_ffff;
 fn color(value: u32) -> Color {
     let [_, red, green, blue] = value.to_be_bytes();
     Color::from_rgb_u8(red, green, blue)
-}
-
-fn find(id: &str) -> &'static Palette {
-    PALETTES
-        .iter()
-        .find(|palette| palette.id == id)
-        .unwrap_or(&PALETTES[0])
 }
 
 /// Propose les thèmes dans les paramètres.

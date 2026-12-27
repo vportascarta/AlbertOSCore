@@ -244,6 +244,9 @@ pub struct Manifest {
     /// Vrai si le module garde des données dans sa base privée.
     #[serde(default)]
     pub database: bool,
+    /// Vrai si le module veut les couleurs du thème ; il est alors relancé quand il change.
+    #[serde(default)]
+    pub theme: bool,
     /// Sortes de notifications que le module peut envoyer.
     #[serde(default)]
     pub channels: Vec<Topic>,

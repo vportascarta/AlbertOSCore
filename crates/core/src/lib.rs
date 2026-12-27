@@ -28,6 +28,7 @@ pub mod reminder;
 mod sentence;
 pub mod sound;
 mod stop;
+pub mod theme;
 pub mod tool;
 pub mod voice;
 pub mod volume;

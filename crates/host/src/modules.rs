@@ -8,6 +8,7 @@ use albertos_core::config::{Channel, Config, Module as Settings, ToolMode};
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::provider::ToolSpec;
 use albertos_core::reminder::{Post, Reminders};
+use albertos_core::theme;
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::widget::{Action, CONSENT, Tone, Widget};
 use albertos_core::{Error, Event};
@@ -163,7 +164,7 @@ type Stamp = (SystemTime, u64);
 #[derive(Default)]
 struct Slot {
     stamp: Option<Stamp>,
-    settings: Option<(Settings, String)>,
+    settings: Option<(Settings, Surroundings)>,
     loaded: Option<Loaded>,
     handle: Option<Handle>,
     error: Option<String>,
@@ -171,8 +172,24 @@ struct Slot {
     contract: Option<Contract>,
 }
 
-/// Réglages voulus pour chaque module, et langue.
-pub(crate) type Wanted = Arc<Mutex<(BTreeMap<String, Settings>, String)>>;
+/// Ce que l'appareil dit à ses modules, en plus de leurs réglages.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Surroundings {
+    language: String,
+    theme: String,
+}
+
+impl Surroundings {
+    fn new(config: &Config) -> Self {
+        Self {
+            language: config.language.clone(),
+            theme: config.display.theme.clone(),
+        }
+    }
+}
+
+/// Réglages voulus pour chaque module, et ce qui les entoure.
+pub(crate) type Wanted = Arc<Mutex<(BTreeMap<String, Settings>, Surroundings)>>;
 
 struct Inner {
     folder: PathBuf,
@@ -232,7 +249,7 @@ impl Modules {
                 slots: Mutex::default(),
                 wanted: Arc::new(Mutex::new((
                     config.modules.clone(),
-                    config.language.clone(),
+                    Surroundings::new(config),
                 ))),
                 changed: Notify::new(),
                 asked: Mutex::default(),
@@ -254,7 +271,7 @@ impl Modules {
 
     /// Applique de nouveaux réglages ; seuls les modules touchés redémarrent.
     pub fn set_config(&self, config: &Config) {
-        *lock(&self.inner.wanted) = (config.modules.clone(), config.language.clone());
+        *lock(&self.inner.wanted) = (config.modules.clone(), Surroundings::new(config));
         self.inner.changed.notify_one();
     }
 
@@ -357,7 +374,7 @@ impl Modules {
                 "ce fichier n'est pas un module WebAssembly"
             )));
         }
-        let language = lock(&self.inner.wanted).1.clone();
+        let language = lock(&self.inner.wanted).1.language.clone();
         let read = self.read(name, content.to_vec(), &language).await;
         let read = read.map_err(|unread| unread.error)?;
         if let Some(expected) = expected
@@ -392,7 +409,7 @@ impl Modules {
     ///
     /// Échoue si le module n'est pas lisible ou si l'écriture échoue.
     pub async fn renew(&self, id: &str, content: &[u8]) -> Result<Option<String>, Error> {
-        let language = lock(&self.inner.wanted).1.clone();
+        let language = lock(&self.inner.wanted).1.language.clone();
         let read = self.read(id, content.to_vec(), &language).await;
         let new = read.map_err(|unread| unread.error)?;
         let alike = lock(&self.inner.slots).get(id).is_some_and(|slot| {
@@ -496,7 +513,7 @@ impl Modules {
         for (id, slot) in removed {
             self.clear(&id, slot.handle);
         }
-        let (wanted, language) = lock(&self.inner.wanted).clone();
+        let (wanted, surroundings) = lock(&self.inner.wanted).clone();
         for (id, stamp) in files {
             let settings = (
                 // Un canal se règle en marche : inutile de relancer le module.
@@ -504,19 +521,29 @@ impl Modules {
                     channels: BTreeMap::new(),
                     ..wanted.get(&id).cloned().unwrap_or_default()
                 },
-                language.clone(),
+                surroundings.clone(),
             );
             self.update(&id, stamp, settings).await;
         }
     }
 
     /// Met un module à jour si son fichier ou ses réglages ont changé.
-    async fn update(&self, id: &str, stamp: Stamp, settings: (Settings, String)) {
+    async fn update(&self, id: &str, stamp: Stamp, settings: (Settings, Surroundings)) {
         let (new_file, known) = {
             let mut slots = lock(&self.inner.slots);
             let slot = slots.entry(id.to_owned()).or_default();
             let new_file = slot.stamp != Some(stamp);
-            if !new_file && slot.settings.as_ref() == Some(&settings) {
+            let themed = slot
+                .loaded
+                .as_ref()
+                .is_some_and(|loaded| loaded.manifest.theme);
+            // Un changement de thème ne relance que les modules qui s'en servent.
+            let same = slot.settings.as_ref().is_some_and(|(known, around)| {
+                *known == settings.0
+                    && around.language == settings.1.language
+                    && (!themed || around.theme == settings.1.theme)
+            });
+            if !new_file && same {
                 return;
             }
             // Noté d'emblée : une version fautive n'est pas réessayée en boucle.
@@ -526,9 +553,9 @@ impl Modules {
         };
         let loaded = match known {
             // La langue a pu changer : elle fait partie des réglages.
-            Some(known) if !new_file => Manifest::parse(&known.described, &settings.1)
+            Some(known) if !new_file => Manifest::parse(&known.described, &settings.1.language)
                 .map(|manifest| Loaded { manifest, ..known }),
-            _ => self.load(id, &settings.1).await,
+            _ => self.load(id, &settings.1.language).await,
         };
         let result = match loaded {
             Ok(loaded) => {
@@ -672,7 +699,7 @@ impl Modules {
             digest,
             ..
         }: &Loaded,
-        (settings, language): &(Settings, String),
+        (settings, surroundings): &(Settings, Surroundings),
     ) -> Result<Option<Handle>, Error> {
         // L'accord vaut pour ce fichier, pas pour ce qui le remplacerait.
         if !settings.enabled || settings.approved != *digest {
@@ -698,7 +725,11 @@ impl Modules {
                 .filter(|setting| setting.kind == SettingKind::Url)
                 .filter_map(|setting| host_of(settings.settings.get(&setting.key)?.reveal())),
         );
-        values.insert("language".to_owned(), json!(language));
+        values.insert("language".to_owned(), json!(surroundings.language));
+        if manifest.theme {
+            let colors = theme::find(&surroundings.theme).colors();
+            values.insert("theme".to_owned(), colors);
+        }
         // Un réglage que le module ne déclare pas pourrait être un ancien jeton.
         let public = |key: &str| {
             manifest

@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use albertos_core::Event;
-use albertos_core::config::{Config, Module, Secret, ToolMode};
+use albertos_core::config::{Config, Display, Module, Secret, ToolMode};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::reminder::Reminders;
@@ -23,6 +23,7 @@ use slint::{ComponentHandle, PhysicalSize, PlatformError, Rgb8Pixel, SharedPixel
 use tokio::sync::mpsc;
 use tokio::time::{sleep, timeout};
 
+use crate::theme;
 use crate::view::View;
 
 /// Aide de la commande.
@@ -36,6 +37,7 @@ albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
   --geste ID             touche un bouton après l'outil (répétable)
   --attendre SECONDES    laisse vivre le module avant de conclure
   --langue CODE          langue du module, comme en ; sinon celle du système
+  --theme NOM            thème de couleurs, comme clair ; sinon ocean
   --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720
   --petit                dessine en 800 × 480")
 }
@@ -56,6 +58,8 @@ struct Request {
     image: Option<PathBuf>,
     /// Langue donnée au module.
     language: String,
+    /// Thème de couleurs, donné au module et à l'image.
+    theme: String,
     small: bool,
     tool: Option<(String, Value)>,
 }
@@ -64,6 +68,7 @@ impl Request {
     fn read(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<Self> {
         let mut request = Self {
             language: albertos_i18n::language().code().to_owned(),
+            theme: Display::default().theme,
             ..Self::default()
         };
         let mut free = Vec::new();
@@ -86,6 +91,7 @@ impl Request {
                 "--attendre" => request.wait = value()?.parse()?,
                 "--image" => request.image = Some(value()?.into()),
                 "--langue" => request.language = value()?,
+                "--theme" => request.theme = value()?,
                 "--petit" => request.small = true,
                 other if other.starts_with("--") => bail!(
                     "{}",
@@ -126,18 +132,16 @@ pub fn main(mut arguments: impl Iterator<Item = String>) -> anyhow::Result<()> {
         .enable_all()
         .build()?;
     let arguments = std::iter::once(first).chain(arguments);
-    if let Some((cards, image, small)) = runtime.block_on(run(arguments))? {
-        draw(cards, &image, small)?;
+    if let Some(scene) = runtime.block_on(run(arguments))? {
+        draw(scene)?;
     }
     Ok(())
 }
 
 /// Essaie un module et montre tout ce qu'il fait ; échoue si une étape échoue.
 ///
-/// Rend les widgets à dessiner, l'image demandée et si elle est petite.
-async fn run(
-    arguments: impl Iterator<Item = String>,
-) -> anyhow::Result<Option<(Vec<(String, Vec<Widget>)>, PathBuf, bool)>> {
+/// Rend l'image à dessiner, si elle est demandée.
+async fn run(arguments: impl Iterator<Item = String>) -> anyhow::Result<Option<Scene>> {
     let request = Request::read(arguments)?;
     let id = request
         .file
@@ -157,6 +161,10 @@ async fn run(
         folder.path(),
         &Config {
             language: request.language.clone(),
+            display: Display {
+                theme: request.theme.clone(),
+                ..Display::default()
+            },
             ..Config::default()
         },
         Limits::default(),
@@ -189,7 +197,12 @@ async fn run(
     }
     result?;
     println!("\n{}", tr!("Le module fonctionne."));
-    Ok(request.image.map(|image| (shown, image, request.small)))
+    Ok(request.image.map(|path| Scene {
+        cards: shown,
+        path,
+        small: request.small,
+        theme: request.theme,
+    }))
 }
 
 async fn play(
@@ -233,6 +246,10 @@ async fn play(
     modules.set_config(&Config {
         modules: [(id.to_owned(), module)].into(),
         language: request.language.clone(),
+        display: Display {
+            theme: request.theme.clone(),
+            ..Display::default()
+        },
         ..Config::default()
     });
     until(modules, State::Running).await?;
@@ -440,10 +457,25 @@ fn show(title: &str, widgets: &[Widget]) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Image à dessiner.
+#[derive(Debug)]
+struct Scene {
+    cards: Vec<(String, Vec<Widget>)>,
+    path: PathBuf,
+    small: bool,
+    theme: String,
+}
+
 /// Écrit l'image des widgets.
-fn draw(cards: Vec<(String, Vec<Widget>)>, path: &Path, small: bool) -> anyhow::Result<()> {
+fn draw(scene: Scene) -> anyhow::Result<()> {
+    let Scene {
+        cards,
+        path,
+        small,
+        theme,
+    } = scene;
     let size = if small { (800, 480) } else { (1_280, 720) };
-    portrait(cards, size, path)?;
+    portrait(cards, &theme, size, &path)?;
     println!("{}", tr!("Image : {path}", path = path.display()));
     Ok(())
 }
@@ -451,6 +483,7 @@ fn draw(cards: Vec<(String, Vec<Widget>)>, path: &Path, small: bool) -> anyhow::
 /// Dessine des widgets sur la page de repos, sans aucun service.
 fn portrait(
     cards: Vec<(String, Vec<Widget>)>,
+    theme: &str,
     (width, height): (u32, u32),
     path: &Path,
 ) -> anyhow::Result<()> {
@@ -462,6 +495,7 @@ fn portrait(
     albertos_ui::connect(&ui);
     let time = Rc::clone(&clock);
     let view = Rc::new(RefCell::new(View::with_clock(&ui, move || time.get())));
+    theme::apply(&ui, theme, false);
     ui.global::<Logic>().on_columns_changed({
         let (ui, view) = (ui.as_weak(), Rc::clone(&view));
         move |count| {

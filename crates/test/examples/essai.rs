@@ -31,7 +31,7 @@ impl Guest for Essai {
         .map(tool)
         .join(",");
         format!(
-            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"database":true,"lists":[{{"name":"mots","title":"Mots","fields":[{{"key":"mot","label":"Mot"}}]}}],"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
+            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"database":true,"theme":true,"lists":[{{"name":"mots","title":"Mots","fields":[{{"key":"mot","label":"Mot"}}]}}],"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
         )
     }
 
