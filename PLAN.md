@@ -644,7 +644,6 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 ## À ajouter
 
-- [ ] **Refaire la vidéo et les images, avec la 0.11.0 stable :** elles ne se refont que pour une version stable, jamais pour une bêta (décidé le 26 décembre 2026). Elles montrent les réglages d’avant la page Affichage (`scripts/visuels.sh`). La position du menu a changé dans `film.rs`, sans que le film ait été rejoué : depuis l'entrée « Voix », « Mise à jour » est sous le bas de l'écran, et la scène devra faire défiler le menu.
 - [ ] **Publication par la CI :** voir l’étape 11 et les [risques](#risques).
 
 Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scripts/essayer-appareil.py` ; veille et réveil d’un moniteur, luminosité, bouton d’alimentation et taille de l’affichage confirmés sur le PC réel (26 décembre 2026) :
