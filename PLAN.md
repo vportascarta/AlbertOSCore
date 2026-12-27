@@ -401,7 +401,7 @@ flowchart TD
 | 17. Voix locale | **Fait (0.11.0)** : mot de réveil, transcription et voix dans l'appareil, sur le processeur | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
 | 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
-| 18. Média | Une page pour la musique, les images et la vidéo, ouverte aux modules : radios, Bluetooth, caméras | 13, 14 |
+| 18. Média | Une page pour la musique, les photos et la vidéo, ouverte aux modules : radios, Bluetooth, caméras | 13, 14 |
 | 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
 
 L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17 passe avant la 15 (décidé le 26 décembre 2026) ; les étapes gardent leur numéro. La 18 peut aussi être avancée : elle ne touche pas aux profils.
@@ -588,7 +588,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 **Décidé le 27 décembre 2026 :** l'appareil joue la musique seul, sans aucun autre serveur. Sendspin est donc écarté, car il demande Music Assistant. Tout est dans le core.
 
-**Une seule page Média (décidé le 27 décembre 2026) :** elle remplace la page Musique prévue d'abord. Musique, radio, image et vidéo s'ouvrent au même endroit, dans le même lecteur. Un module peut y ouvrir un média, avec les informations à montrer autour.
+**Une seule page Média (décidé le 27 décembre 2026) :** elle remplace la page Musique prévue d'abord. Musique, radio, photo et vidéo s'ouvrent au même endroit, dans le même lecteur. Un module peut y ouvrir un média, avec les informations à montrer autour.
 
 **Ordre proposé :**
 
@@ -599,19 +599,22 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 | 18.3 Autre sortie | Interrupteur et liste | Albert parle sur l'EMEET pendant que la musique joue, et baisse, sur l'audio Intel |
 | 18.4 Pochettes en ligne | Option éteinte par défaut | Rien ne part vers un service externe tant qu'elle est éteinte |
 | 18.5 Bluetooth | Le téléphone joue sur l'appareil, puis les enceintes | Une heure de musique d'un vrai téléphone, avec titre, artiste et commandes |
-| 18.6 Modules | Interface `media` de l'API : photo, puis ouvrir un média dans la page | Un module d'exemple fait jouer une adresse ; le module caméra montre une photo |
+| 18.6 Modules | Interface `media` de l'API : image d'une caméra, puis ouvrir un média dans la page | Un module d'exemple fait jouer une adresse ; le module caméra montre son image |
 | 18.7 Vidéo | Vidéo en direct ou d'un fichier, dans la page Média | Une caméra H.264 en direct sur le mini PC, sans gêner la voix ; charge mesurée et notée ici |
 | 18.8 Dossier partagé | `/data/media` par SMB, et le bouton « Ouvrir » | Un fichier déposé depuis Windows, macOS et Linux s'ouvre sur l'appareil ; disque plein et mauvais mot de passe essayés |
 
-`ffmpeg` est déjà dans l'image depuis la 0.15.0-beta.1, mais rien ne s'en sert encore. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après. La photo de la 18.6 ne demande que le programme isolé de la 18.1 : elle peut passer avant le reste, pour le module caméra.
+`ffmpeg` est déjà dans l'image depuis la 0.15.0-beta.1, mais rien ne s'en sert encore. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après. L'image de la 18.6 ne demande que le programme isolé de la 18.1 : elle peut passer avant le reste, pour le module caméra.
 
 - **Lecteur dans le core :** un nouveau `crates/media` tient la source, la file, l'état et la reconnexion, et joue sur la voie musique du mélangeur. Un module n'a pas accès au son.
 - **Page Média :** une sorte de page à part, sans grille de widgets, à côté des autres. Un rappel discret dans le panneau de la voix quand une autre page est affichée. Elle s'adapte à ce qui est ouvert :
   - **Son :** grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume. L'avancement ne s'affiche que si la durée est connue.
-  - **Image ou vidéo :** elle prend la place de la pochette, avec le titre et la source autour, et le plein écran d'un toucher.
+  - **Photo ou vidéo :** elle prend la place de la pochette, avec le titre et la source autour, et le plein écran d'un toucher.
   - **Rien d'ouvert :** les favoris, en pochettes à toucher, et le bouton « Ouvrir ».
-- **Tuile ou page Média (décidé le 27 décembre 2026) :** une image fixe qui informe, comme une carte radar ou la dernière photo d'une caméra, reste une tuile, par le widget `image` actuel. Tout ce qui se joue ou se regarde s'ouvre dans la page Média : son, vidéo, caméra en direct, image en grand. Il n'y a donc pas de widget vidéo ; une tuile peut avoir un bouton qui ouvre la page.
-- **Dossier partagé (décidé le 27 décembre 2026) :** `/data/media` reçoit de la musique, des images et des vidéos, déposées depuis un ordinateur par SMB, que Windows, macOS et Linux connaissent. Le bouton « Ouvrir » de la page Média ne montre que ce dossier. Un module n'y a pas accès : il ouvre une adresse du réseau, approuvée.
+- **Image ou photo (décidé le 27 décembre 2026) :** deux mots, deux places, à garder partout, dans le programme comme à l'écran.
+  - **Image :** elle informe et se renouvelle, comme une caméra ou une carte radar. Elle peut aller dans une tuile, par le widget `image` actuel.
+  - **Photo :** un souvenir que l'on regarde, comme un fichier de `/data/media`. Elle s'ouvre dans la page Média, comme le son, la vidéo et une caméra en direct.
+  - Il n'y a donc pas de widget vidéo ni photo ; une tuile peut avoir un bouton qui ouvre la page.
+- **Dossier partagé (décidé le 27 décembre 2026) :** `/data/media` reçoit de la musique, des photos et des vidéos, déposées depuis un ordinateur par SMB, que Windows, macOS et Linux connaissent. Le bouton « Ouvrir » de la page Média ne montre que ce dossier. Un module n'y a pas accès : il ouvre une adresse du réseau, approuvée.
   - **Le détail suivant est proposé, à approuver.**
   - **Fermé par défaut,** ouvert dans l'administration, comme SSH. Un compte et un mot de passe propres au partage, jamais d'invité ni de SMB 1, et le port 445 ouvert dans le pare-feu seulement pendant ce temps.
   - **Samba plutôt que `ksmbd` :** plus gros, mais il tourne hors du noyau et peut être isolé comme `albertos-engines`, avec `/data/media` pour seul dossier. `ksmbd` mettrait un serveur réseau dans le noyau. Taille à mesurer ; les deux sont dans Buildroot.
@@ -634,13 +637,13 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
   - **Musique :** le programme reste sans réseau. Le core télécharge le flux et refuse les adresses de la maison, sauf celles que la personne a saisies.
   - **Caméras :** RTSP est un dialogue, que le core ne peut pas simplement télécharger. À décider : un `ffmpeg` qui ne joint que l'adresse approuvée, ou un relais dans le core.
   - **Certificats :** toujours passer `-tls_verify 1`. Une caméra en RTSPS a presque toujours un certificat autosigné : il faudra montrer le sien et le retenir, jamais tout accepter.
-  - **Essai :** `scripts/essayer-ffmpeg.py`, sur les quatre protocoles ; réussi le 27 décembre 2026 avec FFmpeg 9.0.3 celui de l'image 0.15.0-beta.1. Une vraie caméra reste à essayer avec lui.
+  - **Essai :** `scripts/essayer-ffmpeg.py`, sur les quatre protocoles ; réussi le 27 décembre 2026 avec FFmpeg 9.0.3, celui de l'image 0.15.0-beta.1. Une vraie caméra reste à essayer avec lui.
 - **Voix :** « mets Radio X », pause, suivant et volume, par des outils du core.
 - **Modules (proposé, à approuver) :** une interface `media` dans l'API. Le module demande, le core fait ; il ne reçoit jamais de son, et ne donne jamais d'options à `ffmpeg`.
   - `snapshot` rend une image JPEG d'un flux, pour une tuile ; `probe` dit ce qu'il contient.
-  - `open` ouvre une adresse approuvée dans la page, avec titre, artiste ou source, et couverture. Le core reconnaît lui-même un son, une image ou une vidéo ; la couverture ne sert que pour un son. `update` change ces textes, `close` ferme, `status` dit où en est la lecture. Un module ne touche qu'à ce qu'il a ouvert.
+  - `open` ouvre une adresse approuvée dans la page, avec titre, artiste ou source, et couverture. Le core reconnaît lui-même un son, une photo ou une vidéo ; la couverture ne sert que pour un son. `update` change ces textes, `close` ferme, `status` dit où en est la lecture. Un module ne touche qu'à ce qu'il a ouvert.
   - **Seulement à la demande de la personne :** par la voix ou un bouton, jamais depuis `refresh`. Une sonnette passe par une notification, dont le bouton ouvre la caméra.
-  - **Une image ou une caméra n'arrête pas la musique :** la vidéo d'une caméra s'ouvre sans son. L'activer met la musique en pause, qui reprend à la fermeture.
+  - **Une photo ou une caméra n'arrête pas la musique :** la vidéo d'une caméra s'ouvre sans son. L'activer met la musique en pause, qui reprend à la fermeture.
   - **Droits :** chaque module qui ouvre des médias le demande dans `describe`, et la personne l'accepte comme les autres accès.
 
 **Services de musique :** Spotify a un lecteur officiel sans écran, [Soloist](https://developer.spotify.com/personal/documentation/soloist), qui donne titre, pochette et commandes. Il n'est pas retenu pour l'instant : ses règles pour développeurs interdisent la commande par un assistant vocal et la superposition avec d'autres sons ; il demande Premium, une clé par personne et PipeWire ou PulseAudio ; ses versions expirent après 90 jours et ne peuvent pas être livrées dans l'image. `librespot`, non officiel, se voit refuser les clés de lecture sur certains comptes.
@@ -700,7 +703,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 ## À ajouter
 
 - [ ] **Publication par la CI :** voir l’étape 11 et les [risques](#risques).
-- [ ] **Module caméra par ONVIF** (à approuver) : « montre-moi la cour », une photo sur la page de repos et une notification de mouvement, éteinte au départ. Essayé à la main avec une Tapo C100 le 27 décembre 2026 : ONVIF et les événements de mouvement répondent, mais pas sa photo ONVIF. Son flux RTSP `stream8` donne du MJPEG en 640 × 360, lu en TCP par le `ffmpeg` d’Ubuntu.
+- [ ] **Module caméra par ONVIF** (à approuver) : « montre-moi la cour », son image dans une tuile et une notification de mouvement, éteinte au départ. Essayé à la main avec une Tapo C100 le 27 décembre 2026 : ONVIF et les événements de mouvement répondent, mais pas son image fixe (`GetSnapshotUri`). Son flux RTSP `stream8` donne du MJPEG en 640 × 360, lu en TCP par le `ffmpeg` d’Ubuntu.
   - **Images :** par l’interface `media` de l’[étape 18](#18-média), qui remplace la connexion TCP d’abord envisagée. Elle marche aussi avec les caméras en H.264 et H.265.
   - **Mouvement :** par ONVIF en HTTP, que l’API permet déjà.
 - [ ] **Images pour le modèle** (idée retenue le 27 décembre 2026 ; détail à approuver) : « est-ce qu’il y a une auto dans la cour ? », « est-ce que la pluie s’en vient ? » ou « c’est quoi sur cette photo ? ». Le modèle ne reçoit que du texte pour l’instant.
