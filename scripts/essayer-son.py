@@ -3,13 +3,13 @@
 
     scripts/essayer-son.py
 
-Un mot de réveil se télécharge, et la notification qui l'annonce doit s'entendre : d'abord
-sur le haut-parleur choisi dans la liste, puis sur celui du système. QEMU enregistre ce qui
-sort dans un fichier : rien ne s'entend ici. Demande Internet. Compte une minute.
+Un mot de réveil se télécharge, et la notification qui l'annonce doit s'entendre sur le
+haut-parleur choisi dans la liste. La voix de l'appareil la lit ensuite, pendant que le mot de
+réveil écoute un micro. QEMU enregistre ce qui sort dans un fichier : rien ne s'entend ici.
+Demande Internet. Compte deux minutes.
 """
 import array
 import importlib.util
-import json
 import pathlib
 import sys
 import tempfile
@@ -26,12 +26,23 @@ class Appareil(image.Appareil):
     @property
     def materiel(self):
         return ("-audiodev", f"wav,id=son,path={self.dossier}/son.wav",
-                "-device", "qemu-xhci", "-device", "usb-audio,audiodev=son")
+                "-device", "qemu-xhci", "-device", "usb-audio,audiodev=son",
+                "-audiodev", "none,id=micro", "-device", "intel-hda", "-device", "hda-micro,audiodev=micro")
 
     def fort(self):
         """Échantillons bien audibles sortis jusqu'ici."""
         contenu = (self.dossier / "son.wav").read_bytes()[44:]
         return sum(abs(valeur) > 1000 for valeur in array.array("h", contenu[:len(contenu) // 2 * 2]))
+
+
+def dire_messages(appareil):
+    """Montre ce que le son, le micro et les moteurs ont signalé, et rend leur nombre."""
+    mots = ("arecord", "audio", "micro", "haut-parleur", "moteur", "espeak", "réveil", "voix", "son ")
+    messages = [message for message in appareil.api("GET", "/api/hardware")["messages"]
+                if message["source"].startswith("albertos") and any(mot in message["text"].lower() for mot in mots)]
+    for message in messages:
+        image.dire(f"  signalé : {message['source']} : {message['text']}")
+    return len(messages)
 
 
 def main():
@@ -40,25 +51,49 @@ def main():
             etat = appareil.demarrer()
             image.dire(f"Appareil neuf en {etat['version']}")
             sorties = image.attendre("le haut-parleur USB n'est pas dans la liste", lambda: [
-                nom for nom, _ in appareil.api("GET", "/api/device")["outputs"] if nom != "default"], 30)
-            for sortie in (sorties[0], "default"):
+                nom for nom, titre in appareil.api("GET", "/api/device")["outputs"] if "USB" in titre], 30)
+            entrees = [nom for nom, _ in appareil.api("GET", "/api/device")["inputs"] if nom != "default"]
+
+            def regler(partie, **choix):
                 reglages = appareil.api("GET", "/api/config")
-                reglages["audio"]["output"] = sortie
+                reglages[partie].update(choix)
                 appareil.api("PUT", "/api/config", reglages)
+
+            def annoncer(quoi, assez, delai=40):
+                """Télécharge un mot de réveil, et attend que sa notification s'entende."""
+                for rappel in appareil.api("GET", "/api/reminders"):
+                    appareil.api("DELETE", f"/api/reminders/{rappel['id']}")
                 avant = appareil.fort()
                 appareil.api("DELETE", "/api/voice/alexa")
                 appareil.api("POST", "/api/voice/alexa")
                 try:
-                    image.attendre(f"rien ne sort de {sortie}", lambda: appareil.fort() > avant + 2000, 40)
+                    image.attendre(f"rien ne sort : {quoi}", lambda: appareil.fort() > avant + assez, delai)
                 except SystemExit:
-                    messages = appareil.api("GET", "/api/hardware")["messages"][:15]
-                    image.dire(json.dumps(messages, ensure_ascii=False, indent=1))
+                    dire_messages(appareil)
                     raise
-                image.dire(f"  s'entend sur {sortie}")
-                # La notification suivante attend la fin de celle-ci.
-                for rappel in appareil.api("GET", "/api/reminders"):
-                    appareil.api("DELETE", f"/api/reminders/{rappel['id']}")
                 time.sleep(8)
+                return appareil.fort() - avant
+
+            regler("notify", speak=False)
+            # La carte du micro passe avant l'USB : « default » serait la sienne, muette ici.
+            regler("audio", output=sorties[0], input=entrees[0])
+            carillon = annoncer(f"haut-parleur choisi, {sorties[0]}", 2000)
+            image.dire(f"  s'entend sur {sorties[0]}")
+
+            regler("local", voice="fr_FR-siwis-medium", word="hey_jarvis")
+            image.attendre("la voix n'arrive pas", lambda: all(
+                modele["state"] == "installed" for modele in appareil.api("GET", "/api/voice")
+                if modele["id"] in ("fr_FR-siwis-medium", "hey_jarvis")), 120)
+            time.sleep(10)
+            regler("notify", speak=True)
+            lue = annoncer("notification lue par la voix de l'appareil", carillon * 2)
+            image.dire(f"  la voix de l'appareil la lit ({lue} échantillons audibles, contre {carillon} pour le son seul)")
+            # Chaque changement coupe l'écoute du mot de réveil et la reprend aussitôt.
+            for volume in (60, 50, 60, 50, 60, 50):
+                regler("audio", input_volume=volume)
+                time.sleep(1)
+            if dire_messages(appareil):
+                sys.exit("ÉCHEC : le son, le micro ou les moteurs se plaignent")
     image.dire("RÉUSSI : le son de l'image")
 
 

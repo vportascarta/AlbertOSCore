@@ -73,7 +73,7 @@ impl Words {
             match open(&environment, path).and_then(Word::new) {
                 Ok(word) => drop(known.insert(name.clone(), word)),
                 Err(error) => {
-                    eprintln!("mot de réveil {name} : {error}");
+                    crate::warn(&format!("mot de réveil {name} : {error}"));
                     wrong = error;
                 }
             }

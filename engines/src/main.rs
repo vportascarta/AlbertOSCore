@@ -155,8 +155,14 @@ fn warm_up(engines: &Arc<Engines>) {
 
 fn complain(result: Outcome<()>) {
     if let Err(detail) = result {
-        eprintln!("{detail}");
+        warn(&detail);
     }
+}
+
+/// Écrit un avertissement ; dans l'image, « <4> » le range parmi ceux du journal.
+fn warn(detail: &str) {
+    let level = std::env::var_os("JOURNAL_STREAM").map_or("", |_| "<4>");
+    eprintln!("{level}{detail}");
 }
 
 fn work(

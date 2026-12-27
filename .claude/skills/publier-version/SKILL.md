@@ -59,7 +59,7 @@ git diff --stat "$(git describe --tags --abbrev=0 --exclude '*-*')" -- crates/ui
 | --- | --- | --- |
 | `scripts/essayer-chargeur.py` | Quelques secondes | Toujours : une coupure n'abîme jamais `grub.cfg` |
 | `scripts/essayer-image.py` | 5 min | Toujours : appareil neuf, mise à jour de la version publiée, coupure de courant |
-| `scripts/essayer-son.py` | 1 min | Toujours : une notification s'entend sur un haut-parleur USB choisi, puis sur celui du système |
+| `scripts/essayer-son.py` | 2 min | Toujours : une notification s'entend sur un haut-parleur USB choisi, puis la voix de l'appareil la lit |
 | `scripts/essayer-voix.py` | 2 min | Si la voix dans l'appareil a changé ; `--complet` ajoute la transcription |
 | `scripts/essayer-appareil.py` | 12 min | Si l'arrêt, la veille ou les mises à jour ont changé |
 | `scripts/essayer-modules.py` | 5 min | Si l'API des modules, le magasin ou la signature des modules ont changé |

@@ -19,6 +19,8 @@ use wyoming::AudioFormat;
 
 use crate::system;
 
+/// Programme d'ALSA qui lit le micro.
+const RECORDER: &str = "arecord";
 /// Périphérique choisi par ALSA, ou par `PipeWire` sur un PC.
 const DEFAULT: &str = "default";
 /// 50 ms de micro : assez court pour une animation et une détection vives.
@@ -40,6 +42,10 @@ pub struct Alsa {
     /// Choix de la configuration, relu à chaque ouverture.
     config: std::sync::Arc<std::sync::RwLock<Audio>>,
     mixer: Mixer,
+    /// Programme qui lit le micro.
+    recorder: std::path::PathBuf,
+    /// Tenu tant que ce programme garde le micro, qui n'en accepte qu'un.
+    microphone: std::sync::Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Alsa {
@@ -54,6 +60,8 @@ impl Alsa {
         };
         Self {
             mixer,
+            recorder: RECORDER.into(),
+            microphone: std::sync::Arc::default(),
             config: std::sync::Arc::new(std::sync::RwLock::new(config)),
         }
     }
@@ -320,47 +328,63 @@ async fn complain(program: &str, child: &mut Child) {
 
 impl Microphone for Alsa {
     fn open(&self) -> Result<mpsc::Receiver<Vec<u8>>, Error> {
-        let mut child = Command::new("arecord")
-            .args(arguments(
-                &target(&self.config().input, Direction::Input),
-                AudioFormat::MIC,
-            )?)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .map_err(|error| {
-                Error::provider(tr!("Le micro est indisponible")).with_source(error)
-            })?;
-        let mut stdout = child
-            .stdout
-            .take()
-            .ok_or_else(|| Error::provider(tr!("Le micro est indisponible")))?;
+        let device = target(&self.config().input, Direction::Input);
+        let arguments = arguments(&device, AudioFormat::MIC)?;
         let (sender, receiver) = mpsc::channel(QUEUE);
         let alsa = self.clone();
         tokio::spawn(async move {
-            let mut volume = Volume::new(AudioFormat::MIC);
-            loop {
-                let mut chunk = vec![0; CHUNK];
-                tokio::select! {
-                    read = stdout.read_exact(&mut chunk) => {
-                        if read.is_err() {
-                            complain("arecord", &mut child).await;
-                            return;
-                        }
-                        // Relu à chaque bloc : le curseur agit pendant l'essai.
-                        let gain = input_gain(alsa.config().input_volume);
-                        if sender.send(volume.apply(&chunk, gain)).await.is_err() {
-                            return;
-                        }
-                    }
-                    // Libère le micro dès que l'écoute est abandonnée.
-                    () = sender.closed() => return,
+            // L'écoute d'avant finit de rendre le micro : l'ouvrir plus tôt échouerait.
+            let _held = alsa.microphone.lock().await;
+            if sender.is_closed() {
+                return;
+            }
+            let child = Command::new(&alsa.recorder)
+                .args(arguments)
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .kill_on_drop(true)
+                .spawn();
+            match child {
+                Ok(mut child) => {
+                    alsa.record(&mut child, &sender).await;
+                    // Attend sa vraie fin ; déjà arrêté, il n'y a rien à faire.
+                    drop(child.kill().await);
+                }
+                Err(error) => {
+                    tracing::warn!(%error, "{}", tr!("Le micro est indisponible"));
                 }
             }
         });
         Ok(receiver)
+    }
+}
+
+impl Alsa {
+    /// Transmet le micro jusqu'à ce que le programme s'arrête ou que plus personne n'écoute.
+    async fn record(&self, child: &mut Child, sender: &mpsc::Sender<Vec<u8>>) {
+        let Some(mut stdout) = child.stdout.take() else {
+            return;
+        };
+        let mut volume = Volume::new(AudioFormat::MIC);
+        loop {
+            let mut chunk = vec![0; CHUNK];
+            tokio::select! {
+                read = stdout.read_exact(&mut chunk) => {
+                    if read.is_err() {
+                        complain(RECORDER, child).await;
+                        return;
+                    }
+                    // Relu à chaque bloc : le curseur agit pendant l'essai.
+                    let gain = input_gain(self.config().input_volume);
+                    if sender.send(volume.apply(&chunk, gain)).await.is_err() {
+                        return;
+                    }
+                }
+                // Libère le micro dès que l'écoute est abandonnée.
+                () = sender.closed() => return,
+            }
+        }
     }
 }
 
@@ -382,6 +406,31 @@ impl Speaker for Alsa {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Un micro qui, comme un vrai, n'accepte qu'un programme à la fois.
+    #[tokio::test]
+    async fn le_micro_passe_d_une_ecoute_a_l_autre() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = tempfile::tempdir().unwrap();
+        let recorder = folder.path().join("arecord");
+        let script = "#!/bin/sh\nexec 9>\"$0.lock\"\nflock -n 9 || exit 1\nexec cat /dev/zero\n";
+        std::fs::write(&recorder, script).unwrap();
+        std::fs::set_permissions(&recorder, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let alsa = Alsa {
+            recorder,
+            mixer: Mixer::silent(Audio::default()),
+            config: std::sync::Arc::default(),
+            microphone: std::sync::Arc::default(),
+        };
+        let mut before = alsa.open().unwrap();
+        for _ in 0..20 {
+            assert!(before.recv().await.is_some());
+            // La suivante s'ouvre alors que la précédente se referme à peine.
+            let next = alsa.open().unwrap();
+            before = next;
+        }
+        assert!(before.recv().await.is_some());
+    }
 
     #[test]
     fn regle_la_force_du_son() {

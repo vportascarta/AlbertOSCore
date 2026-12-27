@@ -22,8 +22,7 @@ const IPA: c_int = 2;
 
 type Initialize = unsafe extern "C" fn(c_int, c_int, *const c_char, c_int) -> c_int;
 type SetVoice = unsafe extern "C" fn(*const c_char) -> c_int;
-type Pronounce =
-    unsafe extern "C" fn(*mut *const c_void, c_int, c_int, *mut c_int) -> *const c_char;
+type Pronounce = unsafe extern "C" fn(*mut *const c_void, c_int, c_int) -> *const c_char;
 
 struct Espeak {
     set_voice: SetVoice,
@@ -42,15 +41,13 @@ fn espeak() -> Outcome<&'static Mutex<Espeak>> {
 
 fn load() -> Outcome<Espeak> {
     let detail = |error: libloading::Error| format!("{LIBRARY} : {error}");
-    // SAFETY: espeak-ng n'exécute rien au chargement, et les types suivent `speak_lib.h`
-    // de la version 1.52, la première à offrir la dernière fonction.
+    // SAFETY: espeak-ng n'exécute rien au chargement, et les types suivent `speak_lib.h`,
+    // inchangés pour ces trois fonctions depuis la version 1.49.
     unsafe {
         let library = Library::new(LIBRARY).map_err(detail)?;
         let initialize: Initialize = *library.get(b"espeak_Initialize\0").map_err(detail)?;
         let set_voice: SetVoice = *library.get(b"espeak_SetVoiceByName\0").map_err(detail)?;
-        let pronounce: Pronounce = *library
-            .get(b"espeak_TextToPhonemesWithTerminator\0")
-            .map_err(detail)?;
+        let pronounce: Pronounce = *library.get(b"espeak_TextToPhonemes\0").map_err(detail)?;
         if initialize(SILENT, 0, std::ptr::null(), STAY) < 0 {
             return Err("les données d'espeak-ng sont absentes".to_owned());
         }
@@ -65,30 +62,18 @@ fn load() -> Outcome<Espeak> {
 /// Phrases de `text` prononcées dans la langue `voice` d'espeak-ng, comme `fr`.
 pub fn phrases(voice: &str, text: &str) -> Outcome<Vec<Vec<i32>>> {
     let voice_name = CString::new(voice).map_err(|error| error.to_string())?;
-    // Un octet nul couperait le texte.
-    let text = CString::new(text.replace('\0', " ")).map_err(|error| error.to_string())?;
     let espeak = espeak()?.lock().unwrap_or_else(PoisonError::into_inner);
+    // SAFETY: le nom finit par un zéro, et le verrou garantit un seul appel à la fois.
+    if unsafe { (espeak.set_voice)(voice_name.as_ptr()) } != 0 {
+        return Err(format!("espeak-ng ne connaît pas la langue {voice}"));
+    }
     let mut phrases = Vec::new();
     let mut phrase = String::new();
-    // SAFETY: les chaînes finissent par un zéro et vivent jusqu'à la fin de la boucle ; le
-    // verrou garantit un seul appel à la fois, et chaque résultat est copié avant le
-    // suivant, qui le remplace.
-    unsafe {
-        if (espeak.set_voice)(voice_name.as_ptr()) != 0 {
-            return Err(format!("espeak-ng ne connaît pas la langue {voice}"));
-        }
-        let mut rest = text.as_ptr().cast::<c_void>();
-        while !rest.is_null() {
-            let mut end = 0;
-            let sounds = (espeak.pronounce)(&raw mut rest, UTF8, IPA, &raw mut end);
-            if !sounds.is_null() {
-                phrase.push_str(&plain(&CStr::from_ptr(sounds).to_string_lossy()));
-            }
-            let (mark, last) = mark(end);
-            phrase.push_str(mark);
-            if last {
-                phrases.push(std::mem::take(&mut phrase));
-            }
+    for (clause, mark, last) in clauses(text) {
+        phrase.push_str(&plain(&espeak.pronounce(clause)?));
+        phrase.push_str(mark);
+        if last {
+            phrases.push(std::mem::take(&mut phrase));
         }
     }
     phrases.push(phrase);
@@ -98,8 +83,72 @@ pub fn phrases(voice: &str, text: &str) -> Outcome<Vec<Vec<i32>>> {
             .map(|letter| u32::from(letter).cast_signed())
             .collect()
     };
-    let phrases = phrases.iter().filter(|phrase| !phrase.trim().is_empty());
-    Ok(phrases.map(codes).collect())
+    let spoken = |phrase: &&String| phrase.chars().any(char::is_alphabetic);
+    Ok(phrases.iter().filter(spoken).map(codes).collect())
+}
+
+impl Espeak {
+    fn pronounce(&self, clause: &str) -> Outcome<String> {
+        // Un octet nul couperait le texte.
+        let text = CString::new(clause.replace('\0', " ")).map_err(|error| error.to_string())?;
+        let mut rest = text.as_ptr().cast::<c_void>();
+        let mut sounds = String::new();
+        // Selon sa version, espeak-ng rend tout d'un coup ou s'arrête en chemin.
+        while !rest.is_null() {
+            // SAFETY: `text` finit par un zéro et vit jusqu'à la fin de la boucle ; le
+            // résultat est copié avant l'appel suivant, qui le remplace.
+            unsafe {
+                let part = (self.pronounce)(&raw mut rest, UTF8, IPA);
+                if !part.is_null() {
+                    sounds.push_str(&CStr::from_ptr(part).to_string_lossy());
+                }
+            }
+        }
+        Ok(sounds)
+    }
+}
+
+/// Découpe un texte en propositions : ce qui se prononce, la ponctuation à la manière de
+/// Piper, et vrai si elle finit la phrase. espeak-ng, lui, laisse la ponctuation de côté.
+fn clauses(text: &str) -> Vec<(&str, &'static str, bool)> {
+    let mut clauses = Vec::new();
+    let mut start = 0;
+    let mut letters = text.char_indices().peekable();
+    while let Some((place, letter)) = letters.next() {
+        let (mark, last) = match letter {
+            '?' => ("?", true),
+            '!' => ("!", true),
+            '.' | '…' => (".", true),
+            ',' => (", ", false),
+            ';' => ("; ", false),
+            ':' => (": ", false),
+            _ => continue,
+        };
+        // « 18,5 », « 14:05 » ou « albertos.local » ne sont pas des pauses.
+        let closed = |letter: char| letter.is_whitespace() || "»”\"')]?!.…".contains(letter);
+        if letters.peek().is_some_and(|(_, next)| !closed(*next)) {
+            continue;
+        }
+        let clause = &text[start..place];
+        if letter == '.' && is_short(clause) {
+            continue;
+        }
+        clauses.push((clause, mark, last));
+        start = place + letter.len_utf8();
+    }
+    clauses.push((&text[start..], " ", false));
+    clauses.retain(|(clause, ..)| clause.chars().any(char::is_alphanumeric));
+    clauses
+}
+
+/// Vrai si le dernier mot est une abréviation, comme dans « M. Tremblay » ou « Dr. No ».
+fn is_short(clause: &str) -> bool {
+    let word = clause
+        .rsplit(|letter: char| !letter.is_alphanumeric())
+        .next();
+    word.is_some_and(|word| {
+        (1..=2).contains(&word.chars().count()) && word.starts_with(char::is_uppercase)
+    })
 }
 
 /// Retire les changements de langue, notés « (en)…(fr) », que les voix ne connaissent pas.
@@ -119,22 +168,6 @@ fn plain(sounds: &str) -> String {
     sounds.chars().filter(keep).collect()
 }
 
-/// Ponctuation d'une fin de proposition, comme Piper l'écrit, et vrai si elle finit la
-/// phrase.
-fn mark(end: c_int) -> (&'static str, bool) {
-    /// La proposition finit une phrase.
-    const SENTENCE: c_int = 0x80000;
-    let last = end & SENTENCE != 0;
-    let mark = match (end & 0x7000, last) {
-        (0x2000, _) => "?",
-        (0x3000, _) => "!",
-        (0x1000, _) => ", ",
-        (_, true) => ".",
-        _ => " ",
-    };
-    (mark, last)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,8 +180,38 @@ mod tests {
 
     #[test]
     fn garde_la_ponctuation() {
-        assert_eq!(mark(0x80000 | 40), (".", true));
-        assert_eq!(mark(0x80000 | 0x2000 | 40), ("?", true));
-        assert_eq!(mark(0x40000 | 0x1000 | 20), (", ", false));
+        assert_eq!(
+            clauses("Bonjour, ça va ? « Oui ! » M. Côté dit : 18,5 à 14:05… Fini"),
+            [
+                ("Bonjour", ", ", false),
+                (" ça va ", "?", true),
+                (" « Oui ", "!", true),
+                (" » M. Côté dit ", ": ", false),
+                (" 18,5 à 14:05", ".", true),
+                (" Fini", " ", false),
+            ]
+        );
+        assert!(clauses(" … ! ").is_empty());
+    }
+
+    /// Sur un poste sans espeak-ng, il n'y a rien à essayer.
+    #[test]
+    fn prononce_phrase_par_phrase() {
+        let Ok(phrases) = phrases("fr", "Bonjour, ça va ? Il fait 18,5 degrés.") else {
+            return;
+        };
+        let phrases: Vec<String> = phrases
+            .iter()
+            .map(|phrase| {
+                let letters = phrase.iter().map(|code| code.cast_unsigned());
+                letters.filter_map(char::from_u32).collect()
+            })
+            .collect();
+        assert_eq!(phrases.len(), 2, "{phrases:?}");
+        assert!(
+            phrases[0].contains(", ") && phrases[0].ends_with('?'),
+            "{phrases:?}"
+        );
+        assert!(phrases[1].ends_with('.'), "{phrases:?}");
     }
 }
