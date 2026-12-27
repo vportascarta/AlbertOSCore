@@ -17,6 +17,7 @@ use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::Builtin;
 use albertos_core::voice::Session;
+use albertos_core::volume::{Change, Target, Volumes};
 use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
 use albertos_host::{Gesture, Installed, Limits, Modules, Status};
@@ -88,6 +89,7 @@ impl Control {
             config.admin.code = albertos_admin::new_code();
             config.save(folder)?;
         }
+        let volumes = Volumes::default();
         let model = albertos_llm::OpenAi::new("http://localhost", Secret::default())?;
         let database = Database::open(&folder.join("history.db"))?;
         let reminders = Reminders::open(database.clone(), events.clone())?;
@@ -105,6 +107,7 @@ impl Control {
             model,
             vec![
                 Arc::new(Builtin),
+                Arc::new(volumes.clone()),
                 Arc::new(reminders.clone()),
                 Arc::new(modules.clone()),
             ],
@@ -138,6 +141,13 @@ impl Control {
                 events,
             }),
         };
+        let weak = Arc::downgrade(&control.inner);
+        volumes.connect(move |target, change| {
+            let inner = weak
+                .upgrade()
+                .ok_or_else(|| Error::tool(tr!("L'appareil s'arrête")))?;
+            Self { inner }.set_volume(target, change)
+        });
         if let Err(error) = control.apply(&config) {
             tracing::error!(%error, "{}", tr!("réglage inutilisable"));
             control.emit(Event::Failure(error.message().to_owned()));
@@ -308,6 +318,18 @@ impl Control {
         Ok(())
     }
 
+    /// Règle un volume, tout de suite, et rend sa nouvelle valeur.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn set_volume(&self, target: Target, change: Change) -> Result<u8, Error> {
+        let mut level = 0;
+        self.change(|config| level = config.audio.set_volume(target, change))?;
+        self.inner.audio.set_config(self.config().audio);
+        Ok(level)
+    }
+
     /// Choisit quand rouvrir le micro après une réponse.
     ///
     /// # Errors
@@ -340,8 +362,9 @@ impl Control {
         config.save(&self.inner.folder)?;
         tell_system(&before, &config)?;
         self.obey_history(&config);
+        self.store(config.clone());
+        // Ensuite seulement : l'écran relit ce qui est enregistré.
         self.show(&config);
-        self.store(config);
         Ok(())
     }
 
@@ -569,7 +592,9 @@ impl Backend for Control {
         config.save(&self.inner.folder)?;
         let told = tell_system(&self.config(), &config);
         self.obey_history(&config);
-        self.store(config);
+        self.store(config.clone());
+        // L'écran relit ce qui est enregistré, comme les volumes.
+        self.show(&config);
         told
     }
 

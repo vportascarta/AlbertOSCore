@@ -2,10 +2,31 @@ import { ButtonIntent, ControlSize, KitButton, KitProgress, KitThemeContext } fr
 import { LucideIcons } from "@kit-icons/all.slint";
 import { TintSlider } from "controls.slint";
 import { Dropdown } from "dropdown.slint";
-import { Logic, SoundStep, State } from "state.slint";
+import { Logic, SoundLevel, SoundStep, State } from "state.slint";
+
+// Un volume ; relâché, il se fait entendre.
+export component VolumeSlider inherits VerticalLayout {
+    in property <SoundLevel> level: SoundLevel.general;
+    in property <string> label: @tr("Volume");
+    in property <int> value: State.sound-output-volume;
+    // Pas de silence complet pour le volume général : un minuteur doit toujours s'entendre.
+    in property <float> minimum: 20;
+    private property <bool> busy: State.sound-step == SoundStep.playing || State.sound-step == SoundStep.listening || State.sound-step == SoundStep.replaying;
+    TintSlider {
+        follows: true;
+        item: { label: root.label, value: root.value, minimum: root.minimum, maximum: 100, step: 5, unit: "%" };
+        chosen(value) => {
+            Logic.choose-volume(root.level, value);
+            // Le son d'essai dit tout de suite si c'est le bon volume.
+            if !root.busy && value > 0 { Logic.test-speaker(root.level); }
+        }
+    }
+}
 
 // Haut-parleur, puis micro : le second essai rejoue ce qu'il entend.
 export component SoundPicker inherits VerticalLayout {
+    // Montre aussi le volume de chaque sorte de son.
+    in property <bool> detailed;
     private property <bool> busy: State.sound-step == SoundStep.playing || State.sound-step == SoundStep.listening || State.sound-step == SoundStep.replaying;
     spacing: 14px;
     init => { Logic.list-sound(); }
@@ -15,14 +36,15 @@ export component SoundPicker inherits VerticalLayout {
         current: State.sound-output;
         chosen(index) => { Logic.choose-sound(false, index); }
     }
-    // Pas de silence complet : un minuteur doit toujours s'entendre.
-    TintSlider {
-        item: { label: @tr("Volume"), value: State.sound-output-volume, minimum: 20, maximum: 100, step: 5, unit: "%" };
-        chosen(value) => {
-            Logic.choose-volume(false, value);
-            // Le son d'essai dit tout de suite si c'est le bon volume.
-            if !root.busy { Logic.test-speaker(); }
-        }
+    VolumeSlider { label: root.detailed ? @tr("Volume général") : @tr("Volume"); }
+    if root.detailed: VolumeSlider { level: SoundLevel.voice; label: @tr("Voix d’Albert"); value: State.sound-voice-volume; minimum: 0; }
+    if root.detailed: VolumeSlider { level: SoundLevel.notices; label: @tr("Notifications"); value: State.sound-notice-volume; minimum: 0; }
+    if root.detailed: VolumeSlider { level: SoundLevel.music; label: @tr("Musique"); value: State.sound-music-volume; minimum: 0; }
+    if root.detailed: Text {
+        text: @tr("Un minuteur s’entend toujours, même si les notifications sont à zéro.");
+        color: KitThemeContext.current.text-secondary;
+        font-size: 15px;
+        wrap: word-wrap;
     }
     Dropdown {
         label: @tr("Micro");
@@ -32,7 +54,7 @@ export component SoundPicker inherits VerticalLayout {
     }
     TintSlider {
         item: { label: @tr("Sensibilité du micro"), value: State.sound-input-volume, minimum: 0, maximum: 100, step: 5, unit: "%" };
-        chosen(value) => { Logic.choose-volume(true, value); }
+        chosen(value) => { Logic.choose-volume(SoundLevel.microphone, value); }
     }
     HorizontalLayout {
         alignment: start;
@@ -43,7 +65,7 @@ export component SoundPicker inherits VerticalLayout {
             disabled: root.busy;
             leading-icon: LucideIcons.volume-2();
             text: @tr("Essayer le son");
-            activated => { Logic.test-speaker(); }
+            activated => { Logic.test-speaker(SoundLevel.general); }
         }
         KitButton {
             control-size: ControlSize.comfortable;

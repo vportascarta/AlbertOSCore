@@ -2,6 +2,8 @@
 
 use wyoming::AudioFormat;
 
+use crate::voice::Lane;
+
 /// Son à jouer selon ce qui arrive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sound {
@@ -22,6 +24,15 @@ pub enum Sound {
 }
 
 impl Sound {
+    /// Voie où il se joue.
+    pub(crate) fn lane(self) -> Lane {
+        if self == Self::Alarm {
+            Lane::Alarm
+        } else {
+            Lane::Notice
+        }
+    }
+
     fn file(self) -> &'static [u8] {
         match self {
             Self::Alarm => include_bytes!("../sounds/alarm.wav"),

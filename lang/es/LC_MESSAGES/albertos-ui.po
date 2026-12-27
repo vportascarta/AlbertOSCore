@@ -409,6 +409,9 @@ msgstr "Contraseña"
 msgid "Mot de passe de « {} »"
 msgstr "Contraseña de «{}»"
 
+msgid "Musique"
+msgstr "Música"
+
 msgid "Ne pas déranger"
 msgstr "No molestar"
 
@@ -613,6 +616,9 @@ msgstr "Descargando la versión {}"
 msgid "Téléchargement…"
 msgstr "Descargando…"
 
+msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
+msgstr "Un temporizador siempre se oye, aunque las notificaciones estén a cero."
+
 msgid "Un mot, un jour ou une date"
 msgstr "Una palabra, un día o una fecha"
 
@@ -655,11 +661,17 @@ msgstr "Ver la actualización"
 msgid "Voir les notifications"
 msgstr "Ver las notificaciones"
 
+msgid "Voix d’Albert"
+msgstr "Voz de Albert"
+
 msgid "Voix non configurée"
 msgstr "Voz no configurada"
 
 msgid "Volume"
 msgstr "Volumen"
+
+msgid "Volume général"
+msgstr "Volumen general"
 
 msgid "Widgets"
 msgstr "Widgets"

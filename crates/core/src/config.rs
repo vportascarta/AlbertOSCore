@@ -136,7 +136,7 @@ pub struct Wake {
     pub names: Vec<String>,
 }
 
-/// Programmes qui lisent le micro et jouent le son.
+/// Micro, haut-parleur et volumes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Audio {
@@ -146,8 +146,15 @@ pub struct Audio {
     pub output: String,
     /// Sensibilité du micro, de 0 à 100 ; 50 garde le son tel qu'il arrive.
     pub input_volume: u8,
-    /// Volume du haut-parleur, de [`Audio::QUIETEST`] à 100.
+    /// Volume général, de [`Audio::QUIETEST`] à 100.
     pub output_volume: u8,
+    /// Part du volume général laissée à la voix de l'assistant, de 0 à 100.
+    pub voice_volume: u8,
+    /// Même chose pour les notifications et les sons brefs ; un minuteur garde
+    /// toujours au moins [`Audio::QUIETEST`].
+    pub notice_volume: u8,
+    /// Même chose pour la musique.
+    pub music_volume: u8,
 }
 
 impl Audio {
@@ -162,6 +169,10 @@ impl Default for Audio {
             output: "default".to_owned(),
             input_volume: 50,
             output_volume: 80,
+            // Pleins : une configuration d'avant garde le même son.
+            voice_volume: 100,
+            notice_volume: 100,
+            music_volume: 100,
         }
     }
 }

@@ -355,6 +355,9 @@ msgstr "Delete all conversations, and the whole module log with them? This can�
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "It was deleted on the device, or is no longer among the last 500."
 
+msgid "Elle baisse seule quand Albert écoute ou parle."
+msgstr "It gets quieter by itself when Albert listens or speaks."
+
 msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
 msgstr "They arrive earlier and may not work well. To return to stable versions, the device waits for the next one that is newer."
 
@@ -646,6 +649,9 @@ msgstr "Wake word"
 msgid "Mots écoutés"
 msgstr "Words listened for"
 
+msgid "Musique"
+msgstr "Music"
+
 msgid "Mémoire"
 msgstr "Memory"
 
@@ -696,6 +702,9 @@ msgstr "Open the menu"
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Talk to the device or write it a request: each step will appear here."
+
+msgid "Part du volume général, en pourcentage."
+msgstr "Share of the main volume, as a percentage."
 
 msgid "Permettre d’utiliser les outils"
 msgstr "Allow it to use tools"
@@ -991,6 +1000,9 @@ msgstr "Downloading version {version}…"
 msgid "Télécharger"
 msgstr "Download"
 
+msgid "Un minuteur s’entend toujours, même à zéro."
+msgstr "A timer can always be heard, even at zero."
+
 msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
 msgstr "A module adds tools to the assistant and tiles to the screen. Choose one in the store below, or install a .wasm file."
 
@@ -1039,11 +1051,14 @@ msgstr "See its exchanges"
 msgid "Voix"
 msgstr "Voice"
 
-msgid "Volume"
-msgstr "Volume"
+msgid "Voix d’Albert"
+msgstr "Albert’s voice"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Microphone volume, {level}% at its loudest."
+
+msgid "Volume général"
+msgstr "Main volume"
 
 msgid "Vérifier"
 msgstr "Check"

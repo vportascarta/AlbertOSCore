@@ -59,17 +59,39 @@ pub trait Microphone: Send + Sync {
     fn open(&self) -> Result<mpsc::Receiver<Vec<u8>>, Error>;
 }
 
+/// Voie d'un son : chacune a son volume, et plusieurs se superposent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lane {
+    /// Ce que dit l'assistant.
+    Voice,
+    /// Sons brefs : notifications, gestes et conversation.
+    Notice,
+    /// Minuteur terminé : s'entend même si les notifications sont coupées.
+    Alarm,
+    /// Musique, qui baisse quand l'assistant écoute ou parle.
+    Music,
+    /// Essai du matériel : le volume général seul.
+    Test,
+}
+
 /// Haut-parleur.
 #[async_trait]
 pub trait Speaker: Send + Sync {
-    /// Joue l'audio reçu et rend la main une fois le son terminé.
+    /// Joue l'audio reçu sur `lane` et rend la main une fois le son terminé.
     ///
     /// Abandonner le futur coupe le son.
     ///
     /// # Errors
     ///
     /// Échoue si le périphérique est absent ou occupé.
-    async fn play(&self, audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>) -> Result<(), Error>;
+    async fn play(
+        &self,
+        lane: Lane,
+        audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error>;
+
+    /// Dit qu'un échange commence ou finit : la musique s'efface pendant ce temps.
+    fn attend(&self, _busy: bool) {}
 }
 
 /// Demande venue de l'interface.
@@ -222,7 +244,23 @@ impl Session {
         }
     }
 
+    /// Fait entendre `lane` à son volume, pour le régler ; coupé si un échange commence.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le haut-parleur est absent ou occupé.
+    pub async fn sample(&self, lane: Lane) -> Result<(), Error> {
+        tokio::select! {
+            result = self.sound_on(lane, Sound::Notification) => result,
+            () = self.inner.started.notified() => Ok(()),
+        }
+    }
+
     async fn sound(&self, sound: Sound) -> Result<(), Error> {
+        self.sound_on(sound.lane(), sound).await
+    }
+
+    async fn sound_on(&self, lane: Lane, sound: Sound) -> Result<(), Error> {
         let Some((format, samples)) = sound.samples() else {
             return Ok(());
         };
@@ -231,7 +269,7 @@ impl Session {
             // Le haut-parleur a pu refuser : son erreur le dira.
             drop(sender.send((format, samples)).await);
         };
-        let (result, ()) = tokio::join!(self.inner.speaker.play(audio), feed);
+        let (result, ()) = tokio::join!(self.inner.speaker.play(lane, audio), feed);
         result
     }
 
@@ -273,7 +311,8 @@ impl Session {
         let (sender, audio) = mpsc::channel(QUEUE);
         let speech = async {
             let synthesis = tts.synthesize(text, sender);
-            let (synthesized, played) = tokio::join!(synthesis, self.inner.speaker.play(audio));
+            let playback = self.inner.speaker.play(Lane::Voice, audio);
+            let (synthesized, played) = tokio::join!(synthesis, playback);
             synthesized.and(played)
         };
         tokio::select! {
@@ -309,7 +348,7 @@ impl Session {
             // Le haut-parleur a pu refuser : son erreur le dira.
             drop(sender.send((AudioFormat::MIC, heard)).await);
         };
-        let (played, ()) = tokio::join!(self.inner.speaker.play(audio), feed);
+        let (played, ()) = tokio::join!(self.inner.speaker.play(Lane::Test, audio), feed);
         match played {
             Ok(()) => MicrophoneTest::Done,
             Err(error) => MicrophoneTest::Failed(error.message().to_owned()),
@@ -353,11 +392,14 @@ impl Session {
             }
             if command == Command::TestMicrophone {
                 // Ici, et non à part : le mot de réveil a rendu le micro.
+                self.inner.speaker.attend(true);
                 let step = self.test_microphone().await;
+                self.inner.speaker.attend(false);
                 self.emit(Event::Microphone(step));
                 continue;
             }
             self.inner.busy.store(true, Ordering::Relaxed);
+            self.inner.speaker.attend(true);
             self.inner.started.notify_waiters();
             let (end, ended) = oneshot::channel();
             let mut end = Some(end);
@@ -399,6 +441,7 @@ impl Session {
                 }
             };
             self.inner.busy.store(false, Ordering::Relaxed);
+            self.inner.speaker.attend(false);
         }
     }
 
@@ -612,7 +655,7 @@ impl Session {
         let (begin, ready) = oneshot::channel();
         let playback = async {
             self.hum(ready).await;
-            self.inner.speaker.play(audio).await
+            self.inner.speaker.play(Lane::Voice, audio).await
         };
         let synthesis = async {
             let mut sentences = Sentences::default();

@@ -1,18 +1,18 @@
-//! Micro et haut-parleur par les outils ALSA `arecord` et `aplay`.
+//! Micro et haut-parleur de l'appareil.
 //!
-//! Des programmes séparés évitent une dépendance à ALSA pour compiler, et se
-//! coupent net : arrêter la voix revient à arrêter le programme. Sur un PC, ils
-//! passent par `PipeWire`.
+//! Le micro passe par `arecord`, un programme à part qui se coupe net. Le haut-parleur est
+//! un [`Mixer`], qui superpose les sons. Sur un PC, les deux passent par `PipeWire`.
 
 use std::process::Stdio;
 
 use albertos_admin::device::Mode;
+use albertos_audio::Mixer;
 use albertos_core::Error;
 use albertos_core::config::Audio;
-use albertos_core::voice::{Microphone, Speaker};
+use albertos_core::voice::{Lane, Microphone, Speaker};
 use albertos_i18n::tr;
 use async_trait::async_trait;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncReadExt;
 use tokio::process::{Child, Command};
 use tokio::sync::mpsc;
 use wyoming::AudioFormat;
@@ -26,6 +26,9 @@ const CHUNK: usize = 1_600;
 /// Blocs de micro en attente ; au-delà, `arecord` patiente.
 const QUEUE: usize = 32;
 
+/// Présente, cette variable remplace le haut-parleur par un faux, pour la démonstration.
+const SILENT: &str = "ALBERTOS_SANS_SON";
+
 /// Carte des PC Intel dont le micro passe par la puce audio du processeur.
 const SOF_CARD: &str = "sofhdadsp";
 /// Même carte avec le pilote des versions d'avant la 0.4.0, qui ignorait ce micro.
@@ -36,6 +39,7 @@ const OLD_CARD: &str = "PCH";
 pub struct Alsa {
     /// Choix de la configuration, relu à chaque ouverture.
     config: std::sync::Arc<std::sync::RwLock<Audio>>,
+    mixer: Mixer,
 }
 
 impl Alsa {
@@ -43,7 +47,13 @@ impl Alsa {
     #[must_use]
     pub fn new(config: Audio) -> Self {
         open_mixers();
+        let mixer = if std::env::var_os(SILENT).is_some() {
+            Mixer::silent(config.clone())
+        } else {
+            Mixer::new(config.clone(), |chosen| target(chosen, Direction::Output))
+        };
         Self {
+            mixer,
             config: std::sync::Arc::new(std::sync::RwLock::new(config)),
         }
     }
@@ -55,8 +65,9 @@ impl Alsa {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let moved = (&current.input, &current.output) != (&config.input, &config.output);
-        *current = config;
+        *current = config.clone();
         drop(current);
+        self.mixer.set_config(config);
         if moved {
             open_mixers();
         }
@@ -153,12 +164,8 @@ fn target(chosen: &str, direction: Direction) -> String {
     }
 }
 
-/// Force du son joué. L'oreille entend mieux les petits écarts : le carré les étale.
-fn output_gain(volume: u8) -> f32 {
-    (f32::from(volume.clamp(Audio::QUIETEST, 100)) / 100.0).powi(2)
-}
-
-/// Force du son capté : rien à 0, tel quel à 50, quatre fois plus fort à 100.
+/// Force du son capté : rien à 0, tel quel à 50, quatre fois plus fort à 100. L'oreille
+/// entend mieux les petits écarts : le carré les étale.
 fn input_gain(volume: u8) -> f32 {
     (f32::from(volume.min(100)) / 50.0).powi(2)
 }
@@ -359,46 +366,16 @@ impl Microphone for Alsa {
 
 #[async_trait]
 impl Speaker for Alsa {
-    async fn play(&self, mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>) -> Result<(), Error> {
-        let Some((format, first)) = audio.recv().await else {
-            return Ok(());
-        };
-        let failed = |error: std::io::Error| {
-            Error::provider(tr!("Le haut-parleur est indisponible")).with_source(error)
-        };
-        let mut child = Command::new("aplay")
-            .args(arguments(
-                &target(&self.config().output, Direction::Output),
-                format,
-            )?)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .map_err(failed)?;
-        let mut stdin = child
-            .stdin
-            .take()
-            .ok_or_else(|| Error::provider(tr!("Le haut-parleur est indisponible")))?;
-        let mut volume = Volume::new(format);
-        let mut next = Some(first);
-        while let Some(chunk) = next {
-            let gain = output_gain(self.config().output_volume);
-            if stdin.write_all(&volume.apply(&chunk, gain)).await.is_err() {
-                break;
-            }
-            next = audio.recv().await.map(|(_, chunk)| chunk);
-        }
-        // Fermer l'entrée laisse `aplay` finir ce qu'il a reçu.
-        drop(stdin);
-        let status = child.wait().await.map_err(failed)?;
-        if status.success() {
-            Ok(())
-        } else {
-            complain("aplay", &mut child).await;
-            Err(Error::provider(tr!("Le haut-parleur est indisponible")))
-        }
+    async fn play(
+        &self,
+        lane: Lane,
+        audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error> {
+        self.mixer.play(lane, audio).await
+    }
+
+    fn attend(&self, busy: bool) {
+        self.mixer.attend(busy);
     }
 }
 
@@ -438,10 +415,8 @@ mod tests {
     }
 
     #[test]
-    fn borne_les_volumes() {
+    fn borne_la_sensibilite() {
         let same = |left: f32, right: f32| (left - right).abs() < 1e-6;
-        assert!(same(output_gain(100), 1.0) && same(output_gain(255), 1.0));
-        assert!(same(output_gain(0), output_gain(Audio::QUIETEST)));
         assert!(same(input_gain(0), 0.0) && same(input_gain(50), 1.0));
         assert!(same(input_gain(100), 4.0));
     }

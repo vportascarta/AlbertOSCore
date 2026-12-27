@@ -409,6 +409,9 @@ msgstr "Mot de passe"
 msgid "Mot de passe de « {} »"
 msgstr "Mot de passe de « {} »"
 
+msgid "Musique"
+msgstr "Musique"
+
 msgid "Ne pas déranger"
 msgstr "Ne pas déranger"
 
@@ -613,6 +616,9 @@ msgstr "Téléchargement de la version {}"
 msgid "Téléchargement…"
 msgstr "Téléchargement…"
 
+msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
+msgstr "Un minuteur s’entend toujours, même si les notifications sont à zéro."
+
 msgid "Un mot, un jour ou une date"
 msgstr "Un mot, un jour ou une date"
 
@@ -655,11 +661,17 @@ msgstr "Voir la mise à jour"
 msgid "Voir les notifications"
 msgstr "Voir les notifications"
 
+msgid "Voix d’Albert"
+msgstr "Voix d’Albert"
+
 msgid "Voix non configurée"
 msgstr "Voix non configurée"
 
 msgid "Volume"
 msgstr "Volume"
+
+msgid "Volume général"
+msgstr "Volume général"
 
 msgid "Widgets"
 msgstr "Widgets"

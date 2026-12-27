@@ -794,7 +794,7 @@ export component SettingsPage inherits HorizontalLayout {
                 if section == Section.widgets: WidgetsPage { }
                 if section == Section.talk: TalkSettings { }
                 if section == Section.notices: NoticesPage { }
-                if section == Section.sound: Group { SoundPicker { } }
+                if section == Section.sound: Group { SoundPicker { detailed: true; } }
             if section == Section.themes: ThemesPage { available: pane.width; }
                 if section == Section.screen: ScreenPage { }
                 if section == Section.language: LanguagePage { }

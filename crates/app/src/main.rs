@@ -280,6 +280,8 @@ fn connect(
                 control.offered(module, source, widgets);
             }
             match event {
+                // Un volume a pu changer par la voix ou l'administration.
+                Event::Settings { .. } => sound::show_volumes(&window, &control),
                 Event::Failure(_) => chime(&control, Sound::Error),
                 // Le module confirme une annulation : elle a déjà son propre son.
                 Event::Acted if refused.take().is_some_and(|at| at.elapsed() < ANSWER) => {}

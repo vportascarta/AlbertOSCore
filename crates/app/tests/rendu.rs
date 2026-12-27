@@ -21,8 +21,8 @@ use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{
     Card, Channel, EntryKind, Fact, FactGroup, Grip, Keys, Logic, MainWindow, ModuleRow,
-    NoticeAction, Page, RestMode as RestChoice, Section, SoundStep, State, Typing, UpdateInfo,
-    UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
+    NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel, SoundStep, State, Typing,
+    UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -579,7 +579,17 @@ fn banniere(bench: &Bench, mut all: Vec<Reminder>) {
     assert_eq!(state.get_notice_count(), 2);
     bench.apply(Event::Reminders(Vec::new()));
     state.set_shade(true);
-    bench.draw("notif-vide", 800, 480);
+    // Le volume du volet suit celui que l'on demande à la voix, même après un toucher.
+    let slider = || {
+        let picture = bench.draw("notif-vide", 800, 480);
+        picture[800 * 3 * 128..800 * 3 * 156].to_vec()
+    };
+    let before = slider();
+    bench.tap(300.0, 141.0);
+    state.set_sound_output_volume(30);
+    let quiet = slider();
+    state.set_sound_output_volume(80);
+    assert!(slider() == before && quiet != before);
     state.set_shade(false);
 }
 
@@ -1411,15 +1421,15 @@ fn regle_le_volume(bench: &Bench) {
     let set = Rc::new(RefCell::new(Vec::new()));
     bench.ui.global::<Logic>().on_choose_volume({
         let set = Rc::clone(&set);
-        move |input, value| set.borrow_mut().push((input, value))
+        move |level, value| set.borrow_mut().push((level, value))
     });
     let tried = Rc::new(Cell::new(0));
     bench.ui.global::<Logic>().on_test_speaker({
         let tried = Rc::clone(&tried);
-        move || tried.set(tried.get() + 1)
+        move |_| tried.set(tried.get() + 1)
     });
     bench.tap(VOLUME.0, VOLUME.1);
-    assert_eq!(*set.borrow(), [(false, 60)]);
+    assert_eq!(*set.borrow(), [(SoundLevel::General, 60)]);
     assert_eq!(tried.get(), 1, "le nouveau volume s'entend aussitôt");
 }
 

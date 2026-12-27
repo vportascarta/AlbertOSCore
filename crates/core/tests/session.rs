@@ -12,7 +12,7 @@ use albertos_core::provider::{
 };
 use albertos_core::reminder::{Action, Post, Reminders, Repeat};
 use albertos_core::tool::{Builtin, ToolOutput, ToolProvider};
-use albertos_core::voice::{Command, Microphone, Session, Speaker, Voice};
+use albertos_core::voice::{Command, Lane, Microphone, Session, Speaker, Voice};
 use albertos_core::{Assistant, Error, Event, Phase, background, clock, widget};
 use async_trait::async_trait;
 use jiff::ToSpan;
@@ -242,7 +242,11 @@ struct Output(Arc<Mutex<usize>>);
 
 #[async_trait]
 impl Speaker for Output {
-    async fn play(&self, mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>) -> Result<(), Error> {
+    async fn play(
+        &self,
+        _lane: Lane,
+        mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error> {
         while let Some((_, chunk)) = audio.recv().await {
             *self.0.lock().unwrap() += chunk.len();
         }
@@ -549,7 +553,11 @@ struct Timed(Arc<Mutex<(usize, usize)>>);
 
 #[async_trait]
 impl Speaker for Timed {
-    async fn play(&self, mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>) -> Result<(), Error> {
+    async fn play(
+        &self,
+        _lane: Lane,
+        mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error> {
         self.0.lock().unwrap().0 += 1;
         while let Some((format, chunk)) = audio.recv().await {
             let frames = chunk.len() / usize::from(format.width * format.channels);
@@ -657,7 +665,11 @@ struct Heard(Arc<Mutex<Vec<usize>>>);
 
 #[async_trait]
 impl Speaker for Heard {
-    async fn play(&self, mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>) -> Result<(), Error> {
+    async fn play(
+        &self,
+        _lane: Lane,
+        mut audio: mpsc::Receiver<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error> {
         let mut index = None;
         while let Some((format, chunk)) = audio.recv().await {
             let frames = chunk.len() / usize::from(format.width * format.channels);

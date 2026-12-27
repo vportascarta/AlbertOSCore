@@ -1,11 +1,11 @@
 //! Choix et essai du micro et du haut-parleur.
 
 use albertos_admin::Backend;
-use albertos_core::sound::Sound;
-use albertos_core::voice::Command;
+use albertos_core::voice::{Command, Lane};
+use albertos_core::volume::{Change, Target};
 use albertos_core::{Event, MicrophoneTest};
 use albertos_i18n::tr;
-use albertos_ui::{Logic, MainWindow, SoundStep, State};
+use albertos_ui::{Logic, MainWindow, SoundLevel, SoundStep, State};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tokio::sync::mpsc;
 
@@ -54,15 +54,16 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
     });
     logic.on_choose_volume({
         let (window, control) = (window.as_weak(), control.clone());
-        move |input, value| {
-            let mut audio = control.config().audio;
+        move |level, value| {
             let value = u8::try_from(value.clamp(0, 100)).unwrap_or(100);
-            if input {
-                audio.input_volume = value;
+            let result = if let Some((target, _)) = lane(level) {
+                control.set_volume(target, Change::To(value)).map(drop)
             } else {
-                audio.output_volume = value;
-            }
-            if let Err(error) = control.choose_audio(audio) {
+                let mut audio = control.config().audio;
+                audio.input_volume = value;
+                control.choose_audio(audio)
+            };
+            if let Err(error) = result {
                 control.report(&error);
             }
             if let Some(window) = window.upgrade() {
@@ -73,11 +74,15 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
     logic.on_test_speaker({
         let (window, control) = (window.as_weak(), control.clone());
         // L'interface tourne dans le contexte de tokio.
-        move || {
+        move |level| {
+            // Le micro n'a rien à faire entendre.
+            let Some((_, lane)) = lane(level) else {
+                return;
+            };
             step(&window, SoundStep::Playing, "");
             let (window, session) = (window.clone(), control.session().clone());
             tokio::spawn(async move {
-                match session.play(Sound::Notification).await {
+                match session.sample(lane).await {
                     Ok(()) => step(&window, SoundStep::Played, ""),
                     Err(error) => step(&window, SoundStep::Failed, error.message()),
                 }
@@ -128,11 +133,26 @@ fn step(window: &slint::Weak<MainWindow>, step: SoundStep, message: &str) {
     }));
 }
 
-fn show_volumes(window: &MainWindow, control: &Control) {
+/// Volume réglé par un curseur, et la voie qui le fait entendre ; rien pour le micro.
+fn lane(level: SoundLevel) -> Option<(Target, Lane)> {
+    match level {
+        SoundLevel::General => Some((Target::General, Lane::Test)),
+        SoundLevel::Voice => Some((Target::Voice, Lane::Voice)),
+        SoundLevel::Notices => Some((Target::Notices, Lane::Notice)),
+        SoundLevel::Music => Some((Target::Music, Lane::Music)),
+        SoundLevel::Microphone => None,
+    }
+}
+
+/// Montre les volumes enregistrés.
+pub fn show_volumes(window: &MainWindow, control: &Control) {
     let audio = control.config().audio;
     let state = window.global::<State>();
     state.set_sound_input_volume(audio.input_volume.into());
     state.set_sound_output_volume(audio.output_volume.into());
+    state.set_sound_voice_volume(audio.voice_volume.into());
+    state.set_sound_notice_volume(audio.notice_volume.into());
+    state.set_sound_music_volume(audio.music_volume.into());
 }
 
 /// Relit les périphériques sur un autre fil : interroger ALSA prend du temps.

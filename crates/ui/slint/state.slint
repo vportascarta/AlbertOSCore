@@ -8,6 +8,7 @@ export enum Section { widgets, talk, notices, sound, themes, screen, language, n
 export enum WelcomeStep { language, code, wifi, sound, finish }
 export enum RestMode { off, schedule, always }
 
+export enum SoundLevel { general, voice, notices, music, microphone }
 export enum SoundStep { idle, playing, played, listening, replaying, heard, silent, failed }
 
 export enum WifiStep { unavailable, idle, scanning, connecting, failed }
@@ -151,6 +152,9 @@ export global State {
     in property <string> sound-message;
     in property <int> sound-input-volume: 50;
     in property <int> sound-output-volume: 80;
+    in property <int> sound-voice-volume: 100;
+    in property <int> sound-notice-volume: 100;
+    in property <int> sound-music-volume: 100;
 
     in property <[Channel]> channels;
     in property <bool> notify-sound;
@@ -259,8 +263,8 @@ export global Logic {
 
     callback list-sound();
     callback choose-sound(input: bool, index: int);
-    callback choose-volume(input: bool, value: int);
-    callback test-speaker();
+    callback choose-volume(level: SoundLevel, value: int);
+    callback test-speaker(level: SoundLevel);
     callback test-microphone();
 
     callback open-history();

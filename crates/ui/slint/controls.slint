@@ -36,6 +36,10 @@ export global Grip {
 // Nom et valeur au-dessus d'une barre ; toute la hauteur se saisit du doigt.
 export component TintSlider inherits Rectangle {
     in property <SliderItem> item;
+    // Suit une valeur changée ailleurs, sauf sous le doigt.
+    in property <bool> follows;
+    private property <float> wanted: root.item.value;
+    changed wanted => { if root.follows && !touch.pressed { root.value = root.wanted; } }
     callback chosen(float);
     private property <color> tint: Look.tint(root.item.tint);
     private property <bool> painted: root.item.colors.length > 1;

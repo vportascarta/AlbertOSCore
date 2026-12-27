@@ -2,6 +2,7 @@ import { ButtonIntent, ControlSize, KitButton, KitIcon, KitIconButton, KitProgre
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
 import { ActionButton } from "action.slint";
+import { VolumeSlider } from "sound.slint";
 import { Logic, Notice, NoticeAction, NoticeKind, Page, State } from "state.slint";
 
 // Gestes d'une notification, les mêmes dans la bannière et dans le volet.
@@ -224,7 +225,7 @@ export component Shade inherits Rectangle {
     TouchArea { enabled: root.shown; clicked => { State.shade = false; } }
     Rectangle {
         width: min(640px, root.width - 2 * Look.margin);
-        height: min(root.height - 2 * Look.margin, header.preferred-height + list.preferred-height + 3 * Look.margin);
+        height: min(root.height - 2 * Look.margin, header.preferred-height + volume.preferred-height + list.preferred-height + 4 * Look.margin);
         y: Look.margin + (root.arrival - 1) * 24px;
         opacity: root.arrival;
         border-radius: 20px;
@@ -259,6 +260,10 @@ export component Shade inherits Rectangle {
                     label: @tr("Fermer");
                     activated => { State.shade = false; }
                 }
+            }
+            volume := HorizontalLayout {
+                padding-right: Look.margin;
+                VolumeSlider { }
             }
             KitScrollArea {
                 vertical-stretch: 1;

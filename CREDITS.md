@@ -34,6 +34,7 @@ AlbertOS repose sur le travail de ces projets. Leurs licences restent les leurs 
 | [rustls](https://github.com/rustls/rustls) par tokio-rustls, [rcgen](https://github.com/rustls/rcgen) | HTTPS et certificat | MIT ou Apache-2.0 |
 | [AWS-LC](https://github.com/aws/aws-lc-rs) | Cryptographie | ISC et Apache-2.0 |
 | [SQLite](https://sqlite.org) par [rusqlite](https://github.com/rusqlite/rusqlite) | Historique, journal et rappels | Domaine public ; MIT |
+| [cpal](https://github.com/RustAudio/cpal), sur [alsa-lib](https://www.alsa-project.org) | Sortie du son | Apache-2.0 ; LGPL-2.1 ou ultérieure |
 | [Serde](https://serde.rs), [serde_json](https://github.com/serde-rs/json), [toml](https://github.com/toml-rs/toml) | Lecture et écriture des données | MIT ou Apache-2.0 |
 | [rspolib](https://github.com/mondeja/rspolib) | Lecture des traductions, à la compilation | MIT |
 | [Jiff](https://github.com/BurntSushi/jiff) | Dates, heures et fuseaux | MIT ou Unlicense |

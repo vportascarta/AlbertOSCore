@@ -355,6 +355,9 @@ msgstr "Apagar todas as conversas, e com elas todo o registro dos módulos? Não
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "Foi apagada no dispositivo, ou não está mais entre as 500 últimas."
 
+msgid "Elle baisse seule quand Albert écoute ou parle."
+msgstr "Ela abaixa sozinha quando o Albert escuta ou fala."
+
 msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
 msgstr "Elas chegam antes e podem funcionar mal. Para voltar às versões estáveis, o dispositivo espera a próxima que seja mais recente."
 
@@ -646,6 +649,9 @@ msgstr "Palavra de ativação"
 msgid "Mots écoutés"
 msgstr "Palavras ouvidas"
 
+msgid "Musique"
+msgstr "Música"
+
 msgid "Mémoire"
 msgstr "Memória"
 
@@ -696,6 +702,9 @@ msgstr "Abrir o menu"
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Fale com o dispositivo ou escreva um pedido: cada etapa aparecerá aqui."
+
+msgid "Part du volume général, en pourcentage."
+msgstr "Parte do volume geral, em porcentagem."
 
 msgid "Permettre d’utiliser les outils"
 msgstr "Permitir usar as ferramentas"
@@ -991,6 +1000,9 @@ msgstr "Baixando a versão {version}…"
 msgid "Télécharger"
 msgstr "Baixar"
 
+msgid "Un minuteur s’entend toujours, même à zéro."
+msgstr "Um timer sempre é ouvido, mesmo em zero."
+
 msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
 msgstr "Um módulo adiciona ferramentas ao assistente e blocos à tela. Escolha um na loja, abaixo, ou instale um arquivo .wasm."
 
@@ -1039,11 +1051,14 @@ msgstr "Ver as trocas dele"
 msgid "Voix"
 msgstr "Voz"
 
-msgid "Volume"
-msgstr "Volume"
+msgid "Voix d’Albert"
+msgstr "Voz do Albert"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Volume do microfone, {level}% no pico."
+
+msgid "Volume général"
+msgstr "Volume geral"
 
 msgid "Vérifier"
 msgstr "Verificar"

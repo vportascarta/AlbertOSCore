@@ -355,6 +355,9 @@ msgstr "¿Borrar todas las conversaciones, y con ellas todo el registro de los m
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "Se ha borrado en el dispositivo, o ya no está entre las 500 últimas."
 
+msgid "Elle baisse seule quand Albert écoute ou parle."
+msgstr "Baja sola cuando Albert escucha o habla."
+
 msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
 msgstr "Llegan antes y pueden funcionar mal. Para volver a las versiones estables, el dispositivo espera la próxima que sea más reciente."
 
@@ -646,6 +649,9 @@ msgstr "Palabra de activación"
 msgid "Mots écoutés"
 msgstr "Palabras escuchadas"
 
+msgid "Musique"
+msgstr "Música"
+
 msgid "Mémoire"
 msgstr "Memoria"
 
@@ -696,6 +702,9 @@ msgstr "Abrir el menú"
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Habla al dispositivo o escríbele una petición: cada paso aparecerá aquí."
+
+msgid "Part du volume général, en pourcentage."
+msgstr "Parte del volumen general, en porcentaje."
 
 msgid "Permettre d’utiliser les outils"
 msgstr "Permitirle usar las herramientas"
@@ -991,6 +1000,9 @@ msgstr "Descargando la versión {version}…"
 msgid "Télécharger"
 msgstr "Descargar"
 
+msgid "Un minuteur s’entend toujours, même à zéro."
+msgstr "Un temporizador siempre se oye, incluso a cero."
+
 msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
 msgstr "Un módulo añade herramientas al asistente y mosaicos a la pantalla. Elige uno en la tienda, más abajo, o instala un archivo .wasm."
 
@@ -1039,11 +1051,14 @@ msgstr "Ver sus intercambios"
 msgid "Voix"
 msgstr "Voz"
 
-msgid "Volume"
-msgstr "Volumen"
+msgid "Voix d’Albert"
+msgstr "Voz de Albert"
 
 msgid "Volume du micro, {level} % au plus fort."
 msgstr "Volumen del micrófono, {level} % como máximo."
+
+msgid "Volume général"
+msgstr "Volumen general"
 
 msgid "Vérifier"
 msgstr "Comprobar"

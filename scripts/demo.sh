@@ -22,7 +22,7 @@ export ALBERTOS_DEMO_POLICES="$polices"
 mkdir -p "$sortie"
 # La vidéo et les plaquettes montrent un appareil complet, pas ce PC.
 comme_appareil() { ALBERTOS_MODE=os; export ALBERTOS_MODE; }
-faux_son() { PATH="$racine/crates/demo/son:$PATH"; export PATH; }
+faux_son() { PATH="$racine/crates/demo/son:$PATH"; ALBERTOS_SANS_SON=1; export PATH ALBERTOS_SANS_SON; }
 [ -z "$son" ] || faux_son
 
 case $commande in

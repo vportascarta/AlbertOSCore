@@ -346,6 +346,9 @@ msgstr "Fim pedido pelo botão"
 msgid "Fin {due}"
 msgstr "Termina {due}"
 
+msgid "Format de son non géré"
+msgstr "Formato de som não suportado"
+
 msgid "Forêt"
 msgstr "Floresta"
 
@@ -396,6 +399,9 @@ msgstr "Intervalo em minutos, pelo menos 5: 60 para cada hora. No lugar de time"
 
 msgid "JSON Wyoming invalide : {error}"
 msgstr "JSON do Wyoming inválido: {error}"
+
+msgid "L'appareil s'arrête"
+msgstr "O dispositivo está desligando"
 
 msgid "LLM de repli"
 msgstr "LLM reserva"
@@ -703,6 +709,9 @@ msgstr "Nada foi feito ainda: esta ferramenta aguarda que a pessoa toque no bot�
 msgid "Rouvre le micro après ta réponse. À appeler seulement si la personne doit continuer, par exemple pour dicter une liste ou jouer, et que tu ne poses pas de question."
 msgstr "Reabre o microfone após a sua resposta. Chame só se a pessoa precisar continuar, por exemplo para ditar uma lista ou jogar, e você não fizer uma pergunta."
 
+msgid "Règle le volume de cet appareil. Donne « level » pour un volume précis, ou « change » pour plus fort ou moins fort : 20 ou -20 si la personne ne dit pas de combien."
+msgstr "Ajusta o volume deste dispositivo. Informe “level” para um volume exato, ou “change” para mais alto ou mais baixo: 20 ou -20 se a pessoa não disser quanto."
+
 msgid "Réglage : {key} « {label} » {kind}, par défaut « {default} »"
 msgstr "Configuração: {key} “{label}” {kind}, padrão “{default}”"
 
@@ -825,6 +834,18 @@ msgstr "Versão {version}"
 
 msgid "Voix"
 msgstr "Voz"
+
+msgid "Volume de la musique : {level} %"
+msgstr "Volume da música: {level}%"
+
+msgid "Volume de la voix : {level} %"
+msgstr "Volume da voz: {level}%"
+
+msgid "Volume des notifications : {level} %"
+msgstr "Volume das notificações: {level}%"
+
+msgid "Volume général : {level} %"
+msgstr "Volume geral: {level}%"
 
 msgid "Widgets"
 msgstr "Widgets"
@@ -1027,6 +1048,9 @@ msgstr "descrição do módulo ilegível"
 msgid "dimanche"
 msgstr "domingo"
 
+msgid "donne « level » ou « change »"
+msgstr "informe “level” ou “change”"
+
 msgid "données du module non effacées"
 msgstr "os dados do módulo não foram apagados"
 
@@ -1092,6 +1116,9 @@ msgstr "fevereiro"
 
 msgid "garder des données sur l’appareil, {storage} Mo au plus"
 msgstr "guardar dados no dispositivo, no máximo {storage} MB"
+
+msgid "general : tout l'appareil, si la personne ne précise pas. voice : ta voix seulement"
+msgstr "general: o dispositivo inteiro, se a pessoa não especificar. voice: só a sua voz"
 
 msgid "geste sans son"
 msgstr "gesto sem som"
@@ -1522,6 +1549,9 @@ msgstr "valor longo demais: {max} bytes no máximo"
 msgid "vendredi"
 msgstr "sexta-feira"
 
+msgid "volume inconnu : {other}"
+msgstr "volume desconhecido: {other}"
+
 msgid "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
 msgstr "widget incoerente: quantidade diferente de rótulos e valores, ou de colunas e células"
 
@@ -1603,6 +1633,9 @@ msgstr "{name} começa."
 msgid "{name} demande : {names}"
 msgstr "{name} pede: {names}"
 
+msgid "{name} est absent"
+msgstr "{name} está ausente"
+
 msgid "{name} est annulé."
 msgstr "Cancelado: {name}."
 
@@ -1682,6 +1715,9 @@ msgstr "Tela conectada"
 
 msgid "État"
 msgstr "Estado"
+
+msgid "à-coup du son"
+msgstr "falha momentânea no som"
 
 msgid "échange interrompu"
 msgstr "troca interrompida"

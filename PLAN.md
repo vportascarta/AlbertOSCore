@@ -70,7 +70,7 @@ Un guide par lecteur : [core](docs/core.md) ici ; utilisation dans le dépôt du
 
 - **Dernières versions partout :** Rust 1.98 au minimum (exigé par Wasmtime 52) et dernière version stable de Buildroot plutôt que la LTS. Buildroot 2026.11 fournit Rust 1.99, donc il compile l’application lui-même.
 - **Composants Slint à part** (`crates/ui`) : Slint génère du code `unsafe`, interdit partout ailleurs.
-- **Son par `arecord` et `aplay`** : rien d’ALSA pour compiler, et couper la voix revient à arrêter un programme.
+- **Son :** le haut-parleur passe par `cpal`, qui sait quand un son sort et permet de les superposer ; il demande les en-têtes d’ALSA pour compiler (26 décembre 2026, à la place d’`aplay`). Le micro reste sur `arecord`, un programme que l’on arrête net.
 - **Rendu logiciel sur x86\_64** (`SLINT_BACKEND=linuxkms-software`) : aucun pilote OpenGL dans l’image. La variante `device-gpu` servira au Pi.
 - **Claude par son SDK Rust officiel**, encore en bêta.
 - **Aucun module dans l’image** (24 décembre 2026) : copiés au premier démarrage seulement, ils n’étaient jamais mis à jour. Un appareil neuf démarre sans module et on les installe par un fichier `.wasm`, pris dans le magasin du site.
@@ -390,12 +390,12 @@ flowchart TD
 
 ## Suite proposée : étapes 12 à 19
 
-24 décembre 2026 · **proposition à approuver.** Seul le volume général de l'étape 13 est déjà fait (0.4.0). Les versions citées ont été vérifiées ce jour-là.
+24 décembre 2026 · **proposition à approuver**, étape par étape. L'étape 12 est faite ; la 13 a été approuvée et faite le 26 décembre 2026. Les versions citées ont été vérifiées ce jour-là.
 
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
 | 12. API des modules à interfaces versionnées | **Fait (0.11.0-beta.1)** : API v1.beta1 ; la cohabitation des versions vient avec la v1 | |
-| 13. Mélangeur et volumes | Volumes séparés, sons qui se superposent | |
+| 13. Mélangeur et volumes | **Fait (0.11.0-beta.5)**, à essayer sur un haut-parleur USB : volumes séparés, sons qui se superposent | |
 | 14. Pages de widgets | Plusieurs pages de repos | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
 | 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
@@ -452,14 +452,16 @@ L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la po
 
 ### 13. Mélangeur et volumes
 
-**Déjà fait (0.4.0) :** un volume général et la sensibilité du micro, réglés à l'accueil, dans Réglages > Son et dans l'administration. Il reste les volumes séparés et le mélange.
+**Fait le 26 décembre 2026.** Le mélange a été mesuré sur un PC, par ALSA et une sortie PipeWire virtuelle : trois sons superposés, musique à 20 % pendant la voix, puis revenue. **Reste :** l'essai sur le PC réel et un vrai haut-parleur USB.
 
-**Problème :** chaque son lance son propre `aplay`. Sur l'appareil, un haut-parleur choisi (`plughw`) n'accepte qu'un programme à la fois : une notification pendant la musique échouerait.
+**Problème de départ :** chaque son lançait son propre `aplay`. Sur l'appareil, un haut-parleur choisi (`plughw`) n'accepte qu'un programme à la fois : une notification pendant la musique aurait échoué.
 
 - **Nouveau `crates/audio`** : une seule sortie ouverte, avec trois voies (voix, notifications, musique), chacune avec son volume, et un volume général. `Speaker` devient une voie du mélangeur ; `arecord` reste pour le micro.
 - **`cpal` remplace `aplay`** : Sendspin doit savoir à quel instant un son sort, ce qu'un tube vers `aplay` ne dit pas. Il faudra les en-têtes d'ALSA pour compiler : la décision « rien d'ALSA pour compiler » tombe.
 - **Baisse automatique :** la musique descend quand Albert écoute ou parle, et remonte ensuite.
-- **Minuteurs :** jamais sous 20 %, même si les notifications sont coupées.
+- **Minuteurs :** jamais sous 20 %, même si les notifications sont coupées. Ils baissent aussi la musique ; une simple notification passe par-dessus.
+- **Sortie :** ouverte au premier son, refermée après cinq secondes de silence, 48 kHz stéréo. L'heure de sortie de chaque bloc est connue ; l'étape 18 s'en servira.
+- **La voie musique** n'a pas encore de lecteur : son curseur se règle et s'essaie, sans plus, jusqu'à l'étape 18.
 - **Où régler :** les curseurs des trois voies s'ajoutent à Réglages > Son et à la page de configuration ; le volume général va aussi dans le volet ; et la voix (« baisse la musique »), par un outil `set_volume` du core.
 
 **Fini quand :** une notification et une phrase se superposent à un son long, sur un vrai haut-parleur USB choisi à la main.

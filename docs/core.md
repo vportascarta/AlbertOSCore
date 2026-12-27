@@ -23,7 +23,7 @@ Linux x86\_64 avec :
 | --- | --- |
 | Le programme | Rust stable récent (`rust-version` dans `Cargo.toml`), un compilateur C et CMake |
 | Les modules | `rustup target add wasm32-wasip2` |
-| Le son sur PC | `arecord` et `aplay` (paquet `alsa-utils`) |
+| Le son | `libasound2-dev` et `pkg-config` pour compiler ; `arecord` (paquet `alsa-utils`) pour le micro |
 | L'image | Docker, 25 Go libres, `openssl` |
 | Les essais de l'image | `qemu-system-x86`, `ovmf`, accès à KVM |
 | Les tests avec la vraie bibliothèque vocale | Python et `pip install wyoming` dans un environnement virtuel |
@@ -40,6 +40,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | Dossier | Rôle |
 | --- | --- |
 | `crates/core` | Assistant, voix, outils, configuration, journal, base SQLite. Ne connaît ni écran, ni fournisseur, ni domotique |
+| `crates/audio` | Mélangeur : une seule sortie ALSA, par `cpal`, où les sons s'additionnent chacun à son volume |
 | `crates/llm` | Adaptateurs Claude et compatible OpenAI |
 | `crates/wyoming` | Client des services vocaux locaux |
 | `crates/host` | Fait tourner les modules WebAssembly et applique leurs permissions |
@@ -57,6 +58,8 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `AlbertOSModules`, avec les modules et leur guide, et celui du site, privé, avec le guide d'utilisation, le magasin de modules et le serveur. Rien ici ne dépend du dernier : il vient prendre ce que celui-ci prépare. `ALBERTOS_MODULES` désigne le premier s'il est ailleurs.
 
 **Une demande :** `Session` (`core/voice.rs`) écoute et transcrit, `Assistant` (`core/assistant.rs`) dialogue avec le modèle et appelle les outils, puis `Event` décrit chaque étape. `View` (`app/view.rs`) traduit ces événements pour Slint. Le journal et les traces passent par `core/journal.rs` et `core/conversation.rs`.
+
+**Le son :** chaque son part sur une voie, `Lane` (`core/voice.rs`) : voix, notification, minuteur, musique ou essai. `Mixer` (`crates/audio`) convertit tout en 48 kHz stéréo, additionne et baisse la musique pendant un échange. Il ouvre la carte au premier son et la referme après cinq secondes de silence. L'outil `set_volume` est dans `core/volume.rs`. Pour essayer un vrai haut-parleur, qui doit laisser entendre trois notes superposées pendant dix secondes : `cargo run -p albertos-audio --example superposer -- plughw:CARD=USB,DEV=0`.
 
 **Sans demande :** `core/reminder.rs` garde minuteurs, rappels, tâches et notifications dans SQLite et surveille les échéances. `core/background.rs` les fait sonner et mène les tâches avec `Assistant::check`, muet à l'écran et sans mémoire de la conversation. Un outil peut s'exclure de ces tâches avec `ToolProvider::in_background`. **Notifications des modules :** `Notifier` (`host/instance.rs`) vérifie le canal, `Reminders::post` applique le choix de la personne et reconnaît ce qui a déjà été vu, et `Assistant::analyze` traite le texte comme une donnée étrangère, sans outils par défaut. Les sons sont dans `crates/core/sounds`, en WAV non compressé.
 

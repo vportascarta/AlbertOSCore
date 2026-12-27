@@ -28,6 +28,7 @@ mod sentence;
 pub mod sound;
 pub mod tool;
 pub mod voice;
+pub mod volume;
 pub mod widget;
 
 /// Nom donné aux serveurs joints. Un pare-feu peut bannir qui n'en donne pas ; celui-ci a la
