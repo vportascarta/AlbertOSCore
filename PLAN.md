@@ -663,6 +663,7 @@ Fait en dehors des versions :
 À faire, relevé sur le PC réel avec la 0.11.0 :
 
 - [ ] **Glissement entre les pages de widgets :** le panneau de gauche, avec le visage, doit rester au-dessus. Pendant l’animation, les widgets doivent passer dessous.
+- [ ] **Icônes des pages, en bas :** leur ajouter une petite marge ; elles sont trop serrées contre le bord de l’écran et les widgets.
 
 Corrigé dans la 0.11.0, après la dernière bêta ; vérifié dans QEMU :
 
