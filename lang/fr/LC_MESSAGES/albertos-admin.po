@@ -523,6 +523,9 @@ msgstr "Le fichier de ce module a changé. La nouvelle version attend ton accord
 msgid "Le magasin est vide."
 msgstr "Le magasin est vide."
 
+msgid "Le micro ne s’ouvre alors qu’avec le bouton. Aussi sur l’écran, à côté du visage."
+msgstr "Le micro ne s’ouvre alors qu’avec le bouton. Aussi sur l’écran, à côté du visage."
+
 msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "Le module ne dit pas à quoi sert cette adresse."
 
@@ -681,6 +684,9 @@ msgstr "Mémoire"
 
 msgid "Ne pas déranger"
 msgstr "Ne pas déranger"
+
+msgid "Ne pas écouter le mot de réveil"
+msgstr "Ne pas écouter le mot de réveil"
 
 msgid "Ne rien montrer"
 msgstr "Ne rien montrer"

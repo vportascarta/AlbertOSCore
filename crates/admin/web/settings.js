@@ -343,6 +343,7 @@ export function voice(root) {
       tab("stt", t("Transcription"), h("p", { class: "about" }, t("Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé.")), local(stops, "speech", "speech"), h("h3", {}, t("Par un serveur")), speech("stt", 10300)),
       tab("tts", t("Synthèse"), h("p", { class: "about" }, t("Lit les réponses à voix haute. Sans elle, elles restent écrites.")), local(stops, "voice", "voice"), h("h3", {}, t("Par un serveur")), speech("tts", 10200)),
       tab("wake", t("Mot de réveil"), h("p", { class: "about" }, t("Ouvre le micro sans toucher l’écran. L’écoute reste chez toi.")),
+        toggle(["wake", "paused"], t("Ne pas écouter le mot de réveil"), t("Le micro ne s’ouvre alors qu’avec le bouton. Aussi sur l’écran, à côté du visage.")),
         local(stops, "word", "word", ownWord), h("h3", {}, t("Par un serveur")),
         field(["wake", "address"], t("Adresse d’openWakeWord"), { placeholder: t("serveur:10400"), hint: t("Vide, seul le bouton ouvre le micro.") }),
         field(["wake", "names"], t("Mots écoutés"), { placeholder: "ok_nabu, hey_jarvis", hint: t("Séparés par des virgules. Vide, tous ceux du service.") }, LIST)),

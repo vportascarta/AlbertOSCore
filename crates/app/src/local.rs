@@ -190,6 +190,14 @@ pub fn connect(window: &MainWindow, control: &Control) {
             }
         }
     });
+    logic.on_pause_wake({
+        let control = control.clone();
+        move |paused| {
+            if let Err(error) = control.pause_wake(paused) {
+                control.report(&error);
+            }
+        }
+    });
     logic.on_try_voice({
         let control = control.clone();
         move || {
@@ -215,6 +223,9 @@ pub fn show(window: &MainWindow, control: &Control) {
         .iter()
         .find(|entry| entry.id == config.local.word && entry.state == Progress::Installed);
     state.set_wake_word(word.map_or_default(|entry| entry.name.clone()).into());
+    let wakes = word.is_some() || !config.wake.address.is_empty();
+    state.set_wake_possible(wakes);
+    state.set_wake_paused(config.wake.paused);
     let of = |kind| {
         let mut local = config.local.clone();
         let chosen = std::mem::take(slot(&mut local, kind));

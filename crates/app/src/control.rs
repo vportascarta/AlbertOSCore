@@ -385,7 +385,20 @@ impl Control {
     fn voice(&self, config: &Config) -> Result<Voice, Error> {
         let mut voice = albertos_llm::voice(config)?;
         local::complete(&mut voice, config, &self.inner.library, &self.inner.engines);
+        if config.wake.paused {
+            voice.wake = None;
+        }
         Ok(voice)
+    }
+
+    /// Cesse d'écouter le mot de réveil, ou recommence.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn pause_wake(&self, paused: bool) -> Result<(), Error> {
+        self.change(|config| config.wake.paused = paused)?;
+        self.refresh_voice()
     }
 
     /// Reprend les services vocaux : un modèle vient d'arriver, de partir ou d'être choisi.

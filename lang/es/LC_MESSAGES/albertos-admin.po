@@ -523,6 +523,9 @@ msgstr "El archivo de este módulo ha cambiado. La nueva versión espera tu auto
 msgid "Le magasin est vide."
 msgstr "La tienda está vacía."
 
+msgid "Le micro ne s’ouvre alors qu’avec le bouton. Aussi sur l’écran, à côté du visage."
+msgstr "El micrófono solo se abre entonces con el botón. También en la pantalla, junto a la cara."
+
 msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "El módulo no dice para qué sirve esta dirección."
 
@@ -681,6 +684,9 @@ msgstr "Memoria"
 
 msgid "Ne pas déranger"
 msgstr "No molestar"
+
+msgid "Ne pas écouter le mot de réveil"
+msgstr "No escuchar la palabra de activación"
 
 msgid "Ne rien montrer"
 msgstr "No mostrar nada"

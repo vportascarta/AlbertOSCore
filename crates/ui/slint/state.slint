@@ -182,6 +182,9 @@ export global State {
     in property <bool> word-local;
     // Ce qu'il faut dire pour réveiller l'assistant ; vide si l'appareil ne le sait pas.
     in property <string> wake-word;
+    // Vrai si un mot de réveil est réglé ; puis si on a cessé de l'écouter.
+    in property <bool> wake-possible;
+    in property <bool> wake-paused;
 
     in property <[Channel]> channels;
     in property <bool> notify-sound;
@@ -316,6 +319,8 @@ export global Logic {
     // Revient au serveur pour l'usage 0 (écoute), 1 (voix) ou 2 (mot de réveil).
     callback drop-local(kind: int);
     callback try-voice();
+    // Cesse d'écouter le mot de réveil, ou recommence.
+    callback pause-wake(paused: bool);
 
     callback open-history();
     callback read-talk(id: string);

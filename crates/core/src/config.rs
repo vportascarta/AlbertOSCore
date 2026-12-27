@@ -135,6 +135,9 @@ pub struct Wake {
     pub address: String,
     /// Modèles écoutés ; vide, tous ceux du service.
     pub names: Vec<String>,
+    /// Ne pas écouter pour l'instant : le micro ne s'ouvre qu'avec le bouton. Vaut aussi
+    /// pour le mot de l'appareil, et reste après un redémarrage.
+    pub paused: bool,
 }
 
 /// Voix dans l'appareil : identifiant du modèle de chaque usage ; vide, l'usage passe par

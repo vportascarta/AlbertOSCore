@@ -83,6 +83,28 @@ component PanelButton inherits Rectangle {
     touch := TouchArea { clicked => { root.activated(); } }
 }
 
+// Cesse d'écouter le mot de réveil, ou recommence. Coupé, il se voit de loin.
+component Ear inherits Rectangle {
+    private property <string> name: State.wake-paused ? @tr("Écouter de nouveau le mot de réveil") : @tr("Ne plus écouter le mot de réveil");
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: touch.pressed ? KitThemeContext.current.pressed
+        : State.wake-paused ? KitThemeContext.current.danger.with-alpha(0.18) : KitThemeContext.current.control-fill;
+    border-width: 1px;
+    border-color: State.wake-paused ? KitThemeContext.current.danger : KitThemeContext.current.control-border;
+    accessible-role: switch;
+    accessible-label: root.name;
+    accessible-checked: !State.wake-paused;
+    accessible-action-default => { touch.clicked(); }
+    KitIcon {
+        control-size: ControlSize.comfortable;
+        glyph: State.wake-paused ? LucideIcons.ear-off() : LucideIcons.ear();
+        ink: State.wake-paused ? KitThemeContext.current.danger : KitThemeContext.current.text-primary;
+    }
+    touch := TouchArea { clicked => { Logic.pause-wake(!State.wake-paused); Logic.touched(); } }
+}
+
 component Talk inherits ActionButton {
     private property <bool> busy: State.phase == Phase.thinking || State.phase == Phase.speaking;
     horizontal-stretch: 1;
@@ -141,12 +163,14 @@ export component VoicePanel inherits Rectangle {
                 width: 0.9 * min(parent.width, parent.height, 340px);
                 height: self.width;
             }
+            if State.wake-possible: Ear { x: parent.width - self.width; y: parent.height - self.height; }
         }
         Text {
             text: State.phase == Phase.listening ? @tr("Je t’écoute")
                 : State.phase == Phase.thinking ? @tr("Je réfléchis")
                 : State.phase == Phase.speaking ? @tr("Je réponds")
                 : State.phase == Phase.error ? @tr("Un problème est survenu")
+                : State.voice && State.wake-possible && State.wake-paused ? @tr("Mot de réveil coupé")
                 : State.voice && State.wake-word != "" ? @tr("Dis « {} »", State.wake-word)
                 : State.voice ? @tr("Prêt") : @tr("Voix non configurée");
             color: KitThemeContext.current.text-primary;

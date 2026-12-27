@@ -457,11 +457,17 @@ msgstr "Password for “{}”"
 msgid "Mot de réveil"
 msgstr "Wake word"
 
+msgid "Mot de réveil coupé"
+msgstr "Wake word off"
+
 msgid "Musique"
 msgstr "Music"
 
 msgid "Ne pas déranger"
 msgstr "Do not disturb"
+
+msgid "Ne plus écouter le mot de réveil"
+msgstr "Stop listening for the wake word"
 
 msgid "Ne rien montrer"
 msgstr "Show nothing"
@@ -783,6 +789,9 @@ msgstr "Upcoming"
 
 msgid "Écoute et historique"
 msgstr "Listening and history"
+
+msgid "Écouter de nouveau le mot de réveil"
+msgstr "Listen for the wake word again"
 
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Screen off. Touch to wake it"

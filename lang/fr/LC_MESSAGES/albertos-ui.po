@@ -457,11 +457,17 @@ msgstr "Mot de passe de « {} »"
 msgid "Mot de réveil"
 msgstr "Mot de réveil"
 
+msgid "Mot de réveil coupé"
+msgstr "Mot de réveil coupé"
+
 msgid "Musique"
 msgstr "Musique"
 
 msgid "Ne pas déranger"
 msgstr "Ne pas déranger"
+
+msgid "Ne plus écouter le mot de réveil"
+msgstr "Ne plus écouter le mot de réveil"
 
 msgid "Ne rien montrer"
 msgstr "Ne rien montrer"
@@ -783,6 +789,9 @@ msgstr "À venir"
 
 msgid "Écoute et historique"
 msgstr "Écoute et historique"
+
+msgid "Écouter de nouveau le mot de réveil"
+msgstr "Écouter de nouveau le mot de réveil"
 
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Écran éteint. Touche pour le réveiller"

@@ -134,6 +134,7 @@ fn bench(folder: &std::path::Path) -> Bench {
     let (events, received) = mpsc::unbounded_channel();
     let control = Control::new(folder, events).unwrap();
     past::connect(&ui, &control, &view);
+    local::connect(&ui, &control);
     // Le curseur du volet, fermé, est au même endroit : il ne doit pas prendre le geste.
     ui.global::<Logic>()
         .on_choose_volume(|_, _| panic!("le volume de l'appareil ne change pas"));
@@ -260,8 +261,17 @@ fn voix(bench: &Bench) {
     // Un mot ajouté à la main garde son texte, et le visage dit quoi dire.
     state.set_wake_word("OK Albert".into());
     state.set_voice(true);
+    state.set_wake_possible(true);
     state.set_page(Page::Home);
     bench.draw("mot");
+    // L'oreille coupe l'écoute, l'enregistre, et la reprend.
+    bench.drag((240.0, 320.0), (240.0, 320.0), 16, 0);
+    assert!(bench.control.config().wake.paused);
+    state.set_wake_possible(true);
+    state.set_wake_paused(true);
+    bench.draw("mot-coupe");
+    bench.drag((240.0, 320.0), (240.0, 320.0), 16, 0);
+    assert!(!bench.control.config().wake.paused);
 }
 
 /// Le même doigt défile, règle un curseur ou change de page.

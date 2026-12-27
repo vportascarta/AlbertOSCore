@@ -457,11 +457,17 @@ msgstr "Password di «{}»"
 msgid "Mot de réveil"
 msgstr "Parola di attivazione"
 
+msgid "Mot de réveil coupé"
+msgstr "Parola di attivazione disattivata"
+
 msgid "Musique"
 msgstr "Musica"
 
 msgid "Ne pas déranger"
 msgstr "Non disturbare"
+
+msgid "Ne plus écouter le mot de réveil"
+msgstr "Non ascoltare più la parola di attivazione"
 
 msgid "Ne rien montrer"
 msgstr "Non mostrare nulla"
@@ -783,6 +789,9 @@ msgstr "In arrivo"
 
 msgid "Écoute et historique"
 msgstr "Ascolto e cronologia"
+
+msgid "Écouter de nouveau le mot de réveil"
+msgstr "Ascoltare di nuovo la parola di attivazione"
 
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Schermo spento. Tocca per risvegliarlo"

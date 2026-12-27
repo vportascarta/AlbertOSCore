@@ -559,6 +559,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 - **Sur un PC, sans l'image :** pas de service à installer, AlbertOS lance le programme lui-même, avec les mêmes messages.
 - **Espace de travail séparé,** `engines/`, dans `AlbertOSCore` mais hors de son `Cargo.toml` : il part dans l'image avec le programme, mais ces bibliothèques C++, longues à compiler, ne doivent pas ralentir le reste.
 
+- **Ne pas écouter :** l'oreille sous le visage, ou un interrupteur de l'administration, coupe le mot de réveil, celui de l'appareil comme celui d'un serveur (0.11.0-beta.8). Le micro reste fermé ; seul « Parler » l'ouvre.
 - **Ton propre mot de réveil :** un fichier `.onnx` ajouté depuis l'administration, avec le texte à afficher, comme « OK Albert », montré partout à la place du nom du fichier. Le mot se choisit aussi à l'écran.
 - **Choix faits sur l'appareil :** pour chaque usage, « Dans cet appareil » ou un serveur, puis le modèle, sa taille et sa licence, son téléchargement et sa suppression.
 

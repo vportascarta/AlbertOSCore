@@ -457,11 +457,17 @@ msgstr "Contraseña de «{}»"
 msgid "Mot de réveil"
 msgstr "Palabra de activación"
 
+msgid "Mot de réveil coupé"
+msgstr "Palabra de activación desactivada"
+
 msgid "Musique"
 msgstr "Música"
 
 msgid "Ne pas déranger"
 msgstr "No molestar"
+
+msgid "Ne plus écouter le mot de réveil"
+msgstr "Dejar de escuchar la palabra de activación"
 
 msgid "Ne rien montrer"
 msgstr "No mostrar nada"
@@ -783,6 +789,9 @@ msgstr "Próximamente"
 
 msgid "Écoute et historique"
 msgstr "Escucha e historial"
+
+msgid "Écouter de nouveau le mot de réveil"
+msgstr "Volver a escuchar la palabra de activación"
 
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Pantalla apagada. Toca para despertarla"
