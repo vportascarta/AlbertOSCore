@@ -59,6 +59,7 @@ impl Bench {
         let limits = Limits {
             call: Duration::from_millis(1_500),
             restart: Duration::from_millis(50),
+            network: Duration::from_secs(2),
         };
         let journal = Journal::default();
         let database = Database::open(&folder.path().join("history.db")).unwrap();
@@ -95,6 +96,12 @@ impl Bench {
         result
             .map(|output| output.summary)
             .map_err(|error| error.message().to_owned())
+    }
+
+    /// Vrai si une tuile a été demandée au module, réussie ou non.
+    fn asked_tile(&self) -> bool {
+        let entries = self.journal.since(0);
+        entries.iter().any(|entry| entry.kind == Kind::Tile)
     }
 
     /// Attend la suite d'un bouton.
@@ -326,7 +333,25 @@ async fn un_module_suit_la_langue() {
     assert!(seen.contains(r#""language":"en""#), "{seen}");
 }
 
-/// Au démarrage de l'appareil, les modules partent avant le réseau.
+/// Sans réseau, la tuile attend, mais le module répond déjà ; passé la limite, il essaie.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn la_tuile_attend_le_reseau() {
+    let hosts = ["absent.invalid".to_owned()];
+    let bench = Bench::new(&config("essai", &hosts, &[]));
+    bench.until(State::Running).await;
+    bench.call("config", json!({})).await.unwrap();
+    sleep(Duration::from_millis(800)).await;
+    assert!(!bench.asked_tile(), "demandée sans réseau");
+    let asked = async {
+        while !bench.asked_tile() {
+            sleep(Duration::from_millis(20)).await;
+        }
+    };
+    timeout(Duration::from_secs(10), asked).await.unwrap();
+}
+
+/// Au démarrage de l'appareil, le service d'un module peut arriver après lui.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "demande les modules compilés"]
 async fn la_tuile_revient_vite_quand_le_reseau_arrive() {

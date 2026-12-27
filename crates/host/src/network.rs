@@ -7,8 +7,9 @@ use futures_util::{SinkExt, StreamExt};
 use reqwest::header::{HeaderValue, USER_AGENT};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method};
+use tokio::net::{UdpSocket, lookup_host};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
@@ -25,6 +26,53 @@ const MAX_SOCKETS: usize = 4;
 const QUEUE: usize = 64;
 /// Kibioctets de messages en attente par module : assez pour deux des plus gros.
 const WAITING: u32 = 32 * 1024;
+
+/// Pause entre deux essais, en attendant le réseau.
+const PROBE: Duration = Duration::from_millis(250);
+
+/// Attend qu'une des adresses de `hosts` se résolve et qu'une route y mène, `limit` au plus.
+/// Rien n'est envoyé à ces adresses. Sans adresse, il n'y a rien à attendre.
+pub(crate) async fn ready(hosts: Vec<String>, limit: Duration) {
+    let search = async {
+        while !hosts.is_empty() {
+            for host in &hosts {
+                if is_reachable(host).await {
+                    return;
+                }
+            }
+            sleep(PROBE).await;
+        }
+    };
+    // Passé ce délai, le module essaie quand même : son erreur dira ce qui manque.
+    drop(timeout(limit, search).await);
+}
+
+async fn is_reachable(host: &str) -> bool {
+    let Ok(url) = Url::parse(&format!("https://{}", host.trim())) else {
+        return false;
+    };
+    let (Some(name), Some(port)) = (url.host_str(), url.port_or_known_default()) else {
+        return false;
+    };
+    let name = name.trim_matches(['[', ']']);
+    let Ok(addresses) = lookup_host((name, port)).await else {
+        return false;
+    };
+    for address in addresses {
+        let local = if address.is_ipv4() {
+            "0.0.0.0:0"
+        } else {
+            "[::]:0"
+        };
+        // « Connecter » un socket UDP cherche seulement une route.
+        if let Ok(socket) = UdpSocket::bind(local).await
+            && socket.connect(address).await.is_ok()
+        {
+            return true;
+        }
+    }
+    false
+}
 
 /// Événement d'un WebSocket, destiné au module qui l'a ouvert.
 #[derive(Debug)]
@@ -275,6 +323,20 @@ fn is_approved(url: &Url, hosts: &[String]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn attend_que_le_reseau_mene_quelque_part() {
+        let start = std::time::Instant::now();
+        let long = Duration::from_mins(1);
+        ready(Vec::new(), long).await;
+        ready(vec!["127.0.0.1:8123".to_owned()], long).await;
+        ready(vec!["localhost".to_owned()], long).await;
+        assert!(start.elapsed() < long / 2, "déjà là");
+        let start = std::time::Instant::now();
+        let limit = Duration::from_millis(600);
+        ready(vec!["absent.invalid".to_owned()], limit).await;
+        assert!(start.elapsed() >= limit, "attend jusqu'à la limite");
+    }
 
     #[test]
     fn hotes_approuves() {

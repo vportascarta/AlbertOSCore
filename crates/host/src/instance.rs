@@ -458,6 +458,8 @@ pub struct Limits {
     pub call: Duration,
     /// Pause avant de relancer un module en panne : évite une boucle de plantages.
     pub restart: Duration,
+    /// Attente la plus longue du réseau avant la première tuile.
+    pub network: Duration,
 }
 
 impl Default for Limits {
@@ -466,6 +468,8 @@ impl Default for Limits {
             // Au-delà, la personne a cessé d'attendre.
             call: Duration::from_secs(30),
             restart: Duration::from_secs(10),
+            // Un Wi-Fi lent s'y connecte ; une adresse mal écrite se signale encore vite.
+            network: Duration::from_secs(15),
         }
     }
 }

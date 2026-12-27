@@ -10,7 +10,7 @@ use wasmtime::component::Component;
 
 use crate::instance::{Failure, Instance, MAX_MEMORY, Notifier, Runtime};
 use crate::manifest::Manifest;
-use crate::network::Incoming;
+use crate::network::{Incoming, ready};
 use crate::storage::Drawer;
 
 /// Écart minimal entre deux tuiles : regroupe une rafale de changements d'état.
@@ -117,6 +117,12 @@ struct Worker {
 impl Worker {
     async fn run(mut self, running: Running, mut queue: mpsc::Receiver<Request>) {
         let mut running = Some(running);
+        // Au démarrage de l'appareil, le réseau arrive après les modules : sans lui, la
+        // première tuile échouerait. Les demandes, elles, sont servies tout de suite.
+        let hosts = self.program.hosts.clone();
+        let network = ready(hosts, self.program.runtime.limits.network);
+        tokio::pin!(network);
+        let mut waiting = true;
         loop {
             let Some((mut instance, mut inbox)) = running.take() else {
                 // En panne : répondre aux demandes jusqu'à la relance.
@@ -154,7 +160,11 @@ impl Worker {
                     Ok(false) => Ok(()),
                     Err(failure) => Err(failure),
                 },
-                () = sleep_until(self.due) => self.refresh(&mut instance).await,
+                () = &mut network, if waiting => {
+                    waiting = false;
+                    Ok(())
+                }
+                () = sleep_until(self.due), if !waiting => self.refresh(&mut instance).await,
             };
             match result {
                 Err(Failure::Crash(error)) => {
@@ -195,7 +205,7 @@ impl Worker {
             widget::parse(&tile).map_err(|error| Failure::Refused(error.to_string()))
         });
         if widgets.is_err() {
-            // Au démarrage, le réseau arrive souvent après les modules.
+            // Le réseau, ou le service, revient souvent tout seul.
             self.due = now + retry_delay(self.failures, self.period);
             self.failures = self.failures.saturating_add(1);
         } else {

@@ -659,6 +659,10 @@ Fait en dehors des versions :
 
 ## À corriger
 
+Corrigé dans la 0.11.0-beta.9, pas encore publiée :
+
+- [x] **Modules lancés avant le réseau :** leur première tuile échouait à chaque démarrage. Chacun attend qu’une de ses propres adresses se résolve et qu’une route y mène, 15 secondes au plus ; un module sans adresse part tout de suite, et tous répondent aux demandes pendant ce temps. Sans Internet, ceux de la maison marchent donc quand même.
+
 Corrigé dans la 0.11.0-beta.8, relevé sur le PC réel avec la beta.7, et confirmé dessus. Un essai QEMU, `scripts/essayer-son.py`, écoute maintenant ce qui sort de l’image :
 
 - [x] **Haut-parleur choisi à la main « absent » :** `cpal` ne connaît que les noms qu’ALSA annonce, et l’image, au contraire d’Ubuntu, n’annonce pas ceux des cartes. La carte est cherchée aussi par son rang.
