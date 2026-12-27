@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.11.0-beta.8** publiée sur le canal bêta (26 décembre 2026), avec le mélangeur, les pages de widgets et la voix dans l’appareil, à essayer sur le PC réel ; dernière version stable : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.11.0-beta.9** publiée sur le canal bêta (26 décembre 2026), avec le mélangeur, les pages de widgets et la voix dans l’appareil, à essayer sur le PC réel ; dernière version stable : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -660,7 +660,7 @@ Fait en dehors des versions :
 
 ## À corriger
 
-Corrigé dans la 0.11.0-beta.9, pas encore publiée :
+Dans la 0.11.0-beta.9, à confirmer sur le PC réel :
 
 - [x] **Page Voix de l’administration trop chargée :** chaque usage commence par l’endroit où il se fait, dans l’appareil, sur le réseau, en ligne ou nulle part, puis ne montre que ses réglages. Le mot de réveil n’a pas de choix en ligne.
 - [x] **Menu Widgets peu clair :** la page de chaque widget se choisit sous son nom, et les pages passent avant les widgets.
