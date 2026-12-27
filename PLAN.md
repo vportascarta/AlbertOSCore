@@ -601,6 +601,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 | 18.5 Bluetooth | Le téléphone joue sur l'appareil, puis les enceintes | Une heure de musique d'un vrai téléphone, avec titre, artiste et commandes |
 | 18.6 Modules | Interface `media` de l'API : photo, puis ouvrir un média dans la page | Un module d'exemple fait jouer une adresse ; le module caméra montre une photo |
 | 18.7 Vidéo | Vidéo en direct ou d'un fichier, dans la page Média | Une caméra H.264 en direct sur le mini PC, sans gêner la voix ; charge mesurée et notée ici |
+| 18.8 Dossier partagé | `/data/media` par SMB, et le bouton « Ouvrir » | Un fichier déposé depuis Windows, macOS et Linux s'ouvre sur l'appareil ; disque plein et mauvais mot de passe essayés |
 
 `ffmpeg` est déjà dans l'image depuis la 0.15.0-beta.1, mais rien ne s'en sert encore. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après. La photo de la 18.6 ne demande que le programme isolé de la 18.1 : elle peut passer avant le reste, pour le module caméra.
 
@@ -608,7 +609,16 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 - **Page Média :** une sorte de page à part, sans grille de widgets, à côté des autres. Un rappel discret dans le panneau de la voix quand une autre page est affichée. Elle s'adapte à ce qui est ouvert :
   - **Son :** grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume. L'avancement ne s'affiche que si la durée est connue.
   - **Image ou vidéo :** elle prend la place de la pochette, avec le titre et la source autour, et le plein écran d'un toucher.
-  - **Rien d'ouvert :** les favoris, en pochettes à toucher.
+  - **Rien d'ouvert :** les favoris, en pochettes à toucher, et le bouton « Ouvrir ».
+- **Dossier partagé (décidé le 27 décembre 2026) :** `/data/media` reçoit de la musique, des images et des vidéos, déposées depuis un ordinateur par SMB, que Windows, macOS et Linux connaissent. Le bouton « Ouvrir » de la page Média ne montre que ce dossier. Un module n'y a pas accès : il ouvre une adresse du réseau, approuvée.
+  - **Le détail suivant est proposé, à approuver.**
+  - **Fermé par défaut,** ouvert dans l'administration, comme SSH. Un compte et un mot de passe propres au partage, jamais d'invité ni de SMB 1, et le port 445 ouvert dans le pare-feu seulement pendant ce temps.
+  - **Samba plutôt que `ksmbd` :** plus gros, mais il tourne hors du noyau et peut être isolé comme `albertos-engines`, avec `/data/media` pour seul dossier. `ksmbd` mettrait un serveur réseau dans le noyau. Taille à mesurer ; les deux sont dans Buildroot.
+  - **Place limitée,** réglable : `/data` contient aussi les réglages et les mises à jour, qu'un disque plein bloquerait.
+  - **Lecture seule pour AlbertOS,** par un service qui n'exécute rien. Les liens qui sortent du dossier sont refusés, et `ffmpeg` lit le fichier sans réseau.
+  - **À trouver sans adresse :** `albertos.local` marche déjà ; l'annonce mDNS le montrerait dans le Finder et sous Linux. L'Explorateur de Windows demande WS-Discovery : sinon, taper `\\albertos.local\media`.
+  - **Formats :** des fichiers personnels sont plus variés que des radios. À ajouter à `ffmpeg` : au moins AVI, MPEG-4, AC-3 et WebP. Le HEIC des iPhone est à étudier.
+  - **Retour à l'usine :** il efface aussi ce dossier ; l'écran doit le dire.
 - **Pochette :** celle que la source envoie, sinon celle trouvée en ligne si l'option est activée, sinon le logo de la station, sinon une image dessinée par l'appareil.
 - **Sortie propre à la musique (décidé le 27 décembre 2026) :** la musique peut jouer sur un autre haut-parleur que la voix et les notifications, par exemple une chaîne en USB ou une télé en HDMI. Dans Réglages > Son, un interrupteur « Autre sortie pour la musique », éteint au départ ; allumé, il montre la liste des haut-parleurs, avec un essai. Éteint, la musique suit la sortie normale, et le dernier choix est retenu. La page Média donne le même réglage ; il change sans arrêter la chanson.
   - Le mélangeur garde une sortie par carte. Si les deux choix désignent la même carte, il n'en ouvre qu'une : une carte n'accepte qu'un programme.
