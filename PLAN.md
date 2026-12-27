@@ -596,7 +596,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 - **Voix :** « mets Radio X », pause, suivant et volume, par des outils du core.
 - **Modules, ensuite :** une interface `music` dans l'API donnera au lecteur une adresse, un titre et une pochette, jamais du son.
 
-**Services de musique :** aucun accès simple et officiel pour un appareil autonome. Spotify refuse depuis peu les clés de lecture à `librespot`, selon les comptes. La piste à évaluer est le Bluetooth : le téléphone joue n'importe quel service sur l'appareil. Il faut l'ajouter à l'image, et le PC réel doit avoir une puce compatible.
+**Services de musique :** Spotify a un lecteur officiel sans écran, [Soloist](https://developer.spotify.com/personal/documentation/soloist), qui donne titre, pochette et commandes. Il n'est pas retenu pour l'instant : ses règles pour développeurs interdisent la commande par un assistant vocal et la superposition avec d'autres sons ; il demande Premium, une clé par personne et PipeWire ou PulseAudio ; ses versions expirent après 90 jours et ne peuvent pas être livrées dans l'image. `librespot`, non officiel, se voit refuser les clés de lecture sur certains comptes. La piste à évaluer est le Bluetooth : le téléphone joue n'importe quel service sur l'appareil. Il faut l'ajouter à l'image, et le PC réel doit avoir une puce compatible.
 
 **Fini quand :** une heure de radio sans coupure, reprise seule après une panne du réseau, avec des notifications et des questions par-dessus.
 
