@@ -660,7 +660,7 @@ flowchart LR
   - **HTTP, HTTPS et HLS :** le relais est un proxy. Chaque connexion est contrôlée, y compris les redirections et les morceaux d'un flux HLS. Le chiffrement reste vérifié par `ffmpeg`.
   - **RTSP et RTSPS :** en TCP seulement. Le relais mène à la caméra permise, et le core fait lui-même le TLS. Un certificat autosigné est montré une fois, puis son empreinte est retenue ; jamais tout accepté.
   - **À vérifier tôt :** la C100 doit accepter l'authentification quand `ffmpeg` croit parler à la boucle locale. Sinon, le relais réécrit l'adresse.
-- **Adresses :** un module joint les hôtes que la personne lui a permis. Avec le droit « Internet » (18.2), il joint aussi toute adresse publique, mais jamais la maison. Le contrôle porte sur l'adresse IP trouvée, à chaque connexion.
+- **Adresses :** un module joint ce que ses règles permettent (18.2). Le contrôle porte sur l'adresse IP trouvée, à chaque connexion : un nom d'Internet qui mène à la maison est refusé.
 - **Limites :** mémoire, processeur et durée par travail ; une photo ou une vidéo trop grande est réduite ou refusée. La voix passe avant.
 - **Pannes :** un flux en direct reprend seul, après 1 s, puis 2, 4, jusqu'à 30 s ; la page dit « reconnexion ». Un fichier illisible donne une phrase claire.
 - **À ajouter au paquet :**
@@ -702,7 +702,20 @@ interface media {
 ```
 
 - **Rien ne s'ouvre tout seul :** il faut une demande de la personne, à la voix ou par un bouton. Un module ne touche qu'à ce qu'il a ouvert, et ne reçoit jamais de son.
-- **Droits, dans `describe` :** `"media": { "open": true, "internet": true }`. `internet` permet de jouer toute adresse publique : une radio peut être n'importe où. L'écran d'accord le dit en clair, car un module pourrait aussi y glisser des données.
+- **Droits, dans `describe` :** `"media": { "open": true, "hosts": [{ "host": "https://*", "why": "…" }] }`. Les règles de `media.hosts` ne servent qu'à jouer et à prendre une image, jamais à `http` : Radio Browser peut jouer toute station sans pouvoir écrire partout.
+- **Règles d'adresses larges (décidé le 27 décembre 2026) :** elles s'écrivent comme un hôte, dans `describe` ou à la main, et l'écran avertit avant l'accord.
+
+| Règle | Permet | Avertissement |
+| --- | --- | --- |
+| `exemple.ca`, `exemple.ca:8000` | Un hôte et un port, comme aujourd'hui | Aucun |
+| `192.168.1.49:*` | Tous les ports de cet appareil | « Ce module pourra joindre tous les services de cet appareil. » |
+| `https://*` | Toute adresse publique chiffrée | « Ce module pourra joindre n'importe quel site d'Internet, et lui envoyer ce qu'il sait. » |
+| `http://*` | Toute adresse publique non chiffrée | Le même, et « Le réseau peut lire ou changer ce qui passe. » |
+
+- **`*` ne couvre jamais la maison :** adresses privées, locales ou de l'appareil lui-même. Une caméra se nomme toujours, par son adresse. `*:*` et `192.168.1.*` n'existent pas.
+- **Radio Browser demande les deux :** ICI Musique, par exemple, s'annonce en `http`. Refuser `http://*` cache ces stations, sans bloquer les autres.
+- **L'avertissement reste visible** sur la fiche du module, avec un bouton pour retirer la règle. Une mise à jour qui ajoute une règle large attend toujours un accord, même signée.
+- **Avec un secret :** un module qui a un mot de passe et une règle large hors de `media` reçoit un avertissement de plus.
 - **Source :** `"media": { "source": { "title": "Radios", "icon": "radio", "search": true, "browse": true } }`. Le core appelle le module par `call`, sous des noms réservés, comme pour les listes :
 
 | Appel | Reçoit | Rend |
@@ -714,7 +727,7 @@ interface media {
 - **Notifications :** `notify` reçoit un `record`, avec une image et jusqu'à trois boutons facultatifs. Un toucher arrive dans `on-action`, qui peut ouvrir la caméra.
 - **HTTP en arrière-plan :** `http.start` rend un numéro, et la réponse arrive par `on-response`. Un module ne reçoit qu'un appel à la fois : attendre dix secondes un mouvement le bloquerait. `refresh`, à 10 s au moins, serait trop lent.
 - **Listes :** deux sortes de champ de plus, `url` et `secret`. AlbertOS garde les secrets avec les réglages, jamais dans la base du module, et ne les réaffiche pas. `@liste/check` peut rendre des champs de plus, dont les choix viennent de l'appareil trouvé.
-- **Hôtes :** un champ `url` peut demander tous les ports d'un appareil. Une caméra répond sur plusieurs : ONVIF, RTSP et événements.
+- **Hôtes d'une liste :** enregistrer un champ `url` permet son hôte. Avec `"ports": "all"`, il permet `adresse:*`, après l'avertissement : une caméra répond sur plusieurs ports, pour ONVIF, RTSP et les événements.
 - **Images pour le modèle :** `reply` porte des images, à part des widgets. La suite est dans la [18.12](#1812-médias-pour-le-modèle).
 - **Guide :** `docs/modules.md` et un exemple de source, dans `AlbertOSModules`.
 
@@ -743,6 +756,7 @@ interface media {
 | Orientation et positions enregistrées | ONVIF PTZ répond | Boutons sous l'image |
 
 - **Une sorte annoncée n'est pas une sorte qui marche :** la fiche montre la dernière reçue, et « jamais reçue » sinon.
+- **Délais (décidés le 27 décembre 2026) :** une image par minute, une alerte toutes les deux minutes au plus, et le direct se ferme après cinq minutes sans geste.
 - **Alertes :** abonnement ONVIF par `PullPoint`, relevé par `http.start`, renouvelé avant son terme et rouvert après une panne. Seul le passage de faux à vrai notifie. La notification porte l'image du moment et un bouton « Voir ». Un canal par sorte : la personne peut les faire analyser par le modèle.
 - **Heure :** ONVIF refuse une demande mal datée. Le module lit d'abord l'heure de la caméra et en tient compte.
 - **Outils :** `show_camera` ouvre le direct (l'image, avant la 18.7), `look_at_camera` donne l'image au modèle, `move_camera` rappelle une position. Aucun ne commande un relais.
@@ -809,7 +823,10 @@ interface media {
 
 - **Fermé par défaut,** ouvert dans l'administration, comme SSH. Un compte et un mot de passe propres au partage, jamais d'invité ni de SMB 1 ; le port 445 n'est ouvert que pendant ce temps.
 - **Samba plutôt que `ksmbd` :** plus gros, mais hors du noyau et isolé, avec ce dossier pour seul accès. Taille à mesurer.
-- **Place limitée,** réglable : `/data` contient aussi les réglages et les mises à jour, qu'un disque plein bloquerait.
+- **Place (décidé le 27 décembre 2026) :** au départ, la moitié du disque libre ; réglable, sans partition de plus.
+  - **`max disk size`, dans Samba,** montre cette limite à l'ordinateur, mais n'empêche pas de la dépasser.
+  - **La vraie limite** est un quota de dossier d'ext4, sur la même partition : le noyau de l'image a déjà les quotas, et `/data` doit les activer, y compris sur un appareil en service. Si c'est impossible sans risque, AlbertOS surveille la place et passe le partage en lecture seule.
+  - **Pourquoi :** `/data` contient aussi les réglages et les mises à jour, qu'un disque plein bloquerait.
 - **Lecture seule pour AlbertOS.** Les liens qui sortent du dossier sont refusés.
 - **Index :** titre, artiste, album et couverture lus dans les fichiers, pour la recherche et la voix. Refait quand le dossier change, à basse priorité.
 - **Photos :** un dossier s'ouvre en suite, avec diaporama.
@@ -875,13 +892,6 @@ Le modèle ne reçoit que du texte pour l'instant. **Décidé le 27 décembre 20
 - **Mémoire :** un média sert à la question en cours. Il ne va ni dans l'historique, ni dans le journal, qui note seulement sa sorte et sa taille.
 - **Confiance :** ce que le modèle voit ou entend ne confirme jamais une action, et un texte lu dans un média est une donnée, pas une consigne.
 - **À mesurer :** le délai avec Ollama, pour une image puis huit.
-
-#### À décider
-
-- [ ] Droit « Internet » pour jouer toute adresse publique : sans lui, chaque station demanderait un accord.
-- [ ] Tous les ports d'une caméra permis d'un coup, plutôt qu'un accord par port.
-- [ ] Partage SMB : quelle place au départ ?
-- [ ] Délais proposés : image chaque minute, alerte toutes les 2 minutes, caméra refermée après 5 minutes.
 
 #### Risques
 
