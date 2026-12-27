@@ -1,4 +1,5 @@
 import { ButtonIntent, ControlSize, KitButton, KitIconButton, KitThemeContext } from "@kit";
+import { Reach } from "reach.slint";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Logic, State } from "state.slint";
 
@@ -52,6 +53,7 @@ component Row inherits Rectangle {
         padding-right: 12px;
         Text { text: root.label; color: KitThemeContext.current.text-primary; font-size: 17px; vertical-alignment: center; overflow: elide; }
     }
+    Reach { border-radius: 12px; pressed => { touch.clicked(); } }
     touch := TouchArea { clicked => { root.chosen(); } }
 }
 

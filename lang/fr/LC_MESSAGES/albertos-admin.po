@@ -7,6 +7,9 @@ msgstr ""
 msgid ", en pause"
 msgstr ", en pause"
 
+msgid "API audio compatible OpenAI"
+msgstr "API audio compatible OpenAI"
+
 msgid "API {name} : installe une nouvelle version de ce module."
 msgstr "API {name} : installe une nouvelle version de ce module."
 
@@ -54,6 +57,9 @@ msgstr "Affichés et lus à l’heure dite."
 
 msgid "Ajouter"
 msgstr "Ajouter"
+
+msgid "Ajouter ton propre mot de réveil"
+msgstr "Ajouter ton propre mot de réveil"
 
 msgid "Ajouter un fichier .onnx"
 msgstr "Ajouter un fichier .onnx"
@@ -129,6 +135,9 @@ msgstr "Aucun module"
 
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
 msgstr "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
+
+msgid "Aucun modèle n’est proposé pour l’instant."
+msgstr "Aucun modèle n’est proposé pour l’instant."
 
 msgid "Aucun service en échec."
 msgstr "Aucun service en échec."
@@ -382,6 +391,9 @@ msgstr "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versio
 msgid "En cours"
 msgstr "En cours"
 
+msgid "En ligne"
+msgstr "En ligne"
+
 msgid "En marche"
 msgstr "En marche"
 
@@ -460,8 +472,14 @@ msgstr "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heur
 msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
 msgstr "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
 
-msgid "Il tourne sur l’appareil et reste en mémoire. S’il manque, il se télécharge à l’enregistrement ; le serveur ci-dessous sert en attendant."
-msgstr "Il tourne sur l’appareil et reste en mémoire. S’il manque, il se télécharge à l’enregistrement ; le serveur ci-dessous sert en attendant."
+msgid "Il reste en mémoire pour répondre vite."
+msgstr "Il reste en mémoire pour répondre vite."
+
+msgid "Il se télécharge à l’enregistrement."
+msgstr "Il se télécharge à l’enregistrement."
+
+msgid "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
+msgstr "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
 
 msgid "Installation de la version {version}…"
 msgstr "Installation de la version {version}…"
@@ -511,6 +529,9 @@ msgstr "Langue"
 msgid "Langue de l’appareil"
 msgstr "Langue de l’appareil"
 
+msgid "Le bouton pour parler ne marche plus : tu écris."
+msgstr "Le bouton pour parler ne marche plus : tu écris."
+
 msgid "Le code de ces modules est public, avec un guide pour écrire le tien."
 msgstr "Le code de ces modules est public, avec un guide pour écrire le tien."
 
@@ -538,6 +559,12 @@ msgstr "Le modèle qui comprend tes demandes et choisit les outils."
 msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "Le navigateur a refusé la copie : le rapport est téléchargé."
 
+msgid "Le texte des réponses lui est envoyé."
+msgstr "Le texte des réponses lui est envoyé."
+
+msgid "Le travail se fait ici, sans serveur, et rien n’en sort. Il faut télécharger un modèle."
+msgstr "Le travail se fait ici, sans serveur, et rien n’en sort. Il faut télécharger un modèle."
+
 msgid "Le visage change d’expression sans bouger."
 msgstr "Le visage change d’expression sans bouger."
 
@@ -553,6 +580,9 @@ msgstr "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 
+msgid "Les réponses restent écrites à l’écran."
+msgstr "Les réponses restent écrites à l’écran."
+
 msgid "Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande."
 msgstr "Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande."
 
@@ -565,8 +595,8 @@ msgstr "Lilas"
 msgid "Lire à voix haute"
 msgstr "Lire à voix haute"
 
-msgid "Lit les réponses à voix haute. Sans elle, elles restent écrites."
-msgstr "Lit les réponses à voix haute. Sans elle, elles restent écrites."
+msgid "Lit les réponses à voix haute."
+msgstr "Lit les réponses à voix haute."
 
 msgid "Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."
 msgstr "Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."
@@ -600,6 +630,9 @@ msgstr "Messages du système"
 
 msgid "Messages envoyés au modèle"
 msgstr "Messages envoyés au modèle"
+
+msgid "Mesure en cours…"
+msgstr "Mesure en cours…"
 
 msgid "Mettre en pause"
 msgstr "Mettre en pause"
@@ -691,9 +724,6 @@ msgstr "Ne pas écouter le mot de réveil"
 msgid "Ne rien montrer"
 msgstr "Ne rien montrer"
 
-msgid "Non"
-msgstr "Non"
-
 msgid "Non pris en charge"
 msgstr "Non pris en charge"
 
@@ -736,8 +766,8 @@ msgstr "Ouvrir SSH"
 msgid "Ouvrir le menu"
 msgstr "Ouvrir le menu"
 
-msgid "Par un serveur"
-msgstr "Par un serveur"
+msgid "Où se fait le travail"
+msgstr "Où se fait le travail"
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
@@ -777,6 +807,9 @@ msgstr "Prochaine fois le {when}"
 
 msgid "Programme"
 msgstr "Programme"
+
+msgid "Protocole"
+msgstr "Protocole"
 
 msgid "Périphérique"
 msgstr "Périphérique"
@@ -925,6 +958,9 @@ msgstr "Service"
 msgid "Services"
 msgstr "Services"
 
+msgid "Seul le bouton ouvre le micro."
+msgstr "Seul le bouton ouvre le micro."
+
 msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 
@@ -952,6 +988,9 @@ msgstr "Supprimer"
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »."
 msgstr "Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »."
 
+msgid "Sur ton réseau"
+msgstr "Sur ton réseau"
+
 msgid "Synthèse"
 msgstr "Synthèse"
 
@@ -966,6 +1005,9 @@ msgstr "Séparés par des virgules. Vide, tous ceux du service."
 
 msgid "S’arrête"
 msgstr "S’arrête"
+
+msgid "Ta parole lui est envoyée."
+msgstr "Ta parole lui est envoyée."
 
 msgid "Taille de l’affichage"
 msgstr "Taille de l’affichage"
@@ -991,9 +1033,6 @@ msgstr "Texte à afficher"
 msgid "Thème"
 msgstr "Thème"
 
-msgid "Ton propre mot de réveil"
-msgstr "Ton propre mot de réveil"
-
 msgid "Toujours, jusqu’à un silence"
 msgstr "Toujours, jusqu’à un silence"
 
@@ -1015,8 +1054,8 @@ msgstr "Toutes"
 msgid "Transcription"
 msgstr "Transcription"
 
-msgid "Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé."
-msgstr "Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé."
+msgid "Transforme ta parole en texte."
+msgstr "Transforme ta parole en texte."
 
 msgid "Tu en as choisi l’heure toi-même."
 msgstr "Tu en as choisi l’heure toi-même."
@@ -1060,6 +1099,12 @@ msgstr "Un module ajoute des outils à l’assistant et des tuiles à l’écran
 msgid "Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."
 msgstr "Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."
 
+msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
+msgstr "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
+
+msgid "Un service sur Internet, souvent payant."
+msgstr "Un service sur Internet, souvent payant."
+
 msgid "Un widget masqué reste disponible dans les conversations."
 msgstr "Un widget masqué reste disponible dans les conversations."
 
@@ -1092,9 +1137,6 @@ msgstr "Version {version} installée."
 
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Vide, le service choisit sa voix par défaut."
-
-msgid "Vide, seul le bouton ouvre le micro."
-msgstr "Vide, seul le bouton ouvre le micro."
 
 msgid "Voir les conversations"
 msgstr "Voir les conversations"
@@ -1152,6 +1194,9 @@ msgstr "français"
 
 msgid "http://serveur:11434/v1"
 msgstr "http://serveur:11434/v1"
+
+msgid "http://serveur:8000/v1"
+msgstr "http://serveur:8000/v1"
 
 msgid "https://exemple.ca/albertos"
 msgstr "https://exemple.ca/albertos"

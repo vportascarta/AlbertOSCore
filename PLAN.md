@@ -661,6 +661,9 @@ Fait en dehors des versions :
 
 Corrigé dans la 0.11.0-beta.9, pas encore publiée :
 
+- [x] **Page Voix de l’administration trop chargée :** chaque usage commence par l’endroit où il se fait, dans l’appareil, sur le réseau, en ligne ou nulle part, puis ne montre que ses réglages. Le mot de réveil n’a pas de choix en ligne.
+- [x] **Menu Widgets peu clair :** la page de chaque widget se choisit sous son nom, et les pages passent avant les widgets.
+- [x] **Contrôles faits à la main hors d’atteinte d’un clavier :** `crates/ui/slint/reach.slint` les y rend, avec un contour. Pose-le dans tout nouveau contrôle de ce genre.
 - [x] **Modules lancés avant le réseau :** leur première tuile échouait à chaque démarrage. Chacun attend qu’une de ses propres adresses se résolve et qu’une route y mène, 15 secondes au plus ; un module sans adresse part tout de suite, et tous répondent aux demandes pendant ce temps. Sans Internet, ceux de la maison marchent donc quand même.
 
 Corrigé dans la 0.11.0-beta.8, relevé sur le PC réel avec la beta.7, et confirmé dessus. Un essai QEMU, `scripts/essayer-son.py`, écoute maintenant ce qui sort de l’image :

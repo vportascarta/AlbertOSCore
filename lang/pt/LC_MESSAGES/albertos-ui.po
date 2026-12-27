@@ -19,6 +19,9 @@ msgstr "Administração"
 msgid "Affichage"
 msgstr "Exibição"
 
+msgid "Afficher ce module"
+msgstr "Mostrar este módulo"
+
 msgid "Afficher et sonner"
 msgstr "Mostrar e tocar"
 
@@ -106,9 +109,6 @@ msgstr "Olá, eu sou o Albert."
 msgid "Ce que l’assistant doit en faire"
 msgstr "O que o assistente deve fazer com ela"
 
-msgid "Ce qui reste affiché sur la page de repos. Un widget masqué reste disponible dans les conversations."
-msgstr "O que fica visível na página inicial. Um widget oculto continua disponível nas conversas."
-
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "Este dispositivo mantém a versão beta até a próxima versão estável mais recente: ele nunca volta atrás."
 
@@ -150,6 +150,12 @@ msgstr "Números e símbolos"
 
 msgid "Choisir un Wi-Fi"
 msgstr "Escolher uma rede Wi-Fi"
+
+msgid "Choisis ce qui s’affiche sur la page de repos. Un widget non affiché reste disponible dans les conversations."
+msgstr "Escolha o que aparece na página de repouso. Um widget não mostrado continua disponível nas conversas."
+
+msgid "Choisis la page de chaque widget. Un widget non affiché reste disponible dans les conversations."
+msgstr "Escolha a página de cada widget. Um widget não mostrado continua disponível nas conversas."
 
 msgid "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."
 msgstr "Escolha o alto-falante e o microfone e teste-os. Sem eles, você ainda pode me escrever."
@@ -205,8 +211,8 @@ msgstr "Cores e animações"
 msgid "Dans 10 min"
 msgstr "Em 10 min"
 
-msgid "Dans Réglages > Widgets, choisis « Déplacer les widgets », puis tiens-en un au bord de l’écran pour l’amener ici."
-msgstr "Em Configurações > Widgets, escolha “Mover os widgets” e segure um na borda da tela para trazê-lo aqui."
+msgid "Dans Réglages > Widgets, choisis cette page pour les widgets à montrer ici."
+msgstr "Em Configurações > Widgets, escolha esta página para os widgets a mostrar aqui."
 
 msgid "Dans cet appareil"
 msgstr "Neste dispositivo"
@@ -501,6 +507,9 @@ msgstr "Abra este endereço em um navegador, aqui ou na mesma rede, e digite o c
 
 msgid "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Abra este endereço neste computador, ou escaneie o código com um telefone da mesma rede, e escolha o modelo de linguagem, a voz e os seus módulos."
+
+msgid "Ouvre la page de repos : glisse chaque widget à sa place, puis touche « Terminé »."
+msgstr "Abre a página de repouso: arraste cada widget para o lugar e toque em “Concluído”."
 
 msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
 msgstr "Abre o microfone sem tocar na tela. A sua própria palavra é adicionada pela administração."

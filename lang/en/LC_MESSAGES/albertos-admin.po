@@ -7,6 +7,9 @@ msgstr ""
 msgid ", en pause"
 msgstr ", paused"
 
+msgid "API audio compatible OpenAI"
+msgstr "OpenAI-compatible audio API"
+
 msgid "API {name} : installe une nouvelle version de ce module."
 msgstr "API {name}: install a new version of this module."
 
@@ -54,6 +57,9 @@ msgstr "Shown and read aloud at the given time."
 
 msgid "Ajouter"
 msgstr "Add"
+
+msgid "Ajouter ton propre mot de réveil"
+msgstr "Add your own wake word"
 
 msgid "Ajouter un fichier .onnx"
 msgstr "Add an .onnx file"
@@ -129,6 +135,9 @@ msgstr "No modules"
 
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
 msgstr "No module shows a widget yet. Allow one under Modules."
+
+msgid "Aucun modèle n’est proposé pour l’instant."
+msgstr "No model is available for now."
 
 msgid "Aucun service en échec."
 msgstr "No failed services."
@@ -382,6 +391,9 @@ msgstr "They arrive earlier and may not work well. To return to stable versions,
 msgid "En cours"
 msgstr "In progress"
 
+msgid "En ligne"
+msgstr "Online"
+
 msgid "En marche"
 msgstr "Running"
 
@@ -460,8 +472,14 @@ msgstr "It only shows you what deserves your attention, 12 analyses per hour at 
 msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
 msgstr "It can reach the allowed addresses and offer its tools to the assistant."
 
-msgid "Il tourne sur l’appareil et reste en mémoire. S’il manque, il se télécharge à l’enregistrement ; le serveur ci-dessous sert en attendant."
-msgstr "It runs on the device and stays in memory. If it is missing, it downloads when you save; the server below is used in the meantime."
+msgid "Il reste en mémoire pour répondre vite."
+msgstr "It stays in memory to answer quickly."
+
+msgid "Il se télécharge à l’enregistrement."
+msgstr "It downloads when you save."
+
+msgid "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
+msgstr "It downloads when you save. Until then, your server is still used."
 
 msgid "Installation de la version {version}…"
 msgstr "Installing version {version}…"
@@ -511,6 +529,9 @@ msgstr "Language"
 msgid "Langue de l’appareil"
 msgstr "Device language"
 
+msgid "Le bouton pour parler ne marche plus : tu écris."
+msgstr "The talk button no longer works: you type."
+
 msgid "Le code de ces modules est public, avec un guide pour écrire le tien."
 msgstr "The code of these modules is public, with a guide to write your own."
 
@@ -538,6 +559,12 @@ msgstr "The model that understands your requests and chooses the tools."
 msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "The browser refused to copy, so the report was downloaded."
 
+msgid "Le texte des réponses lui est envoyé."
+msgstr "The text of the answers is sent to it."
+
+msgid "Le travail se fait ici, sans serveur, et rien n’en sort. Il faut télécharger un modèle."
+msgstr "The work is done here, without a server, and nothing leaves it. A model must be downloaded."
+
 msgid "Le visage change d’expression sans bouger."
 msgstr "The face changes expression without moving."
 
@@ -553,6 +580,9 @@ msgstr "The last 500 requests, with your words, kept only on the device. The mic
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "Notifications wait in the panel: no banner, no sound, no reading aloud."
 
+msgid "Les réponses restent écrites à l’écran."
+msgstr "Answers stay written on the screen."
+
 msgid "Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande."
 msgstr "Exchanges will appear as soon as a module starts or receives a request."
 
@@ -565,8 +595,8 @@ msgstr "Lilac"
 msgid "Lire à voix haute"
 msgstr "Read aloud"
 
-msgid "Lit les réponses à voix haute. Sans elle, elles restent écrites."
-msgstr "Reads replies aloud. Without it, they stay written."
+msgid "Lit les réponses à voix haute."
+msgstr "Reads answers aloud."
 
 msgid "Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."
 msgstr "Read from the version address. A downloaded module waits for your approval, like a file."
@@ -600,6 +630,9 @@ msgstr "System messages"
 
 msgid "Messages envoyés au modèle"
 msgstr "Messages sent to the model"
+
+msgid "Mesure en cours…"
+msgstr "Measuring…"
 
 msgid "Mettre en pause"
 msgstr "Pause"
@@ -691,9 +724,6 @@ msgstr "Do not listen for the wake word"
 msgid "Ne rien montrer"
 msgstr "Show nothing"
 
-msgid "Non"
-msgstr "No"
-
 msgid "Non pris en charge"
 msgstr "Not supported"
 
@@ -736,8 +766,8 @@ msgstr "Open SSH"
 msgid "Ouvrir le menu"
 msgstr "Open the menu"
 
-msgid "Par un serveur"
-msgstr "By a server"
+msgid "Où se fait le travail"
+msgstr "Where the work is done"
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Talk to the device or write it a request: each step will appear here."
@@ -777,6 +807,9 @@ msgstr "Next time on {when}"
 
 msgid "Programme"
 msgstr "Program"
+
+msgid "Protocole"
+msgstr "Protocol"
 
 msgid "Périphérique"
 msgstr "Device"
@@ -925,6 +958,9 @@ msgstr "Service"
 msgid "Services"
 msgstr "Services"
 
+msgid "Seul le bouton ouvre le micro."
+msgstr "Only the button opens the microphone."
+
 msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Only modules signed by AlbertOS, and if the new version asks for nothing more. The others wait for your approval."
 
@@ -952,6 +988,9 @@ msgstr "Delete"
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »."
 msgstr "On the AlbertOS screen, touch “Settings”, then “About”."
 
+msgid "Sur ton réseau"
+msgstr "On your network"
+
 msgid "Synthèse"
 msgstr "Speech synthesis"
 
@@ -966,6 +1005,9 @@ msgstr "Separated by commas. Empty, all those of the service."
 
 msgid "S’arrête"
 msgstr "Stopping"
+
+msgid "Ta parole lui est envoyée."
+msgstr "Your speech is sent to it."
 
 msgid "Taille de l’affichage"
 msgstr "Display size"
@@ -991,9 +1033,6 @@ msgstr "Text to show"
 msgid "Thème"
 msgstr "Theme"
 
-msgid "Ton propre mot de réveil"
-msgstr "Your own wake word"
-
 msgid "Toujours, jusqu’à un silence"
 msgstr "Always, until there is silence"
 
@@ -1015,8 +1054,8 @@ msgstr "All"
 msgid "Transcription"
 msgstr "Transcription"
 
-msgid "Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé."
-msgstr "Turns your speech into text. Without it, the talk button is disabled."
+msgid "Transforme ta parole en texte."
+msgstr "Turns your speech into text."
 
 msgid "Tu en as choisi l’heure toi-même."
 msgstr "You chose their time yourself."
@@ -1060,6 +1099,12 @@ msgstr "A module adds tools to the assistant and tiles to the screen. Choose one
 msgid "Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."
 msgstr "An openWakeWord model trained elsewhere. The text is shown on the screen instead of the file name."
 
+msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
+msgstr "A computer at home does the work. Nothing leaves your home."
+
+msgid "Un service sur Internet, souvent payant."
+msgstr "A service on the Internet, often paid."
+
 msgid "Un widget masqué reste disponible dans les conversations."
 msgstr "A hidden widget remains available in conversations."
 
@@ -1092,9 +1137,6 @@ msgstr "Version {version} installed."
 
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Empty, the service chooses its default voice."
-
-msgid "Vide, seul le bouton ouvre le micro."
-msgstr "Empty, only the button opens the microphone."
 
 msgid "Voir les conversations"
 msgstr "See conversations"
@@ -1152,6 +1194,9 @@ msgstr "French"
 
 msgid "http://serveur:11434/v1"
 msgstr "http://server:11434/v1"
+
+msgid "http://serveur:8000/v1"
+msgstr "http://server:8000/v1"
 
 msgid "https://exemple.ca/albertos"
 msgstr "https://example.com/albertos"

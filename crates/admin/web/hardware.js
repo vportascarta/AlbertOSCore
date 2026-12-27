@@ -37,7 +37,7 @@ const gauge = (label, part, reading) => h("div", { class: "gauge" }, h("span", {
 
 export function hardware(root) {
   let found = null, before = null, latest = null, failed = false;
-  const live = h("div", { class: "wa-stack wa-gap-s" });
+  const live = h("div", { class: "wa-stack wa-gap-s" }, h("p", { class: "about" }, t("Mesure en cours…")));
   const details = h("div", { class: "wa-stack wa-gap-l" }, h("p", { class: "about", role: "status" }, t("Lecture du matériel…")));
 
   function drawLoad(now) {

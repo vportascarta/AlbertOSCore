@@ -622,6 +622,9 @@ msgstr "Moteur"
 msgid "Mémoire"
 msgstr "Mémoire"
 
+msgid "Ne pas afficher"
+msgstr "Ne pas afficher"
+
 msgid "Nom court : « Vérifier la maison »"
 msgstr "Nom court : « Vérifier la maison »"
 

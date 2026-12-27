@@ -1,4 +1,5 @@
 import { ControlSize, KitIcon, KitThemeContext } from "@kit";
+import { Reach } from "reach.slint";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
 
@@ -56,6 +57,7 @@ export component Dropdown inherits VerticalLayout {
                         }
                     }
                 }
+                Reach { border-radius: 14px; pressed => { head.clicked(); } }
                 head := TouchArea { clicked => { root.open = !root.open; } }
             }
             if root.open: VerticalLayout {
@@ -84,6 +86,7 @@ export component Dropdown inherits VerticalLayout {
                             KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.check(); ink: KitThemeContext.current.accent-ink; }
                         }
                     }
+                    Reach { border-radius: 0px; pressed => { row.clicked(); } }
                     row := TouchArea { clicked => { root.open = false; root.chosen(index); } }
                 }
             }

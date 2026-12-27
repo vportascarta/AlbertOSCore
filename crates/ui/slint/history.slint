@@ -1,4 +1,5 @@
 import { ButtonIntent, ControlSize, KitButton, KitIconButton, KitScrollArea, KitThemeContext } from "@kit";
+import { Reach } from "reach.slint";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
 import { ActionButton } from "action.slint";
@@ -17,6 +18,7 @@ component TalkRow inherits Rectangle {
     accessible-label: root.talk.title;
     accessible-description: root.talk.about;
     accessible-action-default => { touch.clicked(); }
+    Reach { border-radius: 14px; pressed => { touch.clicked(); } }
     touch := TouchArea { clicked => { Logic.read-talk(root.talk.id); } }
     HorizontalLayout {
         padding-left: 16px;

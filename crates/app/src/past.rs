@@ -15,7 +15,7 @@ use crate::control::Control;
 use crate::dates::moment;
 use crate::history::local;
 use crate::layout;
-use crate::view::View;
+use crate::view::{View, choose};
 
 /// Lettres d'un nom de page, au plus.
 const LONGEST: usize = 24;
@@ -131,6 +131,27 @@ fn connect_home(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>
         move |on| {
             if let Some(window) = window.upgrade() {
                 view.borrow_mut().edit(&window, on);
+            }
+        }
+    });
+    logic.on_place_widget({
+        let (control, view) = (control.clone(), Rc::clone(view));
+        move |module, key, to| {
+            let Ok(to) = usize::try_from(to) else { return };
+            let (_, count) = view.borrow().board();
+            let place: layout::Place = [module.into(), key.into()];
+            let [module, key] = &place;
+            let result = control.change(|config| {
+                let known = control.known(module);
+                choose(&mut config.display, module, key, true, &known);
+                let pages = config.display.home_mut();
+                // Déjà là, il garde sa place.
+                if layout::page_of(pages, &place) != to {
+                    layout::send(pages, &place, to, count);
+                }
+            });
+            if let Err(error) = result {
+                control.report(&error);
             }
         }
     });

@@ -1,4 +1,5 @@
 import { ButtonIntent, ChoiceLabelPosition, ControlSize, ControlWidth, IconGlyph, KitButton, KitIcon, KitIconButton, KitProgress, KitScrollArea, KitSpinner, KitSwitch, KitThemeContext } from "@kit";
+import { Reach } from "reach.slint";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Stepper, ZonePicker } from "clock.slint";
@@ -9,7 +10,7 @@ import { TintSlider } from "controls.slint";
 import { SizePicker } from "display.slint";
 import { SoundPicker } from "sound.slint";
 import { Look } from "look.slint";
-import { Board, Channel, FactGroup, FollowUp, LocalModel, Logic, ModuleRow, Page, RestMode, Section, State, ThemeChoice, UpdateStep } from "state.slint";
+import { Board, Channel, FactGroup, FollowUp, LocalModel, Logic, ModuleRow, Page, RestMode, Section, State, ThemeChoice, UpdateStep, WidgetChoice } from "state.slint";
 
 component Title inherits Text {
     color: KitThemeContext.current.text-primary;
@@ -74,6 +75,7 @@ component ChoiceRow inherits Rectangle {
         Text { text: root.label; color: KitThemeContext.current.text-primary; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
         if root.current: VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.check(); ink: KitThemeContext.current.accent-ink; } }
     }
+    Reach { border-radius: 12px; pressed => { touch.clicked(); } }
     touch := TouchArea { clicked => { root.chosen(); } }
 }
 
@@ -190,25 +192,25 @@ component BoardRow inherits VerticalLayout {
             text: root.board.name;
             changed text => { if self.text != root.board.name { Logic.name-board(root.index, self.text); } }
         }
-        KitIconButton {
+        // Seule, la page ne se range ni ne s'efface.
+        if State.boards.length > 1: KitIconButton {
             control-size: ControlSize.comfortable;
             glyph: LucideIcons.arrow-up();
             accessible-name: @tr("Monter {}", root.title);
             disabled: root.index == 0;
             activated => { Logic.move-board(root.index, -1); }
         }
-        KitIconButton {
+        if State.boards.length > 1: KitIconButton {
             control-size: ControlSize.comfortable;
             glyph: LucideIcons.arrow-down();
             accessible-name: @tr("Descendre {}", root.title);
             disabled: root.index >= State.boards.length - 1;
             activated => { Logic.move-board(root.index, 1); }
         }
-        KitIconButton {
+        if State.boards.length > 1: KitIconButton {
             control-size: ControlSize.comfortable;
             glyph: LucideIcons.trash();
             accessible-name: @tr("Supprimer {}", root.title);
-            disabled: State.boards.length < 2;
             activated => { Logic.remove-board(root.index); }
         }
     }
@@ -226,18 +228,48 @@ component BoardRow inherits VerticalLayout {
     }
 }
 
+// Un widget : montré ou non, et sur quelle page s'il y en a plusieurs.
+component WidgetRow inherits VerticalLayout {
+    in property <string> module;
+    in property <WidgetChoice> widget;
+    if State.boards.length < 2: SettingSwitch {
+        checked: root.widget.shown;
+        label: root.widget.title;
+        activated => { Logic.show-widget(root.module, root.widget.key, !root.widget.shown); }
+    }
+    if State.boards.length >= 2: Dropdown {
+        label: root.widget.title;
+        options: State.widget-places;
+        current: root.widget.shown ? root.widget.board + 1 : 0;
+        chosen(index) => {
+            if index == 0 { Logic.show-widget(root.module, root.widget.key, false); }
+            else { Logic.place-widget(root.module, root.widget.key, index - 1); }
+        }
+    }
+}
+
 component WidgetsPage inherits VerticalLayout {
     spacing: 20px;
-    Note { text: @tr("Ce qui reste affiché sur la page de repos. Un widget masqué reste disponible dans les conversations."); }
-    HorizontalLayout {
-        alignment: start;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
-            leading-icon: LucideIcons.grip-vertical();
-            text: @tr("Déplacer les widgets");
-            activated => { Logic.edit-home(true); }
+    Note {
+        text: State.boards.length < 2 ? @tr("Choisis ce qui s’affiche sur la page de repos. Un widget non affiché reste disponible dans les conversations.")
+            : @tr("Choisis la page de chaque widget. Un widget non affiché reste disponible dans les conversations.");
+    }
+    if State.widget-groups.length == 0: Group {
+        Note { text: @tr("Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."); }
+    }
+    if State.widget-groups.length > 0: VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            alignment: start;
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.primary;
+                leading-icon: LucideIcons.grip-vertical();
+                text: @tr("Déplacer les widgets");
+                activated => { Logic.edit-home(true); }
+            }
         }
+        Note { text: @tr("Ouvre la page de repos : glisse chaque widget à sa place, puis touche « Terminé »."); }
     }
     Group {
         title: @tr("Pages");
@@ -254,24 +286,15 @@ component WidgetsPage inherits VerticalLayout {
             }
         }
     }
-    if State.widget-groups.length == 0: Group {
-        Note { text: @tr("Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."); }
-    }
     for group in State.widget-groups: Group {
-        SettingSwitch {
+        title: group.source;
+        if group.widgets.length > 1: SettingSwitch {
             checked: group.shown;
-            label: group.source;
+            label: @tr("Afficher ce module");
             activated => { Logic.show-group(group.module, !group.shown); }
         }
-        Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
-        VerticalLayout {
-            spacing: 12px;
-            for widget in group.widgets: SettingSwitch {
-                checked: widget.shown;
-                label: widget.title;
-                activated => { Logic.show-widget(group.module, widget.key, !widget.shown); }
-            }
-        }
+        if group.widgets.length > 1: Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
+        for widget in group.widgets: WidgetRow { module: group.module; widget: widget; }
     }
 }
 
@@ -304,6 +327,7 @@ component ThemeCard inherits Rectangle {
             if root.current: KitIcon { glyph: LucideIcons.check(); ink: root.theme.accent; }
         }
     }
+    Reach { border-radius: 16px; pressed => { touch.clicked(); } }
     touch := TouchArea { clicked => { Logic.choose-theme(root.theme.id); } }
 }
 
@@ -424,6 +448,7 @@ component ModelRow inherits VerticalLayout {
                     }
                 }
             }
+            Reach { border-radius: 12px; pressed => { touch.clicked(); } }
             touch := TouchArea { clicked => { Logic.choose-local(root.item.id); } }
         }
         if root.loading: KitIconButton {

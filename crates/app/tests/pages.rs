@@ -15,7 +15,7 @@ use albertos_admin::Backend;
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{Grip, Logic, MainWindow, Page, Section, State};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
-use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::platform::{Key, Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
     ComponentHandle, LogicalPosition, Model, PhysicalSize, PlatformError, Rgb8Pixel,
     SharedPixelBuffer,
@@ -195,6 +195,7 @@ fn pages_de_widgets() {
     let second = boards.row_data(1).unwrap();
     assert_eq!((second.name.as_str(), second.has_icon), ("Énergie", true));
     bench.draw("deux");
+    choix(&bench);
     gestes(&bench);
     edition(&bench);
 
@@ -241,6 +242,74 @@ fn pages_de_widgets() {
     state.set_section(Section::Widgets);
     bench.draw("reglages");
     voix(&bench);
+}
+
+/// Choisir la page d'un widget dans les réglages l'y emmène, et le montre s'il était masqué.
+fn choix(bench: &Bench) {
+    let (state, logic) = (bench.ui.global::<State>(), bench.ui.global::<Logic>());
+    let before = bench.control.config();
+    let seen = |key: &str| {
+        let groups = state.get_widget_groups();
+        let widgets = groups.row_data(0).unwrap().widgets;
+        let widget = widgets.iter().find(|widget| widget.key == key).unwrap();
+        (widget.shown, widget.board)
+    };
+    let places: Vec<String> = state.get_widget_places().iter().map(Into::into).collect();
+    assert_eq!(places, ["Ne pas afficher", "Page 1", "Énergie"]);
+    assert_eq!(seen("deux"), (true, 0));
+    let hidden = |config: &mut albertos_core::config::Config| {
+        let names = config
+            .display
+            .hidden
+            .entry("maison".to_owned())
+            .or_default();
+        names.push("deux".to_owned());
+    };
+    bench.control.change(hidden).unwrap();
+    bench.pass(50);
+    assert!(!seen("deux").0);
+    logic.invoke_place_widget("maison".into(), "deux".into(), 1);
+    bench.pass(50);
+    assert_eq!(seen("deux"), (true, 1));
+    assert!(!bench.titles().contains(&"Deux".to_owned()));
+    state.set_page(Page::Settings);
+    state.set_section(Section::Widgets);
+    bench.draw("choix");
+    clavier(bench);
+    state.set_page(Page::Home);
+    bench
+        .control
+        .change(|config| config.display = before.display)
+        .unwrap();
+    bench.pass(50);
+}
+
+/// Un vrai clavier atteint aussi les contrôles faits à la main : ici, les thèmes.
+fn clavier(bench: &Bench) {
+    bench.ui.global::<State>().set_section(Section::Themes);
+    let picked = Rc::new(RefCell::new(String::new()));
+    bench.ui.global::<Logic>().on_choose_theme({
+        let picked = Rc::clone(&picked);
+        move |theme| *picked.borrow_mut() = theme.into()
+    });
+    bench.draw("themes");
+    let press = |key: Key| {
+        let text = slint::SharedString::from(key);
+        let window = &bench.window;
+        window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        window.dispatch_event(WindowEvent::KeyReleased { text });
+        bench.pass(50);
+    };
+    // À reculons depuis le haut : la fin de la page vient d'abord.
+    for _ in 0..4 {
+        press(Key::Backtab);
+        press(Key::Return);
+    }
+    bench.draw("clavier");
+    assert!(
+        !picked.borrow().is_empty(),
+        "aucun thème atteint au clavier"
+    );
 }
 
 /// Les modèles de l'appareil, le message d'une installation, et le mot à dire.

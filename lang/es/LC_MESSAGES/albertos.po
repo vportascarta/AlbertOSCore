@@ -622,6 +622,9 @@ msgstr "Motor"
 msgid "Mémoire"
 msgstr "Memoria"
 
+msgid "Ne pas afficher"
+msgstr "No mostrar"
+
 msgid "Nom court : « Vérifier la maison »"
 msgstr "Nombre breve: «Revisar la casa»"
 

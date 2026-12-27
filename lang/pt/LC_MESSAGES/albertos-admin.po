@@ -7,6 +7,9 @@ msgstr ""
 msgid ", en pause"
 msgstr ", em pausa"
 
+msgid "API audio compatible OpenAI"
+msgstr "API de áudio compatível com OpenAI"
+
 msgid "API {name} : installe une nouvelle version de ce module."
 msgstr "API {name}: instale uma nova versão deste módulo."
 
@@ -54,6 +57,9 @@ msgstr "Mostrados e lidos na hora indicada."
 
 msgid "Ajouter"
 msgstr "Adicionar"
+
+msgid "Ajouter ton propre mot de réveil"
+msgstr "Adicionar sua própria palavra de ativação"
 
 msgid "Ajouter un fichier .onnx"
 msgstr "Adicionar um arquivo .onnx"
@@ -129,6 +135,9 @@ msgstr "Nenhum módulo"
 
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
 msgstr "Nenhum módulo mostra widgets por enquanto. Autorize um em Módulos."
+
+msgid "Aucun modèle n’est proposé pour l’instant."
+msgstr "Nenhum modelo está disponível por enquanto."
 
 msgid "Aucun service en échec."
 msgstr "Nenhum serviço com falha."
@@ -382,6 +391,9 @@ msgstr "Elas chegam antes e podem funcionar mal. Para voltar às versões estáv
 msgid "En cours"
 msgstr "Em andamento"
 
+msgid "En ligne"
+msgstr "On-line"
+
 msgid "En marche"
 msgstr "Em funcionamento"
 
@@ -460,8 +472,14 @@ msgstr "Só mostra o que merece a sua atenção, no máximo 12 análises por hor
 msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
 msgstr "Pode acessar os endereços permitidos e oferecer as suas ferramentas ao assistente."
 
-msgid "Il tourne sur l’appareil et reste en mémoire. S’il manque, il se télécharge à l’enregistrement ; le serveur ci-dessous sert en attendant."
-msgstr "Funciona no dispositivo e fica na memória. Se faltar, é baixado ao salvar; enquanto isso, o servidor abaixo é usado."
+msgid "Il reste en mémoire pour répondre vite."
+msgstr "Ele fica na memória para responder rápido."
+
+msgid "Il se télécharge à l’enregistrement."
+msgstr "Ele é baixado ao salvar."
+
+msgid "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
+msgstr "Ele é baixado ao salvar. Enquanto isso, seu servidor continua em uso."
 
 msgid "Installation de la version {version}…"
 msgstr "Instalando a versão {version}…"
@@ -511,6 +529,9 @@ msgstr "Idioma"
 msgid "Langue de l’appareil"
 msgstr "Idioma do dispositivo"
 
+msgid "Le bouton pour parler ne marche plus : tu écris."
+msgstr "O botão de falar deixa de funcionar: você escreve."
+
 msgid "Le code de ces modules est public, avec un guide pour écrire le tien."
 msgstr "O código destes módulos é público, com um guia para escrever o seu."
 
@@ -538,6 +559,12 @@ msgstr "O modelo que entende os seus pedidos e escolhe as ferramentas."
 msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "O navegador recusou a cópia: o relatório foi baixado."
 
+msgid "Le texte des réponses lui est envoyé."
+msgstr "O texto das respostas é enviado a ele."
+
+msgid "Le travail se fait ici, sans serveur, et rien n’en sort. Il faut télécharger un modèle."
+msgstr "O trabalho é feito aqui, sem servidor, e nada sai dele. É preciso baixar um modelo."
+
 msgid "Le visage change d’expression sans bouger."
 msgstr "O rosto muda de expressão sem se mexer."
 
@@ -553,6 +580,9 @@ msgstr "Os 500 últimos pedidos, com as suas palavras, guardados só no disposit
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "As notificações esperam no painel: sem aviso, sem som, sem leitura em voz alta."
 
+msgid "Les réponses restent écrites à l’écran."
+msgstr "As respostas ficam escritas na tela."
+
 msgid "Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande."
 msgstr "As trocas aparecerão assim que um módulo iniciar ou receber um pedido."
 
@@ -565,8 +595,8 @@ msgstr "Lilás"
 msgid "Lire à voix haute"
 msgstr "Ler em voz alta"
 
-msgid "Lit les réponses à voix haute. Sans elle, elles restent écrites."
-msgstr "Lê as respostas em voz alta. Sem ela, ficam escritas."
+msgid "Lit les réponses à voix haute."
+msgstr "Lê as respostas em voz alta."
 
 msgid "Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."
 msgstr "Lida no endereço das versões. Um módulo baixado espera sua autorização, como um arquivo."
@@ -600,6 +630,9 @@ msgstr "Mensagens do sistema"
 
 msgid "Messages envoyés au modèle"
 msgstr "Mensagens enviadas ao modelo"
+
+msgid "Mesure en cours…"
+msgstr "Medindo…"
 
 msgid "Mettre en pause"
 msgstr "Pausar"
@@ -691,9 +724,6 @@ msgstr "Não escutar a palavra de ativação"
 msgid "Ne rien montrer"
 msgstr "Não mostrar nada"
 
-msgid "Non"
-msgstr "Não"
-
 msgid "Non pris en charge"
 msgstr "Não suportado"
 
@@ -736,8 +766,8 @@ msgstr "Abrir SSH"
 msgid "Ouvrir le menu"
 msgstr "Abrir o menu"
 
-msgid "Par un serveur"
-msgstr "Por um servidor"
+msgid "Où se fait le travail"
+msgstr "Onde o trabalho é feito"
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Fale com o dispositivo ou escreva um pedido: cada etapa aparecerá aqui."
@@ -777,6 +807,9 @@ msgstr "Próxima vez em {when}"
 
 msgid "Programme"
 msgstr "Programa"
+
+msgid "Protocole"
+msgstr "Protocolo"
 
 msgid "Périphérique"
 msgstr "Dispositivo"
@@ -925,6 +958,9 @@ msgstr "Serviço"
 msgid "Services"
 msgstr "Serviços"
 
+msgid "Seul le bouton ouvre le micro."
+msgstr "Só o botão abre o microfone."
+
 msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Apenas os módulos assinados pelo AlbertOS, e se a nova versão não pedir nada a mais. Os outros aguardam sua autorização."
 
@@ -952,6 +988,9 @@ msgstr "Excluir"
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »."
 msgstr "Na tela do AlbertOS, toque em “Configurações” e depois em “Sobre”."
 
+msgid "Sur ton réseau"
+msgstr "Na sua rede"
+
 msgid "Synthèse"
 msgstr "Síntese"
 
@@ -966,6 +1005,9 @@ msgstr "Separadas por vírgulas. Vazio, todas as do serviço."
 
 msgid "S’arrête"
 msgstr "Parando"
+
+msgid "Ta parole lui est envoyée."
+msgstr "O que você diz é enviado a ele."
 
 msgid "Taille de l’affichage"
 msgstr "Tamanho da exibição"
@@ -991,9 +1033,6 @@ msgstr "Texto a exibir"
 msgid "Thème"
 msgstr "Tema"
 
-msgid "Ton propre mot de réveil"
-msgstr "A sua própria palavra de ativação"
-
 msgid "Toujours, jusqu’à un silence"
 msgstr "Sempre, até um silêncio"
 
@@ -1015,8 +1054,8 @@ msgstr "Todas"
 msgid "Transcription"
 msgstr "Transcrição"
 
-msgid "Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé."
-msgstr "Transforma a sua fala em texto. Sem ela, o botão de falar fica desativado."
+msgid "Transforme ta parole en texte."
+msgstr "Transforma o que você diz em texto."
 
 msgid "Tu en as choisi l’heure toi-même."
 msgstr "Foi você quem escolheu o horário."
@@ -1060,6 +1099,12 @@ msgstr "Um módulo adiciona ferramentas ao assistente e blocos à tela. Escolha 
 msgid "Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."
 msgstr "Um modelo openWakeWord treinado em outro lugar. O texto aparece na tela no lugar do nome do arquivo."
 
+msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
+msgstr "Um computador da casa faz o trabalho. Nada sai da sua casa."
+
+msgid "Un service sur Internet, souvent payant."
+msgstr "Um serviço na Internet, muitas vezes pago."
+
 msgid "Un widget masqué reste disponible dans les conversations."
 msgstr "Um widget oculto continua disponível nas conversas."
 
@@ -1092,9 +1137,6 @@ msgstr "Versão {version} instalada."
 
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Vazio, o serviço escolhe a voz padrão."
-
-msgid "Vide, seul le bouton ouvre le micro."
-msgstr "Vazio, só o botão abre o microfone."
 
 msgid "Voir les conversations"
 msgstr "Ver as conversas"
@@ -1152,6 +1194,9 @@ msgstr "francês"
 
 msgid "http://serveur:11434/v1"
 msgstr "http://servidor:11434/v1"
+
+msgid "http://serveur:8000/v1"
+msgstr "http://servidor:8000/v1"
 
 msgid "https://exemple.ca/albertos"
 msgstr "https://exemplo.com.br/albertos"

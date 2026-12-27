@@ -19,6 +19,9 @@ msgstr "Administration"
 msgid "Affichage"
 msgstr "Display"
 
+msgid "Afficher ce module"
+msgstr "Show this module"
+
 msgid "Afficher et sonner"
 msgstr "Show and play a sound"
 
@@ -106,9 +109,6 @@ msgstr "Hello, I’m Albert."
 msgid "Ce que l’assistant doit en faire"
 msgstr "What the assistant should do with it"
 
-msgid "Ce qui reste affiché sur la page de repos. Un widget masqué reste disponible dans les conversations."
-msgstr "What stays visible on the home page. A hidden widget remains available in conversations."
-
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "This device keeps its beta version until the next newer stable version: it never goes back."
 
@@ -150,6 +150,12 @@ msgstr "Numbers and symbols"
 
 msgid "Choisir un Wi-Fi"
 msgstr "Choose a Wi-Fi network"
+
+msgid "Choisis ce qui s’affiche sur la page de repos. Un widget non affiché reste disponible dans les conversations."
+msgstr "Choose what shows on the home page. A widget that is not shown stays available in conversations."
+
+msgid "Choisis la page de chaque widget. Un widget non affiché reste disponible dans les conversations."
+msgstr "Choose the page of each widget. A widget that is not shown stays available in conversations."
 
 msgid "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."
 msgstr "Choose the speaker and the microphone, then test them. Without them, you can still write to me."
@@ -205,8 +211,8 @@ msgstr "Colors and animations"
 msgid "Dans 10 min"
 msgstr "In 10 min"
 
-msgid "Dans Réglages > Widgets, choisis « Déplacer les widgets », puis tiens-en un au bord de l’écran pour l’amener ici."
-msgstr "In Settings > Widgets, choose “Move widgets”, then hold one at the edge of the screen to bring it here."
+msgid "Dans Réglages > Widgets, choisis cette page pour les widgets à montrer ici."
+msgstr "In Settings > Widgets, choose this page for the widgets to show here."
 
 msgid "Dans cet appareil"
 msgstr "On this device"
@@ -501,6 +507,9 @@ msgstr "Open this address in a browser, here or on the same network, then enter 
 
 msgid "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Open this address on this computer, or scan the code with a phone on the same network, then choose the language model, the voice and your modules."
+
+msgid "Ouvre la page de repos : glisse chaque widget à sa place, puis touche « Terminé »."
+msgstr "Opens the home page: drag each widget into place, then tap “Done”."
 
 msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
 msgstr "Opens the microphone without touching the screen. Your own word is added from the admin page."

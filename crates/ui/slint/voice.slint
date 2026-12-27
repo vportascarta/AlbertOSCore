@@ -1,4 +1,5 @@
 import { ButtonIntent, ControlSize, IconGlyph, KitIcon, KitThemeContext } from "@kit";
+import { Reach } from "reach.slint";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Look, Phase } from "look.slint";
@@ -80,6 +81,7 @@ component PanelButton inherits Rectangle {
             horizontal-alignment: center;
         }
     }
+    Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
     touch := TouchArea { clicked => { root.activated(); } }
 }
 
@@ -102,6 +104,7 @@ component Ear inherits Rectangle {
         glyph: State.wake-paused ? LucideIcons.ear-off() : LucideIcons.ear();
         ink: State.wake-paused ? KitThemeContext.current.danger : KitThemeContext.current.text-primary;
     }
+    Reach { border-radius: 24px; pressed => { touch.clicked(); } }
     touch := TouchArea { clicked => { Logic.pause-wake(!State.wake-paused); Logic.touched(); } }
 }
 

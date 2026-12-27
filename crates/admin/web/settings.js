@@ -217,30 +217,37 @@ export function assistant(root) {
   ]);
 }
 
-const SERVICES = [["off", t("Désactivé")], ["wyoming", "Wyoming (local)"], ["open-ai", "API audio compatible OpenAI"]];
-// Un service choisi mais sans adresse n'existe que dans la page.
-const chosen = new Set();
-
-function speech(part, port) {
-  const root = stack();
-  live(root, (draw) => {
-    const service = get([part]);
-    const current = service.address || chosen.has(part) ? service.kind : "off";
-    return [
-      choice(t("Service"), current, SERVICES, (kind) => {
-        if (kind === "off") chosen.delete(part); else chosen.add(part);
-        const address = kind === "open-ai" ? "https://api.openai.com/v1" : "";
-        set([part], { kind: kind === "off" ? "wyoming" : kind, address, model: "", voice: "", api_key: "" });
-        draw();
-      }),
-      current !== "off" && field([part, "address"], t("Adresse"), { placeholder: current === "wyoming" ? t("serveur:{port}", { port }) : "https://api.openai.com/v1", ...moved([part, "address"], service.address, [[part, "api_key"]], draw) }),
-      current === "open-ai" && field([part, "model"], t("Modèle"), { placeholder: part === "stt" ? "gpt-4o-mini-transcribe" : "gpt-4o-mini-tts" }),
-      current !== "off" && part === "tts" && field([part, "voice"], t("Voix"), { placeholder: current === "wyoming" ? t("fr_FR-siwis-medium") : "alloy", hint: current === "wyoming" ? t("Vide, le service choisit sa voix par défaut.") : undefined }),
-      current === "open-ai" && secret([part, "api_key"], t("Clé d’API")),
-    ];
-  });
-  return root;
+/** Vrai pour une adresse de la maison, comme `is_local` dans l'appareil. */
+function isHome(address) {
+  let name;
+  try { name = new URL(address.includes("://") ? address : `http://${address}`).hostname; } catch { return true; }
+  if (/^\[(::1|f[cd]|fe[89ab])/.test(name) || /^(127|10|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.[\d.]+$/.test(name)) return true;
+  return !/[.:]/.test(name) || /\.(local|lan|home\.arpa|localhost)$/.test(name);
 }
+
+const PROTOCOLS = [["wyoming", "Wyoming"], ["open-ai", t("API audio compatible OpenAI")]];
+
+/** Réglages d'un serveur de transcription ou de synthèse, chez soi (`home`) ou en ligne. */
+function speechServer(part, port, home, draw) {
+  const { kind, address } = get([part]);
+  const wyoming = kind === "wyoming";
+  return [
+    home && choice(t("Protocole"), kind, PROTOCOLS, (next) => { set([part], emptySpeech(next)); draw(); }),
+    field([part, "address"], t("Adresse"), { placeholder: wyoming ? t("serveur:{port}", { port }) : home ? t("http://serveur:8000/v1") : "https://api.openai.com/v1", ...moved([part, "address"], address, [[part, "api_key"]], draw) }),
+    !wyoming && field([part, "model"], t("Modèle"), { placeholder: part === "stt" ? "gpt-4o-mini-transcribe" : "gpt-4o-mini-tts" }),
+    part === "tts" && field([part, "voice"], t("Voix"), { placeholder: wyoming ? t("fr_FR-siwis-medium") : "alloy", hint: wyoming ? t("Vide, le service choisit sa voix par défaut.") : undefined }),
+    !wyoming && secret([part, "api_key"], t("Clé d’API")),
+  ];
+}
+
+const emptySpeech = (kind, address = "") => ({ kind, address, model: "", voice: "", api_key: "" });
+const newSpeech = (place) => place === "online" ? emptySpeech("open-ai", "https://api.openai.com/v1") : emptySpeech("wyoming");
+
+/** Réglages d'openWakeWord sur un serveur. */
+const wakeServer = () => [
+  field(["wake", "address"], t("Adresse d’openWakeWord"), { placeholder: t("serveur:10400") }),
+  field(["wake", "names"], t("Mots écoutés"), { placeholder: "ok_nabu, hey_jarvis", hint: t("Séparés par des virgules. Vide, tous ceux du service.") }, LIST),
+];
 
 const tab = (name, title, ...children) => [
   h("wa-tab", { panel: name }, title),
@@ -273,22 +280,85 @@ function modelLine(model, chosen, redraw) {
     model.state === "failed" && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, model.message));
 }
 
-/** Choix d'un modèle de l'appareil pour un usage : `part` est son nom dans les réglages. */
-function local(stops, part, kind, ...more) {
+const PLACES = {
+  device: [t("Dans cet appareil"), t("Le travail se fait ici, sans serveur, et rien n’en sort. Il faut télécharger un modèle.")],
+  home: [t("Sur ton réseau"), t("Un ordinateur de la maison fait le travail. Rien ne sort de chez toi.")],
+  online: [t("En ligne"), t("Un service sur Internet, souvent payant.")],
+  off: [t("Désactivé"), ""],
+};
+// Endroit choisi dans la page, et serveur de chaque endroit : y revenir garde ce qui est saisi.
+const places = new Map(), servers = new Map();
+
+/** Les endroits possibles, chacun avec ce qu'il implique. */
+function placePicker(use, now, change) {
+  return h("fieldset", { class: "places" }, h("legend", {}, t("Où se fait le travail")),
+    use.places.map((place) => h("label", { class: "place" },
+      h("input", { type: "radio", name: `place-${use.server}`, value: place, checked: place === now, onchange: () => change(place) }),
+      h("span", {}, h("strong", {}, PLACES[place][0]), h("span", { class: "about" }, [PLACES[place][1], use.about[place]].filter(Boolean).join(" "))))));
+}
+
+/**
+ * Un usage de la voix : d'abord l'endroit où il se fait, puis les seuls réglages de cet
+ * endroit. `use` : son nom dans les réglages de l'appareil (`own`) et du serveur (`server`),
+ * ses modèles (`kind`), ses endroits (`places`) et ce qu'ils changent (`about`), un serveur
+ * vierge (`fresh`), ses champs (`fields`), et ce qui s'ajoute (`more`).
+ */
+function engine(stops, use) {
   const root = stack();
   let models = [];
-  const redraw = async () => {
-    models = (await api("GET", "/api/voice")).filter((model) => model.kind === kind);
+  const chosen = () => get(["local", use.own]);
+  const where = () => {
+    if (chosen()) return "device";
+    const { address, kind } = get([use.server]);
+    if (address) return places.get(use.server) ?? (kind === "open-ai" && !isHome(address) ? "online" : "home");
+    return places.get(use.server) ?? "off";
+  };
+  const change = (place) => {
+    const before = where();
+    if (place === "device") {
+      const best = (list) => list.find(({ language }) => language === languageOf()) ?? list[0];
+      const model = best(models.filter(({ state }) => state === "installed")) ?? best(models);
+      if (!model) { say(t("Aucun modèle n’est proposé pour l’instant."), true); return draw(); }
+      // L'adresse du serveur reste : il sert pendant le téléchargement.
+      set(["local", use.own], model.id);
+      places.delete(use.server);
+      return draw();
+    }
+    // Du modèle de l'appareil, on revient au serveur qu'il remplaçait.
+    if (before === "device") {
+      set(["local", use.own], "");
+      places.delete(use.server);
+    }
+    const now = where();
+    if (now !== place) {
+      servers.set(`${use.server} ${now}`, structuredClone(get([use.server])));
+      set([use.server], structuredClone(servers.get(`${use.server} ${place}`)) ?? { ...get([use.server]), ...use.fresh(place) });
+    }
+    places.set(use.server, place);
     draw();
   };
+  const redraw = async () => {
+    try { models = (await api("GET", "/api/voice")).filter((model) => model.kind === use.kind); } finally { draw(); }
+  };
+  const device = () => {
+    const now = chosen();
+    const missing = models.some(({ id, state }) => id === now && state !== "installed");
+    const hint = !missing ? t("Il reste en mémoire pour répondre vite.")
+      : get([use.server, "address"]) ? t("Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore.") : t("Il se télécharge à l’enregistrement.");
+    return choice(use.label, now, models.map(({ id, name, language }) => [id, language ? `${name} (${LANGUAGES[language] ?? language})` : name]), (id) => { set(["local", use.own], id); draw(); }, { hint });
+  };
   const draw = () => {
-    const chosen = get(["local", part]);
-    root.replaceChildren(
-      choice(t("Dans cet appareil"), chosen || "off", [["off", t("Non")], ...models.map(({ id, name, language }) => [id, language ? `${name} (${LANGUAGES[language] ?? language})` : name])],
-        (value) => { set(["local", part], value === "off" ? "" : value); draw(); },
-        { hint: t("Il tourne sur l’appareil et reste en mémoire. S’il manque, il se télécharge à l’enregistrement ; le serveur ci-dessous sert en attendant.") }),
-      ...models.map((model) => modelLine(model, model.id === chosen, redraw)),
-      ...more.map((make) => make(redraw)));
+    const focused = root.querySelector("input[type=radio]:focus");
+    const place = where(), now = chosen();
+    // Ailleurs, les modèles déjà installés restent visibles, pour libérer leur place.
+    const shown = models.filter(({ id, state }) => id === now || state !== "absent").sort((a, b) => (b.id === now) - (a.id === now));
+    root.replaceChildren(...[
+      placePicker(use, place, change),
+      ...(place === "device" ? [device()] : place === "off" ? [] : use.fields(place === "home", draw)),
+      ...shown.map((model) => modelLine(model, model.id === now, redraw)),
+      ...(use.more?.(place, redraw) ?? []),
+    ].filter(Boolean));
+    if (focused) root.querySelector("input[type=radio]:checked")?.focus();
   };
   const load = () => redraw().catch((error) => say(error.message, true));
   load();
@@ -317,7 +387,7 @@ function ownWord(redraw) {
     },
   });
   const button = h("wa-button", { appearance: "outlined", onclick: () => { if (text.value.trim()) file.click(); else say(t("Écris d’abord le texte à afficher."), true); } }, start("upload"), t("Ajouter un fichier .onnx"));
-  return group(t("Ton propre mot de réveil"), t("Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."), text, file, button);
+  return lazy(t("Ajouter ton propre mot de réveil"), () => h("div", { class: "wa-stack" }, h("p", { class: "about" }, t("Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier.")), text, file, button));
 }
 
 export function voice(root) {
@@ -340,13 +410,27 @@ export function voice(root) {
   root.append(
     heading(t("Voix"), t("Dans l’appareil, par un serveur de ton réseau, ou par un service en ligne.")),
     h("wa-tab-group", {},
-      tab("stt", t("Transcription"), h("p", { class: "about" }, t("Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé.")), local(stops, "speech", "speech"), h("h3", {}, t("Par un serveur")), speech("stt", 10300)),
-      tab("tts", t("Synthèse"), h("p", { class: "about" }, t("Lit les réponses à voix haute. Sans elle, elles restent écrites.")), local(stops, "voice", "voice"), h("h3", {}, t("Par un serveur")), speech("tts", 10200)),
+      tab("stt", t("Transcription"), h("p", { class: "about" }, t("Transforme ta parole en texte.")),
+        engine(stops, {
+          own: "speech", kind: "speech", server: "stt", label: t("Modèle"), places: Object.keys(PLACES), fresh: newSpeech,
+          about: { online: t("Ta parole lui est envoyée."), off: t("Le bouton pour parler ne marche plus : tu écris.") },
+          fields: (home, draw) => speechServer("stt", 10300, home, draw),
+        })),
+      tab("tts", t("Synthèse"), h("p", { class: "about" }, t("Lit les réponses à voix haute.")),
+        engine(stops, {
+          own: "voice", kind: "voice", server: "tts", label: t("Voix"), places: Object.keys(PLACES), fresh: newSpeech,
+          about: { online: t("Le texte des réponses lui est envoyé."), off: t("Les réponses restent écrites à l’écran.") },
+          fields: (home, draw) => speechServer("tts", 10200, home, draw),
+        })),
       tab("wake", t("Mot de réveil"), h("p", { class: "about" }, t("Ouvre le micro sans toucher l’écran. L’écoute reste chez toi.")),
-        toggle(["wake", "paused"], t("Ne pas écouter le mot de réveil"), t("Le micro ne s’ouvre alors qu’avec le bouton. Aussi sur l’écran, à côté du visage.")),
-        local(stops, "word", "word", ownWord), h("h3", {}, t("Par un serveur")),
-        field(["wake", "address"], t("Adresse d’openWakeWord"), { placeholder: t("serveur:10400"), hint: t("Vide, seul le bouton ouvre le micro.") }),
-        field(["wake", "names"], t("Mots écoutés"), { placeholder: "ok_nabu, hey_jarvis", hint: t("Séparés par des virgules. Vide, tous ceux du service.") }, LIST)),
+        engine(stops, {
+          own: "word", kind: "word", server: "wake", label: t("Mot de réveil"), places: ["device", "home", "off"], fresh: () => ({ address: "", names: [] }),
+          about: { off: t("Seul le bouton ouvre le micro.") }, fields: wakeServer,
+          more: (place, redraw) => [
+            place !== "off" && toggle(["wake", "paused"], t("Ne pas écouter le mot de réveil"), t("Le micro ne s’ouvre alors qu’avec le bouton. Aussi sur l’écran, à côté du visage.")),
+            place === "device" && ownWord(redraw),
+          ],
+        })),
       tab("sound", t("Micro et haut-parleur"), h("p", { class: "about" }, t("Choisis ceux de l’appareil, pas de ce navigateur.")),
         devices)));
   return () => stops.forEach((stop) => stop());

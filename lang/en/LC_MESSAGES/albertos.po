@@ -622,6 +622,9 @@ msgstr "Engine"
 msgid "Mémoire"
 msgstr "Memory"
 
+msgid "Ne pas afficher"
+msgstr "Do not show"
+
 msgid "Nom court : « Vérifier la maison »"
 msgstr "Short name: “Check the house”"
 

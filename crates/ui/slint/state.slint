@@ -77,7 +77,8 @@ export struct Entry {
 // Page de widgets ; sans icône, un simple point.
 export struct Board { name: string, icon: string, has-icon: bool, glyph: IconGlyph }
 export struct BoardIcon { name: string, glyph: IconGlyph }
-export struct WidgetChoice { key: string, title: string, shown: bool }
+// `board` : rang de sa page, même masqué.
+export struct WidgetChoice { key: string, title: string, shown: bool, board: int }
 export struct WidgetGroup { module: string, source: string, shown: bool, widgets: [WidgetChoice] }
 export struct ThemeChoice { id: string, name: string, canvas: color, surface: color, accent: color, text: color }
 export struct Fact { label: string, value: string }
@@ -232,6 +233,8 @@ export global State {
     in property <int> brightness: -1;
 
     in property <[WidgetGroup]> widget-groups;
+    // Où montrer un widget : « Ne pas afficher », puis le nom de chaque page.
+    in property <[string]> widget-places;
     in property <[ThemeChoice]> themes;
     in property <string> theme;
     // Code de la langue en vigueur, noms de celles que l'écran sait parler, et rang de la
@@ -334,6 +337,8 @@ export global Logic {
     callback opened(section: Section);
     callback show-group(module: string, shown: bool);
     callback show-widget(module: string, key: string, shown: bool);
+    // Montre un widget sur la page `board`.
+    callback place-widget(module: string, key: string, board: int);
     callback choose-theme(id: string);
     callback choose-language(index: int);
     // En pour cent ; 0 pour suivre l'écran.

@@ -821,16 +821,32 @@ impl View {
         })));
         state.set_board(i32::try_from(self.board).unwrap_or(0));
         state.set_columns(model(columns.into_iter().map(model)));
+        let names = pages.iter().enumerate().map(|(rank, page)| {
+            if page.name.is_empty() {
+                tr!("Page {number}", number = rank + 1).into()
+            } else {
+                SharedString::from(page.name.as_str())
+            }
+        });
+        let places = std::iter::once(tr!("Ne pas afficher").into()).chain(names);
+        state.set_widget_places(model(places));
         state.set_widget_groups(model(self.tiles.iter().map(|(module, tile)| {
             let shown = |widget: &Widget| !is_hidden(&self.display.hidden, module, widget.key());
             WidgetGroup {
                 module: module.into(),
                 source: tile.source.as_str().into(),
                 shown: tile.widgets.iter().any(shown),
-                widgets: model(tile.widgets.iter().map(|widget| WidgetChoice {
-                    key: widget.key().into(),
-                    title: widget.name().into(),
-                    shown: shown(widget),
+                widgets: model(tile.widgets.iter().map(|widget| {
+                    WidgetChoice {
+                        key: widget.key().into(),
+                        title: widget.name().into(),
+                        shown: shown(widget),
+                        board: i32::try_from(layout::page_of(
+                            &pages,
+                            &[module.clone(), widget.key().to_owned()],
+                        ))
+                        .unwrap_or(0),
+                    }
                 })),
             }
         })));
