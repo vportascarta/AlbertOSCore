@@ -599,7 +599,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 | 18.5 Bluetooth | Le téléphone joue sur l'appareil, puis les enceintes | Une heure de musique d'un vrai téléphone, avec titre, artiste et commandes |
 | 18.6 Modules | Interface `music` de l'API | Un module d'exemple fait jouer une adresse |
 
-Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
+`ffmpeg` est déjà dans l'image depuis la 0.15.0-beta.1, mais rien ne s'en sert encore. Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
 
 - **Lecteur dans le core :** un nouveau `crates/music` tient la source, la file, l'état et la reconnexion, et joue sur la voie musique du mélangeur. Un module n'a pas accès au son.
 - **Page Musique :** une sorte de page à part, sans grille de widgets, à côté des autres. Grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume ; les favoris en pochettes à toucher. L'avancement ne s'affiche que si la durée est connue. Un rappel discret dans le panneau de la voix quand une autre page est affichée.
@@ -613,11 +613,11 @@ Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
 - **Pochettes en ligne (décidé le 27 décembre 2026) :** une option, éteinte par défaut, cherche la pochette par artiste et titre, par exemple dans MusicBrainz et Cover Art Archive. Le réglage dit qu'un service externe apprend ainsi ce qu'on écoute. Dans le doute sur l'album, pas de pochette plutôt qu'une fausse. Les images trouvées sont gardées sur l'appareil, dans une place limitée.
 - **Radios :** recherche dans Radio Browser, libre et sans clé, favoris gardés sur l'appareil, et adresse saisie à la main. Le titre en cours vient du flux (ICY), quand la station l'envoie.
 - **Décodage :** `ffmpeg`, dans un programme à part et isolé comme `albertos-engines`, à écrire avec la 18.1. Le même servira à la vidéo des caméras.
-  - **Dans l'image :** HTTP, HTTPS, RTSP et RTSPS ; MP3, AAC, Ogg, Opus, FLAC, ALAC et WAV ; H.264, H.265, VP8, VP9 et MJPEG. Peu d'autre, pour exposer moins de code : RTSP impose la lecture des conteneurs AC-3, ASF et RealMedia. Sans décodage matériel ni AV1. Environ 13 Mo, 5 Mo compressés (27 décembre 2026).
+  - **Dans l'image :** HTTP, HTTPS, RTSP et RTSPS ; MP3, AAC, Ogg, Opus, FLAC, ALAC et WAV ; H.264, H.265, VP8, VP9 et MJPEG. Peu d'autre, pour exposer moins de code : RTSP impose la lecture des conteneurs AC-3, ASF et RealMedia. Sans décodage matériel ni AV1. La mise à jour grossit de 5,1 Mo, à 240,7 Mo (27 décembre 2026).
   - **Musique :** le programme reste sans réseau. Le core télécharge le flux et refuse les adresses de la maison, sauf celles que la personne a saisies.
   - **Caméras :** RTSP est un dialogue, que le core ne peut pas simplement télécharger. À décider : un `ffmpeg` qui ne joint que l'adresse approuvée, ou un relais dans le core.
   - **Certificats :** toujours passer `-tls_verify 1`. Une caméra en RTSPS a presque toujours un certificat autosigné : il faudra montrer le sien et le retenir, jamais tout accepter.
-  - **Essai :** `scripts/essayer-ffmpeg.py`, sur les quatre protocoles ; réussi le 27 décembre 2026 avec FFmpeg 9.0.3 compilé par Buildroot, hors d'une image. Une vraie caméra reste à essayer avec lui.
+  - **Essai :** `scripts/essayer-ffmpeg.py`, sur les quatre protocoles ; réussi le 27 décembre 2026 avec FFmpeg 9.0.3 celui de l'image 0.15.0-beta.1. Une vraie caméra reste à essayer avec lui.
 - **Voix :** « mets Radio X », pause, suivant et volume, par des outils du core.
 - **Modules, ensuite :** une interface `music` dans l'API donnera au lecteur une adresse, un titre et une pochette, jamais du son.
 
@@ -678,6 +678,9 @@ Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
 ## À ajouter
 
 - [ ] **Publication par la CI :** voir l’étape 11 et les [risques](#risques).
+- [ ] **Module caméra par ONVIF** (à approuver) : « montre-moi la cour », une photo sur la page de repos et une notification de mouvement, éteinte au départ. Essayé à la main avec une Tapo C100 le 27 décembre 2026 : ONVIF et les événements de mouvement répondent, mais pas sa photo ONVIF. Son flux RTSP `stream8` donne du MJPEG en 640 × 360, lu en TCP par le `ffmpeg` d’Ubuntu.
+  - **Photos sans `ffmpeg` :** il manque à l’API des modules une connexion TCP, vers les adresses approuvées seulement. Elle ouvre plus que HTTP : l’approbation doit le dire. Nouvelle bêta de l’API, donc tous les modules à recompiler.
+  - **Caméras sans MJPEG et vidéo en direct :** par `ffmpeg` ([étape 18](#18-musique)), avec un nouveau widget pour la vidéo.
 - [ ] **Recherche d’appareils sur le réseau** (idée retenue le 27 décembre 2026, à faire plus tard) : proposer les appareils trouvés au lieu de faire taper leur adresse. L’image a déjà mDNS pour `albertos.local`, par `systemd-resolved` ; il manque la recherche de services.
   - **Dans le core, jamais dans un module :** un module qui balaie le réseau verrait tous les appareils de la maison. Il déclare dans `describe` ce qu’il cherche, par exemple `_home-assistant._tcp`. Les fonctions de `module.wit` ne devraient pas changer.
   - **Dans l’administration :** un bouton « Rechercher » à côté d’un réglage `url`, seulement quand la personne le touche. Choisir un appareil remplit l’adresse ; l’enregistrer approuve son hôte, comme aujourd’hui. Le module ne reçoit que l’appareil choisi, et la saisie à la main reste possible.
