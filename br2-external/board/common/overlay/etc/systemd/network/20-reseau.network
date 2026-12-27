@@ -5,9 +5,14 @@ Type=ether wlan
 DHCP=yes
 MulticastDNS=yes
 
-# L'appareil garde son nom, « albertos », quoi que propose le routeur.
+# Il se présente par l'adresse MAC de sa carte. L'identité d'origine vient de machine-id, tiré
+# au hasard à chaque démarrage puisque le système est en lecture seule : le routeur pouvait
+# alors donner une autre adresse, et l'administration semblait éteinte.
+# Il garde aussi son nom, « albertos », quoi que propose le routeur.
 [DHCPv4]
+ClientIdentifier=mac
 UseHostname=no
 
 [DHCPv6]
+DUIDType=link-layer
 UseHostname=no

@@ -1453,6 +1453,9 @@ msgstr "unknown page. The pages are: {names}"
 msgid "par défaut"
 msgstr "default"
 
+msgid "port de l'administration pris, nouvel essai"
+msgstr "admin port in use, trying again"
+
 msgid "portugais"
 msgstr "Portuguese"
 

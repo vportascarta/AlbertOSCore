@@ -1453,6 +1453,9 @@ msgstr "página desconhecida. As páginas são: {names}"
 msgid "par défaut"
 msgstr "padrão"
 
+msgid "port de l'administration pris, nouvel essai"
+msgstr "porta da administração ocupada, nova tentativa"
+
 msgid "portugais"
 msgstr "português"
 

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::ErrorKind;
 use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
@@ -655,7 +656,7 @@ impl Control {
         if listen.is_empty() {
             return Ok(());
         }
-        let listener = TcpListener::bind(&listen).await?;
+        let listener = listen_on(&listen).await?;
         tracing::info!(listen, "{}", tr!("administration ouverte"));
         albertos_admin::serve(
             listener,
@@ -886,6 +887,32 @@ fn set_aside(folder: &Path) {
     }
 }
 
+/// Attente avant de redemander un port occupé.
+const PORT_RETRY: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Ouvre le port `address`. Occupé, ou sur une adresse que le réseau n'a pas encore donnée, il
+/// est redemandé jusqu'à ce qu'il s'ouvre : l'administration ne manque pas jusqu'au prochain
+/// démarrage.
+async fn listen_on(address: &str) -> std::io::Result<TcpListener> {
+    let mut told = false;
+    loop {
+        match TcpListener::bind(address).await {
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    ErrorKind::AddrInUse | ErrorKind::AddrNotAvailable
+                ) =>
+            {
+                if !std::mem::replace(&mut told, true) {
+                    tracing::warn!(%error, "{}", tr!("port de l'administration pris, nouvel essai"));
+                }
+                tokio::time::sleep(PORT_RETRY).await;
+            }
+            opened => return opened,
+        }
+    }
+}
+
 /// Adresse vue par le réseau local. Aucun paquet n'est envoyé : associer une
 /// socket UDP suffit au système pour choisir l'interface de sortie.
 fn local_address() -> Option<String> {
@@ -893,4 +920,26 @@ fn local_address() -> Option<String> {
     // Adresse réservée à la documentation (RFC 5737), jamais jointe.
     socket.connect("192.0.2.1:9").ok()?;
     Some(socket.local_addr().ok()?.ip().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn redemande_un_port_occupe() {
+        let taken = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = taken.local_addr().unwrap().to_string();
+        let opened = tokio::spawn({
+            let address = address.clone();
+            async move { listen_on(&address).await }
+        });
+        tokio::time::sleep(PORT_RETRY * 2).await;
+        assert!(!opened.is_finished(), "attend que le port se libère");
+        drop(taken);
+        let listener = opened.await.unwrap().unwrap();
+        assert_eq!(listener.local_addr().unwrap().to_string(), address);
+        // Une adresse invalide ne s'arrangera pas en attendant.
+        listen_on("pas une adresse").await.unwrap_err();
+    }
 }

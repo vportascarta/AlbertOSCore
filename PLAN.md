@@ -660,6 +660,10 @@ Fait en dehors des versions :
 
 ## À corriger
 
+Corrigé dans la 0.11.0-beta.10, pas encore publiée :
+
+- [x] **Administration introuvable après un redémarrage :** relevé et confirmé sur le PC réel, son adresse avait changé. `machine-id`, tiré au hasard à chaque démarrage, servait d’identité auprès du routeur ; c’est maintenant l’adresse MAC. QEMU le cachait en donnant une identité stable : `scripts/essayer-adresse.py` imite un vrai PC. Le port de l’administration, lui, est redemandé tant qu’il est pris.
+
 Dans la 0.11.0-beta.9, à confirmer sur le PC réel :
 
 - [x] **Page Voix de l’administration trop chargée :** chaque usage commence par l’endroit où il se fait, dans l’appareil, sur le réseau, en ligne ou nulle part, puis ne montre que ses réglages. Le mot de réveil n’a pas de choix en ligne.

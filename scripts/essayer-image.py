@@ -64,6 +64,7 @@ class Appareil:
     """Une machine virtuelle, avec son disque jetable."""
 
     memoire = "2G"
+    processeur = "host"
     materiel = ()
 
     def __init__(self, image, dossier):
@@ -83,7 +84,7 @@ class Appareil:
     def lancer(self):
         """Met la machine en marche, avec le disque qu'elle a déjà."""
         self.qemu = subprocess.Popen([
-            "nice", "-n10", "qemu-system-x86_64", "-enable-kvm", "-machine", "q35", "-cpu", "host", "-smp", "2", "-m", self.memoire,
+            "nice", "-n10", "qemu-system-x86_64", "-enable-kvm", "-machine", "q35", "-cpu", self.processeur, "-smp", "2", "-m", self.memoire,
             "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE_4M.fd",
             "-drive", f"if=pflash,format=raw,file={self.dossier}/vars.fd",
             "-drive", f"if=virtio,format=raw,file={self.disque}",
