@@ -21,7 +21,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 ## Où en est le projet
 
-**Version 0.11.0-beta.9** publiée sur le canal bêta (26 décembre 2026), avec le mélangeur, les pages de widgets et la voix dans l’appareil, à essayer sur le PC réel ; dernière version stable : 0.10.0. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
+**Version 0.11.0** stable (26 décembre 2026), avec le mélangeur, les pages de widgets et la voix dans l’appareil, essayés sur le PC réel. Le projet est en bêta. **Un PC x86 réel tourne** et se met à jour par RAUC, avec des versions signées par la vraie clé. Le détail de chaque version est dans `nouveautes.json`, dans le dépôt du site. Ce qui reste à faire est dans [À ajouter](#à-ajouter), [À corriger](#à-corriger) et [Suite proposée](#suite-proposée--étapes-12-à-19).
 
 | Étape | État |
 | --- | --- |
@@ -39,7 +39,7 @@ AlbertOS est un terminal domotique tactile et vocal en Rust, branché sur tes LL
 
 **Langues :** l’écran, les textes du programme et les journaux existent en français, anglais, espagnol, italien et portugais (Brésil) ; la langue se choisit à l’accueil, dans les paramètres et dans l’administration. Les modules Météo et Home Assistant et les trois exemples aussi. La page d’administration et les descriptions d’outils suivent aussi. Les modules `demo` et `essai`, jamais installés sur un appareil, restent en français.
 
-**Suite :** pages de widgets, profils, voix locale, musique et reconnaissance sont planifiés dans [Suite proposée](#suite-proposée--étapes-12-à-19), à approuver. Le module calendrier y trouve sa place, à l’étape 16.
+**Suite :** profils, musique et reconnaissance sont planifiés dans [Suite proposée](#suite-proposée--étapes-12-à-19), à approuver. Le module calendrier y trouve sa place, à l’étape 16.
 
 ### Essayer
 
@@ -56,7 +56,7 @@ scripts/run-qemu.sh --neuf
 
 ### Démonstration
 
-`scripts/demo.sh` montre tout sans service externe : une maison imaginaire (`crates/test`), un faux modèle et une fausse voix (`crates/demo`) derrière la même API que les vrais.
+`scripts/demo.sh` montre tout sans service externe : une maison imaginaire, par pièces comme avec Home Assistant (`crates/test`), un faux modèle et une fausse voix (`crates/demo`) derrière la même API que les vrais.
 
 - `scripts/demo.sh` ouvre l’application ; `--sans-son` évite le vrai micro et le vrai haut-parleur.
 - `scripts/demo.sh verifier` joue 20 demandes, 6 gestes et une tâche programmée de bout en bout : chaque widget, plusieurs outils, échecs, confirmation, voix. À relancer après un changement du core ou de l’interface.
@@ -396,9 +396,9 @@ flowchart TD
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
 | 12. API des modules à interfaces versionnées | **Fait (0.11.0-beta.1)** : API v1.beta1 ; la cohabitation des versions vient avec la v1 | |
-| 13. Mélangeur et volumes | **Fait (0.11.0-beta.5)**, à essayer sur un haut-parleur USB : volumes séparés, sons qui se superposent | |
-| 14. Pages de widgets | **Fait (0.11.0-beta.6)**, à essayer au doigt sur le PC réel : plusieurs pages de repos | |
-| 17. Voix locale | **Fait (0.11.0-beta.7)**, à essayer sur le PC réel : mot de réveil, transcription et voix dans l'appareil, sur le processeur | |
+| 13. Mélangeur et volumes | **Fait (0.11.0)** : volumes séparés, sons qui se superposent | |
+| 14. Pages de widgets | **Fait (0.11.0)** : plusieurs pages de repos | |
+| 17. Voix locale | **Fait (0.11.0)** : mot de réveil, transcription et voix dans l'appareil, sur le processeur | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
 | 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
 | 18. Musique | Lecteur Sendspin | 13 |
@@ -543,7 +543,7 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 
 Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle **en direct**, par un canal privé et sans port réseau (décidé le 26 décembre 2026) ; Wyoming reste pour un serveur externe. Le core garde ses interfaces : « Dans cet appareil » n'est qu'un choix de plus à côté de l'adresse d'un serveur, et la même chose marche en mode application.
 
-**Fait (0.11.0-beta.7), essayé sur un PC avec les vrais modèles.** La voix suit la langue de l'interface, un message et une notification suivent l'installation, et les modèles choisis restent en mémoire. **Reste :** l'essai sur le PC réel, avec de vraies voix, et le mot « OK Albert ». Il n'y a pas de repli automatique vers un serveur si les moteurs tombent.
+**Fait (0.11.0-beta.7), essayé sur un PC avec les vrais modèles.** La voix suit la langue de l'interface, un message et une notification suivent l'installation, et les modèles choisis restent en mémoire. Essayée sur le PC réel. **Reste :** le mot « OK Albert », et les délais à mesurer. Il n'y a pas de repli automatique vers un serveur si les moteurs tombent.
 
 **Un seul moteur, ONNX Runtime, sur le processeur** (décidé le 26 décembre 2026) : il fait tourner les modèles d'openWakeWord, de Whisper et de Piper. Les projets `wyoming-*` en sous-modules ont été écartés : ils auraient mis Python et deux moteurs dans l'image.
 
@@ -660,16 +660,16 @@ Fait en dehors des versions :
 
 ## À corriger
 
-Corrigé dans la 0.11.0-beta.10, pas encore publiée :
+Corrigé dans la 0.11.0, après la dernière bêta ; vérifié dans QEMU :
 
 - [x] **Administration introuvable après un redémarrage :** relevé et confirmé sur le PC réel, son adresse avait changé. `machine-id`, tiré au hasard à chaque démarrage, servait d’identité auprès du routeur ; c’est maintenant l’adresse MAC. QEMU le cachait en donnant une identité stable : `scripts/essayer-adresse.py` imite un vrai PC. Le port de l’administration, lui, est redemandé tant qu’il est pris.
 
-Dans la 0.11.0-beta.9, à confirmer sur le PC réel :
+Dans la 0.11.0-beta.9, confirmé sur le PC réel :
 
 - [x] **Page Voix de l’administration trop chargée :** chaque usage commence par l’endroit où il se fait, dans l’appareil, sur le réseau, en ligne ou nulle part, puis ne montre que ses réglages. Le mot de réveil n’a pas de choix en ligne.
 - [x] **Menu Widgets peu clair :** la page de chaque widget se choisit sous son nom, et les pages passent avant les widgets.
 - [x] **Contrôles faits à la main hors d’atteinte d’un clavier :** `crates/ui/slint/reach.slint` les y rend, avec un contour. Pose-le dans tout nouveau contrôle de ce genre.
-- [x] **Gemini refusait les outils :** il signe ses appels (`extra_content.google.thought_signature`) et veut retrouver la signature avec le résultat. Elle est rendue telle quelle ; un appel venu d’un autre modèle, après un repli, reçoit celle que Google prévoit pour ce cas. Vérifié contre un faux serveur et la documentation, pas encore avec le vrai service.
+- [x] **Gemini refusait les outils :** il signe ses appels (`extra_content.google.thought_signature`) et veut retrouver la signature avec le résultat. Elle est rendue telle quelle ; un appel venu d’un autre modèle, après un repli, reçoit celle que Google prévoit pour ce cas. Vérifié contre un faux serveur et la documentation, puis dit fonctionnel sur le PC réel.
 - [x] **Tokens dans Conversations :** ceux que le service compte, par tour et en tout. Un service qui refuse de les compter est rappelé sans cette option.
 - [x] **Modules lancés avant le réseau :** leur première tuile échouait à chaque démarrage. Chacun attend qu’une de ses propres adresses se résolve et qu’une route y mène, 15 secondes au plus ; un module sans adresse part tout de suite, et tous répondent aux demandes pendant ce temps. Sans Internet, ceux de la maison marchent donc quand même.
 

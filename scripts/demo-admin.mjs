@@ -32,7 +32,7 @@ try {
   // Le code est celui de la démonstration, affiché par `albertos-demo serveur`.
   await run(`fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: "DEMO2026" }) }).then((r) => r.status)`);
   const first = await run(`fetch("/api/conversations").then((r) => r.json()).then((list) => list.find((talk) => talk.request.includes("partir")).id)`);
-  for (const [name, hash] of [["conversations", `conversations/${first}`], ["journal", "journal"], ["rappels", "rappels"], ["modules", "modules"], ["assistant", "assistant"], ["ecran", "ecran"]]) {
+  for (const [name, hash] of [["conversations", `conversations/${first}`], ["journal", "journal"], ["rappels", "rappels"], ["modules", "modules"], ["assistant", "assistant"], ["voix", "voix"], ["ecran", "ecran"]]) {
     // Recharge la page à cette adresse : la session vient d'être ouverte.
     await run(`location.hash = "#/${hash}"; location.reload()`);
     await sleep(2500);

@@ -11,15 +11,16 @@ Tu parles ou tu écris ; Albert répond, affiche ce qu'il a trouvé et agit sur 
 ## Ce qu'il sait faire
 
 - **Converser**, à la voix ou au clavier, avec Ollama, Claude, OpenAI, OpenRouter, Gemini ou un service compatible. Il réécoute de lui-même quand il pose une question.
-- **Parler sans serveur** : mot de réveil, compréhension et voix peuvent tourner dans l'appareil, sans Internet une fois les modèles téléchargés. Ton propre mot de réveil s'ajoute.
+- **Parler sans serveur** : mot de réveil, compréhension et voix peuvent tourner dans l'appareil, sans Internet une fois les modèles téléchargés. Ton propre mot de réveil s'ajoute, et une oreille à l'écran coupe l'écoute d'un toucher.
 - **Montrer** ses réponses : valeurs, courbes, tableaux, chronologies, images et boutons.
-- **Piloter la maison** par Home Assistant. Serrures, alarmes et garages attendent toujours un toucher à l'écran.
+- **Piloter la maison** par Home Assistant, avec une carte par pièce : lampes, stores, chauffage, musique, capteurs. Serrures, alarmes et garages attendent toujours un toucher à l'écran.
 - **Ranger ses widgets** sur plusieurs pages, que l'on glisse du doigt ou que l'on demande à la voix.
 - **Se faire entendre comme il faut** : la voix et les notifications ont chacune leur volume, se superposent, et un minuteur sonne toujours.
 - **Se souvenir pour toi** : minuteurs, rappels, et vérifications régulières faites en silence, qui ne te préviennent que s'il y a quelque chose à faire.
 - **S'étendre** par des modules WebAssembly isolés, en Rust, JavaScript, TypeScript ou Python, qui ne joignent que les adresses que tu approuves.
 - **Trier ce qui arrive** : les notifications d'un module sont affichées, gardées en silence, ou analysées par Albert selon ta consigne.
-- **Se régler** à l'écran ou depuis un navigateur, avec un historique que l'on peut chercher et effacer.
+- **Se régler** à l'écran ou depuis un navigateur, en cinq langues, avec un historique que l'on peut chercher et effacer.
+- **S'expliquer** : chaque demande se relit étape par étape, avec les durées et les tokens consommés.
 
 ![Une conversation avec ses widgets](docs/images/conversation.png)
 

@@ -82,9 +82,39 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   </div>
   <div class="ecran"><img src="IMG/conversation-meteo.png" alt="Conversation sur la météo, avec ses widgets"></div>
   <div class="cases bas">
-    <div><h2>Tes services</h2><p>Whisper, Piper et openWakeWord sur ton réseau, par le protocole Wyoming.</p></div>
+    <div><h2>Ta voix</h2><p>Traitée dans l’appareil, sur ton réseau ou en ligne : tu choisis pour chaque usage.</p></div>
     <div><h2>Ton modèle</h2><p>Ollama par défaut. Claude, OpenAI, Gemini ou OpenRouter si tu préfères.</p></div>
     <div><h2>Un repli</h2><p>Un second modèle prend le relais si le premier est en panne.</p></div>
+  </div>
+</section>
+
+<section class="page">
+  <h1>Toute la maison, pièce par pièce.</h1>
+  <p class="chapeau">Une carte par pièce, comme dans Home Assistant : lampes et couleurs, stores, chauffage, musique et capteurs, sous le doigt ou à la voix.</p>
+  <div class="ecran" style="margin-top:7mm"><img src="IMG/repos.png" alt="Page Maison, avec les cartes du salon, de l’entrée et de la cuisine"></div>
+  <div class="blocs" style="margin-top:6mm">
+    <figure><img src="IMG/page-energie.png" alt=""><figcaption><b>Énergie</b> : ce qui consomme, et quand</figcaption></figure>
+    <figure><img src="IMG/page-journee.png" alt=""><figcaption><b>Journée</b> : l’agenda, le temps et la famille</figcaption></figure>
+  </div>
+  <div class="cases bas">
+    <div><h2>Jusqu’à huit pages</h2><p>Chacune a son nom et son icône. Glisse du doigt, ou dis « montre la page Énergie ».</p></div>
+    <div><h2>Chaque chose à sa place</h2><p>Choisis la page d’un widget sous son nom, déplace-le, ou ne l’affiche pas.</p></div>
+    <div><h2>Le reste attend</h2><p>La première page revient après une minute de calme.</p></div>
+  </div>
+</section>
+
+<section class="page">
+  <h1>Ta voix peut rester chez toi.</h1>
+  <p class="chapeau">Mot de réveil, compréhension et parole tournent dans l’appareil. Une fois les modèles téléchargés, ni serveur ni Internet.</p>
+  <div class="ecran" style="margin-top:7mm"><img src="IMG/reglages-voix.png" alt="Réglage de la voix sur l’appareil, avec les modèles installés"></div>
+  <div class="cases" style="margin-top:7mm">
+    <div><h2>Réveille-le à ta façon</h2><p>Hey Jarvis, Hey Mycroft, Alexa, ou ton propre mot, ajouté depuis l’administration.</p></div>
+    <div><h2>Un toucher, et il n’écoute plus</h2><p>L’oreille sous le visage coupe le mot de réveil. Le micro reste fermé, sauf quand tu touches Parler.</p></div>
+    <div><h2>Il se fait entendre</h2><p>La voix, les notifications et la musique ont chacune leur volume. Un minuteur sonne toujours.</p></div>
+  </div>
+  <div class="rangee bas" style="grid-template-columns:1.35fr 1fr">
+    <div class="coupe" style="border:.3mm solid var(--trait)"><img src="IMG/admin-voix.png" alt="Choix de l’endroit où se fait le travail"></div>
+    <div><h2>Ici, à côté ou en ligne</h2><p class="doux">Pour chaque usage, choisis où se fait le travail : dans l’appareil, sur un ordinateur de ton réseau par le protocole Wyoming, ou par un service en ligne. Compte 8 Go de mémoire et quatre cœurs pour tout garder dans l’appareil.</p></div>
   </div>
 </section>
 
@@ -95,13 +125,13 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
     <div>
       <figure><img src="IMG/bloc-meteo.png" alt=""><figcaption><b>Valeur et courbe</b> pour un coup d’œil</figcaption></figure>
       <figure><img src="IMG/bloc-pieces.png" alt=""><figcaption><b>Tableau</b> pour comparer</figcaption></figure>
-      <figure><img src="IMG/bloc-boutons.png" alt=""><figcaption><b>Boutons</b> pour agir du doigt</figcaption></figure>
+      <figure><img src="IMG/bloc-boutons.png" alt=""><figcaption><b>Lampes</b> : intensité, couleur et blanc</figcaption></figure>
       <figure><img src="IMG/bloc-agenda.png" alt=""><figcaption><b>Chronologie</b> pour la journée</figcaption></figure>
     </div>
     <div>
       <figure><img src="IMG/bloc-camera.png" alt=""><figcaption><b>Image</b> pour savoir qui sonne</figcaption></figure>
       <figure><div class="coupe"><img src="IMG/bloc-energie.png" style="margin-top:-83%" alt=""></div><figcaption><b>Barres</b> pour comparer les jours</figcaption></figure>
-      <figure><img src="IMG/bloc-ambiance.png" alt=""><figcaption><b>Commandes par pièce</b> : icônes et curseurs</figcaption></figure>
+      <figure><img src="IMG/bloc-ambiance.png" alt=""><figcaption><b>Commandes</b> : lampes et musique ensemble</figcaption></figure>
     </div>
   </div>
 </section>
@@ -137,7 +167,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   <div class="ecran" style="margin-top:9mm"><img src="IMG/conversation-accord.png" alt="Demande de confirmation avant de déverrouiller la porte"></div>
   <div class="cases" style="margin-top:8mm">
     <div><h2>Rien de sensible sans toi</h2><p>Serrures, alarmes et portes attendent ton doigt. Le modèle ne peut pas confirmer à ta place.</p></div>
-    <div><h2>Home Assistant</h2><p>Un module parmi d’autres : le modèle ne voit que les appareils que tu permets.</p></div>
+    <div><h2>Home Assistant</h2><p>Un module parmi d’autres, avec Météo et Google Maps : le modèle ne voit que ce que tu permets.</p></div>
     <div><h2>Un module fautif ?</h2><p>Il est arrêté puis relancé, et le reste de l’appareil continue.</p></div>
   </div>
   <div class="rangee bas">
@@ -186,7 +216,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
 
 <section class="page">
   <h1>Tout se règle, au mur ou au clavier.</h1>
-  <p class="chapeau">Les réglages de l’écran se retrouvent dans une page web, protégée par le code affiché sur l’appareil.</p>
+  <p class="chapeau">Les réglages de l’écran se retrouvent dans une page web, protégée par un code. Cinq langues au choix.</p>
   <div class="themes">
     <img src="IMG/theme-ocean.png" alt="Océan"><img src="IMG/theme-amethyste.png" alt="Améthyste"><img src="IMG/theme-braise.png" alt="Braise">
     <img src="IMG/theme-clair.png" alt="Plein jour"><img src="IMG/theme-clairiere.png" alt="Clairière"><img src="IMG/theme-petale.png" alt="Pétale">
@@ -198,7 +228,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   </div>
   <div class="rangee bas" style="grid-template-columns:1.5fr 1fr">
     <img src="IMG/admin-conversations.png" style="border-radius:2mm" alt="Suivi d’une conversation, étape par étape">
-    <div><h2>Comprendre une réponse</h2><p class="doux">Chaque conversation se relit étape par étape : écoute, modèle, outils, voix, avec les durées. Les 500 dernières restent sur l’appareil, avec une recherche par mots et par jour. Un interrupteur suffit pour ne rien garder.</p></div>
+    <div><h2>Comprendre une réponse</h2><p class="doux">Chaque conversation se relit étape par étape : écoute, modèle, outils, voix, avec les durées et les tokens consommés. Les 500 dernières restent sur l’appareil, avec une recherche par mots et par jour. Un interrupteur suffit pour ne rien garder.</p></div>
   </div>
 </section>
 
@@ -223,9 +253,9 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   <table class="bas">
     <tr><td>Socle</td><td>Rust, Slint, Wasmtime, Linux sur Buildroot, mises à jour RAUC</td></tr>
     <tr><td>Licence</td><td>Logiciel libre, GPLv3</td></tr>
-    <tr><td>Essayé</td><td><span class="etat" style="background:var(--vert)"></span>PC et image x86_64 en machine virtuelle</td></tr>
-    <tr><td>À valider</td><td><span class="etat" style="background:var(--orange)"></span>Mini PC réel, vrais services vocaux et vraie installation Home Assistant</td></tr>
-    <tr><td>Prévu</td><td><span class="etat" style="background:var(--bleu)"></span>Image Raspberry Pi 4 et 5, module calendrier</td></tr>
+    <tr><td>Essayé</td><td><span class="etat" style="background:var(--vert)"></span>PC réel et machine virtuelle : écran, son, voix dans l’appareil, mises à jour</td></tr>
+    <tr><td>À valider</td><td><span class="etat" style="background:var(--orange)"></span>Petites machines : leur processeur reste à mesurer</td></tr>
+    <tr><td>Prévu</td><td><span class="etat" style="background:var(--bleu)"></span>Profils par personne, musique, reconnaissance, image Raspberry Pi 4 et 5</td></tr>
   </table>
 </section>
 </body>
