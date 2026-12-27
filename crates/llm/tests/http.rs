@@ -3,7 +3,7 @@
 use albertos_core::Error;
 use albertos_core::config::{Llm, LlmKind, Secret};
 use albertos_core::provider::{
-    Completion, LanguageModel, Message, SpeechToText, TextToSpeech, ToolSpec,
+    Completion, LanguageModel, Message, SpeechToText, TextToSpeech, ToolSpec, Usage,
 };
 use albertos_llm::{Claude, OpenAi};
 use serde_json::{Value, json};
@@ -105,7 +105,7 @@ async fn openai_texte_et_outils() {
         call(0, None, None, "\"Québec\"}"),
         // Même index, autre identifiant : c'est un deuxième appel.
         call(0, Some("b"), Some("meteo"), "{cassé"),
-        json!({ "choices": [], "usage": {} }),
+        json!({ "choices": [], "usage": { "prompt_tokens": 900, "completion_tokens": 12, "total_tokens": 950 } }),
     ]) + "data: [DONE]\n\n";
     let (url, request) = server("200 OK", events.as_bytes()).await;
     let model = OpenAi::new(&url, Secret::new("cle")).unwrap().model("m");
@@ -117,6 +117,12 @@ async fn openai_texte_et_outils() {
     );
     assert_eq!(reply.calls[0].arguments, json!({ "ville": "Québec" }));
     assert_eq!(reply.calls[1].id, "b");
+    // La réflexion n'est comptée que dans le total.
+    let usage = Usage {
+        input: 900,
+        output: 50,
+    };
+    assert_eq!(reply.usage, Some(usage));
     assert!(!reply.calls[1].arguments.is_object());
 
     let request = request.await.unwrap();
@@ -124,6 +130,87 @@ async fn openai_texte_et_outils() {
     let sent = body(&request);
     assert_eq!(sent["messages"][0]["role"], "system");
     assert_eq!(sent["tools"][0]["function"]["name"], "meteo");
+}
+
+/// Gemini signe ses appels d'outils, et refuse toute la demande si une signature manque.
+#[tokio::test]
+async fn openai_rend_les_signatures_de_gemini() {
+    let google = json!({ "google": { "thought_signature": "scellé" } });
+    // Deux appels ensemble : seul le premier est signé.
+    let events = sse(&[
+        json!({ "choices": [{ "delta": { "tool_calls": [{ "index": 0, "id": "a", "extra_content": google,
+            "function": { "name": "meteo", "arguments": "{}" } }] } }] }),
+        json!({ "choices": [{ "delta": { "tool_calls": [{ "index": 1, "id": "b",
+            "function": { "name": "meteo", "arguments": "{}" } }] }, "finish_reason": "tool_calls" }] }),
+    ]) + "data: [DONE]\n\n";
+    let (url, _request) = server("200 OK", events.as_bytes()).await;
+    let model = OpenAi::new(&url, Secret::new("cle")).unwrap().model("m");
+    let reply = ask(&model, &question()).await.0.unwrap();
+    assert_eq!(reply.usage, None, "rien de compté, rien d'inventé");
+
+    let mut messages = question();
+    messages.push(Message::Assistant {
+        text: reply.text,
+        calls: reply.calls,
+        state: reply.state,
+    });
+    for id in ["a", "b"] {
+        messages.push(Message::Tool {
+            id: id.to_owned(),
+            content: "neige".to_owned(),
+            failed: false,
+        });
+    }
+    let done = sse(&[json!({ "choices": [{ "delta": { "content": "Il neige." } }] })])
+        + "data: [DONE]\n\n";
+    let (url, request) = server("200 OK", done.as_bytes()).await;
+    let model = OpenAi::new(&url, Secret::new("cle")).unwrap().model("m");
+    assert_eq!(ask(&model, &messages).await.0.unwrap().text, "Il neige.");
+    let sent = body(&request.await.unwrap());
+    let calls = &sent["messages"][2]["tool_calls"];
+    assert_eq!(calls[0]["extra_content"], google);
+    assert!(calls[1].get("extra_content").is_none());
+    assert_eq!(sent["stream_options"]["include_usage"], true);
+}
+
+/// Un service strict refuse l'option qui demande le compte des tokens : on s'en passe.
+#[tokio::test]
+async fn openai_se_passe_du_compte() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let served = tokio::spawn(async move {
+        let mut seen = Vec::new();
+        for (status, reply) in [
+            (
+                "422 Unprocessable Entity",
+                "extra_forbidden: stream_options".to_owned(),
+            ),
+            (
+                "200 OK",
+                sse(&[
+                    json!({ "choices": [{ "delta": { "content": "Oui." }, "finish_reason": "stop" }] }),
+                ]),
+            ),
+        ] {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut buffer = vec![0; 16_384];
+            let mut request = String::new();
+            while !request.ends_with('}') {
+                let count = stream.read(&mut buffer).await.unwrap();
+                request.push_str(&String::from_utf8_lossy(&buffer[..count]));
+            }
+            seen.push(request.contains("stream_options"));
+            let head = format!(
+                "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                reply.len()
+            );
+            stream.write_all((head + &reply).as_bytes()).await.unwrap();
+        }
+        seen
+    });
+    let model = OpenAi::new(&url, Secret::default()).unwrap().model("m");
+    assert_eq!(ask(&model, &question()).await.0.unwrap().text, "Oui.");
+    assert_eq!(served.await.unwrap(), [true, false]);
 }
 
 #[tokio::test]

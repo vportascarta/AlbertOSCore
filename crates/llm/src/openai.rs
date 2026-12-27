@@ -4,6 +4,7 @@ use albertos_core::Error;
 use albertos_core::config::Secret;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
+    Usage,
 };
 use albertos_core::voice::wav;
 use albertos_i18n::tr;
@@ -28,6 +29,10 @@ const SPEECH_FORMAT: AudioFormat = AudioFormat {
     width: 2,
     channels: 1,
 };
+
+/// Ce que Gemini accepte à la place d'une signature qu'il n'a pas donnée, par exemple quand
+/// il prend le relais d'un autre modèle : <https://ai.google.dev/gemini-api/docs/thought-signatures>.
+const NO_SIGNATURE: &str = "skip_thought_signature_validator";
 
 /// Service compatible avec l'API d'OpenAI, pour le texte et la voix.
 #[derive(Debug, Clone)]
@@ -109,6 +114,14 @@ impl OpenAi {
         ]
     }
 
+    /// Vrai pour Gemini, qui exige la signature de ses appels d'outils.
+    fn is_google(&self) -> bool {
+        let url = reqwest::Url::parse(&self.base).ok();
+        url.as_ref()
+            .and_then(reqwest::Url::host_str)
+            .is_some_and(|host| host.ends_with(".googleapis.com"))
+    }
+
     fn post(&self, path: &str) -> RequestBuilder {
         let request = self.http.post(format!("{}/{path}", self.base));
         if self.key.is_empty() {
@@ -164,8 +177,9 @@ impl LanguageModel for OpenAi {
     ) -> Result<Completion, Error> {
         let mut body = json!({
             "model": self.model,
-            "messages": messages.iter().map(encode).collect::<Vec<_>>(),
+            "messages": encode_all(messages, self.is_google()),
             "stream": true,
+            "stream_options": { "include_usage": true },
         });
         if !tools.is_empty() {
             body["tools"] = tools
@@ -179,7 +193,16 @@ impl LanguageModel for OpenAi {
                 })
                 .collect();
         }
-        let mut response = send(self.post("chat/completions").json(&body)).await?;
+        let mut response = match send(self.post("chat/completions").json(&body)).await {
+            // Un service plus strict ne connaît pas cette option : on se passe du compte.
+            Err(error) if error.to_string().contains("stream_options") => {
+                if let Some(fields) = body.as_object_mut() {
+                    fields.remove("stream_options");
+                }
+                send(self.post("chat/completions").json(&body)).await?
+            }
+            sent => sent?,
+        };
         let mut decoder = Decoder::default();
         let mut reply = Partial::default();
         while let Some(bytes) = response.chunk().await.map_err(network)? {
@@ -199,20 +222,49 @@ impl LanguageModel for OpenAi {
     }
 }
 
+/// Traduit la conversation. Avec `signed`, un appel d'outil de la demande en cours qui n'a pas
+/// de signature reçoit celle que Gemini accepte à sa place : sans elle, il refuse tout.
+fn encode_all(messages: &[Message], signed: bool) -> Vec<Value> {
+    let asked = messages
+        .iter()
+        .rposition(|message| matches!(message, Message::User(_)));
+    let mut encoded: Vec<Value> = messages.iter().map(encode).collect();
+    if signed {
+        for message in encoded.iter_mut().skip(asked.unwrap_or_default()) {
+            // Des appels faits ensemble, seul le premier est signé.
+            if let Some(call) = message.pointer_mut("/tool_calls/0")
+                && call
+                    .pointer("/extra_content/google/thought_signature")
+                    .is_none()
+            {
+                call["extra_content"] = json!({ "google": { "thought_signature": NO_SIGNATURE } });
+            }
+        }
+    }
+    encoded
+}
+
 fn encode(message: &Message) -> Value {
     match message {
         Message::System(text) => json!({ "role": "system", "content": text }),
         Message::User(text) => json!({ "role": "user", "content": text }),
-        Message::Assistant { text, calls, .. } => {
+        Message::Assistant { text, calls, state } => {
             let mut value = json!({ "role": "assistant", "content": text });
             if !calls.is_empty() {
                 value["tool_calls"] = calls
                     .iter()
                     .map(|call| {
-                        json!({ "id": call.id, "type": "function", "function": {
+                        let mut value = json!({ "id": call.id, "type": "function", "function": {
                             "name": call.name,
                             "arguments": call.arguments.to_string(),
-                        }})
+                        }});
+                        let extra = state
+                            .as_ref()
+                            .and_then(|state| state["extra"].get(&call.id));
+                        if let Some(extra) = extra {
+                            value["extra_content"] = extra.clone();
+                        }
+                        value
                     })
                     .collect();
             }
@@ -240,6 +292,8 @@ struct PartialCall {
     id: String,
     name: String,
     arguments: String,
+    /// Donnée du service à lui rendre avec l'appel, comme la signature de Gemini.
+    extra: Value,
 }
 
 #[derive(Debug, Default)]
@@ -247,6 +301,7 @@ struct Partial {
     text: String,
     calls: Vec<PartialCall>,
     finished: bool,
+    usage: Option<Usage>,
 }
 
 impl Partial {
@@ -257,6 +312,17 @@ impl Partial {
         if !event["error"].is_null() {
             return Err(Error::provider(tr!("Le service a interrompu la réponse"))
                 .with_source(event["error"].to_string()));
+        }
+        // Donné une fois à la fin, ou à chaque morceau en augmentant : le dernier compte.
+        let count = |name: &str| event["usage"][name].as_u64();
+        if let Some(input) = count("prompt_tokens") {
+            // La réflexion de Gemini n'est que dans le total.
+            let output = count("completion_tokens").unwrap_or_default();
+            let whole = count("total_tokens").unwrap_or_default();
+            self.usage = Some(Usage {
+                input,
+                output: output.max(whole.saturating_sub(input)),
+            });
         }
         let choice = &event["choices"][0];
         self.finished |= choice["finish_reason"].is_string();
@@ -294,6 +360,9 @@ impl Partial {
         if call.id.is_empty() {
             id.clone_into(&mut call.id);
         }
+        if delta["extra_content"].is_object() {
+            call.extra = delta["extra_content"].clone();
+        }
         let function = &delta["function"];
         if call.name.is_empty() {
             call.name
@@ -307,6 +376,7 @@ impl Partial {
     }
 
     fn finish(self) -> Completion {
+        let mut extras = serde_json::Map::new();
         let calls = self.calls.into_iter().enumerate().map(|(position, call)| {
             let arguments = if call.arguments.trim().is_empty() {
                 json!({})
@@ -314,20 +384,26 @@ impl Partial {
                 // Illisible, il reste un texte : le core le signale au modèle.
                 serde_json::from_str(&call.arguments).unwrap_or(Value::String(call.arguments))
             };
+            let id = if call.id.is_empty() {
+                format!("appel-{position}")
+            } else {
+                call.id
+            };
+            if !call.extra.is_null() {
+                extras.insert(id.clone(), call.extra);
+            }
             ToolCall {
-                id: if call.id.is_empty() {
-                    format!("appel-{position}")
-                } else {
-                    call.id
-                },
+                id,
                 name: call.name,
                 arguments,
             }
         });
+        let calls = calls.collect();
         Completion {
-            calls: calls.collect(),
+            calls,
             text: self.text,
-            state: None,
+            state: (!extras.is_empty()).then(|| json!({ "extra": extras })),
+            usage: self.usage,
         }
     }
 }
@@ -398,5 +474,54 @@ impl TextToSpeech for OpenAi {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Quand Gemini prend le relais d'un autre modèle, les appels de celui-ci n'ont pas de
+    /// signature : ceux de la demande en cours reçoivent celle qu'il accepte à la place.
+    #[test]
+    fn signe_les_appels_venus_d_ailleurs() {
+        let call = |id: &str| ToolCall {
+            id: id.to_owned(),
+            name: "meteo".to_owned(),
+            arguments: json!({}),
+        };
+        let asked = |ids: &[&str], state| Message::Assistant {
+            text: String::new(),
+            calls: ids.iter().map(|id| call(id)).collect(),
+            state,
+        };
+        let google = |mark: &str| json!({ "google": { "thought_signature": mark } });
+        let messages = [
+            Message::User("Hier ?".to_owned()),
+            asked(&["vieux"], None),
+            Message::User("Et demain ?".to_owned()),
+            asked(&["a", "b"], Some(json!({ "role": "assistant" }))),
+            asked(&["c"], Some(json!({ "extra": { "c": google("scellé") } }))),
+        ];
+        let sent = encode_all(&messages, true);
+        let extra = |message: usize, call: usize| {
+            sent[message]["tool_calls"][call]
+                .get("extra_content")
+                .cloned()
+        };
+        assert_eq!(
+            extra(1, 0),
+            None,
+            "les demandes passées ne sont pas vérifiées"
+        );
+        assert_eq!(extra(3, 0), Some(google(NO_SIGNATURE)));
+        assert_eq!(extra(3, 1), None);
+        assert_eq!(extra(4, 0), Some(google("scellé")));
+        let others = encode_all(&messages[..4], false);
+        assert!(others[3]["tool_calls"][0].get("extra_content").is_none());
+
+        let google_url = "https://generativelanguage.googleapis.com/v1beta/openai";
+        let is_google = |url| OpenAi::new(url, Secret::default()).unwrap().is_google();
+        assert!(is_google(google_url) && !is_google("https://api.openai.com/v1"));
     }
 }

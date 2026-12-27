@@ -1033,6 +1033,9 @@ msgstr "Texto a exibir"
 msgid "Thème"
 msgstr "Tema"
 
+msgid "Tokens"
+msgstr "Tokens"
+
 msgid "Toujours, jusqu’à un silence"
 msgstr "Sempre, até um silêncio"
 
@@ -1233,6 +1236,9 @@ msgstr "{current} (ausente)"
 
 msgid "{date} à {time}"
 msgstr "{date} às {time}"
+
+msgid "{input} tokens envoyés, {output} reçus"
+msgstr "{input} tokens enviados, {output} recebidos"
 
 msgid "{n} erreur sur {total} messages"
 msgid_plural "{n} erreurs sur {total} messages"

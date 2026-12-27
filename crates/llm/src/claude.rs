@@ -1,6 +1,8 @@
 use albertos_core::Error;
 use albertos_core::config::Secret;
-use albertos_core::provider::{Completion, LanguageModel, Message, OnText, ToolCall, ToolSpec};
+use albertos_core::provider::{
+    Completion, LanguageModel, Message, OnText, ToolCall, ToolSpec, Usage,
+};
 use albertos_i18n::tr;
 use anthropic::types::messages::{
     ContentBlock, ContentBlockParam, EffortLevel, MessageCreateParams, MessageParam, OutputConfig,
@@ -107,6 +109,15 @@ impl LanguageModel for Claude {
                     .with_source(format!("{other:?}")));
             }
         }
+        // Les tokens relus ou mis en cache sont comptés à part.
+        let counted = serde_json::to_value(&reply.usage).unwrap_or_default();
+        let count = |name: &str| counted[name].as_u64().unwrap_or_default();
+        let usage = Usage {
+            input: count("input_tokens")
+                + count("cache_read_input_tokens")
+                + count("cache_creation_input_tokens"),
+            output: count("output_tokens"),
+        };
         // L'API refuse les blocs de texte vides dans une demande.
         reply
             .content
@@ -126,7 +137,12 @@ impl LanguageModel for Claude {
         } else {
             serde_json::to_value(MessageParam::from(reply)).ok()
         };
-        Ok(Completion { text, calls, state })
+        Ok(Completion {
+            text,
+            calls,
+            state,
+            usage: Some(usage),
+        })
     }
 }
 

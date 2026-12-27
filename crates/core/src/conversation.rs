@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use wyoming::AudioFormat;
 
 use crate::database::{Database, Search};
-use crate::provider::{Message, ToolSpec};
+use crate::provider::{Message, ToolSpec, Usage};
 use crate::voice::wav;
 
 /// Conversations en mémoire.
@@ -95,6 +95,9 @@ pub struct Step {
     pub levels: Vec<u8>,
     /// Données échangées telles quelles.
     pub raw: Value,
+    /// Tokens consommés par un tour du modèle, si le service les compte.
+    #[serde(default)]
+    pub usage: Option<Usage>,
 }
 
 /// Conversation enregistrée.
@@ -388,6 +391,7 @@ impl Trace {
                 output: String::new(),
                 levels: Vec::new(),
                 raw: Value::Null,
+                usage: None,
             });
         });
         StepTrace {
@@ -482,6 +486,11 @@ impl StepTrace {
     /// Ajoute un détail lisible.
     pub fn detail(&self, name: &str, value: String) {
         self.edit(|step| step.details.push((name.to_owned(), value)));
+    }
+
+    /// Note les tokens consommés, si le service les a comptés.
+    pub fn usage(&self, usage: Option<Usage>) {
+        self.edit(|step| step.usage = usage);
     }
 
     /// Ajoute, sous `name`, le temps écoulé depuis le début de l'étape.

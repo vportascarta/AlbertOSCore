@@ -431,7 +431,9 @@ impl Assistant {
             let completion = self
                 .complete(&models, &messages, &specs, trace, spoken)
                 .await?;
-            let Completion { text, calls, state } = completion;
+            let Completion {
+                text, calls, state, ..
+            } = completion;
             messages.push(Message::Assistant {
                 text: text.clone(),
                 calls: calls.clone(),
@@ -594,6 +596,7 @@ impl Assistant {
         self.note(name, start, &result);
         match &result {
             Ok(reply) => {
+                step.usage(reply.usage);
                 let calls: Vec<String> = reply
                     .calls
                     .iter()

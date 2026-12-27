@@ -1,6 +1,6 @@
 // Suit une demande de bout en bout : ce qui a été entendu, ce que le modèle a reçu
 // et demandé, ce que les outils ont rendu, et le temps passé à chaque étape.
-import { api, bounds, clock, date, duration, every, h, heading, icon, lazy, pretty, save, say, start, t, tn } from "/ui.js";
+import { api, bounds, clock, date, duration, every, h, heading, icon, lazy, number, pretty, save, say, start, t, tn } from "/ui.js";
 
 const STATUS = {
   running: ["brand", t("En cours"), "spinner"],
@@ -38,6 +38,14 @@ function bubbles(conversation) {
     !conversation.request && h("p", { class: "about" }, silence(conversation)),
     conversation.sound && conversation.status !== "running" && h("audio", { controls: true, preload: "none", src: `/api/conversations/${conversation.id}/sound`, "aria-label": t("Réponse parlée") }),
     conversation.error && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), conversation.error));
+}
+
+/** Tokens de ces étapes ; rien si le service n'en a compté aucun. */
+function tokens(steps) {
+  const counted = steps.map(({ usage }) => usage).filter(Boolean);
+  if (!counted.length) return null;
+  const sum = (key) => number(counted.reduce((total, usage) => total + usage[key], 0));
+  return t("{input} tokens envoyés, {output} reçus", { input: sum("input"), output: sum("output") });
 }
 
 /** Titres des étapes, numérotés quand le modèle est appelé plusieurs fois. */
@@ -92,13 +100,14 @@ const RAW = { messages: t("Messages envoyés au modèle"), tools: t("Outils offe
 function stepCard(step, title) {
   const [input, output] = LABELS[step.kind];
   const failed = step.status === "failed";
+  const facts = step.usage ? [...step.details, [t("Tokens"), tokens([step])]] : step.details;
   return h("section", { class: "step", tabindex: "-1", "aria-label": title }, h("wa-card", {}, h("div", { class: "wa-stack" },
     h("div", { class: "wa-split" },
       h("h2", { class: "wa-heading-s step-title" }, h("span", { class: `dot ${step.kind}` }, icon(STEP[step.kind][0])), title),
       h("span", { class: "wa-cluster wa-gap-s" }, h("span", { class: "time" }, step.duration === null ? "" : duration(step.duration)),
         // Une réussite est la norme : une simple coche suffit.
         step.status === "done" ? icon("circle-check", { label: t("Réussie"), class: "fine" }) : badge(step.status))),
-    step.details.length > 0 && h("dl", { class: "facts" }, step.details.flatMap(([name, value]) => [h("dt", {}, name), h("dd", {}, value)])),
+    facts.length > 0 && h("dl", { class: "facts" }, facts.flatMap(([name, value]) => [h("dt", {}, name), h("dd", {}, value)])),
     step.levels.length > 0 && levels(step.levels),
     input && block(input, step.input),
     failed ? h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), step.output) : block(output, step.output),
@@ -122,7 +131,7 @@ function detail(conversation, neighbours) {
     h("wa-card", {}, h("div", { class: "wa-stack" },
       h("div", { class: "wa-split" },
         h("h2", { class: "wa-heading-m" }, t("{date} à {time}", { date: date(conversation.time), time: clock(conversation.time) })), badge(conversation.status)),
-      h("p", { class: "about wa-cluster wa-gap-xs" }, icon(glyph), [origin, conversation.duration !== null && duration(conversation.duration), tn(conversation.steps.length, "{n} étape", "{n} étapes")].filter(Boolean).join(" · ")),
+      h("p", { class: "about wa-cluster wa-gap-xs" }, icon(glyph), [origin, conversation.duration !== null && duration(conversation.duration), tn(conversation.steps.length, "{n} étape", "{n} étapes"), tokens(conversation.steps)].filter(Boolean).join(" · ")),
       bubbles(conversation),
       conversation.steps.length > 0 && timeline(conversation, names, cards))),
     ...cards,

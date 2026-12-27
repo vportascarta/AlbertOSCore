@@ -76,7 +76,7 @@ fn call(name: &str, arguments: serde_json::Value) -> Completion {
             name: name.to_owned(),
             arguments,
         }],
-        state: None,
+        ..Completion::default()
     }
 }
 

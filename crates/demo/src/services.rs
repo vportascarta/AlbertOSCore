@@ -96,7 +96,9 @@ async fn chat(State(pace): State<Pace>, Json(request): Json<Value>) -> Response 
         .into_iter()
         .map(|delta| json!({ "choices": [{ "delta": delta }] }).to_string())
         .chain([
-            json!({ "choices": [{ "delta": {}, "finish_reason": "stop" }] }).to_string(),
+            json!({ "choices": [{ "delta": {}, "finish_reason": "stop" }],
+                "usage": { "prompt_tokens": 1_850, "completion_tokens": 42, "total_tokens": 1_892 } })
+            .to_string(),
             "[DONE]".to_owned(),
         ])
         .collect::<Vec<_>>();

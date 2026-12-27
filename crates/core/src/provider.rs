@@ -7,6 +7,7 @@ use std::fmt;
 
 use albertos_i18n::tr;
 use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::mpsc;
 use wyoming::AudioFormat;
@@ -88,6 +89,15 @@ pub struct ToolSpec {
     pub acts: bool,
 }
 
+/// Tokens d'un tour du modèle, comptés par le service.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Usage {
+    /// Envoyés : consignes, conversation et outils, cache compris.
+    pub input: u64,
+    /// Reçus, réflexion comprise.
+    pub output: u64,
+}
+
 /// Réponse complète du modèle.
 #[derive(Clone, Default, PartialEq)]
 pub struct Completion {
@@ -98,6 +108,8 @@ pub struct Completion {
     /// Données propres au fournisseur, à lui rendre telles quelles avec les
     /// résultats des outils. Le core les oublie à la fin de la demande.
     pub state: Option<Value>,
+    /// Tokens consommés, si le service le dit.
+    pub usage: Option<Usage>,
 }
 
 impl fmt::Debug for Completion {
