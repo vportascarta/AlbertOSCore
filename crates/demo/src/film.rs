@@ -249,7 +249,7 @@ impl Film<'_> {
         self.drag(DIMMER.0, DIMMER.1)?;
         self.wait(1.4)?;
         self.caption(
-            "Autant de pages que tu veux",
+            "Jusqu’à huit pages",
             "Glisse du doigt, ou demande : « montre la page Énergie »",
         );
         self.drag(SWIPE.0, SWIPE.1)?;
