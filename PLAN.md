@@ -599,7 +599,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 | 18.5 Bluetooth | Le téléphone joue sur l'appareil, puis les enceintes | Une heure de musique d'un vrai téléphone, avec titre, artiste et commandes |
 | 18.6 Modules | Interface `music` de l'API | Un module d'exemple fait jouer une adresse |
 
-`ffmpeg` est déjà dans l'image depuis la 0.15.0-beta.1, mais rien ne s'en sert encore. Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
+`ffmpeg` est déjà dans l'image depuis la 0.15.0-beta.1, mais rien ne s'en sert encore. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
 
 - **Lecteur dans le core :** un nouveau `crates/music` tient la source, la file, l'état et la reconnexion, et joue sur la voie musique du mélangeur. Un module n'a pas accès au son.
 - **Page Musique :** une sorte de page à part, sans grille de widgets, à côté des autres. Grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume ; les favoris en pochettes à toucher. L'avancement ne s'affiche que si la durée est connue. Un rappel discret dans le panneau de la voix quand une autre page est affichée.
