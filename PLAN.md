@@ -401,7 +401,7 @@ flowchart TD
 | 17. Voix locale | **Fait (0.11.0)** : mot de réveil, transcription et voix dans l'appareil, sur le processeur | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
 | 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
-| 18. Musique | Page de musique autonome : radios d'abord | 13, 14 |
+| 18. Musique | Page de musique autonome : radios, puis Bluetooth | 13, 14 |
 | 19. Reconnaissance | Voix, puis visage | 15, 16, 17 |
 
 L'étape 12 passe en premier. La v1 de l'API attend au moins l'étape 16 : la portée « maison ou personne » en fait partie, et la changer après coup demanderait une version 2. L'étape 17 passe avant la 15 (décidé le 26 décembre 2026) ; les étapes gardent leur numéro. La 18 peut aussi être avancée : elle ne touche pas aux profils.
@@ -586,7 +586,20 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 ### 18. Musique
 
-**Décidé le 27 décembre 2026 :** l'appareil joue la musique seul, sans aucun autre serveur. Sendspin est donc écarté, car il demande Music Assistant. La musique a sa propre page. Le reste de cette étape est à approuver.
+**Décidé le 27 décembre 2026 :** l'appareil joue la musique seul, sans aucun autre serveur. Sendspin est donc écarté, car il demande Music Assistant. La musique a sa propre page, et tout est dans le core.
+
+**Ordre proposé :**
+
+| | Donne | Fini quand |
+| --- | --- | --- |
+| 18.1 Lecteur et radios | Recherche, favoris, adresse saisie, reprise après une panne du réseau | Une heure de radio sans coupure, reprise seule après une panne du réseau |
+| 18.2 Page et voix | Page Musique, rappel dans le panneau de la voix, outils du core | Tout se commande au doigt et à la voix, avec des notifications et des questions par-dessus |
+| 18.3 Autre sortie | Interrupteur et liste | Albert parle sur l'EMEET pendant que la musique joue, et baisse, sur l'audio Intel |
+| 18.4 Pochettes en ligne | Option éteinte par défaut | Rien ne part vers un service externe tant qu'elle est éteinte |
+| 18.5 Bluetooth | Le téléphone joue sur l'appareil, puis les enceintes | Une heure de musique d'un vrai téléphone, avec titre, artiste et commandes |
+| 18.6 Modules | Interface `music` de l'API | Un module d'exemple fait jouer une adresse |
+
+Les 18.1 à 18.3 font la première version. Les stations en HLS viennent après.
 
 - **Lecteur dans le core :** un nouveau `crates/music` tient la source, la file, l'état et la reconnexion, et joue sur la voie musique du mélangeur. Un module n'a pas accès au son.
 - **Page Musique :** une sorte de page à part, sans grille de widgets, à côté des autres. Grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume ; les favoris en pochettes à toucher. L'avancement ne s'affiche que si la durée est connue. Un rappel discret dans le panneau de la voix quand une autre page est affichée.
@@ -595,16 +608,25 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
   - Le mélangeur garde une sortie par carte. Si les deux choix désignent la même carte, il n'en ouvre qu'une : une carte n'accepte qu'un programme.
   - La musique baisse aussi sur l'autre carte quand Albert écoute ou parle, et pendant un minuteur.
   - Haut-parleur débranché : la musique se met en pause et la page le dit, plutôt que de sortir ailleurs sans prévenir.
-  - Une enceinte Bluetooth viendra avec le Bluetooth.
+  - Une enceinte Bluetooth viendra avec la 18.5.
+  - Le PC réel a deux cartes pour l'essai : l'EMEET M1A en USB et l'audio Intel (prise ou HDMI).
 - **Pochettes en ligne (décidé le 27 décembre 2026) :** une option, éteinte par défaut, cherche la pochette par artiste et titre, par exemple dans MusicBrainz et Cover Art Archive. Le réglage dit qu'un service externe apprend ainsi ce qu'on écoute. Dans le doute sur l'album, pas de pochette plutôt qu'une fausse. Les images trouvées sont gardées sur l'appareil, dans une place limitée.
 - **Radios :** recherche dans Radio Browser, libre et sans clé, favoris gardés sur l'appareil, et adresse saisie à la main. Le titre en cours vient du flux (ICY), quand la station l'envoie.
-- **Décodage :** `ffmpeg`, dans un programme à part, isolé et sans réseau comme `albertos-engines`. Le core télécharge le flux et refuse les adresses de la maison, sauf celles que la personne a saisies. Les stations en HLS viennent ensuite.
+- **Décodage :** `ffmpeg`, dans un programme à part, isolé et sans réseau comme `albertos-engines`. Le core télécharge le flux et refuse les adresses de la maison, sauf celles que la personne a saisies.
 - **Voix :** « mets Radio X », pause, suivant et volume, par des outils du core.
 - **Modules, ensuite :** une interface `music` dans l'API donnera au lecteur une adresse, un titre et une pochette, jamais du son.
 
-**Services de musique :** Spotify a un lecteur officiel sans écran, [Soloist](https://developer.spotify.com/personal/documentation/soloist), qui donne titre, pochette et commandes. Il n'est pas retenu pour l'instant : ses règles pour développeurs interdisent la commande par un assistant vocal et la superposition avec d'autres sons ; il demande Premium, une clé par personne et PipeWire ou PulseAudio ; ses versions expirent après 90 jours et ne peuvent pas être livrées dans l'image. `librespot`, non officiel, se voit refuser les clés de lecture sur certains comptes. La piste à évaluer est le Bluetooth : le téléphone joue n'importe quel service sur l'appareil. Il donne le titre, l'artiste, l'album, l'avancement et les commandes ; la pochette dépend du téléphone (AVRCP 1.6), et BlueZ la reçoit par une fonction encore expérimentale. Le PC réel a une puce Intel 9460/9560 (USB `8087:0aaa`), vue mais sans pilote : il faut ajouter à l'image `CONFIG_BT` et `CONFIG_BT_HCIBTUSB`, le micrologiciel `BR2_PACKAGE_LINUX_FIRMWARE_IBT` et BlueZ.
+**Services de musique :** Spotify a un lecteur officiel sans écran, [Soloist](https://developer.spotify.com/personal/documentation/soloist), qui donne titre, pochette et commandes. Il n'est pas retenu pour l'instant : ses règles pour développeurs interdisent la commande par un assistant vocal et la superposition avec d'autres sons ; il demande Premium, une clé par personne et PipeWire ou PulseAudio ; ses versions expirent après 90 jours et ne peuvent pas être livrées dans l'image. `librespot`, non officiel, se voit refuser les clés de lecture sur certains comptes.
 
-**Fini quand :** une heure de radio sans coupure, reprise seule après une panne du réseau, avec des notifications et des questions par-dessus.
+**Bluetooth (18.5) :** la voie retenue pour ces services, car le téléphone joue n'importe lequel sur l'appareil, sans clé ni compte.
+
+- **Reçu du téléphone :** titre, artiste, album, durée, avancement, et les commandes lecture, pause, suivant et précédent. Choisir une chanson se fait sur le téléphone.
+- **Pochette :** elle dépend du téléphone (AVRCP 1.6), et BlueZ la reçoit par une fonction encore expérimentale. Sinon, l'ordre des pochettes ci-dessus s'applique.
+- **PC réel :** puce Intel 9460/9560 (USB `8087:0aaa`), vue mais sans pilote. À ajouter à l'image : `CONFIG_BT` et `CONFIG_BT_HCIBTUSB`, `BR2_PACKAGE_LINUX_FIRMWARE_IBT`, et BlueZ avec OBEX pour les pochettes.
+- **Son :** il passe par la voie musique du mélangeur, comme les radios. Le lien entre BlueZ et le mélangeur reste à choisir.
+- **À essayer :** la puce, les pochettes d'un téléphone Android et d'un iPhone, et le son quand le Wi-Fi, sur la même puce, travaille beaucoup.
+
+**Écarté :** Sendspin (demande un autre serveur), Soloist et `librespot` (voir plus haut), et la musique synchronisée dans plusieurs pièces, qui serait un autre projet.
 
 ### 19. Reconnaissance
 
