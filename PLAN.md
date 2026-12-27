@@ -686,6 +686,7 @@ Fait en dehors des versions :
 
 - [ ] **Points des icônes, sur un petit écran seulement :** sans agrandissement (800 × 480, 720p), le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette sous 0,01 pixel. Ils sont bien là sur le mini PC final, en 1080p sur 15 pouces (27 décembre 2026).
 - [ ] **Mot « OK Albert » :** essayer sur de vraies voix. Avec une voix de synthèse, les trois modèles reconnaissent 16, 17 et 19 « OK Albert » sur 20 à la française, aucun sur 3 à l’anglaise, et ne se trompent sur aucun des 224 autres sons (27 décembre 2026). `rung3_quarter` est le meilleur.
+- [ ] **Sortie audio qui refuse la taille du bloc :** `default` échoue avec « Buffer size 1920 is not in the supported range 1024..=1024 », donc aucun son n’en sort. `crates/audio/src/output.rs` impose 1 920 trames (`PERIOD`, 40 ms), et cette sortie n’accepte que 1 024. Piste : demander à la carte les tailles qu’elle accepte, et ramener la nôtre dans cet intervalle. Relevé dans le journal le 27 décembre 2026 ; appareil à préciser.
 
 Fait dans la 0.13.0, publiée le 27 décembre 2026 :
 
