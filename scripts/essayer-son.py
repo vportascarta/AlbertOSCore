@@ -74,7 +74,9 @@ def main():
                 time.sleep(8)
                 return appareil.fort() - avant
 
-            regler("notify", speak=False)
+            # De 22 h à 7 h, « Ne pas déranger » garderait la notification silencieuse.
+            repos = appareil.api("GET", "/api/config")["notify"]["rest"]
+            regler("notify", speak=False, rest={**repos, "mode": "off"})
             # La carte du micro passe avant l'USB : « default » serait la sienne, muette ici.
             regler("audio", output=sorties[0], input=entrees[0])
             carillon = annoncer(f"haut-parleur choisi, {sorties[0]}", 2000)
