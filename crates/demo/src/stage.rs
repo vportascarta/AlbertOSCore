@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use albertos::control::Control;
 use albertos_core::config::{
-    Admin, Channel, ChannelMode, Config, Llm, Module, Secret, Speech, SpeechKind,
+    Admin, Channel, ChannelMode, Config, Display, HomePage, Llm, Module, Secret, Speech, SpeechKind,
 };
 use albertos_core::voice::Command;
 use albertos_core::{Event, Phase};
@@ -68,10 +68,45 @@ pub async fn prepare(module: &Path, admin: &str, pace: Pace) -> anyhow::Result<T
                 ..Module::default()
             },
         )]),
+        display: Display {
+            pages: pages(),
+            ..Display::default()
+        },
         ..Config::default()
     };
     config.save(folder.path())?;
     Ok(folder)
+}
+
+/// Les pages de la maison imaginaire, chaque widget à sa place.
+fn pages() -> Vec<HomePage> {
+    let page = |name: &str, icon: &str, columns: [&[&str]; 2]| HomePage {
+        name: name.to_owned(),
+        icon: icon.to_owned(),
+        layout: columns
+            .map(|widgets| {
+                let place = |widget: &&str| ["demo".to_owned(), (*widget).to_owned()];
+                widgets.iter().map(place).collect()
+            })
+            .into(),
+        ..HomePage::default()
+    };
+    vec![
+        page(
+            "Maison",
+            "house",
+            [
+                &["meteo", "salon"],
+                &["entree", "cuisine", "chambre", "sous-sol", "scenes"],
+            ],
+        ),
+        page(
+            "Énergie",
+            "zap",
+            [&["consommation", "semaine"], &["en-direct", "pointe"]],
+        ),
+        page("Journée", "calendar", [&["agenda", "heures"], &["famille"]]),
+    ]
 }
 
 /// Services de l'appareil, et ce qu'ils disent à l'écran.

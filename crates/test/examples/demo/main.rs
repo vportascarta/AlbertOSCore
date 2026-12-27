@@ -1,5 +1,8 @@
 //! Maison imaginaire : chaque outil montre un widget ou une issue possible.
 //!
+//! La tuile montre une maison par pièces, comme le module Home Assistant sur une vraie :
+//! ses cartes ont les mêmes icônes, couleurs et commandes.
+//!
 //! Rien n'est réel et aucun hôte n'est joint. Le module sert à voir l'interface, à
 //! l'essayer avec un vrai modèle, et à vérifier l'appareil de bout en bout.
 
@@ -48,7 +51,7 @@ const TOOLS: [(&str, &str, &str); 12] = [
     (
         "lumieres",
         "Lumières",
-        "Allume le salon et montre les commandes des lampes.",
+        "Allume le salon et montre ses commandes.",
     ),
     (
         "ambiance",
@@ -79,9 +82,21 @@ const TOOLS: [(&str, &str, &str); 12] = [
 ];
 
 thread_local! {
+    /// Lampe du canapé.
     static LAMP: Cell<bool> = const { Cell::new(false) };
     /// Intensité des lampes du salon et de la cuisine, en pour cent.
     static LIGHT: Cell<[u32; 2]> = const { Cell::new([60, 0]) };
+    static BEDSIDE: Cell<u32> = const { Cell::new(0) };
+    /// Ouverture des stores du salon, en pour cent.
+    static BLINDS: Cell<u32> = const { Cell::new(70) };
+    /// Consigne du thermostat, en degrés, et son mode.
+    static TARGET: Cell<u32> = const { Cell::new(21) };
+    static MODE: Cell<&'static str> = const { Cell::new("heat") };
+    /// Recharge de la voiture et chauffe-eau.
+    static CAR: Cell<bool> = const { Cell::new(true) };
+    static HEATER: Cell<bool> = const { Cell::new(true) };
+    static COFFEE: Cell<bool> = const { Cell::new(false) };
+    static DRYER: Cell<bool> = const { Cell::new(true) };
     /// Teinte du plafonnier, de 0 à 360, et son blanc en kelvins.
     static HUE: Cell<u32> = const { Cell::new(28) };
     static WHITE: Cell<u32> = const { Cell::new(2700) };
@@ -148,11 +163,12 @@ impl Guest for Demo {
             ),
             "lumieres" => {
                 LAMP.set(true);
-                ("Le salon est allumé.", vec![lamps()])
+                LIGHT.set([80, LIGHT.get()[1]]);
+                ("Le salon est allumé.", vec![lights()])
             }
             "ambiance" => (
                 "La musique joue à 35 %, le salon est à 60 % et la cuisine est éteinte.",
-                vec![living(), kitchen()],
+                vec![evening()],
             ),
             "porte" => {
                 ASKING.set(true);
@@ -173,7 +189,7 @@ impl Guest for Demo {
                     rooms(),
                     day(),
                     note(),
-                    lamps(),
+                    scenes(),
                     living(),
                     kitchen(),
                     porch(),
@@ -201,7 +217,22 @@ impl Guest for Demo {
     }
 
     fn refresh() -> Result<String, String> {
-        let mut tile = vec![weather(), hours(), lamps(), week(), rooms(), day()];
+        let mut tile = vec![
+            weather(),
+            hours(),
+            living(),
+            kitchen(),
+            bedroom(),
+            entrance(),
+            basement(),
+            scenes(),
+            usage(),
+            peak(),
+            week(),
+            power(),
+            day(),
+            family(),
+        ];
         if ASKING.get() {
             tile.insert(0, confirmation());
         }
@@ -222,6 +253,29 @@ impl Guest for Demo {
             "mute" => MUTED.set(!MUTED.get()),
             "previous" | "next" => PLAYING.set(true),
             "lamp" => LAMP.set(!LAMP.get()),
+            "chevet" => BEDSIDE.set(if BEDSIDE.get() > 0 { 0 } else { 40 }),
+            "coffee" => COFFEE.set(!COFFEE.get()),
+            "car" => CAR.set(!CAR.get()),
+            "heater" => HEATER.set(!HEATER.get()),
+            "dryer" => DRYER.set(!DRYER.get()),
+            "blinds-open" => BLINDS.set(100),
+            "blinds-stop" => {}
+            "blinds-close" => BLINDS.set(0),
+            "mode-off" => MODE.set("off"),
+            "mode-heat" => MODE.set("heat"),
+            "mode-auto" => MODE.set("auto"),
+            "scene-cinema" => {
+                LAMP.set(false);
+                LIGHT.set([15, 0]);
+                BLINDS.set(0);
+            }
+            "scene-night" => {
+                LAMP.set(false);
+                LIGHT.set([0, 0]);
+                BLINDS.set(0);
+                PLAYING.set(false);
+                LOCKED.set(true);
+            }
             "confirm" | "cancel" if ASKING.replace(false) => LOCKED.set(id == "cancel"),
             "confirm" | "cancel" => return Err("cette confirmation a expiré".to_owned()),
             "lock" if LOCKED.get() => ASKING.set(true),
@@ -275,23 +329,23 @@ impl Guest for Demo {
 bindings::export!(Demo with_types_in bindings);
 
 fn weather() -> Value {
-    json!({ "type": "kpi", "title": "Québec", "value": "−3", "unit": "°C",
+    json!({ "type": "kpi", "id": "meteo", "title": "Québec", "value": "−3", "unit": "°C",
             "detail": "Peu nuageux, ressenti −9 °C" })
 }
 
 fn hours() -> Value {
-    json!({ "type": "chart", "title": "Prochaines heures", "unit": "°C",
+    json!({ "type": "chart", "id": "heures", "title": "Prochaines heures", "unit": "°C",
             "labels": ["9 h", "12 h", "15 h", "18 h", "21 h", "0 h", "3 h"],
             "values": [-3, 0.5, 2, -1, -4, -6, -7] })
 }
 
 fn usage() -> Value {
-    json!({ "type": "kpi", "title": "Cette semaine", "value": "101", "unit": "kWh",
+    json!({ "type": "kpi", "id": "semaine", "title": "Cette semaine", "value": "101", "unit": "kWh",
             "detail": "8 % de moins que la précédente", "tone": "good" })
 }
 
 fn peak() -> Value {
-    json!({ "type": "kpi", "title": "Pointe hivernale", "value": "17 h", "detail": "Reporte le lave-vaisselle",
+    json!({ "type": "kpi", "id": "pointe", "title": "Pointe hivernale", "value": "17 h", "detail": "Reporte le lave-vaisselle",
             "tone": "warning" })
 }
 
@@ -301,7 +355,7 @@ fn outage() -> Value {
 }
 
 fn week() -> Value {
-    json!({ "type": "chart", "title": "Consommation", "unit": "kWh", "kind": "bar",
+    json!({ "type": "chart", "id": "consommation", "title": "Consommation", "unit": "kWh", "kind": "bar",
             "labels": ["L", "M", "M", "J", "V", "S", "D"],
             "values": [12, 14, 9, 11, 16, 21, 18] })
 }
@@ -313,7 +367,7 @@ fn rooms() -> Value {
 }
 
 fn day() -> Value {
-    json!({ "type": "timeline", "title": "Aujourd’hui", "items": [
+    json!({ "type": "timeline", "id": "agenda", "title": "Aujourd’hui", "items": [
         { "time": "9 h 30", "label": "Dentiste", "detail": "Pars à 9 h 05" },
         { "time": "12 h", "label": "Dîner avec Camille" },
         { "time": "18 h", "label": "Hockey de Léo", "detail": "Aréna, glace 2" }] })
@@ -330,20 +384,11 @@ fn porch() -> Value {
             "data": BASE64_STANDARD.encode(PORCH) })
 }
 
-fn lamps() -> Value {
-    let (lamp, lamp_tone) = if LAMP.get() {
-        ("Salon : allumé", "good")
-    } else {
-        ("Salon : éteint", "neutral")
-    };
-    let (lock, lock_tone) = if LOCKED.get() {
-        ("Porte : verrouillée", "neutral")
-    } else {
-        ("Porte : déverrouillée", "danger")
-    };
-    json!({ "type": "actions", "title": "Commandes", "actions": [
-        { "id": "lamp", "label": lamp, "tone": lamp_tone },
-        { "id": "lock", "label": lock, "tone": lock_tone },
+/// Ce qui change toute la maison d'un toucher, et l'aspirateur, coincé.
+fn scenes() -> Value {
+    json!({ "type": "actions", "id": "scenes", "title": "Scènes", "actions": [
+        { "id": "scene-cinema", "label": "Cinéma" },
+        { "id": "scene-night", "label": "Bonne nuit" },
         { "id": "vacuum", "label": "Lancer l’aspirateur" }] })
 }
 
@@ -354,35 +399,267 @@ fn set(id: &str, value: u32) -> Result<(), String> {
         "salon-white" => WHITE.set(value),
         "salon-level" => LIGHT.set([value, LIGHT.get()[1]]),
         "cuisine-level" => LIGHT.set([LIGHT.get()[0], value]),
+        "chevet-level" => BEDSIDE.set(value),
+        "blinds" => BLINDS.set(value),
+        "target" => TARGET.set(value),
         _ => return Err(format!("curseur inconnu : {id}")),
     }
     Ok(())
 }
 
 fn living() -> Value {
+    room(
+        "salon",
+        "Salon",
+        &[
+            json!({ "sliders": ceiling() }),
+            switch(
+                "lamp",
+                "Lampe du canapé",
+                ["lightbulb-off", "lightbulb"],
+                "light",
+                LAMP.get(),
+            ),
+            thermostat(),
+            blinds(),
+            player(),
+        ],
+    )
+}
+
+/// Les lampes du salon seulement : ce que l'on vient de demander.
+fn lights() -> Value {
+    room(
+        "salon",
+        "Salon",
+        &[
+            json!({ "sliders": ceiling() }),
+            switch(
+                "lamp",
+                "Lampe du canapé",
+                ["lightbulb-off", "lightbulb"],
+                "light",
+                LAMP.get(),
+            ),
+        ],
+    )
+}
+
+fn evening() -> Value {
+    room(
+        "ambiance",
+        "Ambiance",
+        &[
+            json!({ "sliders": ceiling() }),
+            json!({ "sliders": [dimmer("cuisine", "Îlot de la cuisine", LIGHT.get()[1])] }),
+            player(),
+        ],
+    )
+}
+
+/// Ce que la maison consomme en ce moment.
+fn power() -> Value {
+    room(
+        "en-direct",
+        "En direct",
+        &[
+            measure("Maison", "zap", "accent", "2,4", "kW"),
+            switch(
+                "heater",
+                "Chauffe-eau",
+                ["power", "power"],
+                "heat",
+                HEATER.get(),
+            ),
+            switch(
+                "car",
+                "Borne de recharge",
+                ["plug", "plug"],
+                "good",
+                CAR.get(),
+            ),
+            level("Voiture", "car", "good", 64),
+        ],
+    )
+}
+
+fn kitchen() -> Value {
+    room(
+        "cuisine",
+        "Cuisine",
+        &[
+            json!({ "sliders": [dimmer("cuisine", "Îlot", LIGHT.get()[1])] }),
+            switch(
+                "coffee",
+                "Cafetière",
+                ["plug", "plug"],
+                "accent",
+                COFFEE.get(),
+            ),
+            measure("Température", "thermometer", "accent", "22", "°C"),
+            json!({ "title": "Air", "detail": "Bon", "icon": "wind", "tint": "good", "on": true,
+                "value": "620", "unit": "ppm" }),
+        ],
+    )
+}
+
+fn bedroom() -> Value {
+    room(
+        "chambre",
+        "Chambre",
+        &[
+            json!({ "sliders": [dimmer("chevet", "Lampe de chevet", BEDSIDE.get())] }),
+            measure("Température", "thermometer", "accent", "19", "°C"),
+            level("Humidité", "droplets", "cool", 39),
+            state("Fenêtre", "Fermée", "door-closed", "accent", false),
+        ],
+    )
+}
+
+fn entrance() -> Value {
+    let (detail, verb, icon, tint) = if LOCKED.get() {
+        ("Verrouillée", "Déverrouiller", "lock", "good")
+    } else {
+        ("Déverrouillée", "Verrouiller", "lock-open", "danger")
+    };
+    room(
+        "entree",
+        "Entrée",
+        &[
+            json!({ "title": "Porte d’entrée", "detail": detail, "buttons": [
+            { "id": "lock", "icon": icon, "tint": tint, "on": true,
+              "label": format!("{verb} la porte d’entrée") }] }),
+            state("Alarme", "Armée, présence", "shield-check", "good", true),
+            state(
+                "Mouvement",
+                "Rien depuis 12 min",
+                "footprints",
+                "accent",
+                false,
+            ),
+            level("Sonnette", "battery", "good", 84),
+        ],
+    )
+}
+
+fn basement() -> Value {
+    room(
+        "sous-sol",
+        "Sous-sol",
+        &[
+            level("Humidité", "droplets", "warning", 63),
+            switch(
+                "dryer",
+                "Déshumidificateur",
+                ["droplets", "droplets"],
+                "cool",
+                DRYER.get(),
+            ),
+            state("Fuite d’eau", "Rien", "droplets", "accent", false),
+        ],
+    )
+}
+
+fn family() -> Value {
+    room(
+        "famille",
+        "Famille",
+        &[
+            state("Camille", "À la maison", "house", "good", true),
+            state("Léo", "École", "map-pin", "accent", false),
+            state("Nadia", "Au travail", "map-pin", "accent", false),
+        ],
+    )
+}
+
+fn room(id: &str, title: &str, groups: &[Value]) -> Value {
+    json!({ "type": "controls", "id": id, "title": title, "groups": groups })
+}
+
+/// Appareil à un seul bouton : l'icône et la couleur disent s'il est allumé.
+fn switch(id: &str, title: &str, icons: [&str; 2], tint: &str, on: bool) -> Value {
+    let (detail, verb) = if on {
+        ("Allumé", "Éteindre")
+    } else {
+        ("Éteint", "Allumer")
+    };
+    json!({ "title": title, "detail": detail, "buttons": [
+        { "id": id, "icon": icons[usize::from(on)], "tint": tint, "on": on,
+          "label": format!("{verb} : {title}") }] })
+}
+
+fn state(title: &str, detail: &str, icon: &str, tint: &str, on: bool) -> Value {
+    json!({ "title": title, "detail": detail, "icon": icon, "tint": tint, "on": on })
+}
+
+fn measure(title: &str, icon: &str, tint: &str, value: &str, unit: &str) -> Value {
+    json!({ "title": title, "icon": icon, "tint": tint, "value": value, "unit": unit })
+}
+
+/// Mesure en pour cent, avec sa jauge.
+fn level(title: &str, icon: &str, tint: &str, value: u32) -> Value {
+    json!({ "title": title, "icon": icon, "tint": tint, "on": true,
+            "value": value.to_string(), "unit": "%", "level": value })
+}
+
+fn thermostat() -> Value {
+    let mode = MODE.get();
+    let (detail, icon, tint) = match mode {
+        "heat" => ("Chauffage", "flame", "heat"),
+        "auto" => ("Automatique", "clock", "accent"),
+        _ => ("Éteint", "thermometer", "accent"),
+    };
+    let choice = |name: &str, icon: &str, label: &str, tint: &str| {
+        json!({ "id": format!("mode-{name}"), "icon": icon, "label": label, "tint": tint,
+                "on": mode == name })
+    };
+    let target = json!({ "id": "target", "label": "Consigne", "value": TARGET.get(), "min": 15,
+        "max": 25, "step": 1, "unit": "°", "icon": "thermometer", "tint": tint });
+    // Éteint, il ne vise aucune température.
+    let sliders = if mode == "off" {
+        json!([])
+    } else {
+        json!([target])
+    };
+    json!({ "title": "Thermostat", "detail": detail, "icon": icon, "tint": tint, "on": mode != "off",
+            "value": "21,5", "unit": "°", "sliders": sliders, "buttons": [
+                choice("off", "power", "Éteindre", "accent"),
+                choice("heat", "flame", "Chauffage", "heat"),
+                choice("auto", "clock", "Automatique", "accent")] })
+}
+
+fn blinds() -> Value {
+    let open = BLINDS.get();
+    let detail = match open {
+        0 => "Fermés",
+        100 => "Ouverts",
+        _ => "Entrouverts",
+    };
+    json!({ "title": "Stores", "detail": detail, "icon": "blinds", "tint": "accent", "on": open > 0,
+            "buttons": [
+                { "id": "blinds-open", "icon": "arrow-up", "label": "Ouvrir" },
+                { "id": "blinds-stop", "icon": "square", "label": "Arrêter" },
+                { "id": "blinds-close", "icon": "arrow-down", "label": "Fermer" }],
+            "sliders": [{ "id": "blinds", "label": "Ouverture", "value": open, "unit": "%",
+                          "icon": "blinds" }] })
+}
+
+fn player() -> Value {
     let (icon, label) = if PLAYING.get() {
         ("pause", "Mettre en pause")
     } else {
         ("play", "Lire")
     };
-    json!({ "type": "controls", "title": "Salon", "groups": [
-        { "sliders": ceiling() },
-        { "title": "Musique", "detail": "Gymnopédie nº 1, Erik Satie",
-          "icon": "speaker", "on": PLAYING.get(),
-          "buttons": [
-              { "id": "previous", "icon": "skip-back", "label": "Précédent" },
-              { "id": "play", "icon": icon, "label": label, "on": PLAYING.get() },
-              { "id": "stop", "icon": "square", "label": "Arrêter" },
-              { "id": "next", "icon": "skip-forward", "label": "Suivant" },
-              { "id": "mute", "icon": "volume-x", "label": "Couper le son", "on": MUTED.get() }],
-          "sliders": [
-              { "id": "volume", "label": "Volume", "value": VOLUME.get(), "unit": "%", "icon": "volume-2" }] }] })
-}
-
-fn kitchen() -> Value {
-    json!({ "type": "controls", "title": "Cuisine", "groups": [
-        { "sliders": [dimmer("cuisine", "Îlot", LIGHT.get()[1])] },
-        { "title": "Température", "icon": "thermometer", "value": "22", "unit": "°C" }] })
+    json!({ "title": "Enceinte", "detail": "Gymnopédie nº 1, Erik Satie",
+            "icon": "speaker", "on": PLAYING.get(),
+            "buttons": [
+                { "id": "previous", "icon": "skip-back", "label": "Précédent" },
+                { "id": "play", "icon": icon, "label": label, "on": PLAYING.get() },
+                { "id": "stop", "icon": "square", "label": "Arrêter" },
+                { "id": "next", "icon": "skip-forward", "label": "Suivant" },
+                { "id": "mute", "icon": "volume-x", "label": "Couper le son", "on": MUTED.get() }],
+            "sliders": [{ "id": "volume", "label": "Volume", "value": VOLUME.get(), "unit": "%",
+                          "icon": "volume-2" }] })
 }
 
 /// Plafonnier de couleur : un curseur à la fois, comme pour une vraie lampe.
@@ -462,7 +739,13 @@ mod tests {
         Demo::on_action("salon".to_owned()).unwrap();
         assert_eq!(living()["groups"][0]["sliders"][0]["on"], false);
         Demo::on_action("play".to_owned()).unwrap();
-        assert_eq!(living()["groups"][1]["buttons"][1]["icon"], "play");
+        assert_eq!(living()["groups"][4]["buttons"][1]["icon"], "play");
+        Demo::on_action("blinds=40".to_owned()).unwrap();
+        assert_eq!(living()["groups"][3]["sliders"][0]["value"], 40);
+        Demo::on_action("mode-off".to_owned()).unwrap();
+        assert_eq!(living()["groups"][2]["sliders"], json!([]));
+        Demo::on_action("scene-night".to_owned()).unwrap();
+        assert_eq!(kitchen()["groups"][0]["sliders"][0]["on"], false);
         Demo::on_action("plafond=3".to_owned()).unwrap_err();
     }
 

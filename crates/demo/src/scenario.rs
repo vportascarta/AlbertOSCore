@@ -101,18 +101,18 @@ pub const CASES: [Case; 21] = [
         expect: Expect::Widgets(&["image"]),
     },
     Case {
-        about: "boutons",
+        about: "carte d'une pièce",
         ask: "Allume le salon.",
         tools: &[("demo__lumieres", DEMO)],
         reply: "C’est allumé.",
-        expect: Expect::Widgets(&["actions"]),
+        expect: Expect::Widgets(&["controls"]),
     },
     Case {
         about: "icônes et curseurs",
         ask: "Mets de l’ambiance.",
         tools: &[("demo__ambiance", DEMO)],
         reply: "La musique joue, et le salon est tamisé.",
-        expect: Expect::Widgets(&["controls", "controls"]),
+        expect: Expect::Widgets(&["controls"]),
     },
     Case {
         about: "confirmation",

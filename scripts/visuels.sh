@@ -25,6 +25,6 @@ fi
 [ "${1:-}" != images ] || exit 0
 scripts/demo.sh film
 cp "$sortie/albertos.mp4" "$site/albertos.mp4"
-# L'affiche : le visiteur à la porte, à 29 s. Change l'instant si le film a bougé.
-webp -ss "${AFFICHE:-29}" -i "$site/albertos.mp4" -frames:v 1 -vf scale=1280:-1:flags=lanczos -quality 84 "$site/video.webp"
+# L'affiche : le visiteur à la porte, à 46 s. Change l'instant si le film a bougé.
+webp -ss "${AFFICHE:-46}" -i "$site/albertos.mp4" -frames:v 1 -vf scale=1280:-1:flags=lanczos -quality 84 "$site/video.webp"
 cp "$sortie/albertos.vtt" "$site/"

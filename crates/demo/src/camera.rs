@@ -9,7 +9,8 @@ use albertos::{notices, past, settings};
 use albertos_core::Event;
 use albertos_host::Contract;
 use albertos_ui::{
-    Fact, FactGroup, Grip, Logic, MainWindow, ModuleRow, Section, State, UpdateInfo, UpdateStep,
+    Fact, FactGroup, Grip, LocalModel, Logic, MainWindow, ModuleRow, Section, State, UpdateInfo,
+    UpdateStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -139,12 +140,26 @@ impl<'a> Camera<'a> {
         self.ui
             .global::<Grip>()
             .on_released(self.with(View::release));
-        for section in [Section::Network, Section::Update, Section::About] {
+        logic.on_pause_wake({
+            let ui = self.ui.as_weak();
+            move |paused| {
+                if let Some(ui) = ui.upgrade() {
+                    ui.global::<State>().set_wake_paused(paused);
+                }
+            }
+        });
+        for section in [
+            Section::Network,
+            Section::Update,
+            Section::About,
+            Section::Voice,
+        ] {
             pretend(&self.ui, section);
         }
         let state = self.ui.global::<State>();
         state.set_os(true);
         state.set_keyboard(false);
+        state.set_zone_name("Toronto".into());
         state.set_clock("8:05".into());
         state.set_date("mercredi 23 décembre".into());
     }
@@ -223,6 +238,16 @@ impl<'a> Camera<'a> {
             .dispatch_event(WindowEvent::PointerMoved { position });
     }
 
+    /// Fait défiler de `by` la zone sous ce point. Le doigt de la caméra se présente comme
+    /// une souris, dont le glissement ne fait pas défiler une liste.
+    pub fn scroll(&self, (x, y): (f32, f32), by: f32) {
+        self.window.dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(x, y),
+            delta_x: 0.0,
+            delta_y: by,
+        });
+    }
+
     /// Pose ou lève un doigt, en coordonnées de l'interface.
     pub fn finger(&mut self, (x, y): (f32, f32), down: bool) {
         let position = LogicalPosition::new(x, y);
@@ -258,8 +283,23 @@ fn pretend(ui: &MainWindow, section: Section) {
         | Section::Themes
         | Section::Screen
         | Section::Time
-        | Section::Voice
         | Section::Language => {}
+        Section::Voice => {
+            state.set_local_words(models(&[
+                ("Hey Jarvis", "4 Mo · CC BY-NC-SA 4.0"),
+                ("Hey Mycroft", "4 Mo · CC BY-NC-SA 4.0"),
+            ]));
+            state.set_local_speech(models(&[("Fluid Speech Pro", "801 Mo · CC BY 4.0")]));
+            state.set_local_voices(models(&[
+                ("Siwis", "français · 64 Mo · CC BY 4.0"),
+                ("Tom", "français · 64 Mo · CC0"),
+            ]));
+            state.set_word_local(true);
+            state.set_speech_local(true);
+            state.set_voice_local(true);
+            state.set_wake_possible(true);
+            state.set_wake_word("Hey Jarvis".into());
+        }
         Section::Notices => ui.global::<Logic>().invoke_list_channels(),
         Section::Sound => {
             let list = |texts: &[&str]| {
@@ -326,6 +366,23 @@ fn pretend(ui: &MainWindow, section: Section) {
         }
         Section::Update => update(ui, UpdateStep::Available, 0.0),
     }
+}
+
+/// Modèles de la voix dans l'appareil : le premier est installé et choisi.
+fn models(all: &[(&str, &str)]) -> ModelRc<LocalModel> {
+    let rows = all
+        .iter()
+        .enumerate()
+        .map(|(rank, (name, about))| LocalModel {
+            id: (*name).into(),
+            name: (*name).into(),
+            about: (*about).into(),
+            chosen: rank == 0,
+            installed: rank == 0,
+            progress: -1.0,
+            ..LocalModel::default()
+        });
+    ModelRc::new(rows.collect::<VecModel<_>>())
 }
 
 /// Montre une étape de mise à jour.

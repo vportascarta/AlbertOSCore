@@ -33,6 +33,12 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
     let mut camera = Camera::new(runtime, stage, NORMAL, SCALE)?;
     let mut album = Album { folder };
     album.take(&mut camera, "repos")?;
+    for (rank, name) in [(1, "energie"), (2, "journee")] {
+        camera.ui.global::<Logic>().invoke_show_board(rank);
+        album.take(&mut camera, &format!("page-{name}"))?;
+    }
+    camera.ui.global::<Logic>().invoke_show_board(0);
+    camera.skip(Duration::from_secs(1));
 
     let shown = [
         ("meteo", CASES[0].ask),
@@ -70,26 +76,8 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
         camera.skip(Duration::from_secs(1));
     }
 
+    settings(&mut camera, &mut album)?;
     let ui = camera.ui.as_weak().unwrap();
-    let screen = ui.global::<State>();
-    screen.set_page(Page::Settings);
-    for (name, section) in [
-        ("widgets", Section::Widgets),
-        ("notifications", Section::Notices),
-        ("son", Section::Sound),
-        ("themes", Section::Themes),
-        ("reseau", Section::Network),
-        ("mise-a-jour", Section::Update),
-        ("a-propos", Section::About),
-    ] {
-        screen.set_section(section);
-        ui.global::<Logic>().invoke_opened(section);
-        if section == Section::Update {
-            update(&ui, UpdateStep::Downloading, 0.62);
-        }
-        album.take(&mut camera, &format!("reglages-{name}"))?;
-    }
-    screen.set_page(Page::Home);
     for theme in [
         "foret",
         "amethyste",
@@ -133,6 +121,32 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
         }
         album.crop(&mut camera, &format!("bloc-{name}"), THREAD)?;
     }
+    Ok(())
+}
+
+/// Chaque page de réglages que montrent les documents.
+fn settings(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
+    let ui = camera.ui.as_weak().unwrap();
+    let screen = ui.global::<State>();
+    screen.set_page(Page::Settings);
+    for (name, section) in [
+        ("widgets", Section::Widgets),
+        ("notifications", Section::Notices),
+        ("son", Section::Sound),
+        ("voix", Section::Voice),
+        ("themes", Section::Themes),
+        ("reseau", Section::Network),
+        ("mise-a-jour", Section::Update),
+        ("a-propos", Section::About),
+    ] {
+        screen.set_section(section);
+        ui.global::<Logic>().invoke_opened(section);
+        if section == Section::Update {
+            update(&ui, UpdateStep::Downloading, 0.62);
+        }
+        album.take(camera, &format!("reglages-{name}"))?;
+    }
+    screen.set_page(Page::Home);
     Ok(())
 }
 

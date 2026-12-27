@@ -38,10 +38,22 @@ const SETTINGS: (f32, f32) = (291.0, 656.0);
 const CLOSE: (f32, f32) = (1_198.0, 42.0);
 const BACK_HOME: (f32, f32) = (75.0, 42.0);
 const FACE: (f32, f32) = (186.0, 330.0);
+/// Oreille sous le visage, qui coupe le mot de réveil.
+const EAR: (f32, f32) = (314.0, 516.0);
+// Salon de la page de repos : lampe du canapé et curseur du plafonnier.
+const SOFA: (f32, f32) = (411.0, 361.0);
+const DIMMER: ((f32, f32), (f32, f32)) = ((648.0, 244.0), (752.0, 244.0));
+/// Doigt qui tourne la page.
+const SWIPE: ((f32, f32), (f32, f32)) = ((1_130.0, 560.0), (560.0, 560.0));
+const FIRST_PAGE: (f32, f32) = (778.0, 705.0);
+/// Menu des réglages, plus long que l'écran.
+const MENU: ((f32, f32), (f32, f32)) = ((150.0, 640.0), (150.0, 250.0));
 const NAV_NOTICES: (f32, f32) = (150.0, 246.0);
 const NAV_SOUND: (f32, f32) = (150.0, 312.0);
+const NAV_VOICE: (f32, f32) = (150.0, 378.0);
 const NAV_THEMES: (f32, f32) = (150.0, 444.0);
-const NAV_UPDATE: (f32, f32) = (150.0, 684.0);
+/// Une fois le menu défilé jusqu'en bas.
+const NAV_UPDATE: (f32, f32) = (150.0, 608.0);
 const THEME_AMETHYST: (f32, f32) = (1_110.0, 128.0);
 const THEME_LIGHT: (f32, f32) = (1_110.0, 272.0);
 const THEME_OCEAN: (f32, f32) = (485.0, 128.0);
@@ -135,9 +147,10 @@ impl Film<'_> {
         self.fade(1.0)?;
         self.caption(
             "Un écran au mur",
-            "Les widgets que tu choisis, et un visage qui t’attend",
+            "La maison pièce par pièce, et un visage qui t’attend",
         );
-        self.wait(4.0)?;
+        self.wait(3.4)?;
+        self.house()?;
 
         self.tap(TALK)?;
         self.caption(
@@ -172,6 +185,8 @@ impl Film<'_> {
         self.remember()?;
         self.arrange()?;
 
+        self.scroll(MENU.0, MENU.1)?;
+        self.wait(0.8)?;
         self.open(NAV_UPDATE, Section::Update)?;
         self.caption(
             "Des mises à jour prudentes",
@@ -200,6 +215,16 @@ impl Film<'_> {
         self.tap(BACK_HOME)?;
 
         self.caption(
+            "Un toucher, et il n’écoute plus",
+            "L’oreille coupe le mot de réveil : le micro reste fermé",
+        );
+        self.wait(0.8)?;
+        self.tap(EAR)?;
+        self.wait(2.2)?;
+        self.tap(EAR)?;
+        self.wait(0.8)?;
+
+        self.caption(
             "Et il a du caractère",
             "Quarante et une expressions. Touche-le, tu verras.",
         );
@@ -211,6 +236,28 @@ impl Film<'_> {
         self.fade(0.0)?;
         self.caption("AlbertOS", "Libre et écrit en Rust");
         self.wait(3.2)
+    }
+
+    /// Les appareils de la maison, sur plusieurs pages.
+    fn house(&mut self) -> anyhow::Result<()> {
+        self.caption(
+            "Toute la maison sous le doigt",
+            "Lampes, stores, chauffage et musique, avec Home Assistant",
+        );
+        self.tap(SOFA)?;
+        self.wait(1.2)?;
+        self.drag(DIMMER.0, DIMMER.1)?;
+        self.wait(1.4)?;
+        self.caption(
+            "Autant de pages que tu veux",
+            "Glisse du doigt, ou demande : « montre la page Énergie »",
+        );
+        self.drag(SWIPE.0, SWIPE.1)?;
+        self.wait(2.2)?;
+        self.drag(SWIPE.0, SWIPE.1)?;
+        self.wait(2.0)?;
+        self.tap(FIRST_PAGE)?;
+        self.wait(1.2)
     }
 
     /// Minuteur, tâche programmée et notifications des modules.
@@ -303,6 +350,16 @@ impl Film<'_> {
         self.wait(2.8)?;
         self.open(NAV_SOUND, Section::Sound)?;
         self.wait(2.0)?;
+        self.caption(
+            "La voix peut rester chez toi",
+            "Mot de réveil, compréhension et parole dans l’appareil, sans serveur",
+        );
+        self.open(NAV_VOICE, Section::Voice)?;
+        self.wait(3.4)?;
+        self.caption(
+            "À ton goût",
+            "Dix thèmes, cinq langues, du petit écran au grand",
+        );
         self.open(NAV_THEMES, Section::Themes)?;
         self.wait(0.8)?;
         self.tap(THEME_AMETHYST)?;
@@ -399,6 +456,22 @@ impl Film<'_> {
         }
         self.wait(0.4)?;
         self.camera.finger(to, false);
+        self.finger = None;
+        Ok(())
+    }
+
+    /// Pousse une liste vers le haut, du doigt.
+    fn scroll(&mut self, from: (f32, f32), to: (f32, f32)) -> anyhow::Result<()> {
+        let mut last = from;
+        for step in 0..=30_u8 {
+            let share = f32::from(step) / 30.0;
+            let share = share * share * (3.0 - 2.0 * share);
+            let place = (from.0, from.1 + (to.1 - from.1) * share);
+            self.camera.scroll(place, place.1 - last.1);
+            self.finger = Some((place, 1.0));
+            last = place;
+            self.shot()?;
+        }
         self.finger = None;
         Ok(())
     }
