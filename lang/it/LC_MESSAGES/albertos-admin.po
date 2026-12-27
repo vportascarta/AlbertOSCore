@@ -55,6 +55,9 @@ msgstr "Mostrati e letti all’ora indicata."
 msgid "Ajouter"
 msgstr "Aggiungi"
 
+msgid "Ajouter un fichier .onnx"
+msgstr "Aggiungi un file .onnx"
+
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Aggiunte a quelle di AlbertOS a ogni richiesta."
 
@@ -103,6 +106,9 @@ msgstr "Argomenti"
 msgid "Arrivé le {when}"
 msgstr "Arrivato il {when}"
 
+msgid "Arrêter"
+msgstr "Interrompi"
+
 msgid "Arrêté"
 msgstr "Fermo"
 
@@ -147,6 +153,9 @@ msgstr "Nessuna voce sentita"
 
 msgid "Aucune recherche depuis le démarrage."
 msgstr "Nessuna ricerca dall’avvio."
+
+msgid "Auteurs et licence"
+msgstr "Autori e licenza"
 
 msgid "Automatique"
 msgstr "Automatico"
@@ -226,6 +235,9 @@ msgstr "Cerca"
 msgid "Chercher plus loin"
 msgstr "Cerca più indietro"
 
+msgid "Choisi"
+msgstr "Scelto"
+
 msgid "Choisis ceux de l’appareil, pas de ce navigateur."
 msgstr "Scegli quelli del dispositivo, non di questo browser."
 
@@ -282,6 +294,12 @@ msgstr "Core {n}"
 
 msgid "C’est retiré."
 msgstr "Rimosso."
+
+msgid "Dans cet appareil"
+msgstr "In questo dispositivo"
+
+msgid "Dans l’appareil, par un serveur de ton réseau, ou par un service en ligne."
+msgstr "Nel dispositivo, da un server della tua rete o da un servizio online."
 
 msgid "Date et heure"
 msgstr "Data e ora"
@@ -441,6 +459,9 @@ msgstr "Ti mostra solo ciò che merita la tua attenzione, al massimo 12 analisi 
 
 msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
 msgstr "Può raggiungere gli indirizzi consentiti e offrire i suoi strumenti all’assistente."
+
+msgid "Il tourne sur l’appareil et reste en mémoire. S’il manque, il se télécharge à l’enregistrement ; le serveur ci-dessous sert en attendant."
+msgstr "Funziona nel dispositivo e resta in memoria. Se manca, si scarica al salvataggio; nel frattempo serve il server qui sotto."
 
 msgid "Installation de la version {version}…"
 msgstr "Installazione della versione {version}…"
@@ -643,6 +664,9 @@ msgstr "Modello, turno {turn}"
 msgid "Moment"
 msgstr "Momento"
 
+msgid "Mot ajouté. Enregistre pour l’utiliser."
+msgstr "Parola aggiunta. Salva per usarla."
+
 msgid "Mot de réveil"
 msgstr "Parola di attivazione"
 
@@ -660,6 +684,9 @@ msgstr "Non disturbare"
 
 msgid "Ne rien montrer"
 msgstr "Non mostrare nulla"
+
+msgid "Non"
+msgstr "No"
 
 msgid "Non pris en charge"
 msgstr "Non supportato"
@@ -679,6 +706,9 @@ msgstr "Notifiche"
 msgid "Numéro"
 msgstr "Numero"
 
+msgid "OK Albert"
+msgstr "OK Albert"
+
 msgid "Océan"
 msgstr "Oceano"
 
@@ -691,14 +721,17 @@ msgstr "Strumento"
 msgid "Outils offerts au modèle"
 msgstr "Strumenti offerti al modello"
 
-msgid "Ouvre le micro sans toucher l’écran. L’écoute reste sur ton réseau."
-msgstr "Apre il microfono senza toccare lo schermo. L’ascolto resta sulla tua rete."
+msgid "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
+msgstr "Apre il microfono senza toccare lo schermo. L’ascolto resta in casa tua."
 
 msgid "Ouvrir SSH"
 msgstr "Apri SSH"
 
 msgid "Ouvrir le menu"
 msgstr "Apri il menu"
+
+msgid "Par un serveur"
+msgstr "Da un server"
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Parla al dispositivo o scrivigli una richiesta: ogni passaggio apparirà qui."
@@ -907,6 +940,9 @@ msgstr "Origine"
 msgid "Suivre"
 msgstr "Monitora"
 
+msgid "Supprimer"
+msgstr "Elimina"
+
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »."
 msgstr "Sullo schermo di AlbertOS, tocca «Impostazioni», poi «Informazioni»."
 
@@ -943,8 +979,14 @@ msgstr "Testo capito"
 msgid "Texte lu"
 msgstr "Testo letto"
 
+msgid "Texte à afficher"
+msgstr "Testo da mostrare"
+
 msgid "Thème"
 msgstr "Tema"
+
+msgid "Ton propre mot de réveil"
+msgstr "La tua parola di attivazione"
 
 msgid "Toujours, jusqu’à un silence"
 msgstr "Sempre, fino a un silenzio"
@@ -994,6 +1036,9 @@ msgstr "Attività programmate"
 msgid "Téléchargement"
 msgstr "Download"
 
+msgid "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
+msgstr "Download: {percent}% di {size}. Puoi lasciare questa pagina."
+
 msgid "Téléchargement de la version {version}…"
 msgstr "Download della versione {version}…"
 
@@ -1005,6 +1050,9 @@ msgstr "Un timer si sente sempre, anche a zero."
 
 msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
 msgstr "Un modulo aggiunge strumenti all’assistente e riquadri allo schermo. Scegline uno nel negozio, più sotto, o installa un file .wasm."
+
+msgid "Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."
+msgstr "Un modello openWakeWord addestrato altrove. Il testo appare sullo schermo al posto del nome del file."
 
 msgid "Un widget masqué reste disponible dans les conversations."
 msgstr "Un widget nascosto resta disponibile nelle conversazioni."
@@ -1060,14 +1108,20 @@ msgstr "Volume del microfono, {level}% al massimo."
 msgid "Volume général"
 msgstr "Volume generale"
 
+msgid "Vérification du fichier, encore un instant"
+msgstr "Verifica del file, ancora un attimo"
+
 msgid "Vérifier"
 msgstr "Verifica"
 
-msgid "Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne."
-msgstr "Whisper, Piper e openWakeWord sulla tua rete, o un servizio online."
-
 msgid "Widgets de la page de repos"
 msgstr "Widget della pagina iniziale"
+
+msgid "ajouté par toi"
+msgstr "aggiunta da te"
+
+msgid "anglais"
+msgstr "inglese"
 
 msgid "api.exemple.ca, serveur:8123"
 msgstr "api.esempio.it, server:8123"
@@ -1081,14 +1135,26 @@ msgstr "nessun indirizzo fisso"
 msgid "du lundi au vendredi"
 msgstr "dal lunedì al venerdì"
 
+msgid "espagnol"
+msgstr "spagnolo"
+
 msgid "fr_FR-siwis-medium"
 msgstr "it_IT-paola-medium"
+
+msgid "français"
+msgstr "francese"
 
 msgid "http://serveur:11434/v1"
 msgstr "http://server:11434/v1"
 
 msgid "https://exemple.ca/albertos"
 msgstr "https://esempio.it/albertos"
+
+msgid "italien"
+msgstr "italiano"
+
+msgid "portugais"
+msgstr "portoghese"
 
 msgid "serveur:10400"
 msgstr "server:10400"
@@ -1190,6 +1256,9 @@ msgstr "Ascolto interrotto"
 
 msgid "Écran"
 msgstr "Schermo"
+
+msgid "Écris d’abord le texte à afficher."
+msgstr "Scrivi prima il testo da mostrare."
 
 msgid "État"
 msgstr "Stato"

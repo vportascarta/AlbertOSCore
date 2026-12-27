@@ -390,14 +390,14 @@ flowchart TD
 
 ## Suite proposée : étapes 12 à 19
 
-24 décembre 2026 · **proposition à approuver**, étape par étape. L'étape 12 est faite ; les 13 et 14 ont été approuvées et faites le 26 décembre 2026, et la 17 est approuvée. Les versions citées ont été vérifiées ce jour-là.
+24 décembre 2026 · **proposition à approuver**, étape par étape. L'étape 12 est faite ; les 13 et 14 ont été approuvées et faites le 26 décembre 2026, et la 17 ensuite. Les versions citées ont été vérifiées ce jour-là.
 
 | Étape | Donne | Dépend de |
 | --- | --- | --- |
 | 12. API des modules à interfaces versionnées | **Fait (0.11.0-beta.1)** : API v1.beta1 ; la cohabitation des versions vient avec la v1 | |
 | 13. Mélangeur et volumes | **Fait (0.11.0-beta.5)**, à essayer sur un haut-parleur USB : volumes séparés, sons qui se superposent | |
 | 14. Pages de widgets | **Fait (0.11.0-beta.6)**, à essayer au doigt sur le PC réel : plusieurs pages de repos | |
-| 17. Voix locale | openWakeWord, Whisper et Piper dans l'appareil, sur le processeur | |
+| 17. Voix locale | **Fait (0.11.0-beta.7)**, à essayer sur le PC réel : mot de réveil, transcription et voix dans l'appareil, sur le processeur | |
 | 15. Profils et page de configuration | Personnes, NIP, premier compte administrateur, accueil | 14 |
 | 16. Modules par personne | Accès, réglages et données de chacun | 12, 15 |
 | 18. Musique | Lecteur Sendspin | 13 |
@@ -542,7 +542,7 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 
 Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle **en direct**, par un canal privé et sans port réseau (décidé le 26 décembre 2026) ; Wyoming reste pour un serveur externe. Le core garde ses interfaces : « Dans cet appareil » n'est qu'un choix de plus à côté de l'adresse d'un serveur, et la même chose marche en mode application.
 
-**Avancement :** le programme et ses messages (`engines/`, `crates/link`) sont écrits et essayés sur les vrais modèles. **Reste :** le relier au core, l'ajouter à l'image avec espeak-ng, télécharger les modèles, les réglages à l'écran et dans l'administration, puis l'essai sur le PC réel.
+**Fait (0.11.0-beta.7), essayé sur un PC avec les vrais modèles.** La voix suit la langue de l'interface, un message et une notification suivent l'installation, et les modèles choisis restent en mémoire. **Reste :** l'essai sur le PC réel, avec de vraies voix, et le mot « OK Albert ». Il n'y a pas de repli automatique vers un serveur si les moteurs tombent.
 
 **Un seul moteur, ONNX Runtime, sur le processeur** (décidé le 26 décembre 2026) : il fait tourner les modèles d'openWakeWord, de Whisper et de Piper. Les projets `wyoming-*` en sous-modules ont été écartés : ils auraient mis Python et deux moteurs dans l'image.
 
@@ -552,10 +552,10 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 | Transcription | Fluid Speech Pro, une amélioration de Parakeet v3 (801 Mo) | `sherpa-onnx` |
 | Synthèse | Piper, une voix par langue | `sherpa-onnx` |
 
-- **Interrupteurs :** un par usage, éteints par défaut. L'écran donne la taille à télécharger et déconseille l'option sous 4 cœurs, 8 Go ou sans AVX2 ; ces seuils sont à confirmer par la mesure. Un bouton « Essayer » donne le délai réel sur cette machine.
+- **Choix par usage,** éteints au départ, dans Réglages > Voix et dans l'administration. L'écran donne la taille et la licence de chaque modèle, et un bouton essaie la voix. Pas encore d'avertissement si la machine est trop faible.
 - **Modèles sur `/data`, jamais dans l'image :** chaque emplacement A/B fait 1 Go, dont 176 Mo déjà pris, et une mise à jour ne peut pas l'agrandir. Le catalogue, dans l'image, donne l'adresse et l'empreinte SHA-256 ; un modèle altéré est refusé. Reprise après coupure, et suppression à l'écran.
 - **Service systemd à part, dans l'image** (décidé le 26 décembre 2026) : `albertos-engines.socket` ouvre une socket Unix que seul AlbertOS peut joindre. Le service ne démarre qu'à la première connexion, donc jamais si aucun usage n'est réglé sur « Dans cet appareil », et s'arrête quand AlbertOS raccroche. Il a sa propre limite de mémoire et ses propres droits.
-- **Panne :** la connexion se ferme, AlbertOS se reconnecte après une courte pause et systemd relance le programme ; l'écran ne s'arrête pas. Repli possible vers un serveur Wyoming.
+- **Panne :** la connexion se ferme, AlbertOS se reconnecte après une courte pause et systemd relance le programme ; l'écran ne s'arrête pas.
 - **Sur un PC, sans l'image :** pas de service à installer, AlbertOS lance le programme lui-même, avec les mêmes messages.
 - **Espace de travail séparé,** `engines/`, dans `AlbertOSCore` mais hors de son `Cargo.toml` : il part dans l'image avec le programme, mais ces bibliothèques C++, longues à compiler, ne doivent pas ralentir le reste.
 
@@ -638,7 +638,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 
 ## À ajouter
 
-- [ ] **Refaire la vidéo et les images, avec la 0.11.0 stable :** elles ne se refont que pour une version stable, jamais pour une bêta (décidé le 26 décembre 2026). Elles montrent les réglages d’avant la page Affichage (`scripts/visuels.sh`). La position du menu a changé dans `film.rs`, sans que le film ait été rejoué.
+- [ ] **Refaire la vidéo et les images, avec la 0.11.0 stable :** elles ne se refont que pour une version stable, jamais pour une bêta (décidé le 26 décembre 2026). Elles montrent les réglages d’avant la page Affichage (`scripts/visuels.sh`). La position du menu a changé dans `film.rs`, sans que le film ait été rejoué : depuis l'entrée « Voix », « Mise à jour » est sous le bas de l'écran, et la scène devra faire défiler le menu.
 - [ ] **Publication par la CI :** voir l’étape 11 et les [risques](#risques).
 
 Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scripts/essayer-appareil.py` ; veille et réveil d’un moniteur, luminosité, bouton d’alimentation et taille de l’affichage confirmés sur le PC réel (26 décembre 2026) :

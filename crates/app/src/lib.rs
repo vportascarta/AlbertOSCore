@@ -9,6 +9,7 @@ pub mod hardware;
 pub mod helper;
 pub mod history;
 pub mod layout;
+pub mod local;
 pub mod logs;
 pub mod notices;
 pub mod notify;

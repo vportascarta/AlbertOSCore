@@ -9,7 +9,7 @@ import { TintSlider } from "controls.slint";
 import { SizePicker } from "display.slint";
 import { SoundPicker } from "sound.slint";
 import { Look } from "look.slint";
-import { Board, Channel, FactGroup, FollowUp, Logic, ModuleRow, Page, RestMode, Section, State, ThemeChoice, UpdateStep } from "state.slint";
+import { Board, Channel, FactGroup, FollowUp, LocalModel, Logic, ModuleRow, Page, RestMode, Section, State, ThemeChoice, UpdateStep } from "state.slint";
 
 component Title inherits Text {
     color: KitThemeContext.current.text-primary;
@@ -384,6 +384,128 @@ component TalkSettings inherits VerticalLayout {
             label: @tr("Garder l’historique");
             description: @tr("Les conversations restent sur l’appareil, sans photo ni son. Le désactiver efface celles qui sont gardées.");
             activated => { Logic.keep-history(!State.keep-history); }
+        }
+    }
+}
+
+// Un modèle : le toucher le choisit, et le télécharge s'il manque.
+component ModelRow inherits VerticalLayout {
+    in property <LocalModel> item;
+    private property <bool> loading: root.item.progress >= 0;
+    spacing: 6px;
+    HorizontalLayout {
+        spacing: 8px;
+        Rectangle {
+            horizontal-stretch: 1;
+            min-height: 60px;
+            border-radius: 12px;
+            background: touch.pressed ? KitThemeContext.current.pressed : root.item.chosen ? KitThemeContext.current.accent-subtle : transparent;
+            accessible-role: radio-button;
+            accessible-label: root.item.name + ", " + root.item.about;
+            accessible-checked: root.item.chosen;
+            accessible-action-default => { Logic.choose-local(root.item.id); }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text { text: root.item.name; color: KitThemeContext.current.text-primary; font-size: 17px; wrap: word-wrap; }
+                    Note { text: root.item.about; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    KitIcon {
+                        control-size: ControlSize.comfortable;
+                        visible: root.item.chosen || !root.item.installed;
+                        glyph: root.item.installed ? LucideIcons.check() : LucideIcons.download();
+                        ink: root.item.chosen ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
+                    }
+                }
+            }
+            touch := TouchArea { clicked => { Logic.choose-local(root.item.id); } }
+        }
+        if root.loading: KitIconButton {
+            control-size: ControlSize.comfortable;
+            glyph: LucideIcons.x();
+            accessible-name: @tr("Arrêter le téléchargement de {}", root.item.name);
+            activated => { Logic.stop-local(root.item.id); }
+        }
+        if root.item.installed: KitIconButton {
+            control-size: ControlSize.comfortable;
+            glyph: LucideIcons.trash();
+            accessible-name: @tr("Supprimer {}", root.item.name);
+            activated => { Logic.remove-local(root.item.id); }
+        }
+    }
+    if root.loading: KitProgress { value: root.item.progress; }
+    if root.item.status != "": Note { text: root.item.status; }
+    if root.item.message != "": Text {
+        text: root.item.message;
+        color: KitThemeContext.current.danger;
+        font-size: 15px;
+        wrap: word-wrap;
+    }
+}
+
+// Un usage de la voix : le serveur, ou un modèle de l'appareil.
+component LocalGroup inherits Group {
+    in property <int> kind;
+    in property <[LocalModel]> models;
+    in property <bool> served;
+    // Vrai si aucun modèle n'est choisi.
+    in property <bool> free;
+    in property <string> about;
+    in property <string> off;
+    Note { text: root.about; }
+    ChoiceRow {
+        label: root.served ? @tr("Par le serveur réglé dans l’administration") : root.off;
+        current: root.free;
+        chosen => { Logic.drop-local(root.kind); }
+    }
+    for item in root.models: ModelRow { item: item; }
+    @children
+}
+
+component VoicePage inherits VerticalLayout {
+    spacing: 20px;
+    Note { text: @tr("Un modèle choisi ici tourne dans l’appareil : ta voix n’en sort pas, même sans Internet. Il reste en mémoire pour répondre vite. Compte 1 Go de mémoire pour les trois."); }
+    LocalGroup {
+        title: @tr("Mot de réveil");
+        kind: 2;
+        models: State.local-words;
+        served: State.word-served;
+        free: !State.word-local;
+        about: @tr("Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration.");
+        off: @tr("Aucun : le bouton seulement");
+    }
+    LocalGroup {
+        title: @tr("Comprendre la parole");
+        kind: 0;
+        models: State.local-speech;
+        served: State.speech-served;
+        free: !State.speech-local;
+        about: @tr("Transforme ta parole en texte.");
+        off: @tr("Aucun : l’assistant reste à l’écrit");
+    }
+    LocalGroup {
+        title: @tr("Voix d’Albert");
+        kind: 1;
+        models: State.local-voices;
+        served: State.voice-served;
+        free: !State.voice-local;
+        about: @tr("Lit les réponses à voix haute.");
+        off: @tr("Aucune : les réponses restent écrites");
+        HorizontalLayout {
+            alignment: start;
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.secondary;
+                leading-icon: LucideIcons.volume-2();
+                text: @tr("Essayer la voix");
+                activated => { Logic.try-voice(); }
+            }
         }
     }
 }
@@ -829,6 +951,7 @@ export component SettingsPage inherits HorizontalLayout {
                 NavItem { section: Section.talk; glyph: LucideIcons.messages-square(); title: @tr("Conversation"); about: @tr("Écoute et historique"); }
                 NavItem { section: Section.notices; glyph: LucideIcons.bell(); title: @tr("Notifications"); about: @tr("Minuteurs et rappels"); }
                 NavItem { section: Section.sound; glyph: LucideIcons.volume-2(); title: @tr("Son"); about: @tr("Micro et haut-parleur"); }
+                NavItem { section: Section.voice; glyph: LucideIcons.audio-lines(); title: @tr("Voix"); about: @tr("Dans cet appareil"); }
                 NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: @tr("Thèmes"); about: @tr("Couleurs et animations"); }
                 NavItem { section: Section.screen; glyph: LucideIcons.monitor(); title: @tr("Affichage"); about: State.os ? @tr("Luminosité et taille") : @tr("Taille"); }
                 NavItem { section: Section.language; glyph: LucideIcons.globe(); title: @tr("Langue"); about: @tr("Écran, voix et réponses"); }
@@ -857,6 +980,7 @@ export component SettingsPage inherits HorizontalLayout {
                         : section == Section.talk ? @tr("Conversation")
                         : section == Section.notices ? @tr("Notifications")
                         : section == Section.sound ? @tr("Son")
+                        : section == Section.voice ? @tr("Voix")
                     : section == Section.themes ? @tr("Thèmes")
                         : section == Section.screen ? @tr("Affichage")
                         : section == Section.language ? @tr("Langue")
@@ -869,6 +993,7 @@ export component SettingsPage inherits HorizontalLayout {
                 if section == Section.talk: TalkSettings { }
                 if section == Section.notices: NoticesPage { }
                 if section == Section.sound: Group { SoundPicker { detailed: true; } }
+                if section == Section.voice: VoicePage { }
             if section == Section.themes: ThemesPage { available: pane.width; }
                 if section == Section.screen: ScreenPage { }
                 if section == Section.language: LanguagePage { }

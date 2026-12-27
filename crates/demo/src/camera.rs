@@ -258,6 +258,7 @@ fn pretend(ui: &MainWindow, section: Section) {
         | Section::Themes
         | Section::Screen
         | Section::Time
+        | Section::Voice
         | Section::Language => {}
         Section::Notices => ui.global::<Logic>().invoke_list_channels(),
         Section::Sound => {

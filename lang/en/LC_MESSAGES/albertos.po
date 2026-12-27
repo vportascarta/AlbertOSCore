@@ -130,6 +130,9 @@ msgstr "Allow: {title}"
 msgid "BIOS"
 msgstr "BIOS"
 
+msgid "Bonjour, voici ma voix."
+msgstr "Hello, this is my voice."
+
 msgid "Braise"
 msgstr "Ember"
 
@@ -163,6 +166,9 @@ msgstr "This code is too easy to guess"
 msgid "Ce code n'est pas le bon"
 msgstr "This isn't the right code"
 
+msgid "Ce fichier n’est pas un modèle de mot de réveil au format ONNX"
+msgstr "This file is not a wake word model in ONNX format"
+
 msgid "Ce module n’est plus dans le magasin"
 msgstr "This module is no longer in the store"
 
@@ -171,6 +177,9 @@ msgstr "This module is no longer installed"
 
 msgid "Ce module vient de changer : relis ce qu’il demande"
 msgstr "This module just changed: read again what it asks for"
+
+msgid "Ce modèle n’est pas proposé"
+msgstr "This model is not offered"
 
 msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 msgstr "What to remind, short: “Take out the trash”"
@@ -270,6 +279,9 @@ msgstr "Cores"
 
 msgid "Cœurs logiques"
 msgstr "Logical cores"
+
+msgid "Dans l’appareil ({name})"
+msgstr "On the device ({name})"
 
 msgid "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »"
 msgstr "Complete, self-contained request, with what deserves to be reported: “Check doors, windows and temperatures; report anything open or abnormal”"
@@ -484,6 +496,18 @@ msgstr "The model returned an empty reply"
 msgid "Le modèle enchaîne les outils sans donner de réponse"
 msgstr "The model keeps calling tools without giving an answer"
 
+msgid "Le modèle est installé et sert dès maintenant s’il est choisi."
+msgstr "The model is installed and is used from now on if it is chosen."
+
+msgid "Le modèle ne peut pas être enregistré : le disque est peut-être plein"
+msgstr "The model cannot be saved: the disk may be full"
+
+msgid "Le modèle ne se télécharge pas : vérifie la connexion"
+msgstr "The model does not download: check the connection"
+
+msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
+msgstr "The model received is not the expected one: it was deleted"
+
 msgid "Le rappel « {title} »"
 msgstr "The reminder “{title}”"
 
@@ -525,6 +549,12 @@ msgstr "The download failed."
 
 msgid "Lecture en cours"
 msgstr "Reading"
+
+msgid "Les moteurs vocaux de l’appareil ne répondent pas"
+msgstr "The device’s voice engines are not responding"
+
+msgid "Les moteurs vocaux de l’appareil ont échoué"
+msgstr "The device’s voice engines failed"
 
 msgid "Lignes du tableau"
 msgstr "Rows of the table"
@@ -823,6 +853,9 @@ msgstr "Refreshed tile"
 msgid "Tâche {id} programmée, première fois {when}{repeated}. La personne ne sera prévenue que s'il y a quelque chose à signaler."
 msgstr "Task {id} scheduled, first time {when}{repeated}. The person will only be notified if there is something to report."
 
+msgid "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
+msgstr "Downloading: {percent}% of {size}. You can leave this page."
+
 msgid "Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent."
 msgstr "A Wi-Fi password has 8 to 63 characters, without accents."
 
@@ -856,6 +889,9 @@ msgstr "Notification volume: {level}%"
 msgid "Volume général : {level} %"
 msgstr "Main volume: {level}%"
 
+msgid "Vérification du fichier, encore un instant"
+msgstr "Checking the file, one more moment"
+
 msgid "Widgets"
 msgstr "Widgets"
 
@@ -886,11 +922,17 @@ msgstr "display unavailable"
 msgid "affichage interrompu"
 msgstr "display interrupted"
 
+msgid "ajouté par toi"
+msgstr "added by you"
+
 msgid "albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
 msgstr "albertos module contrat     writes the module API, module.wit, to copy into your project\nalbertos module FILE.wasm [options] [tool '{\"argument\":1}']\n\n  --reglage KEY=VALUE    value of a module setting (repeatable)\n  --hote HOST            host allowed besides those the module declares (repeatable)\n  --geste ID             touches a button after the tool (repeatable)\n  --attendre SECONDS     lets the module live before concluding\n  --langue CODE          language of the module, such as en; otherwise the system's\n  --image FILE.png       draws the widgets as on the screen, in 1280 × 720\n  --petit                draws in 800 × 480"
 
 msgid "aléa indisponible"
 msgstr "randomness unavailable"
+
+msgid "anglais"
+msgstr "English"
 
 msgid "août"
 msgstr "August"
@@ -1105,6 +1147,9 @@ msgstr "service error: {text}"
 msgid "erreur inconnue"
 msgstr "unknown error"
 
+msgid "espagnol"
+msgstr "Spanish"
+
 msgid "fichier de module illisible"
 msgstr "unreadable module file"
 
@@ -1119,6 +1164,9 @@ msgstr "audio format: {name}: {error}"
 
 msgid "format audio : {name} invalide"
 msgstr "audio format: invalid {name}"
+
+msgid "français"
+msgstr "French"
 
 msgid "février"
 msgstr "February"
@@ -1176,6 +1224,9 @@ msgstr "statement not allowed for a module"
 
 msgid "instruction trop longue à exécuter"
 msgstr "statement takes too long to run"
+
+msgid "italien"
+msgstr "Italian"
 
 msgid "janvier"
 msgstr "January"
@@ -1327,6 +1378,9 @@ msgstr "module rejected: {reason}"
 msgid "module sans nom, ou avec trop d'outils"
 msgstr "module without a name, or with too many tools"
 
+msgid "modèle vocal introuvable"
+msgstr "voice model not found"
+
 msgid "mot de réveil"
 msgstr "wake word"
 
@@ -1335,6 +1389,9 @@ msgstr "wake word unavailable"
 
 msgid "moteur de modules indisponible"
 msgstr "module engine unavailable"
+
+msgid "moteurs vocaux arrêtés, nouvel essai bientôt"
+msgstr "voice engines stopped, trying again soon"
 
 msgid "niveau hors de 0 à 100"
 msgstr "level outside 0 to 100"
@@ -1392,6 +1449,9 @@ msgstr "unknown page. The pages are: {names}"
 
 msgid "par défaut"
 msgstr "default"
+
+msgid "portugais"
+msgstr "Portuguese"
 
 msgid "protocole non permis : {scheme}"
 msgstr "protocol not allowed: {scheme}"
@@ -1540,6 +1600,9 @@ msgstr "task not removed"
 msgid "tâche « {title} » ({body})"
 msgstr "task “{title}” ({body})"
 
+msgid "téléchargement d'un modèle en échec"
+msgstr "model download failed"
+
 msgid "t’envoyer des notifications : {names}"
 msgstr "send you notifications: {names}"
 
@@ -1624,6 +1687,9 @@ msgstr "{max} statements at most per batch"
 msgid "{megabytes} Mo"
 msgstr "{megabytes} MB"
 
+msgid "{message}. Touche-le dans Réglages > Voix pour reprendre."
+msgstr "{message}. Tap it in Settings > Voice to resume."
+
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
@@ -1653,6 +1719,12 @@ msgstr "{name} is canceled."
 
 msgid "{name} est en pause, il reste {left}."
 msgstr "{name} is paused, {left} left."
+
+msgid "{name} est prêt"
+msgstr "{name} is ready"
+
+msgid "{name} n’a pas pu être installé"
+msgstr "{name} could not be installed"
 
 msgid "{name}, {cores} cœurs logiques"
 msgstr "{name}, {cores} logical cores"
@@ -1686,6 +1758,9 @@ msgstr "{sent} bytes sent, {received} received, HTTP {status}"
 
 msgid "{signal} sur 4"
 msgstr "{signal} out of 4"
+
+msgid "{size} Mo"
+msgstr "{size} MB"
 
 msgid "{source} : le module ne répond pas"
 msgstr "{source}: the module isn't responding"
@@ -1724,6 +1799,9 @@ msgstr "FAILED: {content}"
 
 msgid "Écran branché"
 msgstr "Connected screen"
+
+msgid "Écris le texte à montrer pour ce mot"
+msgstr "Write the text to show for this word"
 
 msgid "État"
 msgstr "State"

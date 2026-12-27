@@ -141,7 +141,13 @@ fn warm_up(engines: &Arc<Engines>) {
             complain(engines.words().map(drop));
         }
         if engines.models.speech.is_some() {
-            complain(engines.speech().map(drop));
+            // Un essai à blanc : le premier calcul est plusieurs fois plus lent.
+            let silence = [0.0; 16_000];
+            complain(
+                engines
+                    .speech()
+                    .map(|speech| drop(speech.transcribe(&silence))),
+            );
         }
         complain(engines.voices.warm_up());
     });

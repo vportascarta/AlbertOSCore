@@ -11,6 +11,7 @@ use albertos_core::journal::Journal;
 use albertos_core::reminder::Action;
 use albertos_host::Gesture;
 use albertos_i18n::{Language, tr};
+use albertos_local::WORD_MOST;
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -199,6 +200,12 @@ pub async fn serve(
         .route("/api/modules/{id}/lists/{list}/{gesture}", post(edit))
         .route("/api/store", get(store))
         .route("/api/store/{id}", post(install_from_store))
+        .route("/api/voice", get(voices))
+        .route("/api/voice/{id}", post(install_voice).delete(remove_voice))
+        .route(
+            "/api/voice/words/{text}",
+            put(add_word).layer(DefaultBodyLimit::max(WORD_MOST)),
+        )
         .route("/api/reminders", get(reminders))
         .route("/api/reminders/{id}", delete(cancel).post(run_now))
         .route("/api/journal", get(journal).delete(clear_journal))
@@ -483,6 +490,36 @@ async fn clear_journal(State(admin): Shared) -> Response {
 async fn install(State(admin): Shared, Path(name): Path<String>, content: Bytes) -> Response {
     match admin.backend.install(&name, &content).await {
         Ok(installed) => Json(installed).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+/// Vérifier les modèles lit le disque : hors des fils de tokio.
+async fn voices(State(admin): Shared) -> Response {
+    match tokio::task::spawn_blocking(move || admin.backend.voices()).await {
+        Ok(voices) => Json(voices).into_response(),
+        Err(error) => failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
+    }
+}
+
+fn answer(result: Result<(), Error>) -> Response {
+    match result {
+        Ok(()) => Json(json!({})).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn install_voice(State(admin): Shared, Path(id): Path<String>) -> Response {
+    answer(admin.backend.install_voice(&id))
+}
+
+async fn remove_voice(State(admin): Shared, Path(id): Path<String>) -> Response {
+    answer(admin.backend.remove_voice(&id))
+}
+
+async fn add_word(State(admin): Shared, Path(text): Path<String>, content: Bytes) -> Response {
+    match admin.backend.add_word(&text, &content).await {
+        Ok(id) => Json(json!({ "id": id })).into_response(),
         Err(error) => refused(&error),
     }
 }

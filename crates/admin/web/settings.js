@@ -247,7 +247,81 @@ const tab = (name, title, ...children) => [
   h("wa-tab-panel", { name }, h("div", { class: "wa-stack" }, ...children)),
 ];
 
+const LANGUAGES = { fr: t("français"), en: t("anglais"), es: t("espagnol"), it: t("italien"), pt: t("portugais") };
+
+/** Un modèle de l'appareil : sa licence, son installation et de quoi l'effacer. */
+function modelLine(model, chosen, redraw) {
+  const size = megabytes.format(model.size / 1e6);
+  const about = [LANGUAGES[model.language] ?? model.language, model.own && t("ajouté par toi"), size, model.license].filter(Boolean).join(" · ");
+  const act = (method) => async (event) => {
+    event.currentTarget.loading = true;
+    try { await api(method, `/api/voice/${encodeURIComponent(model.id)}`); } catch (error) { say(error.message, true); }
+    if (method === "DELETE") await refresh();
+    await redraw();
+  };
+  const button = (label, method, name) => h("wa-button", { size: "s", appearance: "outlined", onclick: act(method) }, start(name), label);
+  const percent = Math.floor((model.progress ?? 0) * 100);
+  return h("div", { class: "option wa-stack wa-gap-s" },
+    h("div", { class: "wa-split" },
+      h("div", {}, h("strong", {}, model.name), " ", chosen && h("wa-badge", { variant: "success", appearance: "filled" }, t("Choisi")), h("p", { class: "about" }, about),
+        model.about && h("p", { class: "about" }, h("a", { href: model.about, target: "_blank", rel: "noreferrer" }, t("Auteurs et licence")))),
+      model.state === "installed" ? button(t("Supprimer"), "DELETE", "trash")
+        : model.state === "downloading" ? button(t("Arrêter"), "DELETE", "xmark")
+          : button(model.state === "failed" ? t("Reprendre") : t("Télécharger"), "POST", "download")),
+    model.state === "downloading" && h("progress", { value: percent, max: 100, "aria-label": model.name }),
+    model.state === "downloading" && h("p", { class: "about", role: "status" }, percent >= 100 ? t("Vérification du fichier, encore un instant") : t("Téléchargement : {percent} % de {size}. Tu peux quitter cette page.", { percent, size })),
+    model.state === "failed" && h("wa-callout", { variant: "danger", appearance: "outlined", size: "s" }, model.message));
+}
+
+/** Choix d'un modèle de l'appareil pour un usage : `part` est son nom dans les réglages. */
+function local(stops, part, kind, ...more) {
+  const root = stack();
+  let models = [];
+  const redraw = async () => {
+    models = (await api("GET", "/api/voice")).filter((model) => model.kind === kind);
+    draw();
+  };
+  const draw = () => {
+    const chosen = get(["local", part]);
+    root.replaceChildren(
+      choice(t("Dans cet appareil"), chosen || "off", [["off", t("Non")], ...models.map(({ id, name, language }) => [id, language ? `${name} (${LANGUAGES[language] ?? language})` : name])],
+        (value) => { set(["local", part], value === "off" ? "" : value); draw(); },
+        { hint: t("Il tourne sur l’appareil et reste en mémoire. S’il manque, il se télécharge à l’enregistrement ; le serveur ci-dessous sert en attendant.") }),
+      ...models.map((model) => modelLine(model, model.id === chosen, redraw)),
+      ...more.map((make) => make(redraw)));
+  };
+  const load = () => redraw().catch((error) => say(error.message, true));
+  load();
+  // L'avancement se lit en direct, sans déranger un champ en cours de saisie.
+  stops.push(every(1500, () => { if (models.some(({ state }) => state === "downloading") && !root.contains(document.activeElement?.closest("wa-input, wa-select"))) return load(); }));
+  return root;
+}
+
+/** Ajoute un mot de réveil fait ailleurs, avec le texte à montrer. */
+function ownWord(redraw) {
+  const text = h("wa-input", { label: t("Texte à afficher"), placeholder: t("OK Albert"), maxlength: 40 });
+  const file = h("input", {
+    type: "file", accept: ".onnx", hidden: true,
+    onchange: async () => {
+      const [chosenFile] = file.files;
+      file.value = "";
+      if (!chosenFile) return;
+      button.loading = true;
+      try {
+        const { id } = await api("PUT", `/api/voice/words/${encodeURIComponent(text.value.trim())}`, chosenFile);
+        await refresh();
+        set(["local", "word"], id);
+        await redraw();
+        say(t("Mot ajouté. Enregistre pour l’utiliser."));
+      } catch (error) { say(error.message, true); } finally { button.loading = false; }
+    },
+  });
+  const button = h("wa-button", { appearance: "outlined", onclick: () => { if (text.value.trim()) file.click(); else say(t("Écris d’abord le texte à afficher."), true); } }, start("upload"), t("Ajouter un fichier .onnx"));
+  return group(t("Ton propre mot de réveil"), t("Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."), text, file, button);
+}
+
 export function voice(root) {
+  const stops = [];
   const devices = h("div", { class: "wa-stack" });
   const offer = (part, label, known) => {
     const current = get(["audio", part]) || "default";
@@ -264,15 +338,17 @@ export function voice(root) {
     field(["audio", "input_volume"], t("Sensibilité du micro"), { type: "number", min: 0, max: 100, step: 5, hint: t("En pourcentage. 50 garde le son tel qu’il arrive.") }, PERCENT),
     h("p", { class: "about" }, t("Pour les essayer, ouvre Réglages > Son sur l’écran.")))).catch((error) => say(error.message, true));
   root.append(
-    heading(t("Voix"), t("Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne.")),
+    heading(t("Voix"), t("Dans l’appareil, par un serveur de ton réseau, ou par un service en ligne.")),
     h("wa-tab-group", {},
-      tab("stt", t("Transcription"), h("p", { class: "about" }, t("Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé.")), speech("stt", 10300)),
-      tab("tts", t("Synthèse"), h("p", { class: "about" }, t("Lit les réponses à voix haute. Sans elle, elles restent écrites.")), speech("tts", 10200)),
-      tab("wake", t("Mot de réveil"), h("p", { class: "about" }, t("Ouvre le micro sans toucher l’écran. L’écoute reste sur ton réseau.")),
+      tab("stt", t("Transcription"), h("p", { class: "about" }, t("Transforme ta parole en texte. Sans elle, le bouton pour parler est désactivé.")), local(stops, "speech", "speech"), h("h3", {}, t("Par un serveur")), speech("stt", 10300)),
+      tab("tts", t("Synthèse"), h("p", { class: "about" }, t("Lit les réponses à voix haute. Sans elle, elles restent écrites.")), local(stops, "voice", "voice"), h("h3", {}, t("Par un serveur")), speech("tts", 10200)),
+      tab("wake", t("Mot de réveil"), h("p", { class: "about" }, t("Ouvre le micro sans toucher l’écran. L’écoute reste chez toi.")),
+        local(stops, "word", "word", ownWord), h("h3", {}, t("Par un serveur")),
         field(["wake", "address"], t("Adresse d’openWakeWord"), { placeholder: t("serveur:10400"), hint: t("Vide, seul le bouton ouvre le micro.") }),
         field(["wake", "names"], t("Mots écoutés"), { placeholder: "ok_nabu, hey_jarvis", hint: t("Séparés par des virgules. Vide, tous ceux du service.") }, LIST)),
       tab("sound", t("Micro et haut-parleur"), h("p", { class: "about" }, t("Choisis ceux de l’appareil, pas de ce navigateur.")),
         devices)));
+  return () => stops.forEach((stop) => stop());
 }
 
 const STATES = {

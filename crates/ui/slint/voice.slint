@@ -147,6 +147,7 @@ export component VoicePanel inherits Rectangle {
                 : State.phase == Phase.thinking ? @tr("Je réfléchis")
                 : State.phase == Phase.speaking ? @tr("Je réponds")
                 : State.phase == Phase.error ? @tr("Un problème est survenu")
+                : State.voice && State.wake-word != "" ? @tr("Dis « {} »", State.wake-word)
                 : State.voice ? @tr("Prêt") : @tr("Voix non configurée");
             color: KitThemeContext.current.text-primary;
             font-size: 19px;

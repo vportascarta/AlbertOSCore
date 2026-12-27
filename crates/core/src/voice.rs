@@ -303,6 +303,15 @@ impl Session {
         }
     }
 
+    /// Lit `text` pour essayer la voix ; coupé si un échange commence.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la synthèse ou le haut-parleur sont en panne.
+    pub async fn say(&self, text: &str) -> Result<(), Error> {
+        self.read(text).await
+    }
+
     /// Lit `text`, s'il y a une synthèse ; coupé si un échange commence.
     pub(crate) async fn read(&self, text: &str) -> Result<(), Error> {
         let Some(tts) = self.voice().tts else {

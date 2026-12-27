@@ -130,6 +130,9 @@ msgstr "Autorizza: {title}"
 msgid "BIOS"
 msgstr "BIOS"
 
+msgid "Bonjour, voici ma voix."
+msgstr "Ciao, questa è la mia voce."
+
 msgid "Braise"
 msgstr "Brace"
 
@@ -163,6 +166,9 @@ msgstr "Questo codice è troppo facile da indovinare"
 msgid "Ce code n'est pas le bon"
 msgstr "Questo codice non è corretto"
 
+msgid "Ce fichier n’est pas un modèle de mot de réveil au format ONNX"
+msgstr "Questo file non è un modello di parola di attivazione in formato ONNX"
+
 msgid "Ce module n’est plus dans le magasin"
 msgstr "Questo modulo non è più nel negozio"
 
@@ -171,6 +177,9 @@ msgstr "Questo modulo non è più installato"
 
 msgid "Ce module vient de changer : relis ce qu’il demande"
 msgstr "Questo modulo è appena cambiato: rileggi che cosa chiede"
+
+msgid "Ce modèle n’est pas proposé"
+msgstr "Questo modello non è proposto"
 
 msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 msgstr "Che cosa ricordare, breve: «Portare fuori la spazzatura»"
@@ -270,6 +279,9 @@ msgstr "Core"
 
 msgid "Cœurs logiques"
 msgstr "Core logici"
+
+msgid "Dans l’appareil ({name})"
+msgstr "Nel dispositivo ({name})"
 
 msgid "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »"
 msgstr "Richiesta completa e autonoma, con ciò che merita di essere segnalato: «Controlla porte, finestre e temperature; segnala ciò che è aperto o anomalo»"
@@ -484,6 +496,18 @@ msgstr "Il modello ha dato una risposta vuota"
 msgid "Le modèle enchaîne les outils sans donner de réponse"
 msgstr "Il modello concatena gli strumenti senza dare una risposta"
 
+msgid "Le modèle est installé et sert dès maintenant s’il est choisi."
+msgstr "Il modello è installato e serve da subito, se è scelto."
+
+msgid "Le modèle ne peut pas être enregistré : le disque est peut-être plein"
+msgstr "Il modello non può essere salvato: forse il disco è pieno"
+
+msgid "Le modèle ne se télécharge pas : vérifie la connexion"
+msgstr "Il modello non si scarica: controlla la connessione"
+
+msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
+msgstr "Il modello ricevuto non è quello atteso: è stato eliminato"
+
 msgid "Le rappel « {title} »"
 msgstr "Il promemoria «{title}»"
 
@@ -525,6 +549,12 @@ msgstr "Il download non è riuscito."
 
 msgid "Lecture en cours"
 msgstr "Lettura in corso"
+
+msgid "Les moteurs vocaux de l’appareil ne répondent pas"
+msgstr "I motori vocali del dispositivo non rispondono"
+
+msgid "Les moteurs vocaux de l’appareil ont échoué"
+msgstr "I motori vocali del dispositivo hanno fallito"
 
 msgid "Lignes du tableau"
 msgstr "Righe della tabella"
@@ -823,6 +853,9 @@ msgstr "Riquadro aggiornato"
 msgid "Tâche {id} programmée, première fois {when}{repeated}. La personne ne sera prévenue que s'il y a quelque chose à signaler."
 msgstr "Attività {id} programmata, prima volta {when}{repeated}. La persona sarà avvisata solo se c'è qualcosa da segnalare."
 
+msgid "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
+msgstr "Download: {percent}% di {size}. Puoi lasciare questa pagina."
+
 msgid "Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent."
 msgstr "Una password Wi-Fi ha da 8 a 63 caratteri, senza accenti."
 
@@ -856,6 +889,9 @@ msgstr "Volume delle notifiche: {level}%"
 msgid "Volume général : {level} %"
 msgstr "Volume generale: {level}%"
 
+msgid "Vérification du fichier, encore un instant"
+msgstr "Verifica del file, ancora un attimo"
+
 msgid "Widgets"
 msgstr "Widget"
 
@@ -886,11 +922,17 @@ msgstr "schermo non disponibile"
 msgid "affichage interrompu"
 msgstr "schermo interrotto"
 
+msgid "ajouté par toi"
+msgstr "aggiunta da te"
+
 msgid "albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
 msgstr "albertos module contrat     scrive l'API dei moduli, module.wit, da copiare nel tuo progetto\nalbertos module FILE.wasm [opzioni] [strumento '{\"argument\":1}']\n\n  --reglage CHIAVE=VALORE  valore di un'impostazione del modulo (ripetibile)\n  --hote HOST            host consentito oltre a quelli dichiarati dal modulo (ripetibile)\n  --geste ID             tocca un pulsante dopo lo strumento (ripetibile)\n  --attendre SECONDI     lascia vivere il modulo prima di concludere\n  --langue CODICE        lingua del modulo, come en; altrimenti quella del sistema\n  --image FILE.png       disegna i widget come sullo schermo, in 1280 × 720\n  --petit                disegna in 800 × 480"
 
 msgid "aléa indisponible"
 msgstr "casualità non disponibile"
+
+msgid "anglais"
+msgstr "inglese"
 
 msgid "août"
 msgstr "agosto"
@@ -1105,6 +1147,9 @@ msgstr "errore del servizio: {text}"
 msgid "erreur inconnue"
 msgstr "errore sconosciuto"
 
+msgid "espagnol"
+msgstr "spagnolo"
+
 msgid "fichier de module illisible"
 msgstr "file del modulo illeggibile"
 
@@ -1119,6 +1164,9 @@ msgstr "formato audio: {name}: {error}"
 
 msgid "format audio : {name} invalide"
 msgstr "formato audio: {name} non valido"
+
+msgid "français"
+msgstr "francese"
 
 msgid "février"
 msgstr "febbraio"
@@ -1176,6 +1224,9 @@ msgstr "istruzione non consentita a un modulo"
 
 msgid "instruction trop longue à exécuter"
 msgstr "l’istruzione richiede troppo tempo"
+
+msgid "italien"
+msgstr "italiano"
 
 msgid "janvier"
 msgstr "gennaio"
@@ -1327,6 +1378,9 @@ msgstr "modulo rifiutato: {reason}"
 msgid "module sans nom, ou avec trop d'outils"
 msgstr "modulo senza nome, o con troppi strumenti"
 
+msgid "modèle vocal introuvable"
+msgstr "modello vocale non trovato"
+
 msgid "mot de réveil"
 msgstr "parola di attivazione"
 
@@ -1335,6 +1389,9 @@ msgstr "parola di attivazione non disponibile"
 
 msgid "moteur de modules indisponible"
 msgstr "motore dei moduli non disponibile"
+
+msgid "moteurs vocaux arrêtés, nouvel essai bientôt"
+msgstr "motori vocali fermi, nuovo tentativo a breve"
 
 msgid "niveau hors de 0 à 100"
 msgstr "livello fuori da 0 a 100"
@@ -1392,6 +1449,9 @@ msgstr "pagina sconosciuta. Le pagine sono: {names}"
 
 msgid "par défaut"
 msgstr "predefinita"
+
+msgid "portugais"
+msgstr "portoghese"
 
 msgid "protocole non permis : {scheme}"
 msgstr "protocollo non consentito: {scheme}"
@@ -1540,6 +1600,9 @@ msgstr "attività non rimossa"
 msgid "tâche « {title} » ({body})"
 msgstr "attività «{title}» ({body})"
 
+msgid "téléchargement d'un modèle en échec"
+msgstr "download di un modello non riuscito"
+
 msgid "t’envoyer des notifications : {names}"
 msgstr "inviarti notifiche: {names}"
 
@@ -1624,6 +1687,9 @@ msgstr "al massimo {max} istruzioni per lotto"
 msgid "{megabytes} Mo"
 msgstr "{megabytes} MB"
 
+msgid "{message}. Touche-le dans Réglages > Voix pour reprendre."
+msgstr "{message}. Toccalo in Impostazioni > Voce per riprendere."
+
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
@@ -1653,6 +1719,12 @@ msgstr "Annullato: {name}."
 
 msgid "{name} est en pause, il reste {left}."
 msgstr "{name} è in pausa, restano {left}."
+
+msgid "{name} est prêt"
+msgstr "{name} è pronto"
+
+msgid "{name} n’a pas pu être installé"
+msgstr "{name} non è stato installato"
 
 msgid "{name}, {cores} cœurs logiques"
 msgstr "{name}, {cores} core logici"
@@ -1686,6 +1758,9 @@ msgstr "{sent} byte inviati, {received} ricevuti, HTTP {status}"
 
 msgid "{signal} sur 4"
 msgstr "{signal} su 4"
+
+msgid "{size} Mo"
+msgstr "{size} MB"
 
 msgid "{source} : le module ne répond pas"
 msgstr "{source}: il modulo non risponde"
@@ -1724,6 +1799,9 @@ msgstr "ERRORE: {content}"
 
 msgid "Écran branché"
 msgstr "Schermo collegato"
+
+msgid "Écris le texte à montrer pour ce mot"
+msgstr "Scrivi il testo da mostrare per questa parola"
 
 msgid "État"
 msgstr "Stato"

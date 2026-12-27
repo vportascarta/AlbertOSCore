@@ -1,0 +1,40 @@
+[Unit]
+Description=Voix dans l'appareil
+CollectMode=inactive-or-failed
+
+[Service]
+User=albertos
+ExecStart=/usr/bin/albertos-engines
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+# Les modèles choisis restent en mémoire ; au-delà, quelque chose ne va pas.
+MemoryMax=3G
+OOMScoreAdjust=800
+# L'écran et le son passent avant les calculs.
+CPUWeight=50
+
+# Il ne voit que les modèles : ni les réglages, ni les conversations, ni le réseau.
+TemporaryFileSystem=/data:ro
+BindReadOnlyPaths=-/data/albertos/voice
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077

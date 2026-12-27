@@ -137,6 +137,21 @@ pub struct Wake {
     pub names: Vec<String>,
 }
 
+/// Voix dans l'appareil : identifiant du modèle de chaque usage ; vide, l'usage passe par
+/// son serveur. Tant qu'un modèle n'est pas téléchargé, le serveur sert aussi.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Local {
+    /// Transcription.
+    pub speech: String,
+    /// Voix de synthèse.
+    pub voice: String,
+    /// Mot de réveil.
+    pub word: String,
+    /// Texte à montrer pour chaque mot de réveil ajouté à la main.
+    pub texts: BTreeMap<String, String>,
+}
+
 /// Micro, haut-parleur et volumes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -536,6 +551,8 @@ pub struct Config {
     pub wake: Wake,
     /// Micro et haut-parleur.
     pub audio: Audio,
+    /// Voix dans l'appareil.
+    pub local: Local,
     /// Écran.
     pub display: Display,
     /// Mises à jour.
@@ -573,6 +590,7 @@ impl Default for Config {
             tts: Speech::default(),
             wake: Wake::default(),
             audio: Audio::default(),
+            local: Local::default(),
             display: Display::default(),
             update: Update::default(),
             follow_up: FollowUp::default(),

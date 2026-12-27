@@ -5,10 +5,19 @@ import { Card } from "cards.slint";
 export enum Page { home, talk, settings, welcome, history }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
-export enum Section { widgets, talk, notices, sound, themes, screen, language, network, time, modules, update, about }
+export enum Section { widgets, talk, notices, sound, voice, themes, screen, language, network, time, modules, update, about }
 export enum WelcomeStep { language, code, wifi, sound, finish }
 export enum RestMode { off, schedule, always }
 
+// Modèle de la voix dans l'appareil.
+export struct LocalModel {
+    id: string, name: string, about: string, chosen: bool, installed: bool,
+    // Entre 0 et 1 pendant le téléchargement ; -1 sinon.
+    progress: float,
+    // Où en est l'installation, puis ce qui l'a arrêtée.
+    status: string,
+    message: string,
+}
 export enum SoundLevel { general, voice, notices, music, microphone }
 export enum SoundStep { idle, playing, played, listening, replaying, heard, silent, failed }
 
@@ -160,6 +169,20 @@ export global State {
     in property <int> sound-notice-volume: 100;
     in property <int> sound-music-volume: 100;
 
+    in property <[LocalModel]> local-speech;
+    in property <[LocalModel]> local-voices;
+    in property <[LocalModel]> local-words;
+    // Vrai si un serveur est réglé pour cet usage.
+    in property <bool> speech-served;
+    in property <bool> voice-served;
+    in property <bool> word-served;
+    // Vrai si un modèle de l'appareil est choisi pour cet usage.
+    in property <bool> speech-local;
+    in property <bool> voice-local;
+    in property <bool> word-local;
+    // Ce qu'il faut dire pour réveiller l'assistant ; vide si l'appareil ne le sait pas.
+    in property <string> wake-word;
+
     in property <[Channel]> channels;
     in property <bool> notify-sound;
     in property <bool> notify-speak;
@@ -285,6 +308,14 @@ export global Logic {
     callback choose-volume(level: SoundLevel, value: int);
     callback test-speaker(level: SoundLevel);
     callback test-microphone();
+
+    // Choisit un modèle, et le télécharge s'il manque.
+    callback choose-local(id: string);
+    callback stop-local(id: string);
+    callback remove-local(id: string);
+    // Revient au serveur pour l'usage 0 (écoute), 1 (voix) ou 2 (mot de réveil).
+    callback drop-local(kind: int);
+    callback try-voice();
 
     callback open-history();
     callback read-talk(id: string);

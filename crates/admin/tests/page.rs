@@ -11,6 +11,7 @@ use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::{Action, Reminder};
 use albertos_host::{Contract, Gesture, Installed, Status};
+use albertos_local::{Entry, Library};
 use async_trait::async_trait;
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
@@ -135,6 +136,22 @@ impl Backend for Fake {
             id: "albertos.meteo".to_owned(),
             updated: true,
         })
+    }
+
+    fn voices(&self) -> Vec<Entry> {
+        Library::new("absent".into()).list(&self.config().local.texts)
+    }
+
+    fn install_voice(&self, id: &str) -> Result<(), Error> {
+        Err(Error::config(id))
+    }
+
+    fn remove_voice(&self, _id: &str) -> Result<(), Error> {
+        Ok(())
+    }
+
+    async fn add_word(&self, text: &str, _content: &[u8]) -> Result<String, Error> {
+        Ok(text.to_lowercase())
     }
 
     fn uninstall(&self, id: &str) -> Result<(), Error> {

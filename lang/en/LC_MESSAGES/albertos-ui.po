@@ -58,8 +58,17 @@ msgstr "After a reply, listen again"
 msgid "Arrêter"
 msgstr "Stop"
 
+msgid "Arrêter le téléchargement de {}"
+msgstr "Stop downloading {}"
+
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "At least 6 letters or digits. It protects the administration page, where everything else is set up."
+
+msgid "Aucun : le bouton seulement"
+msgstr "None: the button only"
+
+msgid "Aucun : l’assistant reste à l’écrit"
+msgstr "None: the assistant stays in writing"
 
 msgid "Aucun module installé. Ajoute-les depuis la page d’administration."
 msgstr "No module installed. Add them from the admin page."
@@ -72,6 +81,9 @@ msgstr "No network"
 
 msgid "Aucun widget à afficher"
 msgstr "No widgets to show"
+
+msgid "Aucune : les réponses restent écrites"
+msgstr "None: answers stay written"
 
 msgid "Aucune conversation ne contient « {} »"
 msgstr "No conversation contains “{}”"
@@ -166,6 +178,9 @@ msgstr "Code and version"
 msgid "Commencer"
 msgstr "Get started"
 
+msgid "Comprendre la parole"
+msgstr "Understanding speech"
+
 msgid "Connecté"
 msgstr "Connected"
 
@@ -193,6 +208,9 @@ msgstr "In 10 min"
 msgid "Dans Réglages > Widgets, choisis « Déplacer les widgets », puis tiens-en un au bord de l’écran pour l’amener ici."
 msgstr "In Settings > Widgets, choose “Move widgets”, then hold one at the edge of the screen to bring it here."
 
+msgid "Dans cet appareil"
+msgstr "On this device"
+
 msgid "Date et heure"
 msgstr "Date and time"
 
@@ -213,6 +231,9 @@ msgstr "Move {} down"
 
 msgid "Diminuer : {}"
 msgstr "Decrease: {}"
+
+msgid "Dis « {} »"
+msgstr "Say “{}”"
 
 msgid "Déplacer les widgets"
 msgstr "Move widgets"
@@ -243,6 +264,9 @@ msgstr "Saved"
 
 msgid "Envoyer"
 msgstr "Send"
+
+msgid "Essayer la voix"
+msgstr "Try the voice"
 
 msgid "Essayer le micro"
 msgstr "Test the microphone"
@@ -358,6 +382,9 @@ msgstr "Letters"
 msgid "Lire à voix haute"
 msgstr "Read aloud"
 
+msgid "Lit les réponses à voix haute."
+msgstr "Reads answers aloud."
+
 msgid "Luminosité"
 msgstr "Brightness"
 
@@ -427,6 +454,9 @@ msgstr "Password"
 msgid "Mot de passe de « {} »"
 msgstr "Password for “{}”"
 
+msgid "Mot de réveil"
+msgstr "Wake word"
+
 msgid "Musique"
 msgstr "Music"
 
@@ -466,6 +496,9 @@ msgstr "Open this address in a browser, here or on the same network, then enter 
 msgid "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Open this address on this computer, or scan the code with a phone on the same network, then choose the language model, the voice and your modules."
 
+msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
+msgstr "Opens the microphone without touching the screen. Your own word is added from the admin page."
+
 msgid "Ouvrir les notifications"
 msgstr "Open notifications"
 
@@ -492,6 +525,9 @@ msgstr "Pages"
 
 msgid "Par exemple LUNE42"
 msgstr "For example LUNE42"
+
+msgid "Par le serveur réglé dans l’administration"
+msgstr "By the server set in the admin page"
 
 msgid "Parle pendant quatre secondes, la barre doit bouger."
 msgstr "Speak for four seconds; the bar should move."
@@ -640,6 +676,9 @@ msgstr "Everything is up to date"
 msgid "Tout écarter"
 msgstr "Dismiss all"
 
+msgid "Transforme ta parole en texte."
+msgstr "Turns your speech into text."
+
 msgid "Tu devrais entendre un son."
 msgstr "You should hear a sound."
 
@@ -660,6 +699,9 @@ msgstr "Downloading…"
 
 msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
 msgstr "A timer can always be heard, even if notifications are at zero."
+
+msgid "Un modèle choisi ici tourne dans l’appareil : ta voix n’en sort pas, même sans Internet. Il reste en mémoire pour répondre vite. Compte 1 Go de mémoire pour les trois."
+msgstr "A model chosen here runs on the device: your voice never leaves it, and it works without Internet. It stays in memory to answer quickly. Allow 1 GB of memory for all three."
 
 msgid "Un mot, un jour ou une date"
 msgstr "A word, a day or a date"
@@ -702,6 +744,9 @@ msgstr "View the update"
 
 msgid "Voir les notifications"
 msgstr "See notifications"
+
+msgid "Voix"
+msgstr "Voice"
 
 msgid "Voix d’Albert"
 msgstr "Albert’s voice"

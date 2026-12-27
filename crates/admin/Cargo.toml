@@ -11,6 +11,7 @@ publish.workspace = true
 albertos-i18n = { workspace = true }
 albertos-core = { workspace = true }
 albertos-host = { workspace = true }
+albertos-local = { workspace = true }
 async-trait = { workspace = true }
 axum = { workspace = true, features = ["http1", "json", "query", "tokio"] }
 base64 = { workspace = true }

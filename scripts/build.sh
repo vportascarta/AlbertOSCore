@@ -57,6 +57,7 @@ grep -E '^BR2_[A-Za-z0-9_]+=y$' "$racine/br2-external/configs/albertos_${cible}_
 # Une source locale n'est pas surveillée par Buildroot : la relire à chaque fois.
 if [ $# -eq 0 ]; then
     [ ! -d "$sortie/build/albertos-local" ] || set -- albertos-rebuild
+    [ ! -d "$sortie/build/albertos-engines-local" ] || set -- "$@" albertos-engines-rebuild
     set -- "$@" all
 fi
 construire "$@"

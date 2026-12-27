@@ -58,8 +58,17 @@ msgstr "Tras una respuesta, volver a escuchar"
 msgid "Arrêter"
 msgstr "Detener"
 
+msgid "Arrêter le téléchargement de {}"
+msgstr "Detener la descarga de {}"
+
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "Al menos 6 letras o cifras. Protege la página de administración, desde donde se configura todo lo demás."
+
+msgid "Aucun : le bouton seulement"
+msgstr "Ninguna: solo el botón"
+
+msgid "Aucun : l’assistant reste à l’écrit"
+msgstr "Ninguno: el asistente solo por escrito"
 
 msgid "Aucun module installé. Ajoute-les depuis la page d’administration."
 msgstr "Ningún módulo instalado. Añádelos desde la página de administración."
@@ -72,6 +81,9 @@ msgstr "Sin red"
 
 msgid "Aucun widget à afficher"
 msgstr "No hay widgets que mostrar"
+
+msgid "Aucune : les réponses restent écrites"
+msgstr "Ninguna: las respuestas solo por escrito"
 
 msgid "Aucune conversation ne contient « {} »"
 msgstr "Ninguna conversación contiene «{}»"
@@ -166,6 +178,9 @@ msgstr "Código y versión"
 msgid "Commencer"
 msgstr "Empezar"
 
+msgid "Comprendre la parole"
+msgstr "Comprender el habla"
+
 msgid "Connecté"
 msgstr "Conectado"
 
@@ -193,6 +208,9 @@ msgstr "En 10 min"
 msgid "Dans Réglages > Widgets, choisis « Déplacer les widgets », puis tiens-en un au bord de l’écran pour l’amener ici."
 msgstr "En Ajustes > Widgets, elige «Mover los widgets» y mantén uno en el borde de la pantalla para traerlo aquí."
 
+msgid "Dans cet appareil"
+msgstr "En este dispositivo"
+
 msgid "Date et heure"
 msgstr "Fecha y hora"
 
@@ -213,6 +231,9 @@ msgstr "Bajar {}"
 
 msgid "Diminuer : {}"
 msgstr "Disminuir: {}"
+
+msgid "Dis « {} »"
+msgstr "Di «{}»"
 
 msgid "Déplacer les widgets"
 msgstr "Mover los widgets"
@@ -243,6 +264,9 @@ msgstr "Guardada"
 
 msgid "Envoyer"
 msgstr "Enviar"
+
+msgid "Essayer la voix"
+msgstr "Probar la voz"
 
 msgid "Essayer le micro"
 msgstr "Probar el micrófono"
@@ -358,6 +382,9 @@ msgstr "Letras"
 msgid "Lire à voix haute"
 msgstr "Leer en voz alta"
 
+msgid "Lit les réponses à voix haute."
+msgstr "Lee las respuestas en voz alta."
+
 msgid "Luminosité"
 msgstr "Brillo"
 
@@ -427,6 +454,9 @@ msgstr "Contraseña"
 msgid "Mot de passe de « {} »"
 msgstr "Contraseña de «{}»"
 
+msgid "Mot de réveil"
+msgstr "Palabra de activación"
+
 msgid "Musique"
 msgstr "Música"
 
@@ -466,6 +496,9 @@ msgstr "Abre esta dirección en un navegador, aquí o en la misma red, e introdu
 msgid "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Abre esta dirección en este ordenador, o escanea el código con un teléfono de la misma red, y elige el modelo de lenguaje, la voz y tus módulos."
 
+msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
+msgstr "Abre el micrófono sin tocar la pantalla. Tu propia palabra se añade desde la administración."
+
 msgid "Ouvrir les notifications"
 msgstr "Abrir las notificaciones"
 
@@ -492,6 +525,9 @@ msgstr "Páginas"
 
 msgid "Par exemple LUNE42"
 msgstr "Por ejemplo LUNA42"
+
+msgid "Par le serveur réglé dans l’administration"
+msgstr "Por el servidor ajustado en la administración"
 
 msgid "Parle pendant quatre secondes, la barre doit bouger."
 msgstr "Habla durante cuatro segundos; la barra debe moverse."
@@ -640,6 +676,9 @@ msgstr "Todo está al día"
 msgid "Tout écarter"
 msgstr "Descartar todo"
 
+msgid "Transforme ta parole en texte."
+msgstr "Convierte tu voz en texto."
+
 msgid "Tu devrais entendre un son."
 msgstr "Deberías oír un sonido."
 
@@ -660,6 +699,9 @@ msgstr "Descargando…"
 
 msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
 msgstr "Un temporizador siempre se oye, aunque las notificaciones estén a cero."
+
+msgid "Un modèle choisi ici tourne dans l’appareil : ta voix n’en sort pas, même sans Internet. Il reste en mémoire pour répondre vite. Compte 1 Go de mémoire pour les trois."
+msgstr "Un modelo elegido aquí funciona en el dispositivo: tu voz no sale de él, incluso sin Internet. Se queda en memoria para responder rápido. Calcula 1 GB de memoria para los tres."
 
 msgid "Un mot, un jour ou une date"
 msgstr "Una palabra, un día o una fecha"
@@ -702,6 +744,9 @@ msgstr "Ver la actualización"
 
 msgid "Voir les notifications"
 msgstr "Ver las notificaciones"
+
+msgid "Voix"
+msgstr "Voz"
 
 msgid "Voix d’Albert"
 msgstr "Voz de Albert"

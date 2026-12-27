@@ -333,6 +333,7 @@ fn langues(bench: &Bench) {
             Section::Talk,
             Section::Notices,
             Section::Sound,
+            Section::Voice,
             Section::Themes,
             Section::Screen,
             Section::Language,

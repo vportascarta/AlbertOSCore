@@ -42,6 +42,7 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | `crates/core` | Assistant, voix, outils, configuration, journal, base SQLite. Ne connaît ni écran, ni fournisseur, ni domotique |
 | `crates/audio` | Mélangeur : une seule sortie ALSA, par `cpal`, où les sons s'additionnent chacun à son volume |
 | `crates/link` | Messages échangés avec `engines/` |
+| `crates/local` | Voix dans l'appareil : modèles à télécharger, et liaison avec `engines/` |
 | `engines/` | Moteurs vocaux de l'appareil, dans leur propre espace de travail Cargo |
 | `crates/llm` | Adaptateurs Claude et compatible OpenAI |
 | `crates/wyoming` | Client des services vocaux locaux |
@@ -63,7 +64,9 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 
 **Le son :** chaque son part sur une voie, `Lane` (`core/voice.rs`) : voix, notification, minuteur, musique ou essai. `Mixer` (`crates/audio`) convertit tout en 48 kHz stéréo, additionne et baisse la musique pendant un échange. Il ouvre la carte au premier son et la referme après cinq secondes de silence. L'outil `set_volume` est dans `core/volume.rs`. Pour essayer un vrai haut-parleur, qui doit laisser entendre trois notes superposées pendant dix secondes : `cargo run -p albertos-audio --example superposer -- plughw:CARD=USB,DEV=0`.
 
-**La voix dans l'appareil :** `engines/` est un programme à part, qui prend environ 0,8 Go de mémoire et repose sur du C++. AlbertOS lui parle par une paire de sockets donnée comme entrée standard, sans port réseau ; Wyoming ne sert que pour un serveur externe. Il s'arrête avec AlbertOS, et l'écran continue s'il tombe. Il n'est pas encore relié au programme ni à l'image. Le compiler demande g++ et l'archive `linux-x64-static-lib` de sherpa-onnx, téléchargée d'elle-même ou donnée par `SHERPA_ONNX_LIB_DIR` ; `ORT_LIB_PATH` désigne le même dossier, pour que tout partage un seul ONNX Runtime. L'essai sur de vrais modèles est décrit en tête d'`engines/tests/moteurs.rs`.
+**La voix dans l'appareil :** `engines/` est un programme à part, qui garde environ 1 Go de modèles en mémoire et repose sur du C++. `crates/local` lui parle en direct, avec les messages de `crates/link` ; Wyoming ne sert que pour un serveur externe. Dans l'image, systemd garde `/run/albertos-engines.sock` ouverte et démarre un `albertos-engines@.service` à la connexion, donc seulement si un modèle est choisi ; ailleurs, AlbertOS lance le programme trouvé à côté de lui ou dans le `PATH`. S'il tombe, l'écran continue et AlbertOS se reconnecte. Les modèles, avec adresse figée, taille et empreinte, sont dans `local/catalogue.rs` ; ils vont dans `/data/albertos/voice`.
+
+Compiler `engines/` demande g++ et l'archive `linux-x64-static-lib` de sherpa-onnx, téléchargée d'elle-même ou donnée par `SHERPA_ONNX_LIB_DIR` ; `ORT_LIB_PATH` désigne le même dossier, pour que tout partage un seul ONNX Runtime. Un changement de version se fait aussi dans `br2-external/package/albertos-engines`. Les essais sur de vrais modèles sont décrits en tête d'`engines/tests/moteurs.rs` et de `crates/local/tests/moteurs.rs`.
 
 **Sans demande :** `core/reminder.rs` garde minuteurs, rappels, tâches et notifications dans SQLite et surveille les échéances. `core/background.rs` les fait sonner et mène les tâches avec `Assistant::check`, muet à l'écran et sans mémoire de la conversation. Un outil peut s'exclure de ces tâches avec `ToolProvider::in_background`. **Notifications des modules :** `Notifier` (`host/instance.rs`) vérifie le canal, `Reminders::post` applique le choix de la personne et reconnaît ce qui a déjà été vu, et `Assistant::analyze` traite le texte comme une donnée étrangère, sans outils par défaut. Les sons sont dans `crates/core/sounds`, en WAV non compressé.
 

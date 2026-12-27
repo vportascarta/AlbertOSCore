@@ -14,7 +14,7 @@ use crate::control::Control;
 use crate::helper::Helper;
 use crate::system;
 use crate::view::choose;
-use crate::{notices, past, screen, shelf, update, welcome};
+use crate::{local, notices, past, screen, shelf, update, welcome};
 use albertos_admin::Backend;
 use albertos_admin::device::{Facts, Request, Step};
 
@@ -62,6 +62,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
     });
     connect_update(window, control);
     shelf::connect(window, control);
+    local::connect(window, control);
     logic.on_factory_reset({
         let control = control.clone();
         // Seulement d'ici : une session volée dans un navigateur ne doit pas pouvoir
@@ -175,6 +176,9 @@ pub fn refresh(window: &MainWindow, control: &Control) {
     if section == Section::Modules {
         shelf::show(window, control);
     }
+    if section == Section::Voice {
+        local::show(window, control);
+    }
     // Seule la mise à jour change d'elle-même ; relire le reste ferait perdre la
     // position de lecture.
     if section == Section::Update {
@@ -213,6 +217,7 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
             shelf::search(control);
             shelf::show(window, control);
         }
+        Section::Voice => local::show(window, control),
         Section::Language => welcome::show_language(window, control),
         Section::Talk => past::show(window, control),
         Section::Notices => notices::show(window, control),

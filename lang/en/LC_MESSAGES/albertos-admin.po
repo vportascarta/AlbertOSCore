@@ -55,6 +55,9 @@ msgstr "Shown and read aloud at the given time."
 msgid "Ajouter"
 msgstr "Add"
 
+msgid "Ajouter un fichier .onnx"
+msgstr "Add an .onnx file"
+
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Added to AlbertOS’s own with every request."
 
@@ -103,6 +106,9 @@ msgstr "Arguments"
 msgid "Arrivé le {when}"
 msgstr "Arrived on {when}"
 
+msgid "Arrêter"
+msgstr "Stop"
+
 msgid "Arrêté"
 msgstr "Stopped"
 
@@ -147,6 +153,9 @@ msgstr "No speech heard"
 
 msgid "Aucune recherche depuis le démarrage."
 msgstr "No check since startup."
+
+msgid "Auteurs et licence"
+msgstr "Authors and licence"
 
 msgid "Automatique"
 msgstr "Automatic"
@@ -226,6 +235,9 @@ msgstr "Search"
 msgid "Chercher plus loin"
 msgstr "Search further back"
 
+msgid "Choisi"
+msgstr "Chosen"
+
 msgid "Choisis ceux de l’appareil, pas de ce navigateur."
 msgstr "Choose the ones on the device, not on this browser."
 
@@ -282,6 +294,12 @@ msgstr "Core {n}"
 
 msgid "C’est retiré."
 msgstr "Removed."
+
+msgid "Dans cet appareil"
+msgstr "On this device"
+
+msgid "Dans l’appareil, par un serveur de ton réseau, ou par un service en ligne."
+msgstr "On the device, by a server on your network, or by an online service."
 
 msgid "Date et heure"
 msgstr "Date and time"
@@ -441,6 +459,9 @@ msgstr "It only shows you what deserves your attention, 12 analyses per hour at 
 
 msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
 msgstr "It can reach the allowed addresses and offer its tools to the assistant."
+
+msgid "Il tourne sur l’appareil et reste en mémoire. S’il manque, il se télécharge à l’enregistrement ; le serveur ci-dessous sert en attendant."
+msgstr "It runs on the device and stays in memory. If it is missing, it downloads when you save; the server below is used in the meantime."
 
 msgid "Installation de la version {version}…"
 msgstr "Installing version {version}…"
@@ -643,6 +664,9 @@ msgstr "Model, turn {turn}"
 msgid "Moment"
 msgstr "Time"
 
+msgid "Mot ajouté. Enregistre pour l’utiliser."
+msgstr "Word added. Save to use it."
+
 msgid "Mot de réveil"
 msgstr "Wake word"
 
@@ -660,6 +684,9 @@ msgstr "Do not disturb"
 
 msgid "Ne rien montrer"
 msgstr "Show nothing"
+
+msgid "Non"
+msgstr "No"
 
 msgid "Non pris en charge"
 msgstr "Not supported"
@@ -679,6 +706,9 @@ msgstr "Notifications"
 msgid "Numéro"
 msgstr "ID"
 
+msgid "OK Albert"
+msgstr "OK Albert"
+
 msgid "Océan"
 msgstr "Ocean"
 
@@ -691,14 +721,17 @@ msgstr "Tool"
 msgid "Outils offerts au modèle"
 msgstr "Tools offered to the model"
 
-msgid "Ouvre le micro sans toucher l’écran. L’écoute reste sur ton réseau."
-msgstr "Opens the microphone without touching the screen. Listening stays on your network."
+msgid "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
+msgstr "Opens the microphone without touching the screen. Listening stays in your home."
 
 msgid "Ouvrir SSH"
 msgstr "Open SSH"
 
 msgid "Ouvrir le menu"
 msgstr "Open the menu"
+
+msgid "Par un serveur"
+msgstr "By a server"
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Talk to the device or write it a request: each step will appear here."
@@ -907,6 +940,9 @@ msgstr "Source"
 msgid "Suivre"
 msgstr "Monitor"
 
+msgid "Supprimer"
+msgstr "Delete"
+
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »."
 msgstr "On the AlbertOS screen, touch “Settings”, then “About”."
 
@@ -943,8 +979,14 @@ msgstr "Text understood"
 msgid "Texte lu"
 msgstr "Text read"
 
+msgid "Texte à afficher"
+msgstr "Text to show"
+
 msgid "Thème"
 msgstr "Theme"
+
+msgid "Ton propre mot de réveil"
+msgstr "Your own wake word"
 
 msgid "Toujours, jusqu’à un silence"
 msgstr "Always, until there is silence"
@@ -994,6 +1036,9 @@ msgstr "Scheduled tasks"
 msgid "Téléchargement"
 msgstr "Download"
 
+msgid "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
+msgstr "Downloading: {percent}% of {size}. You can leave this page."
+
 msgid "Téléchargement de la version {version}…"
 msgstr "Downloading version {version}…"
 
@@ -1005,6 +1050,9 @@ msgstr "A timer can always be heard, even at zero."
 
 msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
 msgstr "A module adds tools to the assistant and tiles to the screen. Choose one in the store below, or install a .wasm file."
+
+msgid "Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."
+msgstr "An openWakeWord model trained elsewhere. The text is shown on the screen instead of the file name."
 
 msgid "Un widget masqué reste disponible dans les conversations."
 msgstr "A hidden widget remains available in conversations."
@@ -1060,14 +1108,20 @@ msgstr "Microphone volume, {level}% at its loudest."
 msgid "Volume général"
 msgstr "Main volume"
 
+msgid "Vérification du fichier, encore un instant"
+msgstr "Checking the file, one more moment"
+
 msgid "Vérifier"
 msgstr "Check"
 
-msgid "Whisper, Piper et openWakeWord sur ton réseau, ou un service en ligne."
-msgstr "Whisper, Piper and openWakeWord on your network, or an online service."
-
 msgid "Widgets de la page de repos"
 msgstr "Home page widgets"
+
+msgid "ajouté par toi"
+msgstr "added by you"
+
+msgid "anglais"
+msgstr "English"
 
 msgid "api.exemple.ca, serveur:8123"
 msgstr "api.example.com, server:8123"
@@ -1081,14 +1135,26 @@ msgstr "no fixed address"
 msgid "du lundi au vendredi"
 msgstr "Monday to Friday"
 
+msgid "espagnol"
+msgstr "Spanish"
+
 msgid "fr_FR-siwis-medium"
 msgstr "en_US-lessac-medium"
+
+msgid "français"
+msgstr "French"
 
 msgid "http://serveur:11434/v1"
 msgstr "http://server:11434/v1"
 
 msgid "https://exemple.ca/albertos"
 msgstr "https://example.com/albertos"
+
+msgid "italien"
+msgstr "Italian"
+
+msgid "portugais"
+msgstr "Portuguese"
 
 msgid "serveur:10400"
 msgstr "server:10400"
@@ -1190,6 +1256,9 @@ msgstr "Listening interrupted"
 
 msgid "Écran"
 msgstr "Screen"
+
+msgid "Écris d’abord le texte à afficher."
+msgstr "Write the text to show first."
 
 msgid "État"
 msgstr "State"

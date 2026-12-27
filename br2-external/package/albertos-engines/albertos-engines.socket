@@ -1,0 +1,17 @@
+[Unit]
+Description=Voix dans l'appareil, démarrée au besoin
+
+[Socket]
+ListenStream=/run/albertos-engines.sock
+# AlbertOS seulement.
+SocketUser=albertos
+SocketMode=0600
+# Un programme par connexion : il démarre quand AlbertOS appelle, donc jamais si aucun
+# modèle n'est choisi, et s'arrête quand AlbertOS raccroche. Deux, le temps de se relayer.
+Accept=yes
+MaxConnections=2
+# Les pannes qui se répètent sont espacées par AlbertOS, pas par systemd.
+TriggerLimitIntervalSec=0
+
+[Install]
+WantedBy=sockets.target

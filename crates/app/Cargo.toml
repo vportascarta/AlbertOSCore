@@ -24,6 +24,7 @@ albertos-core = { workspace = true }
 albertos-face = { workspace = true }
 albertos-host = { workspace = true }
 albertos-llm = { workspace = true }
+albertos-local = { workspace = true }
 albertos-ui = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }

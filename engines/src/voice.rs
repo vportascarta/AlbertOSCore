@@ -44,12 +44,10 @@ impl Voices {
         voice.get(|| load(folder))
     }
 
-    /// Charge la première voix.
+    /// Charge les voix et leur fait dire un mot à blanc : le premier est plus lent.
     pub fn warm_up(&self) -> Outcome<()> {
-        self.0
-            .keys()
-            .next()
-            .map_or(Ok(()), |name| self.get(name).map(drop))
+        let mut voices = self.0.keys();
+        voices.try_for_each(|name| self.speak(name, "Oui.", |_, _| true))
     }
 
     /// Lit `text` phrase par phrase ; `out` reçoit la fréquence et le son, et rend faux

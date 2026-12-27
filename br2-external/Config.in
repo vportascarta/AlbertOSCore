@@ -1,2 +1,4 @@
 source "$BR2_EXTERNAL_ALBERTOS_PATH/package/albertos/Config.in"
+source "$BR2_EXTERNAL_ALBERTOS_PATH/package/albertos-engines/Config.in"
+source "$BR2_EXTERNAL_ALBERTOS_PATH/package/espeak-ng/Config.in"
 source "$BR2_EXTERNAL_ALBERTOS_PATH/package/sof-bin/Config.in"

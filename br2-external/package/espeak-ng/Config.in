@@ -1,0 +1,8 @@
+config BR2_PACKAGE_ESPEAK_NG
+	bool "espeak-ng"
+	depends on !BR2_STATIC_LIBS
+	help
+	  Prononciation d'un texte, pour les voix de Piper. Seule la
+	  bibliothèque est installée, avec les langues d'AlbertOS.
+
+	  https://github.com/espeak-ng/espeak-ng

@@ -13,7 +13,7 @@ use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
-use albertos::{notices, past, screen, settings, sound, system, update, zoom};
+use albertos::{local, notices, past, screen, settings, sound, system, update, zoom};
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
 use albertos_core::config::data_folder;
@@ -281,7 +281,10 @@ fn connect(
             }
             match event {
                 // Un volume a pu changer par la voix ou l'administration.
-                Event::Settings { .. } => sound::show_volumes(&window, &control),
+                Event::Settings { .. } => {
+                    sound::show_volumes(&window, &control);
+                    local::show(&window, &control);
+                }
                 Event::Failure(_) => chime(&control, Sound::Error),
                 // Le module confirme une annulation : elle a déjà son propre son.
                 Event::Acted if refused.take().is_some_and(|at| at.elapsed() < ANSWER) => {}

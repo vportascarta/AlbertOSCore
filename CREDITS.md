@@ -87,10 +87,10 @@ Le programme `engines/` et les modèles qu'il fait tourner. Aucun modèle n'est 
 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | 2.0.4 | Transcription et synthèse | Apache-2.0 |
 | [ONNX Runtime](https://onnxruntime.ai) | 1.28.2, fourni par sherpa-onnx | Fait tourner tous les modèles | MIT |
 | [ort](https://github.com/pykeio/ort) | 2.0.0-rc.15 | ONNX Runtime en Rust | MIT ou Apache-2.0 |
-| [espeak-ng](https://github.com/espeak-ng/espeak-ng) | 1.52 au moins | Prononciation | GPL-3.0 ou ultérieure |
+| [espeak-ng](https://github.com/espeak-ng/espeak-ng) | 1.52.0 | Prononciation | GPL-3.0 ou ultérieure |
 | [libloading](https://github.com/nagisa/rust_libloading), [unicode-normalization](https://github.com/unicode-rs/unicode-normalization) | `engines/Cargo.lock` | Utilitaires | ISC ; MIT ou Apache-2.0 |
 | [Fluid Speech Pro](https://huggingface.co/rhasspy/fluid-speech-pro-onnx-int8) | révision `b44d4b4` | Transcription. « Fluid Speech Pro by FluidVoice. Built on NVIDIA Parakeet TDT 0.6B v3 and Moondream Parakeet Ultra. » | CC BY 4.0 |
-| [Voix de Piper](https://github.com/OHF-Voice/piper1-gpl) | `fr_FR-siwis-medium` | Voix française, d'après [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) | CC BY 4.0 pour les enregistrements |
+| [Voix de Piper](https://github.com/OHF-Voice/piper1-gpl) | révisions dans `crates/local/src/catalogue.rs` | [Siwis](https://datashare.is.ed.ac.uk/handle/10283/2353) (français), [Alba](https://datashare.ed.ac.uk/handle/10283/3270) (anglais), [Davefx](https://github.com/NabuCasa/voice-datasets) (espagnol), [Paola](https://huggingface.co/datasets/paolapersico1/Voice-Dataset-Italian) (italien), [Faber](https://github.com/NabuCasa/voice-datasets) (portugais) | CC BY 4.0 pour les enregistrements de Siwis et d'Alba ; CC0 pour les autres |
 | [openWakeWord](https://github.com/dscripka/openWakeWord) | modèles 0.5.1 | Mot de réveil, dont la méthode est reprise dans `engines/src/wake.rs` | Apache-2.0 ; CC BY-NC-SA 4.0 pour les modèles, sans usage commercial |
 
 ## Services, à installer à part

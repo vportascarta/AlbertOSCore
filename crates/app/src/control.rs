@@ -17,12 +17,13 @@ use albertos_core::journal::Journal;
 use albertos_core::page::Pages;
 use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::Builtin;
-use albertos_core::voice::Session;
+use albertos_core::voice::{Session, Voice};
 use albertos_core::volume::{Change, Target, Volumes};
 use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
 use albertos_host::{Gesture, Installed, Limits, Modules, Status};
 use albertos_i18n::{Language, set_language, tr};
+use albertos_local::{Engines, Entry, Library};
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -30,7 +31,7 @@ use tokio::sync::mpsc;
 use crate::audio::{Alsa, Direction, devices};
 use crate::helper::Helper;
 use crate::history::{History, Item};
-use crate::{hardware, layout, screen, shelf, ssh, store, system, update};
+use crate::{hardware, layout, local, screen, shelf, ssh, store, system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -41,6 +42,9 @@ struct Inner {
     session: Session,
     modules: Modules,
     audio: Alsa,
+    /// Modèles de la voix dans l'appareil, et le programme qui les fait tourner.
+    library: Library,
+    engines: Engines,
     journal: Journal,
     identity: Identity,
     database: Database,
@@ -119,7 +123,7 @@ impl Control {
         let audio = Alsa::new(config.audio.clone());
         let session = Session::new(
             assistant.clone(),
-            albertos_core::voice::Voice::default(),
+            Voice::default(),
             audio.clone(),
             audio.clone(),
             events.clone(),
@@ -134,6 +138,8 @@ impl Control {
                 session,
                 modules,
                 audio,
+                library: Library::new(folder.join("voice")),
+                engines: Engines::new(),
                 journal,
                 identity: Identity::open(folder)?,
                 history: History::new(database.clone()),
@@ -143,7 +149,30 @@ impl Control {
                 events,
             }),
         };
-        let weak = Arc::downgrade(&control.inner);
+        control.relate(&volumes, &pages);
+        if let Err(error) = control.apply(&config) {
+            tracing::error!(%error, "{}", tr!("réglage inutilisable"));
+            control.emit(Event::Failure(error.message().to_owned()));
+        }
+        Ok(control)
+    }
+
+    /// Donne aux outils et aux modèles le moyen d'agir sur l'appareil, sans le retenir.
+    fn relate(&self, volumes: &Volumes, pages: &Pages) {
+        let weak = Arc::downgrade(&self.inner);
+        self.inner.library.on_change({
+            let weak = Weak::clone(&weak);
+            // Un modèle arrivé sert tout de suite.
+            move |change| {
+                if let Some(inner) = weak.upgrade() {
+                    let control = Self { inner };
+                    local::announce(control.alarms(), change);
+                    if let Err(error) = control.refresh_voice() {
+                        control.report(&error);
+                    }
+                }
+            }
+        });
         pages.connect(
             {
                 let weak = Weak::clone(&weak);
@@ -155,7 +184,7 @@ impl Control {
                 }
             },
             {
-                let events = control.inner.events.clone();
+                let events = self.inner.events.clone();
                 // L'interface a pu se fermer : il n'y a alors plus rien à montrer.
                 move |rank| drop(events.send(Event::ShowPage(rank)))
             },
@@ -166,11 +195,6 @@ impl Control {
                 .ok_or_else(|| Error::tool(tr!("L'appareil s'arrête")))?;
             Self { inner }.set_volume(target, change)
         });
-        if let Err(error) = control.apply(&config) {
-            tracing::error!(%error, "{}", tr!("réglage inutilisable"));
-            control.emit(Event::Failure(error.message().to_owned()));
-        }
-        Ok(control)
     }
 
     /// Session qui traite les demandes.
@@ -199,7 +223,7 @@ impl Control {
             .as_ref()
             .map(albertos_llm::language_model)
             .transpose()?;
-        let voice = albertos_llm::voice(config)?;
+        let voice = self.voice(config)?;
         clock::set_zone(&config.clock.zone)?;
         ssh::read_keys(&config.ssh.keys)?;
         update::save(&self.inner.folder, &config.update)?;
@@ -255,7 +279,10 @@ impl Control {
     /// Fait sonner ce qui arrive et mène les tâches programmées, sans fin.
     pub async fn background(self) {
         let (session, reminders) = (self.session().clone(), self.alarms().clone());
-        albertos_core::background::run(session, reminders, || self.config().notify).await;
+        tokio::join!(
+            albertos_core::background::run(session, reminders, || self.config().notify),
+            self.inner.engines.clone().run(),
+        );
     }
 
     /// Conversations gardées sur l'appareil.
@@ -348,6 +375,31 @@ impl Control {
         Ok(level)
     }
 
+    /// Modèles de la voix dans l'appareil.
+    #[must_use]
+    pub fn library(&self) -> &Library {
+        &self.inner.library
+    }
+
+    /// Services vocaux de `config` : ceux de l'appareil d'abord, puis les serveurs.
+    fn voice(&self, config: &Config) -> Result<Voice, Error> {
+        let mut voice = albertos_llm::voice(config)?;
+        local::complete(&mut voice, config, &self.inner.library, &self.inner.engines);
+        Ok(voice)
+    }
+
+    /// Reprend les services vocaux : un modèle vient d'arriver, de partir ou d'être choisi.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si un réglage est inutilisable.
+    pub fn refresh_voice(&self) -> Result<(), Error> {
+        let config = self.config();
+        self.inner.session.set_voice(self.voice(&config)?);
+        self.show(&config);
+        Ok(())
+    }
+
     /// Choisit quand rouvrir le micro après une réponse.
     ///
     /// # Errors
@@ -355,10 +407,7 @@ impl Control {
     /// Échoue si l'écriture échoue.
     pub fn choose_follow_up(&self, mode: FollowUp) -> Result<(), Error> {
         self.change(|config| config.follow_up = mode)?;
-        self.inner
-            .session
-            .set_voice(albertos_llm::voice(&self.config())?);
-        Ok(())
+        self.refresh_voice()
     }
 
     /// Change les réglages faits à l'écran, sans toucher aux services.
@@ -500,9 +549,11 @@ impl Control {
     }
 
     fn show(&self, config: &Config) {
+        let served = local::without_replaced(config, &self.inner.library);
+        let here = self.inner.library.has(&config.local.speech);
         self.emit(Event::Settings {
-            online: config.is_online(),
-            voice: !config.stt.address.is_empty(),
+            online: served.is_online(),
+            voice: here || !config.stt.address.is_empty(),
             display: config.display.clone(),
         });
     }
@@ -606,6 +657,8 @@ impl Backend for Control {
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         check_code(config.admin.code.reveal())?;
+        let mut config = config;
+        local::follow_language(&self.config(), &mut config);
         self.apply(&config)?;
         config.save(&self.inner.folder)?;
         let told = tell_system(&self.config(), &config);
@@ -613,6 +666,7 @@ impl Backend for Control {
         self.store(config.clone());
         // L'écran relit ce qui est enregistré, comme les volumes.
         self.show(&config);
+        local::fetch_chosen(&config, &self.inner.library);
         told
     }
 
@@ -696,6 +750,30 @@ impl Backend for Control {
     async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {
         let content = store::fetch(&self.config().update.url, id).await?;
         self.inner.modules.install_expected(id, &content).await
+    }
+
+    fn voices(&self) -> Vec<Entry> {
+        self.inner.library.list(&self.config().local.texts)
+    }
+
+    fn install_voice(&self, id: &str) -> Result<(), Error> {
+        self.inner.library.install(id)
+    }
+
+    fn remove_voice(&self, id: &str) -> Result<(), Error> {
+        local::remove(self, id)
+    }
+
+    async fn add_word(&self, text: &str, content: &[u8]) -> Result<String, Error> {
+        let text: String = text.trim().chars().take(40).collect();
+        if text.is_empty() {
+            return Err(Error::config(tr!("Écris le texte à montrer pour ce mot")));
+        }
+        let id = self.inner.library.add_word(&text, content).await?;
+        self.change(|config| {
+            config.local.texts.insert(id.clone(), text);
+        })?;
+        Ok(id)
     }
 
     fn uninstall(&self, id: &str) -> Result<(), Error> {

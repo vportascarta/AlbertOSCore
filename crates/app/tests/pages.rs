@@ -8,6 +8,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use albertos::control::Control;
+use albertos::local;
 use albertos::past;
 use albertos::view::View;
 use albertos_admin::Backend;
@@ -238,6 +239,29 @@ fn pages_de_widgets() {
     state.set_page(Page::Settings);
     state.set_section(Section::Widgets);
     bench.draw("reglages");
+    voix(&bench);
+}
+
+/// Les modèles de l'appareil, le message d'une installation, et le mot à dire.
+fn voix(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    state.set_section(Section::Voice);
+    local::show(&bench.ui, &bench.control);
+    assert_eq!(state.get_local_voices().row_count(), 5);
+    assert!(!state.get_word_local());
+    let words = state.get_local_words();
+    let mut word = words.row_data(0).unwrap();
+    assert!(!word.installed && word.about.contains("CC BY-NC-SA"));
+    word.chosen = true;
+    word.progress = 0.45;
+    word.status = "Téléchargement : 45 % de 4 Mo. Tu peux quitter cette page.".into();
+    words.set_row_data(0, word);
+    bench.draw("voix");
+    // Un mot ajouté à la main garde son texte, et le visage dit quoi dire.
+    state.set_wake_word("OK Albert".into());
+    state.set_voice(true);
+    state.set_page(Page::Home);
+    bench.draw("mot");
 }
 
 /// Le même doigt défile, règle un curseur ou change de page.

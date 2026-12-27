@@ -15,6 +15,7 @@ use albertos_core::config::{Config, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder};
 use albertos_host::{Gesture, Installed, Status};
+use albertos_local::Entry;
 use async_trait::async_trait;
 
 use device::{Device, Hardware, Load, Request};
@@ -115,6 +116,30 @@ pub trait Backend: Send + Sync {
     ///
     /// Échoue si le fichier n'est pas celui qui est annoncé, ou s'il est refusé.
     async fn install_from_store(&self, id: &str) -> Result<Installed, Error>;
+
+    /// Modèles de la voix dans l'appareil, proposés ou ajoutés.
+    fn voices(&self) -> Vec<Entry>;
+
+    /// Commence à télécharger le modèle `id`, ou reprend.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'est pas proposé.
+    fn install_voice(&self, id: &str) -> Result<(), Error>;
+
+    /// Arrête le téléchargement du modèle `id` et l'efface.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il est inconnu ou si le disque refuse.
+    fn remove_voice(&self, id: &str) -> Result<(), Error>;
+
+    /// Ajoute un mot de réveil, montré par `text`, et rend son identifiant.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le fichier n'est pas un modèle ONNX ou si l'écriture échoue.
+    async fn add_word(&self, text: &str, content: &[u8]) -> Result<String, Error>;
 
     /// Retire le module `id` avec ses réglages, ses secrets et ses permissions.
     ///
