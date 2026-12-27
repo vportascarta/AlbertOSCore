@@ -275,6 +275,18 @@ fn defilement(bench: &Bench) {
     bench.view.borrow_mut().show_board(&bench.ui, 1);
     assert_eq!(after(40), 1);
     assert_eq!(after(21), 0);
+    // Personne n'est là : le visage s'endort et le reste, même quand les pages défilent.
+    let mut boards = std::collections::BTreeSet::new();
+    let mut asleep = 0;
+    for second in 0..720 {
+        boards.insert(after(1));
+        bench.view.borrow_mut().animate(&bench.ui);
+        asleep += i32::from(second >= 420 && bench.view.borrow().is_face_asleep());
+    }
+    assert_eq!(boards.len(), 2, "les pages défilent toujours");
+    // Il sursaute parfois dans son sommeil.
+    assert!(asleep > 270, "endormi {asleep} s sur 300");
+    bench.view.borrow_mut().show_board(&bench.ui, 0);
     // Dans les réglages, rien ne bouge derrière.
     state.set_page(Page::Settings);
     assert_eq!(after(90), 0);

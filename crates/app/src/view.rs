@@ -14,6 +14,7 @@ use albertos_core::widget::{
     Tone as CoreTone, Widget,
 };
 use albertos_core::{Event, Phase as CorePhase};
+use albertos_face::Mood;
 use albertos_i18n::{self as i18n, Language, tr};
 use albertos_ui::{
     Board, BoardIcon, Card, CardAction, CardKind, ControlGroup, Entry, EntryKind, Grip, IconAction,
@@ -487,9 +488,19 @@ impl View {
     fn turn(&mut self, window: &MainWindow, rank: usize) {
         if self.board != rank {
             self.avatar.turn(rank > self.board, (self.clock)());
-            self.board = rank;
-            self.refresh(window);
+            self.open_board(window, rank);
         }
+    }
+
+    fn open_board(&mut self, window: &MainWindow, rank: usize) {
+        self.board = rank;
+        self.refresh(window);
+    }
+
+    /// Vrai si le visage dort, faute de compagnie.
+    #[must_use]
+    pub fn is_face_asleep(&self) -> bool {
+        self.avatar.mood() == Mood::Asleep
     }
 
     /// Montre la page suivante si celle-ci a fait son temps.
@@ -503,7 +514,11 @@ impl View {
         let pause = Duration::from_secs(self.display.rotation.max(5).into());
         if now.saturating_sub(self.turned.max(self.active)) >= pause {
             self.turned = now;
-            self.turn(window, self.next_board());
+            let next = self.next_board();
+            // Personne n'a rien fait : le visage ne suit pas, et peut s'endormir.
+            if next != self.board {
+                self.open_board(window, next);
+            }
         }
     }
 

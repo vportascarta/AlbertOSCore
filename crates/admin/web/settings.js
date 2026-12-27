@@ -18,9 +18,11 @@ export async function load() {
   const [config, modules, now] = await Promise.all([api("GET", "/api/config"), api("GET", "/api/modules"), api("GET", "/api/device")]);
   os = now.mode === "os";
   installed = modules;
-  saved = complete(config);
-  // Garde un brouillon en cours si la session a expiré entre-temps.
-  if (!draft) draft = structuredClone(saved);
+  const fresh = complete(config);
+  // Garde un brouillon en cours si la session a expiré, sans défaire ce qui a changé sur
+  // l'appareil entre-temps, comme un module accepté à l'écran.
+  draft = structuredClone(draft ? merge(fresh, saved, draft) : fresh);
+  saved = fresh;
   notify(dirty());
 }
 
@@ -549,7 +551,15 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, next
     badge.textContent = text;
     if (unread) return [];
     // Ce qu'on vient d'autoriser est souvent à régler.
-    const approve = () => { entry.enabled = true; set([...at, "approved"], digest); opened.add("config"); draw(); };
+    const approve = () => {
+      // Comme à l'écran, accepter une version permet les adresses qu'elle vient d'annoncer.
+      // Rallumer la même garde celles que la personne a choisies.
+      if (entry.approved !== digest) entry.hosts = [...new Set([...entry.hosts, ...asked.map(({ host }) => host)])];
+      entry.enabled = true;
+      set([...at, "approved"], digest);
+      opened.add("config");
+      draw();
+    };
     if (!enabled) return [
       entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), used ? t("Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
       h("h3", { class: "wa-heading-s" }, t("Ce module demande")),
@@ -691,11 +701,18 @@ export function modules(root) {
   // Un module en cours de lecture change d'état sans action de la personne.
   // La place prise bouge sans cesse : elle ne suffit pas à tout redessiner.
   const glance = (list) => JSON.stringify(list.map(({ used, ...rest }) => rest));
-  const timer = setInterval(async () => {
-    if (document.hidden || dirty() || root.contains(document.activeElement)) return;
+  const reread = async (always) => {
     const next = await api("GET", "/api/modules").catch(() => null);
-    if (next && glance(next) !== glance(installed)) { installed = next; await refresh(); draw(); }
-  }, 3000);
+    if (!next || (!always && glance(next) === glance(installed))) return;
+    installed = next;
+    await refresh();
+    draw();
+  };
+  // Un bouton qui garde le focus n'empêche pas de montrer un accord donné à l'écran.
+  const writing = () => root.contains(document.activeElement) && document.activeElement.matches("wa-input, wa-textarea, wa-select");
+  const timer = setInterval(() => { if (!document.hidden && !dirty() && !writing()) reread(false); }, 3000);
+  // Ce que la page savait peut dater : l'écran a pu accepter un module depuis.
+  reread(true).catch(() => {});
   return () => clearInterval(timer);
 }
 

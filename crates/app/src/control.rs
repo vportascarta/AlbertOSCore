@@ -461,6 +461,10 @@ impl Control {
         self.store(config.clone());
         // Ensuite seulement : l'écran relit ce qui est enregistré.
         self.show(&config);
+        // Un module qui dessine doit reprendre ses images dans les nouvelles couleurs.
+        if before.display.theme != config.display.theme {
+            self.inner.modules.set_config(&config);
+        }
         Ok(())
     }
 
