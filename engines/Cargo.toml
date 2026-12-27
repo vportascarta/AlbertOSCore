@@ -1,0 +1,24 @@
+# Espace de travail à part : ONNX Runtime est lourd à lier, et le reste d'AlbertOS n'en a
+# pas besoin pour se compiler. Voir « La voix dans l'appareil » dans docs/core.md.
+[workspace]
+
+[package]
+name = "albertos-engines"
+description = "Moteurs vocaux d'AlbertOS : transcription, voix et mot de réveil"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+albertos-link = { path = "../crates/link" }
+libloading = "0.9"
+# La même bibliothèque ONNX Runtime que sherpa-onnx, liée une seule fois.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "api-17"] }
+serde_json = "1"
+sherpa-onnx = "=2.0.4"
+unicode-normalization = "0.1"
+
+[profile.release]
+strip = true

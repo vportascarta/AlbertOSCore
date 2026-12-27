@@ -56,7 +56,7 @@ cargo tree --workspace --prefix none --format "{p} {l}" | sort -u
 
 | Projet | Rôle | Licence |
 | --- | --- | --- |
-| [Buildroot](https://buildroot.org) | Construit l'image | GPL-2.0 ou ultérieure |
+| [Buildroot](https://buildroot.org) 2026.11 | Construit l'image | GPL-2.0 ou ultérieure |
 | [Linux](https://kernel.org) | Noyau | GPL-2.0 |
 | [systemd](https://systemd.io) | Services, réseau, heure | LGPL-2.1 ou ultérieure |
 | [Sound Open Firmware](https://github.com/thesofproject/sof-bin) | Microgiciels des puces audio Intel | BSD-3-Clause, avec une licence de brevet Intel |
@@ -77,6 +77,21 @@ Buildroot réunit les textes de licence et les sources de tout ce que contient u
 ```sh
 scripts/build.sh x86_64 legal-info
 ```
+
+## Voix dans l'appareil
+
+Le programme `engines/` et les modèles qu'il fait tourner. Aucun modèle n'est dans ce dépôt ni dans l'image.
+
+| Projet | Version | Rôle | Licence |
+| --- | --- | --- | --- |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | 2.0.4 | Transcription et synthèse | Apache-2.0 |
+| [ONNX Runtime](https://onnxruntime.ai) | 1.28.2, fourni par sherpa-onnx | Fait tourner tous les modèles | MIT |
+| [ort](https://github.com/pykeio/ort) | 2.0.0-rc.15 | ONNX Runtime en Rust | MIT ou Apache-2.0 |
+| [espeak-ng](https://github.com/espeak-ng/espeak-ng) | 1.52 au moins | Prononciation | GPL-3.0 ou ultérieure |
+| [libloading](https://github.com/nagisa/rust_libloading), [unicode-normalization](https://github.com/unicode-rs/unicode-normalization) | `engines/Cargo.lock` | Utilitaires | ISC ; MIT ou Apache-2.0 |
+| [Fluid Speech Pro](https://huggingface.co/rhasspy/fluid-speech-pro-onnx-int8) | révision `b44d4b4` | Transcription. « Fluid Speech Pro by FluidVoice. Built on NVIDIA Parakeet TDT 0.6B v3 and Moondream Parakeet Ultra. » | CC BY 4.0 |
+| [Voix de Piper](https://github.com/OHF-Voice/piper1-gpl) | `fr_FR-siwis-medium` | Voix française, d'après [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) | CC BY 4.0 pour les enregistrements |
+| [openWakeWord](https://github.com/dscripka/openWakeWord) | modèles 0.5.1 | Mot de réveil, dont la méthode est reprise dans `engines/src/wake.rs` | Apache-2.0 ; CC BY-NC-SA 4.0 pour les modèles, sans usage commercial |
 
 ## Services, à installer à part
 

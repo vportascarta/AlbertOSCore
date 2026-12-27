@@ -540,14 +540,16 @@ Côté serveur, `/api/me` et `/api/admin` sont deux routeurs, chacun derrière s
 
 ### 17. Voix locale
 
-Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** sur une socket locale. Le core garde ses interfaces : « Dans cet appareil » n'est qu'un choix de plus à côté de l'adresse d'un serveur, et la même chose marche en mode application.
+Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle **en direct**, par un canal privé et sans port réseau (décidé le 26 décembre 2026) ; Wyoming reste pour un serveur externe. Le core garde ses interfaces : « Dans cet appareil » n'est qu'un choix de plus à côté de l'adresse d'un serveur, et la même chose marche en mode application.
+
+**Avancement :** le programme et ses messages (`engines/`, `crates/link`) sont écrits et essayés sur les vrais modèles. **Reste :** le relier au core, l'ajouter à l'image avec espeak-ng, télécharger les modèles, les réglages à l'écran et dans l'administration, puis l'essai sur le PC réel.
 
 **Un seul moteur, ONNX Runtime, sur le processeur** (décidé le 26 décembre 2026) : il fait tourner les modèles d'openWakeWord, de Whisper et de Piper. Les projets `wyoming-*` en sous-modules ont été écartés : ils auraient mis Python et deux moteurs dans l'image.
 
 | Usage | Modèle | Bibliothèque |
 | --- | --- | --- |
 | Mot de réveil | openWakeWord, ou le tien | `ort`, lié au même ONNX Runtime |
-| Transcription | Whisper, `base` ou `small` | `sherpa-onnx` |
+| Transcription | Fluid Speech Pro, une amélioration de Parakeet v3 (801 Mo) | `sherpa-onnx` |
 | Synthèse | Piper, une voix par langue | `sherpa-onnx` |
 
 - **Interrupteurs :** un par usage, éteints par défaut. L'écran donne la taille à télécharger et déconseille l'option sous 4 cœurs, 8 Go ou sans AVX2 ; ces seuils sont à confirmer par la mesure. Un bouton « Essayer » donne le délai réel sur cette machine.
@@ -564,11 +566,13 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 | --- | --- |
 | Whisper `base` | 0,4 s ; 15 % de mots faux, 49 % avec du bruit ; 0,36 Go de mémoire |
 | Whisper `small` | 1,1 s ; 6 % de mots faux, 20 % avec du bruit ; 0,83 Go de mémoire |
+| Parakeet v3 | 0,23 s ; 4 %, 6 % avec du bruit ; 0,77 Go de mémoire |
+| **Fluid Speech Pro** | 0,27 s ; 6 %, 4 % avec du bruit ; 0,8 Go de mémoire |
 | Piper, voix Siwis | 25 à 30 fois plus vite que la parole |
 | openWakeWord | 1,3 ms par bloc de 80 ms |
 | Buildroot | se lie hors ligne avec sa chaîne et tourne avec les bibliothèques de l'image ; 33 Mo |
 
-- **`base` ne suffit pas en français.** Le modèle de transcription reste à décider : Whisper `small`, ou Parakeet TDT 0.6B v3 (488 Mo), pas encore essayé.
+- **Fluid Speech Pro est retenu** pour la transcription. Ses erreurs restantes sont surtout des façons d'écrire (« 20 heures » pour « 20h »). Sur ces phrases, il fait jeu égal avec Parakeet v3 ; ses auteurs le donnent deux fois meilleur, mais n'ont pas mesuré le français. Il reconnaît la langue seul.
 - **espeak-ng à ajouter à l'image :** depuis sa version 2.0, `sherpa-onnx` ne transforme plus le texte en phonèmes, dont les voix de Piper ont besoin. Il est sous GPLv3, comme AlbertOS.
 - **« OK Albert » :** aucun modèle n'existe. openwakeword.com, un service indépendant du projet, en entraîne un pour environ 6 francs suisses, pour un usage personnel et non commercial : AlbertOS ne peut donc pas le livrer. Il l'estime à 55 % de détection dans des conditions très bruitées en français, 70 % avec ses voix par défaut. L'entraîner nous-mêmes reste possible, mais le projet ne documente que l'anglais.
 
