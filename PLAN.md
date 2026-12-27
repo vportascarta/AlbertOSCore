@@ -610,6 +610,7 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
   - **Son :** grande pochette, titre, artiste ou station, lecture, pause, arrêt, précédent, suivant et volume. L'avancement ne s'affiche que si la durée est connue.
   - **Image ou vidéo :** elle prend la place de la pochette, avec le titre et la source autour, et le plein écran d'un toucher.
   - **Rien d'ouvert :** les favoris, en pochettes à toucher, et le bouton « Ouvrir ».
+- **Tuile ou page Média (décidé le 27 décembre 2026) :** une image fixe qui informe, comme une carte radar ou la dernière photo d'une caméra, reste une tuile, par le widget `image` actuel. Tout ce qui se joue ou se regarde s'ouvre dans la page Média : son, vidéo, caméra en direct, image en grand. Il n'y a donc pas de widget vidéo ; une tuile peut avoir un bouton qui ouvre la page.
 - **Dossier partagé (décidé le 27 décembre 2026) :** `/data/media` reçoit de la musique, des images et des vidéos, déposées depuis un ordinateur par SMB, que Windows, macOS et Linux connaissent. Le bouton « Ouvrir » de la page Média ne montre que ce dossier. Un module n'y a pas accès : il ouvre une adresse du réseau, approuvée.
   - **Le détail suivant est proposé, à approuver.**
   - **Fermé par défaut,** ouvert dans l'administration, comme SSH. Un compte et un mot de passe propres au partage, jamais d'invité ni de SMB 1, et le port 445 ouvert dans le pare-feu seulement pendant ce temps.
