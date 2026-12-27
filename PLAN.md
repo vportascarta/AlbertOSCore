@@ -667,11 +667,12 @@ Fait en dehors des versions :
 À faire :
 
 - [ ] **Points des icônes :** le clavier s’affiche sans les points de ses touches. Lucide les dessine par des traits de 0,01 unité, que le rendu logiciel de Slint (`zeno`) jette comme trop courts.
-- [ ] **Mot « OK Albert » :** noter le modèle sur de vraies voix et sur du bruit. Les relances après une annulation viennent peut-être aussi de lui.
+- [ ] **Mot « OK Albert » :** essayer sur de vraies voix. Avec une voix de synthèse, les trois modèles reconnaissent 16, 17 et 19 « OK Albert » sur 20 à la française, aucun sur 3 à l’anglaise, et ne se trompent sur aucun des 224 autres sons (27 décembre 2026). `rung3_quarter` est le meilleur.
 
 Corrigé après la 0.11.0, pour la prochaine version ; relevé sur le PC réel, vérifié par des tests, à confirmer sur le PC réel :
 
 - [x] **Annuler pendant l’écoute :** « Terminer » envoyait la phrase, et une question de l’assistant pouvait tourner en boucle. « Terminer », en vert, et « Annuler », en rouge, se partagent la rangée. Après une annulation, le mot de réveil se repose deux secondes.
+- [x] **Réveil sans raison :** chaque écoute partait d’une mémoire vide, qu’un modèle fait maison prenait pour son mot une demi-seconde plus tard, même dans le silence. Elle part maintenant d’une pièce silencieuse. L’essai `le_silence_ne_reveille_pas` des moteurs essaie tous les mots d’un dossier.
 - [x] **Bandes claires sur un graphique survolé :** Slint peignait deux fois un tracé translucide là où deux zones à redessiner se croisent. `vendor/i-slint-renderer-software` reprend le correctif proposé à Slint ([slint-ui/slint#15777](https://github.com/slint-ui/slint/pull/15777)) ; à retirer dès qu’il est publié.
 - [x] **Icône d’une page :** la grille s’ouvrait décalée, et l’icône prise n’était pas celle qu’on touchait.
 - [x] **Glissement entre les pages de widgets :** les widgets passent sous le panneau du visage.
