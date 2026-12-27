@@ -20,7 +20,7 @@ use wyoming::AudioFormat;
 use crate::system;
 
 /// Programme d'ALSA qui lit le micro.
-const RECORDER: &str = "arecord";
+pub const RECORDER: &str = "arecord";
 /// Périphérique choisi par ALSA, ou par `PipeWire` sur un PC.
 const DEFAULT: &str = "default";
 /// 50 ms de micro : assez court pour une animation et une détection vives.
@@ -49,9 +49,9 @@ pub struct Alsa {
 }
 
 impl Alsa {
-    /// Utilise les périphériques de `config`.
+    /// Utilise les périphériques de `config` ; `recorder` lit le micro.
     #[must_use]
-    pub fn new(config: Audio) -> Self {
+    pub fn new(config: Audio, recorder: std::path::PathBuf) -> Self {
         open_mixers();
         let mixer = if std::env::var_os(SILENT).is_some() {
             Mixer::silent(config.clone())
@@ -60,7 +60,7 @@ impl Alsa {
         };
         Self {
             mixer,
-            recorder: RECORDER.into(),
+            recorder,
             microphone: std::sync::Arc::default(),
             config: std::sync::Arc::new(std::sync::RwLock::new(config)),
         }

@@ -82,6 +82,19 @@ impl Control {
     /// Échoue si le dossier n'est pas accessible en écriture ou si le moteur de
     /// modules ne peut pas démarrer.
     pub fn new(folder: &Path, events: mpsc::UnboundedSender<Event>) -> Result<Self, Error> {
+        Self::with_recorder(folder, events, crate::audio::RECORDER.into())
+    }
+
+    /// Même chose, avec un autre programme pour lire le micro, pour les essais.
+    ///
+    /// # Errors
+    ///
+    /// Échoue comme [`Control::new`].
+    pub fn with_recorder(
+        folder: &Path,
+        events: mpsc::UnboundedSender<Event>,
+        recorder: PathBuf,
+    ) -> Result<Self, Error> {
         let mut config = Config::load(folder).unwrap_or_else(|error| {
             tracing::error!(%error, "{}", tr!("configuration ignorée"));
             set_aside(folder);
@@ -120,7 +133,7 @@ impl Control {
             events.clone(),
             &journal,
         );
-        let audio = Alsa::new(config.audio.clone());
+        let audio = Alsa::new(config.audio.clone(), recorder);
         let session = Session::new(
             assistant.clone(),
             Voice::default(),
