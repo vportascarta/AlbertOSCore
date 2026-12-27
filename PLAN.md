@@ -546,7 +546,7 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 
 | Usage | Modèle | Bibliothèque |
 | --- | --- | --- |
-| Mot de réveil | openWakeWord | à choisir à l'essai |
+| Mot de réveil | openWakeWord, ou le tien | `ort`, lié au même ONNX Runtime |
 | Transcription | Whisper, `base` ou `small` | `sherpa-onnx` |
 | Synthèse | Piper, une voix par langue | `sherpa-onnx` |
 
@@ -555,7 +555,22 @@ Un programme à part, `albertos-engines`, fait les calculs et parle **Wyoming** 
 - **Panne :** le programme est lancé par l'interface et choisi en premier par le noyau si la mémoire manque. `OOMPolicy=continue` évite que sa mort arrête l'interface. Repli possible vers un serveur Wyoming.
 - **Espace de travail séparé,** `engines/`, dans `AlbertOSCore` mais hors de son `Cargo.toml` : il part dans l'image avec le programme, mais ces bibliothèques C++, longues à compiler, ne doivent pas ralentir le reste.
 
-**À essayer avant tout le reste,** car deux points peuvent changer le choix : compiler ces bibliothèques hors ligne dans Buildroot (`sherpa-onnx` télécharge les siennes) ; le délai et la qualité de Whisper en français, comparés au serveur faster-whisper.
+- **Ton propre mot de réveil :** un fichier `.onnx` ajouté depuis l'administration, avec le texte à afficher, comme « OK Albert », montré partout à la place du nom du fichier. Le mot se choisit aussi à l'écran.
+- **Choix faits sur l'appareil :** pour chaque usage, « Dans cet appareil » ou un serveur, puis le modèle, sa taille et sa licence, son téléchargement et sa suppression.
+
+**Premier essai (26 décembre 2026),** sur un Core Ultra 5 125H, avec `sherpa-onnx` 2.0.4 et ONNX Runtime 1.28.2. Douze phrases de maison dites par la voix Siwis, sans vrai enregistrement ; le bruit est à 10 dB, avec un écho.
+
+| Mesure | Résultat |
+| --- | --- |
+| Whisper `base` | 0,4 s ; 15 % de mots faux, 49 % avec du bruit ; 0,36 Go de mémoire |
+| Whisper `small` | 1,1 s ; 6 % de mots faux, 20 % avec du bruit ; 0,83 Go de mémoire |
+| Piper, voix Siwis | 25 à 30 fois plus vite que la parole |
+| openWakeWord | 1,3 ms par bloc de 80 ms |
+| Buildroot | se lie hors ligne avec sa chaîne et tourne avec les bibliothèques de l'image ; 33 Mo |
+
+- **`base` ne suffit pas en français.** Le modèle de transcription reste à décider : Whisper `small`, ou Parakeet TDT 0.6B v3 (488 Mo), pas encore essayé.
+- **espeak-ng à ajouter à l'image :** depuis sa version 2.0, `sherpa-onnx` ne transforme plus le texte en phonèmes, dont les voix de Piper ont besoin. Il est sous GPLv3, comme AlbertOS.
+- **« OK Albert » :** aucun modèle n'existe. openwakeword.com, un service indépendant du projet, en entraîne un pour environ 6 francs suisses, pour un usage personnel et non commercial : AlbertOS ne peut donc pas le livrer. Il l'estime à 55 % de détection dans des conditions très bruitées en français, 70 % avec ses voix par défaut. L'entraîner nous-mêmes reste possible, mais le projet ne documente que l'anglais.
 
 **Licences :** les modèles fournis par openWakeWord sont réservés à un usage non commercial, et chaque voix Piper a la sienne. Cela convient à AlbertOS, projet ouvert sans but commercial. Le dépôt et l'image ne les contiennent pas, car la GPLv3 permet à d'autres un usage commercial que ces modèles interdisent : l'appareil les télécharge à la source, après avoir montré leur licence.
 
