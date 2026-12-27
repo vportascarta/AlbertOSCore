@@ -304,6 +304,7 @@ fn session_with(
         wake: None,
         follow_up,
         sounds: false,
+        ring: false,
     };
     let session = Session::new(assistant, voice, Mic, output.clone(), events, &journal);
     let (commands, queue) = mpsc::channel(4);
@@ -658,6 +659,91 @@ async fn un_minuteur_sonne_en_boucle_jusqu_a_ce_qu_on_l_arrete() {
     assert_eq!(*speaker.0.lock().unwrap(), stopped);
 }
 
+/// Micro où quelqu'un dit un mot trois secondes après l'ouverture : la première sonnerie,
+/// de 2,2 secondes, est alors finie. Compte ses ouvertures.
+#[derive(Clone, Default)]
+struct Late(Arc<Mutex<usize>>);
+
+impl Microphone for Late {
+    fn open(&self) -> Result<mpsc::Receiver<Vec<u8>>, Error> {
+        *self.0.lock().unwrap() += 1;
+        let (sender, audio) = mpsc::channel(4);
+        tokio::spawn(async move {
+            for step in 0.. {
+                sleep(Duration::from_millis(50)).await;
+                let word = (60..70).contains(&step);
+                let loud = if word { [0, 32] } else { [0, 0] };
+                if sender.send(loud.repeat(800)).await.is_err() {
+                    return;
+                }
+            }
+        });
+        Ok(audio)
+    }
+}
+
+/// Comprend toujours la même chose.
+struct Says(&'static str);
+
+#[async_trait]
+impl SpeechToText for Says {
+    async fn transcribe(&self, mut audio: mpsc::Receiver<Vec<u8>>) -> Result<String, Error> {
+        while audio.recv().await.is_some() {}
+        Ok(self.0.to_owned())
+    }
+}
+
+/// Fait sonner un minuteur huit secondes pendant qu'on dit `word`. Rend vrai s'il sonne
+/// encore, et le nombre d'ouvertures du micro.
+async fn ring_and_say(word: &'static str, ring: bool) -> (bool, usize) {
+    let folder = tempfile::tempdir().unwrap();
+    let database = Database::open(&folder.path().join("history.db")).unwrap();
+    let (events, _received) = mpsc::unbounded_channel();
+    let reminders = Reminders::open(database, events.clone()).unwrap();
+    let journal = Journal::default();
+    let script = Script::default();
+    let assistant = Assistant::new(script.clone(), tools(), events.clone(), &journal);
+    let voice = Voice {
+        stt: Some(Arc::new(Says(word))),
+        ring,
+        ..Voice::default()
+    };
+    let microphone = Late::default();
+    let speaker = Timed::default();
+    let opened = Arc::clone(&microphone.0);
+    let session = Session::new(assistant, voice, microphone, speaker, events, &journal);
+    let (commands, queue) = mpsc::channel(4);
+    tokio::spawn(session.clone().run(queue));
+    let ringer = background::run(session, reminders.clone(), config::Notify::default);
+    tokio::spawn(ringer);
+    sleep(Duration::from_secs(1)).await;
+    assert_eq!(*opened.lock().unwrap(), 0, "rien ne sonne encore");
+    reminders
+        .start_timer("Pâtes", Duration::from_millis(10))
+        .unwrap();
+    // L'échéance suit la vraie horloge, le reste celle du test.
+    std::thread::sleep(Duration::from_millis(20));
+    sleep(Duration::from_secs(8)).await;
+    let rings = !reminders.ringing().is_empty();
+    // Rien n'est allé au modèle, ni gardé.
+    assert!(script.seen.lock().unwrap().is_empty());
+    assert!(journal.conversations().get(1).is_none());
+    drop(commands);
+    (rings, *opened.lock().unwrap())
+}
+
+#[tokio::test(start_paused = true)]
+async fn un_mot_arrete_un_minuteur_qui_sonne() {
+    assert_eq!(ring_and_say("Stop.", true).await, (false, 1));
+    assert_eq!(ring_and_say("¡Basta!", true).await, (false, 1));
+    assert_eq!(
+        ring_and_say("Les pâtes sont prêtes.", true).await,
+        (true, 1)
+    );
+    // Oreille coupée, le micro reste fermé.
+    assert_eq!(ring_and_say("Stop.", false).await, (true, 0));
+}
+
 #[tokio::test(start_paused = true)]
 async fn une_notification_piegee_reste_une_donnee() {
     let (events, _received) = mpsc::unbounded_channel();
@@ -795,6 +881,7 @@ async fn chaque_moment_a_son_signal() {
         wake: None,
         follow_up: FollowUp::Question,
         sounds: true,
+        ring: false,
     };
     let session = Session::new(assistant, voice, Paced, speaker.clone(), events, &journal);
     let (commands, queue) = mpsc::channel(4);

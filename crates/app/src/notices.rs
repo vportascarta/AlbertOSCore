@@ -139,16 +139,14 @@ impl Notices {
             let fresh = self.banner.is_some_and(|(id, since)| {
                 notice.id == id.to_string() && now.saturating_sub(since) < SHAKE
             });
-            notice.done && (fresh || notice.ringing && notice.kind == NoticeKind::Timer && timers)
+            notice.done && (fresh || rings(notice) && timers)
         });
         state.set_ringing(self.ringing);
+        state.set_timer_ringing(timers && active.iter().any(rings));
         if let Some((id, since)) = self.banner {
             let shown = active.iter().find(|notice| notice.id == id.to_string());
             match shown {
-                Some(notice)
-                    if notice.ringing && notice.kind == NoticeKind::Timer
-                        || now.saturating_sub(since) < BANNER =>
-                {
+                Some(notice) if rings(notice) || now.saturating_sub(since) < BANNER => {
                     state.set_banner(notice.clone());
                     state.set_banner_shown(state.get_page() != Page::Welcome);
                 }
@@ -162,6 +160,11 @@ impl Notices {
         replace(&self.active, active);
         replace(&self.upcoming, upcoming);
     }
+}
+
+/// Vrai pour un minuteur qui sonne : lui seul insiste.
+fn rings(notice: &Notice) -> bool {
+    notice.ringing && notice.kind == NoticeKind::Timer
 }
 
 /// Ne change que les lignes différentes : le bouton que l'on touche reste en place.

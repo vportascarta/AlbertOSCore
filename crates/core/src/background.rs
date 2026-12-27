@@ -9,7 +9,7 @@ use tokio::time::{sleep, timeout};
 use crate::Error;
 use crate::config::Notify;
 use crate::conversation::Origin;
-use crate::reminder::{Job, Kind, Reminder, Reminders};
+use crate::reminder::{Action, Job, Kind, Reminder, Reminders};
 use crate::sound::Sound;
 use crate::voice::Session;
 
@@ -32,6 +32,7 @@ pub async fn run(
     tokio::join!(
         reminders.clone().run(),
         ring(&session, &reminders, &settings),
+        silence(&session, &reminders),
         work(&session, &reminders),
     );
 }
@@ -40,6 +41,9 @@ pub async fn run(
 async fn ring(session: &Session, reminders: &Reminders, settings: &impl Fn() -> Notify) {
     let mut said: HashSet<u64> = HashSet::new();
     loop {
+        if reminders.ringing().is_empty() {
+            session.set_ringing(false);
+        }
         reminders.wait_for_ring().await;
         if session.is_busy() {
             sleep(BUSY).await;
@@ -51,6 +55,9 @@ async fn ring(session: &Session, reminders: &Reminders, settings: &impl Fn() -> 
         // « Ne pas déranger » : le reste attend dans le volet.
         let aloud = |item: &Reminder| !settings.rest.holds(item.kind);
         let timer = ringing.iter().any(|item| item.kind == Kind::Timer);
+        // Muet, un minuteur ne justifie pas d'ouvrir le micro.
+        let heard = |item: &Reminder| item.kind == Kind::Timer && aloud(item);
+        session.set_ringing(settings.sound && ringing.iter().any(heard));
         let known = ringing.iter().all(|item| said.contains(&item.id));
         if settings.sound && ringing.iter().any(aloud) {
             let sound = async {
@@ -85,6 +92,20 @@ async fn ring(session: &Session, reminders: &Reminders, settings: &impl Fn() -> 
         if timer && (known || !settings.sound) {
             // Sans son, au repos, ou haut-parleur en panne : ne pas tourner à vide.
             sleep(BUSY).await;
+        }
+    }
+}
+
+/// Arrête les minuteurs qui sonnent dès qu'on le demande à voix haute.
+async fn silence(session: &Session, reminders: &Reminders) {
+    loop {
+        session.silenced().await;
+        for item in reminders.ringing() {
+            if item.kind == Kind::Timer
+                && let Err(error) = reminders.act(item.id, Action::Dismiss)
+            {
+                tracing::warn!(%error, "{}", tr!("minuteur non arrêté"));
+            }
         }
     }
 }

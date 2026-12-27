@@ -1342,6 +1342,9 @@ msgstr "invalid Wyoming message: {message}"
 msgid "minuteur"
 msgstr "timer"
 
+msgid "minuteur non arrêté"
+msgstr "timer not stopped"
+
 msgid "minuteur « {title} »"
 msgstr "timer “{title}”"
 
@@ -1383,6 +1386,9 @@ msgstr "module without a name, or with too many tools"
 
 msgid "modèle vocal introuvable"
 msgstr "voice model not found"
+
+msgid "mot d'arrêt non transcrit"
+msgstr "stop word not transcribed"
 
 msgid "mot de réveil"
 msgstr "wake word"

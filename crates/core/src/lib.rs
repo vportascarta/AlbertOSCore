@@ -27,6 +27,7 @@ pub mod provider;
 pub mod reminder;
 mod sentence;
 pub mod sound;
+mod stop;
 pub mod tool;
 pub mod voice;
 pub mod volume;

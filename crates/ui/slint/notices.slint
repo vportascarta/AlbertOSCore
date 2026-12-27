@@ -316,6 +316,17 @@ export component Banner inherits Rectangle {
         padding: 16px;
         spacing: 12px;
         NoticeText { notice: State.banner; shaking: State.ringing && !Look.reduce-motion; }
-        NoticeButtons { notice: State.banner; }
+        HorizontalLayout {
+            spacing: 12px;
+            NoticeButtons { notice: State.banner; }
+            if State.stoppable && State.banner.kind == NoticeKind.timer && State.banner.ringing: Text {
+                text: @tr("Dis « {} »", "stop");
+                color: KitThemeContext.current.text-secondary;
+                font-size: 17px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
     }
 }

@@ -399,6 +399,8 @@ impl Control {
     fn voice(&self, config: &Config) -> Result<Voice, Error> {
         let mut voice = albertos_llm::voice(config)?;
         local::complete(&mut voice, config, &self.inner.library, &self.inner.engines);
+        // Oreille coupée, le micro ne s'ouvre jamais de lui-même.
+        voice.ring = !config.wake.paused;
         if config.wake.paused {
             voice.wake = None;
         }

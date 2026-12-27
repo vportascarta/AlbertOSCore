@@ -1342,6 +1342,9 @@ msgstr "mensagem do Wyoming inválida: {message}"
 msgid "minuteur"
 msgstr "temporizador"
 
+msgid "minuteur non arrêté"
+msgstr "temporizador não parado"
+
 msgid "minuteur « {title} »"
 msgstr "temporizador “{title}”"
 
@@ -1383,6 +1386,9 @@ msgstr "módulo sem nome, ou com ferramentas demais"
 
 msgid "modèle vocal introuvable"
 msgstr "modelo de voz não encontrado"
+
+msgid "mot d'arrêt non transcrit"
+msgstr "palavra de parada não transcrita"
 
 msgid "mot de réveil"
 msgstr "palavra de ativação"

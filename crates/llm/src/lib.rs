@@ -71,6 +71,7 @@ pub fn voice(config: &Config) -> Result<Voice, Error> {
         wake,
         follow_up: config.follow_up,
         sounds: config.notify.sound,
+        ring: false,
     })
 }
 

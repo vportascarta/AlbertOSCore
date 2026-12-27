@@ -1342,6 +1342,9 @@ msgstr "message Wyoming invalide : {message}"
 msgid "minuteur"
 msgstr "minuteur"
 
+msgid "minuteur non arrêté"
+msgstr "minuteur non arrêté"
+
 msgid "minuteur « {title} »"
 msgstr "minuteur « {title} »"
 
@@ -1383,6 +1386,9 @@ msgstr "module sans nom, ou avec trop d'outils"
 
 msgid "modèle vocal introuvable"
 msgstr "modèle vocal introuvable"
+
+msgid "mot d'arrêt non transcrit"
+msgstr "mot d'arrêt non transcrit"
 
 msgid "mot de réveil"
 msgstr "mot de réveil"

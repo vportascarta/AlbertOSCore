@@ -153,6 +153,10 @@ export global State {
     in property <bool> banner-shown;
     // Vrai le temps d'animer une sonnerie.
     in property <bool> ringing;
+    // Un minuteur sonne, et pas seulement une notification.
+    in property <bool> timer-ringing;
+    // Le micro guette alors un mot d'arrêt, sauf si l'oreille est coupée.
+    out property <bool> stoppable: root.timer-ringing && root.voice && !root.wake-paused;
     in-out property <bool> shade;
     // Micros et haut-parleurs : noms affichés, identifiants, et rang choisi.
     in property <[string]> sound-inputs;

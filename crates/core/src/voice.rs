@@ -4,16 +4,17 @@
 //! Une nouvelle commande interrompt l'échange en cours, y compris la voix.
 //! Le matériel est caché derrière [`Microphone`] et [`Speaker`].
 
+use std::collections::VecDeque;
 use std::fmt;
 use std::pin::pin;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 use std::time::Duration;
 
 use albertos_i18n::tr;
 use async_trait::async_trait;
 use tokio::sync::{Notify, mpsc, oneshot};
-use tokio::time::{Instant, sleep, sleep_until};
+use tokio::time::{Instant, sleep, sleep_until, timeout};
 use wyoming::AudioFormat;
 
 use crate::config::FollowUp;
@@ -22,10 +23,25 @@ use crate::journal::Journal;
 use crate::provider::{SpeechToText, TextToSpeech, WakeWord};
 use crate::sentence::Sentences;
 use crate::sound::Sound;
+use crate::stop::is_stop;
 use crate::{Assistant, Error, Event, MicrophoneTest, Phase};
 
 /// Pause entre deux sonneries d'un minuteur.
 const PAUSE: Duration = Duration::from_secs(2);
+/// La même, quand on peut dire « stop » : il faut le temps de le dire.
+const HEARD_PAUSE: Duration = Duration::from_secs(3);
+/// Une sonnerie attend la fin d'une phrase, mais pas celle d'un bruit continu.
+const HOLD: Duration = Duration::from_secs(6);
+/// Son gardé d'avant une phrase : le début d'un mot, ou un « stop » lancé sur la sonnerie.
+const BEFORE: Duration = Duration::from_millis(500);
+/// Temps que met une sonnerie à s'éteindre dans la pièce.
+const ECHO: Duration = Duration::from_millis(150);
+/// Silence qui termine un mot d'arrêt, plus vite qu'une demande.
+const WORD_SILENCE: Duration = Duration::from_millis(500);
+/// Au-delà, la phrase est lue telle quelle : une télévision ne se tait pas.
+const MAX_WORDS: Duration = Duration::from_secs(4);
+/// Attente d'une transcription pendant une sonnerie.
+const PATIENCE: Duration = Duration::from_secs(8);
 /// Réflexion trop courte pour qu'un son serve à quelque chose.
 const THINK_DELAY: Duration = Duration::from_millis(700);
 /// Pause entre deux sons de réflexion.
@@ -123,6 +139,8 @@ pub struct Voice {
     pub follow_up: FollowUp,
     /// Accompagne la conversation de sons brefs.
     pub sounds: bool,
+    /// Ouvre le micro pendant qu'un minuteur sonne, pour l'arrêter d'un mot.
+    pub ring: bool,
 }
 
 impl fmt::Debug for Voice {
@@ -133,6 +151,7 @@ impl fmt::Debug for Voice {
             .field("wake", &self.wake.is_some())
             .field("follow_up", &self.follow_up)
             .field("sounds", &self.sounds)
+            .field("ring", &self.ring)
             .finish()
     }
 }
@@ -149,6 +168,45 @@ struct Inner {
     busy: AtomicBool,
     /// Un échange commence : ce qui parle seul doit se taire.
     started: Notify,
+    /// Un minuteur sonne.
+    ringing: AtomicBool,
+    /// Sons en cours, que le micro entendrait.
+    sounding: AtomicUsize,
+    /// Quelqu'un parle pendant une sonnerie : la suivante attend.
+    hearing: AtomicBool,
+    /// On a demandé d'arrêter la sonnerie.
+    silenced: Notify,
+}
+
+/// Compte un son tant qu'il joue, même s'il est abandonné.
+struct Sounding<'a>(&'a AtomicUsize);
+
+impl<'a> Sounding<'a> {
+    fn new(count: &'a AtomicUsize) -> Self {
+        count.fetch_add(1, Ordering::Relaxed);
+        Self(count)
+    }
+}
+
+impl Drop for Sounding<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// Retient la sonnerie tant qu'une phrase est en cours, même abandonnée.
+struct Hearing<'a>(&'a AtomicBool);
+
+impl Hearing<'_> {
+    fn set(&self, heard: bool) {
+        self.0.store(heard, Ordering::Relaxed);
+    }
+}
+
+impl Drop for Hearing<'_> {
+    fn drop(&mut self) {
+        self.set(false);
+    }
 }
 
 /// Enchaîne les échanges, un à la fois.
@@ -184,6 +242,10 @@ impl Session {
                 journal: journal.clone(),
                 busy: AtomicBool::new(false),
                 started: Notify::new(),
+                ringing: AtomicBool::new(false),
+                sounding: AtomicUsize::new(0),
+                hearing: AtomicBool::new(false),
+                silenced: Notify::new(),
             }),
         }
     }
@@ -212,6 +274,24 @@ impl Session {
         self.inner.busy.load(Ordering::Relaxed)
     }
 
+    /// Dit qu'un minuteur sonne ou se tait : le micro s'ouvre entre deux sonneries.
+    pub(crate) fn set_ringing(&self, ringing: bool) {
+        if self.inner.ringing.swap(ringing, Ordering::Relaxed) != ringing {
+            self.inner.changed.notify_one();
+        }
+    }
+
+    /// Attend qu'on demande d'arrêter la sonnerie.
+    pub(crate) async fn silenced(&self) {
+        self.inner.silenced.notified().await;
+    }
+
+    /// Transcription à utiliser pour guetter un mot d'arrêt, si un minuteur sonne.
+    fn ring_listener(&self, voice: &Voice) -> Option<Arc<dyn SpeechToText>> {
+        let wanted = voice.ring && self.inner.ringing.load(Ordering::Relaxed);
+        voice.stt.clone().filter(|_| wanted)
+    }
+
     pub(crate) fn assistant(&self) -> &Assistant {
         &self.inner.assistant
     }
@@ -237,7 +317,18 @@ impl Session {
     pub(crate) async fn repeat(&self, sound: Sound) -> Result<(), Error> {
         let again = async {
             loop {
-                sleep(PAUSE).await;
+                if self.ring_listener(&self.voice()).is_some() {
+                    sleep(HEARD_PAUSE).await;
+                    let quiet = async {
+                        while self.inner.hearing.load(Ordering::Relaxed) {
+                            sleep(ECHO).await;
+                        }
+                    };
+                    // Un bruit continu ne fait pas taire un minuteur.
+                    let _waited = timeout(HOLD, quiet).await;
+                } else {
+                    sleep(PAUSE).await;
+                }
                 self.sound(sound).await?;
             }
         };
@@ -267,6 +358,7 @@ impl Session {
         let Some((format, samples)) = sound.samples() else {
             return Ok(());
         };
+        let _sounding = Sounding::new(&self.inner.sounding);
         let (sender, audio) = mpsc::channel(1);
         let feed = async move {
             // Le haut-parleur a pu refuser : son erreur le dira.
@@ -320,6 +412,7 @@ impl Session {
         let Some(tts) = self.voice().tts else {
             return Ok(());
         };
+        let _sounding = Sounding::new(&self.inner.sounding);
         let (sender, audio) = mpsc::channel(QUEUE);
         let speech = async {
             let synthesis = tts.synthesize(text, sender);
@@ -476,17 +569,21 @@ impl Session {
         };
         loop {
             let voice = self.voice();
-            let (Some(wake), Some(_)) = (voice.wake, voice.stt) else {
+            let ring = self.ring_listener(&voice);
+            let wake = voice.wake.filter(|_| voice.stt.is_some());
+            if ring.is_none() && wake.is_none() {
                 tokio::select! {
                     command = commands.recv() => return command.map(named),
                     () = self.inner.changed.notified() => continue,
                 }
-            };
+            }
             let heard = async {
                 sleep_until(rested).await;
-                match self.inner.microphone.open() {
-                    Ok(audio) => wake.detect(audio).await,
-                    Err(error) => Err(error),
+                let audio = self.inner.microphone.open()?;
+                match (&ring, &wake) {
+                    (Some(stt), wake) => self.hear_stop(audio, stt.as_ref(), wake.as_deref()).await,
+                    (None, Some(wake)) => wake.detect(audio).await,
+                    (None, None) => Ok(false),
                 }
             };
             tokio::select! {
@@ -502,6 +599,114 @@ impl Session {
                 command = commands.recv() => return command.map(named),
                 () = self.inner.changed.notified() => {}
                 () = sleep(WAKE_RETRY) => {}
+            }
+        }
+    }
+
+    /// Guette un mot d'arrêt entre deux sonneries, et le mot de réveil s'il y en a un.
+    ///
+    /// Rend vrai pour le mot de réveil. Ce qui n'arrête rien est oublié aussitôt.
+    async fn hear_stop(
+        &self,
+        mut microphone: mpsc::Receiver<Vec<u8>>,
+        stt: &dyn SpeechToText,
+        wake: Option<&dyn WakeWord>,
+    ) -> Result<bool, Error> {
+        let (copy, audio) = mpsc::channel(QUEUE);
+        let called = async {
+            if let Some(wake) = wake
+                && matches!(wake.detect(audio).await, Ok(true))
+            {
+                return Ok(true);
+            }
+            // Sans mot de réveil, ou s'il est en panne, le mot d'arrêt suffit.
+            std::future::pending().await
+        };
+        let stopped = async {
+            let hearing = Hearing(&self.inner.hearing);
+            loop {
+                let words = self.words(&mut microphone, &copy, &hearing).await?;
+                let (sender, received) = mpsc::channel(QUEUE);
+                let feed = async move {
+                    for chunk in words {
+                        if sender.send(chunk).await.is_err() {
+                            break;
+                        }
+                    }
+                };
+                let transcribe = async { tokio::join!(stt.transcribe(received), feed).0 };
+                // Le micro continue de tourner : ce qu'il entend va au mot de réveil.
+                let drain = async {
+                    while let Some(chunk) = microphone.recv().await {
+                        drop(copy.try_send(chunk));
+                    }
+                };
+                let text = tokio::select! {
+                    text = timeout(PATIENCE, transcribe) => text,
+                    () = drain => return Err(Error::provider(tr!("Le micro s'est arrêté"))),
+                };
+                hearing.set(false);
+                match text {
+                    Ok(Ok(text)) if is_stop(&text) => {
+                        self.inner.silenced.notify_one();
+                        return Ok(false);
+                    }
+                    Ok(Err(error)) => {
+                        tracing::warn!(%error, "{}", tr!("mot d'arrêt non transcrit"));
+                    }
+                    Ok(Ok(_)) | Err(_) => {}
+                }
+            }
+        };
+        tokio::select! {
+            called = called => called,
+            stopped = stopped => stopped,
+        }
+    }
+
+    /// Attend quelques mots dits hors de la sonnerie, et les rend avec ce qui les précède.
+    async fn words(
+        &self,
+        microphone: &mut mpsc::Receiver<Vec<u8>>,
+        copy: &mpsc::Sender<Vec<u8>>,
+        hearing: &Hearing<'_>,
+    ) -> Result<Vec<Vec<u8>>, Error> {
+        let mut detector = Detector::default();
+        let mut kept: VecDeque<Vec<u8>> = VecDeque::new();
+        let mut length = Duration::ZERO;
+        let mut clear = Instant::now();
+        loop {
+            let Some(chunk) = microphone.recv().await else {
+                return Err(Error::provider(tr!("Le micro s'est arrêté")));
+            };
+            // Plein, le mot de réveil a pris du retard : il a de quoi écouter.
+            drop(copy.try_send(chunk.clone()));
+            let (volume, time) = (level(&chunk), duration(AudioFormat::MIC, chunk.len()));
+            kept.push_back(chunk);
+            length += time;
+            if self.inner.sounding.load(Ordering::Relaxed) > 0 {
+                clear = Instant::now() + ECHO;
+            }
+            let deaf = Instant::now() < clear;
+            if deaf {
+                detector.rest();
+            } else {
+                detector.push(volume, time);
+            }
+            hearing.set(!detector.speech.is_zero());
+            if detector.has_spoken() {
+                if detector.silence >= WORD_SILENCE || length >= MAX_WORDS {
+                    return Ok(kept.into());
+                }
+                continue;
+            }
+            // Un claquement seul, ou rien : ne garder que l'instant d'avant.
+            if detector.silence >= WORD_SILENCE {
+                detector.rest();
+            }
+            while detector.speech.is_zero() && length > BEFORE {
+                let Some(old) = kept.pop_front() else { break };
+                length = length.saturating_sub(duration(AudioFormat::MIC, old.len()));
             }
         }
     }
@@ -543,6 +748,11 @@ impl Session {
         };
         let request = request.trim();
         if request.is_empty() {
+            return Ok(false);
+        }
+        // Dit après le mot de réveil, un mot d'arrêt n'a pas besoin du modèle non plus.
+        if spoken_to && self.inner.ringing.load(Ordering::Relaxed) && is_stop(request) {
+            self.inner.silenced.notify_one();
             return Ok(false);
         }
         self.emit(Event::Phase(Phase::Thinking));
@@ -867,11 +1077,25 @@ impl Default for Detector {
 }
 
 impl Detector {
+    /// Parole nécessaire avant de guetter le silence : ignore un claquement.
+    const ENOUGH: Duration = Duration::from_millis(200);
+
+    /// Vrai si assez de parole a été entendue pour faire une phrase.
+    fn has_spoken(&self) -> bool {
+        self.speech >= Self::ENOUGH
+    }
+
+    /// Oublie ce qui a été entendu, sauf le bruit de fond.
+    fn rest(&mut self) {
+        *self = Self {
+            noise: self.noise,
+            ..Self::default()
+        };
+    }
+
     fn push(&mut self, volume: f32, length: Duration) -> Verdict {
         /// Volume minimal d'une voix, pour ne pas réagir au souffle d'un micro.
         const FLOOR: f32 = 0.012;
-        /// Parole nécessaire avant de guetter le silence : ignore un claquement.
-        const ENOUGH: Duration = Duration::from_millis(200);
 
         self.elapsed += length;
         if volume > (self.noise * 2.5).max(FLOOR) {
@@ -883,7 +1107,7 @@ impl Detector {
             self.silence += length;
             self.noise += (volume - self.noise) * 0.1;
         }
-        let spoke = self.speech >= ENOUGH;
+        let spoke = self.has_spoken();
         if self.elapsed >= MAX_SPEECH || (spoke && self.silence >= END_SILENCE) {
             Verdict::Finished
         } else if !spoke && self.elapsed >= NO_SPEECH {
