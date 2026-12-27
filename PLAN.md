@@ -651,6 +651,12 @@ Un programme à part, `albertos-engines`, fait les calculs. AlbertOS lui parle *
 ## À ajouter
 
 - [ ] **Publication par la CI :** voir l’étape 11 et les [risques](#risques).
+- [ ] **Recherche d’appareils sur le réseau** (idée retenue le 27 décembre 2026, à faire plus tard) : proposer les appareils trouvés au lieu de faire taper leur adresse. L’image a déjà mDNS pour `albertos.local`, par `systemd-resolved` ; il manque la recherche de services.
+  - **Dans le core, jamais dans un module :** un module qui balaie le réseau verrait tous les appareils de la maison. Il déclare dans `describe` ce qu’il cherche, par exemple `_home-assistant._tcp`. Les fonctions de `module.wit` ne devraient pas changer.
+  - **Dans l’administration :** un bouton « Rechercher » à côté d’un réglage `url`, seulement quand la personne le touche. Choisir un appareil remplit l’adresse ; l’enregistrer approuve son hôte, comme aujourd’hui. Le module ne reçoit que l’appareil choisi, et la saisie à la main reste possible.
+  - **Deux protocoles, une seule liste :** mDNS (Zeroconf) d’abord, pour Home Assistant et un serveur Wyoming qui s’annonce ; WS-Discovery ensuite (UDP multicast, port 3702), que demandent les caméras ONVIF.
+  - **Pare-feu :** pour la découverte, il n’ouvre que mDNS (UDP 5353). Les réponses de WS-Discovery arrivent d’une adresse à qui rien n’a été envoyé directement : vérifier qu’elles passent.
+  - **Un nom annoncé ne prouve rien :** n’importe quel appareil peut se dire Home Assistant. La liste montre aussi l’adresse, et aucun secret ne part avant le choix.
 
 Fait dans la 0.10.0, publiée le 26 décembre 2026, essayé dans QEMU par `scripts/essayer-appareil.py` ; veille et réveil d’un moniteur, luminosité, bouton d’alimentation et taille de l’affichage confirmés sur le PC réel (26 décembre 2026) :
 
