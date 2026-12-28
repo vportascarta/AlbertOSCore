@@ -95,7 +95,7 @@ def main():
                 autre.demarrer()
                 autre.regler("name", nom)
                 noms = image.attendre("aucun des deux n'a changé de nom", lambda: (
-                    lambda paire: len(set(paire)) == 2 and paire)([un.etat()["host"], autre.etat()["host"]]), 60)
+                    lambda paire: len(set(paire)) == 2 and all(n.startswith(nom) for n in paire) and paire)([un.etat()["host"], autre.etat()["host"]]), 60)
                 image.dire(f"Deux appareils du même nom répondent à : {noms[0]}.local et {noms[1]}.local")
             un.regler("name", "Cuisine d’été")
             image.attendre("le nouveau nom n'est pas annoncé", lambda: un.etat()["host"] == "cuisine-d-ete", 30)
