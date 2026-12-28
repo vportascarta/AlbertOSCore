@@ -114,6 +114,8 @@ pub struct View {
     clock: Clock,
     /// Dernier geste ou dernière parole.
     active: Duration,
+    /// Page montrée à la seconde d'avant.
+    page: Page,
     /// Temps à ignorer les gestes après le réveil de l'écran.
     guard: Duration,
     /// Moment où les gestes comptent de nouveau, pendant le réveil.
@@ -172,6 +174,7 @@ impl View {
             notices: Notices::new(window),
             shown: Vec::new(),
             active: clock(),
+            page: Page::Home,
             guard: GUARD,
             waking: None,
             stirred: None,
@@ -575,11 +578,20 @@ impl View {
     pub fn tick(&mut self, window: &MainWindow) {
         self.notices.tick(window, (self.clock)());
         self.follow_ring();
+        let state = window.global::<State>();
+        let page = state.get_page();
+        if self.page != page {
+            self.page = page;
+            // Une page que l'on vient d'ouvrir a droit à tout son temps, même si l'écran
+            // était au repos depuis longtemps.
+            if page != Page::Home {
+                self.active = (self.clock)();
+            }
+        }
         self.doze(window);
         if !matches!(self.phase, CorePhase::Idle | CorePhase::Error) {
             return;
         }
-        let state = window.global::<State>();
         let calm = (self.clock)().saturating_sub(self.active);
         // Une confirmation reste touchable jusqu'à ce qu'elle expire.
         let patience = if self.asking && state.get_page() == Page::Talk {

@@ -216,6 +216,19 @@ fn pages_de_widgets() {
     bench.view.borrow_mut().tick(&bench.ui);
     assert_eq!(bench.board(), 0);
 
+    // Ouverte après un long repos, une page a droit à sa minute, comme les autres.
+    for page in [Page::Media, Page::History] {
+        bench.clock.set(bench.clock.get() + Duration::from_mins(10));
+        state.set_page(page);
+        bench.view.borrow_mut().tick(&bench.ui);
+        bench.clock.set(bench.clock.get() + Duration::from_secs(50));
+        bench.view.borrow_mut().tick(&bench.ui);
+        assert_eq!(state.get_page(), page, "refermée trop tôt");
+    }
+    bench.clock.set(bench.clock.get() + Duration::from_secs(11));
+    bench.view.borrow_mut().tick(&bench.ui);
+    assert_eq!(state.get_page(), Page::Home);
+
     defilement(&bench);
 
     // Un module qui arrive va sur la première page.

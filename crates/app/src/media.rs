@@ -319,6 +319,8 @@ impl Desk {
         let desk = self.clone();
         self.show(move |window| {
             let state = window.global::<State>();
+            // Parcourir et chercher sont des gestes : la page ne se referme pas sous le doigt.
+            window.global::<Logic>().invoke_touched();
             let text = state.get_media_search().trim().to_owned();
             if !more {
                 state.set_media_rows(ModelRc::default());
