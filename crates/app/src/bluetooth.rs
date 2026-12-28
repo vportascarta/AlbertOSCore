@@ -32,7 +32,7 @@ use crate::audio;
 use crate::control::Control;
 
 /// Identifiant de la source.
-const ID: &str = "bluetooth";
+pub const ID: &str = "bluetooth";
 const BLUEZ: &str = "org.bluez";
 /// Où `BlueZ` nous demande de confirmer un code.
 const AGENT: &str = "/albertos/agent";

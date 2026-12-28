@@ -13,7 +13,7 @@ use async_trait::async_trait;
 use crate::audio::Alsa;
 
 /// Identifiant de la source.
-const ID: &str = "line";
+pub const ID: &str = "line";
 
 /// La prise choisie dans les réglages, si elle l'est.
 #[derive(Debug)]

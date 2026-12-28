@@ -10,10 +10,11 @@ use std::time::Duration;
 
 use albertos_core::Error;
 use albertos_core::database::Database;
-use albertos_core::media::{Genre, Kind, Order, Origin, Picture, Playing, State};
+use albertos_core::media::{Genre, Kept, Kind, Order, Origin, Picture, Playing, State};
 use albertos_core::reach::Reach;
 use albertos_core::voice::{Lane, Speaker};
 use albertos_link::media::Work;
+use albertos_media::capture::Input;
 use albertos_media::decoder::{Decoder, Output};
 use albertos_media::player::{About, Item, Player};
 use albertos_media::shelf::Shelf;
@@ -731,6 +732,41 @@ async fn une_radio_change_de_pochette_avec_le_morceau() {
     });
     let shown = tokio::time::timeout(wait, next).await.expect("à temps");
     assert_eq!(shown.unwrap().sound.as_ref().unwrap().picture, None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande ffmpeg"]
+async fn un_telephone_ne_reste_pas_dans_les_derniers() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("son.flac");
+    make(&file, &["-f", "lavfi", "-i", "sine=duration=5"]);
+    let shelf = Shelf::new(Database::open(&folder.path().join("history.db")).unwrap());
+    let ear = Arc::new(Ear::default());
+    let player = Player::new(decoder(folder.path()), ear, shelf.clone());
+    let mut watch = player.watch();
+    let phone = Source::Input(Input {
+        device: "nulle-part".to_owned(),
+        volume: 50,
+    });
+    for (source, title) in [(phone, "Téléphone"), (Source::File(file), "Fichier")] {
+        player
+            .open("a", "Essai", vec![item(source, title)], 0)
+            .unwrap();
+        let started = watch.wait_for(|playing| {
+            let sound = playing.sound.as_ref();
+            sound.is_some_and(|now| now.title == title && now.state != State::Opening)
+        });
+        let limit = Duration::from_secs(10);
+        drop(tokio::time::timeout(limit, started).await.expect("à temps"));
+        player.order(Order::Favorite(true));
+    }
+    let limit = tokio::time::Instant::now() + Duration::from_secs(5);
+    while shelf.favorites().is_empty() && tokio::time::Instant::now() < limit {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let titles = |kept: Vec<Kept>| kept.into_iter().map(|kept| kept.title).collect::<Vec<_>>();
+    assert_eq!(titles(shelf.recent()), ["Fichier"]);
+    assert_eq!(titles(shelf.favorites()), ["Fichier"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

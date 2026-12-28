@@ -21,8 +21,8 @@ use slint::{
 use tokio::sync::oneshot;
 
 use crate::control::Control;
-use crate::tunes;
 use crate::view::{decode_pixels, glyph};
+use crate::{bluetooth, line, tunes};
 
 /// Côté de la pochette dans le rappel, avant l'échelle de l'écran.
 const THUMB: f32 = 40.0;
@@ -758,7 +758,10 @@ fn describe(now: &Now, picture: Option<(Color, Image)>) -> MediaNow {
         has_previous: now.has_previous || !now.chapters.is_empty(),
         has_sound: now.has_sound,
         muted: now.muted,
-        savable: now.origin.is_some(),
+        savable: now.origin.as_ref().is_some_and(|origin| {
+            let source = origin.source.as_str();
+            source != bluetooth::ID && source != line::ID
+        }),
         favorite: now.favorite,
         place: i32::try_from(place).unwrap_or(i32::MAX),
         chaptered: !now.chapters.is_empty(),

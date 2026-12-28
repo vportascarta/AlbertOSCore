@@ -1005,9 +1005,13 @@ fn queue_of(items: &[Item]) -> Arc<[Line]> {
     items.iter().map(line).collect()
 }
 
-/// Ce qu'il faut retenir d'un média pour le rouvrir.
+/// Ce qu'il faut retenir d'un média pour le rouvrir. Rien d'un téléphone ou d'une prise :
+/// débranchés, ils ne mèneraient nulle part, et leur source est déjà sur la page.
 fn kept(deck: &Deck) -> Option<Kept> {
     let item = deck.item();
+    if let Source::Input(_) = item.source {
+        return None;
+    }
     Some(Kept {
         origin: item.origin.clone()?,
         title: if item.title.is_empty() {

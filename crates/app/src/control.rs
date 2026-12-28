@@ -41,7 +41,7 @@ use crate::bluetooth::Bluetooth;
 use crate::helper::Helper;
 use crate::history::{History, Item};
 use crate::line::LineIn;
-use crate::{hardware, layout, local, screen, shelf, ssh, store, system, update};
+use crate::{bluetooth, hardware, layout, line, local, screen, shelf, ssh, store, system, update};
 
 struct Inner {
     folder: PathBuf,
@@ -1022,6 +1022,10 @@ fn studio(folder: &Path, database: Database, audio: &Alsa, modules: &Modules) ->
     let own = folder.join("media");
     let decoder = Decoder::new(own.join("cameras.json"));
     let shelf = Shelf::new(database);
+    // La 0.15.0-beta.4 gardait un téléphone et une prise parmi les derniers écoutés.
+    for source in [bluetooth::ID, line::ID] {
+        shelf.forget(source);
+    }
     let player = Player::new(decoder.clone(), Arc::new(audio.clone()), shelf.clone());
     let catalog = Catalog::new(player.clone(), shelf);
     let mut shared = Folder::new(files(folder));
