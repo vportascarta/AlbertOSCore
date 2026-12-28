@@ -290,7 +290,7 @@ fn connect(
     media::connect(window, control);
     bluetooth::connect(window, control);
     if system::mode() == Mode::Os {
-        remote::follow(control.studio().player.clone());
+        remote::follow(window, control);
     }
     let (weak, shown, control) = (window.as_weak(), Rc::clone(&view), control.clone());
     slint::spawn_local(async move {

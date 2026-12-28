@@ -1,0 +1,4 @@
+# « Décrocher », sur un micro de conférence USB : AlbertOS lit ses messages, sans pouvoir lui
+# en envoyer. Seulement si l'appareil est une carte son (classe 01), jamais un clavier seul.
+ACTION=="add", SUBSYSTEM=="hidraw", SUBSYSTEMS=="usb", IMPORT{builtin}="usb_id"
+ACTION=="add", SUBSYSTEM=="hidraw", ENV{ID_USB_INTERFACES}=="*:01????:*", GROUP="input", MODE="0640"

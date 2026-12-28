@@ -1123,8 +1123,11 @@ msgstr "laço de eventos indisponível"
 msgid "bouton {id}"
 msgstr "botão {id}"
 
-msgid "boutons Bluetooth illisibles"
-msgstr "botões Bluetooth ilegíveis"
+msgid "boutons du haut-parleur illisibles"
+msgstr "botões do alto-falante ilegíveis"
+
+msgid "boutons du haut-parleur suivis"
+msgstr "botões do alto-falante ativos"
 
 msgid "canal mal nommé : {name}"
 msgstr "canal com nome inválido: {name}"
@@ -1962,6 +1965,9 @@ msgstr "sexta-feira"
 
 msgid "volume inconnu : {other}"
 msgstr "volume desconhecido: {other}"
+
+msgid "volume non enregistré"
+msgstr "volume não salvo"
 
 msgid "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
 msgstr "widget incoerente: quantidade diferente de rótulos e valores, ou de colunas e células"

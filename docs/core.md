@@ -72,7 +72,9 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 
 **La page Média :** `studio.rs` tient ce qui joue, et `catalog.rs` réunit les sources derrière un même trait, `Provider` : le dossier partagé (`folder.rs`) et les modules (`crates/host/src/sources.rs`). AlbertOS n'a que le droit de lire le dossier partagé : il en supprime par la demande `media-delete` d'`albertos-system`. `crates/app/src/media.rs` porte tout cela à l'écran. Le doigt, la voix (`tools.rs`) et le rappel passent par les mêmes commandes. Une vidéo passe par `reel.rs`, qui accorde ses images au son et les réduit à leur place : l'écran, dessiné par le processeur, ne lisse rien ; l'entrée ligne et le téléphone, par `capture.rs`. `crates/app/src/tunes.rs` complète titres et pochettes par des services extérieurs, si la personne l'a permis. Pour revoir la page dans tous ses états, en trois tailles : `ALBERTOS_APERCUS=/tmp/vues cargo test -p albertos --test media`.
 
-**Le Bluetooth :** `crates/app/src/bluetooth.rs` relit tout l'arbre de BlueZ à chaque nouvelle. Il ne tourne que dans l'image. `bluealsad` fait du téléphone et de l'enceinte des périphériques ALSA, décrits dans `/etc/asound.conf`. Les boutons d'une enceinte arrivent par un clavier que `bluetoothd` crée (`uinput`) et que lit `remote.rs`.
+**Le Bluetooth :** `crates/app/src/bluetooth.rs` relit tout l'arbre de BlueZ à chaque nouvelle. Il ne tourne que dans l'image. `bluealsad` fait du téléphone et de l'enceinte des périphériques ALSA, décrits dans `/etc/asound.conf`. Les boutons d'une enceinte arrivent par un clavier que `bluetoothd` crée (`uinput`) et que lit `remote.rs`, avec ceux des cartes son USB ; « décrocher », sans touche, se lit dans `/dev/hidraw`.
+
+**La police :** `crates/ui/fonts` est Inter, dont `scripts/chiffres-fixes.py` a mis les chiffres tabulaires (`tnum`) par défaut, faute de pouvoir les demander dans Slint.
 
 **Le dossier partagé :** l'interface dépose la demande `share`, et `albertos-system` règle le compte Samba, le quota et le service. `albertos-partage.service` ouvre le port 445 dans le pare-feu et l'annonce, puis les referme.
 

@@ -1123,8 +1123,11 @@ msgstr "event loop unavailable"
 msgid "bouton {id}"
 msgstr "button {id}"
 
-msgid "boutons Bluetooth illisibles"
-msgstr "Bluetooth buttons unreadable"
+msgid "boutons du haut-parleur illisibles"
+msgstr "speaker buttons unreadable"
+
+msgid "boutons du haut-parleur suivis"
+msgstr "speaker buttons followed"
 
 msgid "canal mal nommé : {name}"
 msgstr "badly named channel: {name}"
@@ -1962,6 +1965,9 @@ msgstr "Friday"
 
 msgid "volume inconnu : {other}"
 msgstr "unknown volume: {other}"
+
+msgid "volume non enregistré"
+msgstr "volume not saved"
 
 msgid "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
 msgstr "inconsistent widget: different numbers of labels and values, or of columns and cells"

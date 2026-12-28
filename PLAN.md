@@ -618,7 +618,8 @@ Les 18.0 à 18.11 font la 0.15.0 (décidé le 27 décembre 2026). Elles sortent 
 
 **Où en est la 0.15 :** la 0.15.0-beta.5 reprend les essais de la personne sur la beta.4 : page Média qui se refermait, vidéo décodée à la taille de l'écran, pochettes, suppression dans Mes fichiers, chemin, titre qui défile, danse. La 0.15.0-beta.4 est publiée sur le canal bêta, avec six modules, le 27 décembre 2026. À faire dans la suivante :
 
-- **`essayer-partage.py` échoue** quand deux appareils ont le même nom : le changement de nom n'arrive jamais jusqu'à l'administration, relue chaque seconde. Relue toutes les 4 s, elle le montre. Cause probable, à confirmer : systemd bloque une demande répétée plus de cinq fois en dix secondes, donc `StartLimitIntervalSec=0` sur `albertos-request@`.
+- **Réglé dans la beta.5.** Les deux points suivants : l'essai donnait un nom fini par des chiffres, que systemd change au lieu d'en ajouter, et le disque de l'ordinateur d'essai ralentissait QEMU. La demande bloquée après cinq essais, elle, s'est vue sur le mini PC.
+- **`essayer-partage.py` échouait** quand deux appareils ont le même nom : le changement de nom n'arrive jamais jusqu'à l'administration, relue chaque seconde. Relue toutes les 4 s, elle le montre. Cause probable, à confirmer : systemd bloque une demande répétée plus de cinq fois en dix secondes, donc `StartLimitIntervalSec=0` sur `albertos-request@`.
 - **La fin de cet essai n'a pas tourné** depuis la beta.2 : fermer le partage juste après une copie de 1 Go, corrigé par `60-albertos.conf`, reste à vérifier.
 
 #### Vue d'ensemble
@@ -908,7 +909,7 @@ interface media {
 
 #### 18.10 Bluetooth
 
-**Écrit le 27 décembre 2026,** sans aucune puce pour l'essayer : BlueALSA donne le son du téléphone comme un périphérique ALSA (`/etc/asound.conf`), et `crates/app/src/bluetooth.rs` parle à BlueZ par D-Bus. L'enceinte reliée devient un haut-parleur de plus. La pochette du téléphone n'est pas reprise. **Confirmé sur le mini PC avec la beta.4 :** son, titre, pause et lecture, suivant et précédent. **Reste :** une enceinte, dont les boutons sont lus depuis la beta.5 (`remote.rs`), et la charge avec le Wi-Fi.
+**Écrit le 27 décembre 2026,** sans aucune puce pour l'essayer : BlueALSA donne le son du téléphone comme un périphérique ALSA (`/etc/asound.conf`), et `crates/app/src/bluetooth.rs` parle à BlueZ par D-Bus. L'enceinte reliée devient un haut-parleur de plus. La pochette du téléphone n'est pas reprise. **Confirmé sur le mini PC avec la beta.4 :** son, titre, pause et lecture, suivant et précédent. **Reste :** une enceinte, dont les boutons sont lus depuis la beta.5 (`remote.rs`), comme ceux d'un micro de conférence USB : à essayer sur l'EMEET M1A, surtout « décrocher », que certains n'envoient qu'une fois leur voyant allumé par l'ordinateur ; et la charge avec le Wi-Fi.
 
 **Codecs : SBC seulement (décidé le 27 décembre 2026).** Pistes pour plus tard : le LDAC vers une enceinte (encodeur libre de Sony) ; l'AAC dans les deux sens (`fdk-aac`, licence à vérifier). Recevoir du LDAC demanderait un décodeur non officiel.
 

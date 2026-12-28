@@ -1123,8 +1123,11 @@ msgstr "boucle d'événements indisponible"
 msgid "bouton {id}"
 msgstr "bouton {id}"
 
-msgid "boutons Bluetooth illisibles"
-msgstr "boutons Bluetooth illisibles"
+msgid "boutons du haut-parleur illisibles"
+msgstr "boutons du haut-parleur illisibles"
+
+msgid "boutons du haut-parleur suivis"
+msgstr "boutons du haut-parleur suivis"
 
 msgid "canal mal nommé : {name}"
 msgstr "canal mal nommé : {name}"
@@ -1962,6 +1965,9 @@ msgstr "vendredi"
 
 msgid "volume inconnu : {other}"
 msgstr "volume inconnu : {other}"
+
+msgid "volume non enregistré"
+msgstr "volume non enregistré"
 
 msgid "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
 msgstr "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
