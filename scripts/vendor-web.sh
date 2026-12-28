@@ -11,9 +11,9 @@ fontawesome=7.3.1
 esbuild=0.28.2
 composants="badge button callout card details icon input option page select spinner switch tab-group textarea"
 icones="arrow-down arrow-left arrow-up ban bars bolt brain check chevron-left chevron-right circle-check
-    circle-exclamation comments cubes desktop download ear-listen eraser globe hand-pointer keyboard
-    list-ul lock microphone pause play plug plug-circle-xmark power-off puzzle-piece rotate-right table-cells-large
-    terminal trash upload volume-high wrench xmark"
+    backward-step camera circle-exclamation comments cubes desktop download ear-listen eraser globe hand-pointer keyboard
+    folder-open forward-step heart image list-ul lock magnifying-glass microphone music pause play plug plug-circle-xmark power-off puzzle-piece rotate-right table-cells-large
+    share-nodes terminal trash triangle-exclamation upload video volume-high wrench xmark"
 
 racine=$(cd "$(dirname "$0")/.." && pwd)
 sortie=$racine/crates/admin/web/vendor

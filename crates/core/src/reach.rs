@@ -187,6 +187,27 @@ impl Reach {
         )
     }
 
+    /// Ces règles, et celles de `other`.
+    #[must_use]
+    pub fn and(mut self, other: Self) -> Self {
+        self.0.extend(other.0);
+        self
+    }
+
+    /// Appareils et sites nommés, avec un port à essayer.
+    pub fn places(&self) -> impl Iterator<Item = (&str, u16)> {
+        self.0.iter().filter_map(|rule| match &rule.place {
+            Place::Host { name, port } => Some((
+                name.as_str(),
+                match port {
+                    Port::One(port) => *port,
+                    Port::Usual | Port::All => 443,
+                },
+            )),
+            Place::Internet { .. } => None,
+        })
+    }
+
     /// Cherche une règle pour joindre `url` par `means`.
     #[must_use]
     pub fn permits(&self, means: Means, url: &Url) -> Option<Permit> {
@@ -320,6 +341,13 @@ mod tests {
             let found = permits(&rules, means, url);
             assert_eq!(found, expected.then_some(Permit::Named), "{means:?} {url}");
         }
+    }
+
+    #[test]
+    fn nomme_les_places_a_attendre() {
+        let reach = Reach::new(["a.ca", "ha:8123", "cam:*", "https://* media"]);
+        let places: Vec<_> = reach.places().collect();
+        assert_eq!(places, [("a.ca", 443), ("ha", 8_123), ("cam", 443)]);
     }
 
     #[test]

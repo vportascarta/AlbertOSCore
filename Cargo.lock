@@ -176,6 +176,7 @@ dependencies = [
  "albertos-i18n",
  "albertos-llm",
  "albertos-local",
+ "albertos-media",
  "albertos-test",
  "albertos-ui",
  "anyhow",
@@ -264,12 +265,17 @@ name = "albertos-decoder"
 version = "0.15.0-beta.1"
 dependencies = [
  "albertos-core",
+ "albertos-host",
  "albertos-link",
  "albertos-media",
+ "albertos-test",
+ "async-trait",
  "rcgen",
+ "serde_json",
  "tempfile",
  "tokio",
  "tokio-rustls",
+ "wyoming",
 ]
 
 [[package]]
@@ -304,6 +310,7 @@ version = "0.15.0-beta.1"
 dependencies = [
  "albertos-core",
  "albertos-i18n",
+ "albertos-media",
  "albertos-test",
  "async-trait",
  "futures-util",
@@ -384,6 +391,7 @@ dependencies = [
  "tokio-rustls",
  "tracing",
  "url",
+ "wyoming",
 ]
 
 [[package]]

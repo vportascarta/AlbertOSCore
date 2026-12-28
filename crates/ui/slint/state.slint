@@ -49,6 +49,13 @@ export struct Notice {
     ringing: bool,
     // Gardé en silence.
     quiet: bool,
+    // Image d'un module ; `pictured` dit s'il y en a une.
+    picture: image,
+    pictured: bool,
+    // Boutons d'un module, vides s'il en a moins.
+    first: string,
+    second: string,
+    third: string,
 }
 // Sorte de notification d'un module, et ce que la personne veut en faire.
 export struct Channel {
@@ -305,6 +312,8 @@ export global Logic {
     callback remove-board(index: int);
 
     callback notice(id: string, action: NoticeAction);
+
+    callback notice-button(id: string, index: int);
     callback clear-notices();
     callback notify(sound: bool, speak: bool);
     callback rest(mode: RestMode, start: int, end: int, alarms: bool, screen: bool);

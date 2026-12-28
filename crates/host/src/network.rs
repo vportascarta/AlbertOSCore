@@ -1,15 +1,19 @@
 use std::collections::HashMap;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use albertos_core::reach::{Means, Permit, Reach, is_public, usual_port};
 use albertos_i18n::tr;
 use futures_util::{SinkExt, StreamExt};
+use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use reqwest::header::{HeaderValue, USER_AGENT};
 use reqwest::redirect::Policy;
-use reqwest::{Client, Method};
-use tokio::net::{UdpSocket, lookup_host};
+use reqwest::{Client, Method, RequestBuilder};
+use tokio::net::{TcpStream, UdpSocket, lookup_host};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 use tokio::time::{sleep, timeout};
+use tokio_tungstenite::client_async_tls_with_config;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
@@ -20,6 +24,10 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 /// Taille maximale d'une réponse ou d'un message : la liste d'états d'une grande
 /// installation Home Assistant fait quelques mégaoctets.
 const MAX_BODY: usize = 16 * 1024 * 1024;
+/// Durée d'une demande faite sans attendre : le serveur répond quand il a du nouveau.
+const LONG_TIMEOUT: Duration = Duration::from_secs(60);
+/// Demandes sans attente en cours, par module.
+const MAX_STARTED: usize = 4;
 /// WebSockets ouverts en même temps par un module.
 const MAX_SOCKETS: usize = 4;
 /// Messages en attente par connexion ; au-delà, on ralentit le serveur.
@@ -30,13 +38,14 @@ const WAITING: u32 = 32 * 1024;
 /// Pause entre deux essais, en attendant le réseau.
 const PROBE: Duration = Duration::from_millis(250);
 
-/// Attend qu'une des adresses de `hosts` se résolve et qu'une route y mène, `limit` au plus.
+/// Attend qu'une des adresses de `reach` se résolve et qu'une route y mène, `limit` au plus.
 /// Rien n'est envoyé à ces adresses. Sans adresse, il n'y a rien à attendre.
-pub(crate) async fn ready(hosts: Vec<String>, limit: Duration) {
+pub(crate) async fn ready(reach: Reach, limit: Duration) {
+    let places: Vec<(&str, u16)> = reach.places().collect();
     let search = async {
-        while !hosts.is_empty() {
-            for host in &hosts {
-                if is_reachable(host).await {
+        while !places.is_empty() {
+            for place in &places {
+                if is_reachable(*place).await {
                     return;
                 }
             }
@@ -47,15 +56,8 @@ pub(crate) async fn ready(hosts: Vec<String>, limit: Duration) {
     drop(timeout(limit, search).await);
 }
 
-async fn is_reachable(host: &str) -> bool {
-    let Ok(url) = Url::parse(&format!("https://{}", host.trim())) else {
-        return false;
-    };
-    let (Some(name), Some(port)) = (url.host_str(), url.port_or_known_default()) else {
-        return false;
-    };
-    let name = name.trim_matches(['[', ']']);
-    let Ok(addresses) = lookup_host((name, port)).await else {
+async fn is_reachable(place: (&str, u16)) -> bool {
+    let Ok(addresses) = lookup_host(place).await else {
         return false;
     };
     for address in addresses {
@@ -80,6 +82,8 @@ pub(crate) enum Incoming {
     /// Le message garde sa place réservée jusqu'à ce que le module l'ait lu.
     Message(u32, String, OwnedSemaphorePermit),
     Closed(u32),
+    /// Réponse à une demande faite sans attendre.
+    Response(u32, Result<Fetched, String>),
 }
 
 /// Réponse à une requête, telle que le serveur l'a donnée.
@@ -94,7 +98,12 @@ pub(crate) struct Fetched {
 #[derive(Debug)]
 pub(crate) struct Network {
     http: Client,
-    hosts: Vec<String>,
+    /// Pour ce qu'une étoile permet : ne trouve que des adresses d'Internet.
+    public: Client,
+    reach: Reach,
+    /// Règles de plus, le temps d'un appel : l'adresse que la personne est en train de saisir.
+    lent: Reach,
+    started: Arc<Semaphore>,
     sockets: HashMap<u32, mpsc::Sender<(String, OwnedSemaphorePermit)>>,
     room: Arc<Semaphore>,
     next: u32,
@@ -102,18 +111,22 @@ pub(crate) struct Network {
 }
 
 impl Network {
-    pub(crate) fn new(hosts: Vec<String>) -> Result<(Self, mpsc::Receiver<Incoming>), String> {
+    pub(crate) fn new(reach: Reach) -> Result<(Self, mpsc::Receiver<Incoming>), String> {
         // Une redirection pourrait mener à un hôte non approuvé.
-        let http = Client::builder()
-            .redirect(Policy::none())
-            .timeout(REQUEST_TIMEOUT)
-            .user_agent(albertos_core::USER_AGENT)
-            .build()
-            .map_err(|error| error.to_string())?;
+        let builder = || {
+            Client::builder()
+                .redirect(Policy::none())
+                .timeout(REQUEST_TIMEOUT)
+                .user_agent(albertos_core::USER_AGENT)
+        };
+        let build = |client: reqwest::ClientBuilder| client.build().map_err(|e| e.to_string());
         let (inbox, received) = mpsc::channel(QUEUE);
         let network = Self {
-            http,
-            hosts,
+            http: build(builder())?,
+            public: build(builder().dns_resolver(Arc::new(Outside)))?,
+            reach,
+            lent: Reach::default(),
+            started: Arc::new(Semaphore::new(MAX_STARTED)),
             sockets: HashMap::new(),
             room: Arc::new(Semaphore::new(WAITING as usize)),
             next: 1,
@@ -122,22 +135,52 @@ impl Network {
         Ok((network, received))
     }
 
-    fn check(&self, url: &str, schemes: [&str; 2]) -> Result<Url, String> {
+    /// Prête des règles au module, jusqu'au prochain appel de cette fonction.
+    pub(crate) fn lend(&mut self, reach: Reach) {
+        self.lent = reach;
+    }
+
+    /// Règles en vigueur pour `means`, et ce qu'elles permettent pour `url`.
+    fn permit(&self, means: Means, url: &Url) -> Option<Permit> {
+        let own = self.reach.permits(means, url);
+        own.or_else(|| self.lent.permits(means, url))
+    }
+
+    /// Règles à donner au relais des médias.
+    pub(crate) fn media_reach(&self) -> Reach {
+        self.reach.clone().and(self.lent.clone())
+    }
+
+    fn check(&self, url: &str, means: Means) -> Result<(Url, Permit), String> {
         let url = Url::parse(url).map_err(|error| tr!("adresse invalide : {error}", error))?;
+        let schemes = match means {
+            Means::Websocket => ["ws", "wss"],
+            Means::Http | Means::Media => ["http", "https"],
+        };
         if !schemes.contains(&url.scheme()) {
             return Err(tr!(
                 "protocole non permis : {scheme}",
                 scheme = url.scheme()
             ));
         }
-        if is_approved(&url, &self.hosts) {
-            Ok(url)
-        } else {
-            Err(tr!(
-                "hôte non approuvé : {host}",
-                host = url.host_str().unwrap_or_default()
-            ))
+        if let Some(permit) = self.permit(means, &url) {
+            return Ok((url, permit));
         }
+        let host = url.host_str().unwrap_or_default();
+        let all = [Means::Http, Means::Websocket, Means::Media];
+        // `media` a ses protocoles ; ici, seule compte l'adresse.
+        let other = all
+            .into_iter()
+            .find(|other| self.permit(*other, &url).is_some());
+        Err(match other {
+            Some(other) => tr!(
+                "{host} est approuvé pour « {other} », pas pour « {means} »",
+                host,
+                other = other.name(),
+                means = means.name()
+            ),
+            None => tr!("hôte non approuvé : {host}", host),
+        })
     }
 
     /// Fait une requête de texte ; un statut autre que 2xx est une erreur.
@@ -171,9 +214,51 @@ impl Network {
         headers: Vec<(String, String)>,
         body: Option<Vec<u8>>,
     ) -> Result<Fetched, String> {
-        let url = self.check(url, ["http", "https"])?;
+        receive(self.prepare(method, url, headers, body)?).await
+    }
+
+    /// Lance une requête et rend son numéro ; la réponse arrive par la boîte du module.
+    pub(crate) fn start(
+        &mut self,
+        method: &str,
+        url: &str,
+        headers: Vec<(String, String)>,
+        body: Option<Vec<u8>>,
+    ) -> Result<u32, String> {
+        let request = self
+            .prepare(method, url, headers, body)?
+            .timeout(LONG_TIMEOUT);
+        let started = Arc::clone(&self.started).try_acquire_owned();
+        let place = started.map_err(|_full| tr!("trop de demandes en cours").to_owned())?;
+        let id = self.next;
+        self.next += 1;
+        let inbox = self.inbox.clone();
+        tokio::spawn(async move {
+            // Un module arrêté n'attend plus rien : la demande s'arrête aussi.
+            let answer = tokio::select! {
+                answer = receive(request) => answer,
+                () = inbox.closed() => return,
+            };
+            drop(place);
+            drop(inbox.send(Incoming::Response(id, answer)).await);
+        });
+        Ok(id)
+    }
+
+    fn prepare(
+        &self,
+        method: &str,
+        url: &str,
+        headers: Vec<(String, String)>,
+        body: Option<Vec<u8>>,
+    ) -> Result<RequestBuilder, String> {
+        let (url, permit) = self.check(url, Means::Http)?;
+        let client = match permit {
+            Permit::Named => &self.http,
+            Permit::Public => &self.public,
+        };
         let method = Method::from_bytes(method.as_bytes()).map_err(|error| error.to_string())?;
-        let mut request = self.http.request(method, url);
+        let mut request = client.request(method, url);
         for (name, value) in headers {
             // Un autre en-tête `Host` viserait un site différent sur le même serveur.
             if name.eq_ignore_ascii_case("host") {
@@ -184,40 +269,11 @@ impl Network {
         if let Some(body) = body {
             request = request.body(body);
         }
-        // L'adresse peut contenir un jeton : ne pas la répéter dans l'erreur.
-        let mut response = request
-            .send()
-            .await
-            .map_err(|error| error.without_url().to_string())?;
-        let status = response.status().as_u16();
-        let headers = response
-            .headers()
-            .iter()
-            .map(|(name, value)| {
-                let value = String::from_utf8_lossy(value.as_bytes()).into_owned();
-                (name.as_str().to_owned(), value)
-            })
-            .collect();
-        let mut body = Vec::new();
-        while let Some(chunk) = response
-            .chunk()
-            .await
-            .map_err(|error| error.without_url().to_string())?
-        {
-            if body.len() + chunk.len() > MAX_BODY {
-                return Err(tr!("réponse trop volumineuse").to_owned());
-            }
-            body.extend_from_slice(&chunk);
-        }
-        Ok(Fetched {
-            status,
-            headers,
-            body,
-        })
+        Ok(request)
     }
 
     pub(crate) async fn connect(&mut self, url: &str) -> Result<u32, String> {
-        let url = self.check(url, ["ws", "wss"])?;
+        let (url, permit) = self.check(url, Means::Websocket)?;
         self.sockets.retain(|_, sender| !sender.is_closed());
         if self.sockets.len() >= MAX_SOCKETS {
             return Err(tr!("trop de connexions ouvertes").to_owned());
@@ -231,11 +287,15 @@ impl Network {
         let config = WebSocketConfig::default()
             .max_message_size(Some(MAX_BODY))
             .max_frame_size(Some(MAX_BODY));
-        let connect = tokio_tungstenite::connect_async_with_config(request, Some(config), true);
+        let connect = async {
+            let stream = dial(&url, permit).await?;
+            client_async_tls_with_config(request, stream, Some(config), None)
+                .await
+                .map_err(|error| error.to_string())
+        };
         let (socket, _response) = timeout(REQUEST_TIMEOUT, connect)
             .await
-            .map_err(|_elapsed| tr!("connexion trop lente").to_owned())?
-            .map_err(|error| error.to_string())?;
+            .map_err(|_elapsed| tr!("connexion trop lente").to_owned())??;
 
         let id = self.next;
         self.next += 1;
@@ -299,25 +359,73 @@ fn room_for(message: &str) -> u32 {
     u32::try_from(message.len() / 1024 + 1).map_or(WAITING, |size| size.min(WAITING))
 }
 
-/// Compare l'hôte et le port. Une entrée sans port n'approuve que le port habituel.
-fn is_approved(url: &Url, hosts: &[String]) -> bool {
-    let Some(host) = url.host_str() else {
-        return false;
-    };
-    let usual = matches!(
-        (url.scheme(), url.port_or_known_default()),
-        ("http" | "ws", Some(80)) | ("https" | "wss", Some(443))
-    );
-    let full = url
-        .port_or_known_default()
-        .map(|port| format!("{host}:{port}"));
-    hosts.iter().any(|approved| {
-        let approved = approved.trim();
-        (usual && approved.eq_ignore_ascii_case(host))
-            || full
-                .as_ref()
-                .is_some_and(|full| approved.eq_ignore_ascii_case(full))
+/// Envoie une requête et lit toute sa réponse.
+async fn receive(request: RequestBuilder) -> Result<Fetched, String> {
+    // L'adresse peut contenir un jeton : ne pas la répéter dans l'erreur.
+    let mut response = request
+        .send()
+        .await
+        .map_err(|error| error.without_url().to_string())?;
+    let status = response.status().as_u16();
+    let headers = response
+        .headers()
+        .iter()
+        .map(|(name, value)| {
+            let value = String::from_utf8_lossy(value.as_bytes()).into_owned();
+            (name.as_str().to_owned(), value)
+        })
+        .collect();
+    let mut body = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|error| error.without_url().to_string())?
+    {
+        if body.len() + chunk.len() > MAX_BODY {
+            return Err(tr!("réponse trop volumineuse").to_owned());
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(Fetched {
+        status,
+        headers,
+        body,
     })
+}
+
+/// Se connecte à `url` ; ce qu'une étoile permet doit être sur Internet.
+async fn dial(url: &Url, permit: Permit) -> Result<TcpStream, String> {
+    let host = url.host_str().unwrap_or_default();
+    let port = url.port().or_else(|| usual_port(url.scheme()));
+    let found = lookup_host((host.trim_matches(['[', ']']), port.unwrap_or_default())).await;
+    let found: Vec<SocketAddr> = found
+        .map_err(|error| error.to_string())?
+        .filter(|address| permit == Permit::Named || is_public(address.ip()))
+        .collect();
+    if found.is_empty() {
+        return Err(tr!("hôte non approuvé : {host}", host));
+    }
+    let stream = TcpStream::connect(&*found).await;
+    let stream = stream.map_err(|error| error.to_string())?;
+    drop(stream.set_nodelay(true));
+    Ok(stream)
+}
+
+/// Cherche des noms, et cache ceux qui mènent à la maison.
+struct Outside;
+
+impl Resolve for Outside {
+    fn resolve(&self, name: Name) -> Resolving {
+        Box::pin(async move {
+            let found = lookup_host((name.as_str(), 0)).await?;
+            let found: Vec<SocketAddr> = found.filter(|address| is_public(address.ip())).collect();
+            if found.is_empty() {
+                let host = name.as_str();
+                return Err(tr!("hôte non approuvé : {host}", host).into());
+            }
+            Ok(Box::new(found.into_iter()) as Addrs)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -328,30 +436,48 @@ mod tests {
     async fn attend_que_le_reseau_mene_quelque_part() {
         let start = std::time::Instant::now();
         let long = Duration::from_mins(1);
-        ready(Vec::new(), long).await;
-        ready(vec!["127.0.0.1:8123".to_owned()], long).await;
-        ready(vec!["localhost".to_owned()], long).await;
+        ready(Reach::default(), long).await;
+        ready(Reach::new(["127.0.0.1:8123"]), long).await;
+        ready(Reach::new(["localhost"]), long).await;
         assert!(start.elapsed() < long / 2, "déjà là");
         let start = std::time::Instant::now();
         let limit = Duration::from_millis(600);
-        ready(vec!["absent.invalid".to_owned()], limit).await;
+        ready(Reach::new(["absent.invalid"]), limit).await;
         assert!(start.elapsed() >= limit, "attend jusqu'à la limite");
     }
 
     #[test]
-    fn hotes_approuves() {
-        let hosts = ["api.exemple.ca".to_owned(), "ha.local:8123".to_owned()];
-        let approved = |url: &str| is_approved(&Url::parse(url).unwrap(), &hosts);
-        assert!(approved("https://API.exemple.ca/x"));
-        assert!(approved("ws://ha.local:8123/api"));
-        for url in [
-            "https://api.exemple.ca:8443/",
-            "https://api.exemple.ca.pirate.net/",
-            "https://api.exemple.ca@pirate.net/",
-            "http://ha.local/",
-            "http://localhost:8080/",
+    fn dit_quel_moyen_manque() {
+        let (network, _inbox) = Network::new(Reach::new(["ha.local:8123", "a.ca media"])).unwrap();
+        network
+            .check("http://ha.local:8123/api", Means::Http)
+            .unwrap();
+        network
+            .check("ws://ha.local:8123/api", Means::Websocket)
+            .unwrap();
+        for (url, words) in [
+            (
+                "https://a.ca/x",
+                "approuvé pour « media », pas pour « http »",
+            ),
+            ("https://a.ca@pirate.net/", "hôte non approuvé : pirate.net"),
+            ("http://ha.local/", "hôte non approuvé"),
+            ("rtsp://a.ca/", "protocole non permis"),
         ] {
-            assert!(!approved(url), "{url}");
+            let error = network.check(url, Means::Http).unwrap_err();
+            assert!(error.contains(words), "{url} : {error}");
         }
+    }
+
+    #[tokio::test]
+    async fn l_etoile_ne_mene_pas_a_la_maison() {
+        let (mut network, _inbox) = Network::new(Reach::new(["http://* http websocket"])).unwrap();
+        // Un nom d'Internet pourrait mener ici ; `localhost` en tient lieu.
+        let answer = network
+            .request("GET", "http://localhost:9/", Vec::new(), None)
+            .await;
+        answer.unwrap_err();
+        let answer = network.connect("ws://localhost:9/").await;
+        assert!(answer.unwrap_err().contains("non approuvé"));
     }
 }

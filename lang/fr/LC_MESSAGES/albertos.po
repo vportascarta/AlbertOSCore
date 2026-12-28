@@ -40,6 +40,21 @@ msgstr "API {contract}, non prise en charge : mets ce module à jour"
 msgid "API {contract}, prise en charge"
 msgstr "API {contract}, prise en charge"
 
+msgid "ATTENTION : envoyer ce qu’il sait sans chiffrement, à n’importe quel site"
+msgstr "ATTENTION : envoyer ce qu’il sait sans chiffrement, à n’importe quel site"
+
+msgid "ATTENTION : envoyer ce qu’il sait à n’importe quel site d’Internet"
+msgstr "ATTENTION : envoyer ce qu’il sait à n’importe quel site d’Internet"
+
+msgid "ATTENTION : joindre tous les services de {host}"
+msgstr "ATTENTION : joindre tous les services de {host}"
+
+msgid "ATTENTION : jouer un média de n’importe quel site, ce qui peut cacher quelques données"
+msgstr "ATTENTION : jouer un média de n’importe quel site, ce qui peut cacher quelques données"
+
+msgid "ATTENTION : jouer un média non chiffré, que le réseau peut lire ou changer"
+msgstr "ATTENTION : jouer un média non chiffré, que le réseau peut lire ou changer"
+
 msgid "Abricot"
 msgstr "Abricot"
 
@@ -421,6 +436,9 @@ msgstr "LLM de repli"
 msgid "LLM principal en panne, essai du repli"
 msgstr "LLM principal en panne, essai du repli"
 
+msgid "La lecture s’est arrêtée"
+msgstr "La lecture s’est arrêtée"
+
 msgid "La mise à jour a été refusée."
 msgstr "La mise à jour a été refusée."
 
@@ -709,6 +727,9 @@ msgstr "Pas de tuile reçue : regarde le journal si tu en attendais une."
 msgid "Passerelle"
 msgstr "Passerelle"
 
+msgid "Photo illisible"
+msgstr "Photo illisible"
+
 msgid "Pilote"
 msgstr "Pilote"
 
@@ -925,6 +946,9 @@ msgstr "administration indisponible"
 msgid "administration ouverte"
 msgstr "administration ouverte"
 
+msgid "adresse incomplète : {address}"
+msgstr "adresse incomplète : {address}"
+
 msgid "adresse invalide : {error}"
 msgstr "adresse invalide : {error}"
 
@@ -1018,6 +1042,9 @@ msgstr "ce module n'est plus installé"
 msgid "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 msgstr "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 
+msgid "ce module n’a pas demandé à ouvrir des médias"
+msgstr "ce module n’a pas demandé à ouvrir des médias"
+
 msgid "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
 msgstr "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
 
@@ -1026,6 +1053,9 @@ msgstr "ce module suit l’API {version}, trop récente : mets d’abord AlbertO
 
 msgid "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
 msgstr "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
+
+msgid "ce média n’est plus ouvert"
+msgstr "ce média n’est plus ouvert"
 
 msgid "cette heure est déjà passée"
 msgstr "cette heure est déjà passée"
@@ -1111,6 +1141,9 @@ msgstr "demain à {hour}"
 msgid "demande de l'écran en échec"
 msgstr "demande de l'écran en échec"
 
+msgid "demande {request}, la réponse suivra"
+msgstr "demande {request}, la réponse suivra"
+
 msgid "description du module illisible"
 msgstr "description du module illisible"
 
@@ -1173,6 +1206,12 @@ msgstr "erreur inconnue"
 
 msgid "espagnol"
 msgstr "espagnol"
+
+msgid "examen de {place}"
+msgstr "examen de {place}"
+
+msgid "favoris non enregistrés"
+msgstr "favoris non enregistrés"
 
 msgid "fichier de module illisible"
 msgstr "fichier de module illisible"
@@ -1239,6 +1278,15 @@ msgstr "il manque « minutes »"
 
 msgid "il y en a plusieurs, donne « id » :\n{list}"
 msgstr "il y en a plusieurs, donne « id » :\n{list}"
+
+msgid "image de notification trop lourde : 1 Mo au plus"
+msgstr "image de notification trop lourde : 1 Mo au plus"
+
+msgid "image de {place}"
+msgstr "image de {place}"
+
+msgid "image de {size} octets"
+msgstr "image de {size} octets"
 
 msgid "image illisible"
 msgstr "image illisible"
@@ -1321,6 +1369,9 @@ msgstr "le module ne répond pas"
 msgid "le module ne s'est pas décrit"
 msgstr "le module ne s'est pas décrit"
 
+msgid "le module n’a pas nommé cet élément"
+msgstr "le module n’a pas nommé cet élément"
+
 msgid "le module redémarre, réessaie bientôt"
 msgstr "le module redémarre, réessaie bientôt"
 
@@ -1329,6 +1380,12 @@ msgstr "le module s'est arrêté"
 
 msgid "le service a fermé la connexion"
 msgstr "le service a fermé la connexion"
+
+msgid "lecture interrompue"
+msgstr "lecture interrompue"
+
+msgid "les médias ne sont pas disponibles"
+msgstr "les médias ne sont pas disponibles"
 
 msgid "liste inconnue : {list}"
 msgstr "liste inconnue : {list}"
@@ -1423,6 +1480,12 @@ msgstr "moteur de modules indisponible"
 msgid "moteurs vocaux arrêtés, nouvel essai bientôt"
 msgstr "moteurs vocaux arrêtés, nouvel essai bientôt"
 
+msgid "média refusé"
+msgstr "média refusé"
+
+msgid "média {id}"
+msgstr "média {id}"
+
 msgid "niveau hors de 0 à 100"
 msgstr "niveau hors de 0 à 100"
 
@@ -1471,8 +1534,14 @@ msgstr "outil mal décrit : {name}"
 msgid "outil {tool}"
 msgstr "outil {tool}"
 
+msgid "ouverture de {place}"
+msgstr "ouverture de {place}"
+
 msgid "ouverture de {url}"
 msgstr "ouverture de {url}"
+
+msgid "ouvrir des médias quand tu le demandes"
+msgstr "ouvrir des médias quand tu le demandes"
 
 msgid "page inconnue. Les pages sont : {names}"
 msgstr "page inconnue. Les pages sont : {names}"
@@ -1488,6 +1557,9 @@ msgstr "portugais"
 
 msgid "priorité du son refusée"
 msgstr "priorité du son refusée"
+
+msgid "proposer des médias : {title}"
+msgstr "proposer des médias : {title}"
 
 msgid "protocole non permis : {scheme}"
 msgstr "protocole non permis : {scheme}"
@@ -1522,6 +1594,9 @@ msgstr "reçu sur la connexion {socket}"
 msgid "rien de particulier"
 msgstr "rien de particulier"
 
+msgid "rien à ouvrir"
+msgstr "rien à ouvrir"
+
 msgid "réglage inutilisable"
 msgstr "réglage inutilisable"
 
@@ -1545,6 +1620,9 @@ msgstr "réponse trop longue : ajoute LIMIT à la requête"
 
 msgid "réponse trop volumineuse"
 msgstr "réponse trop volumineuse"
+
+msgid "réponse à la demande {request}"
+msgstr "réponse à la demande {request}"
 
 msgid "répétition inconnue : {other}"
 msgstr "répétition inconnue : {other}"
@@ -1591,6 +1669,12 @@ msgstr "today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ. Absent : 
 msgid "tous les jours"
 msgstr "tous les jours"
 
+msgid "tout Internet, chiffré"
+msgstr "tout Internet, chiffré"
+
+msgid "tout Internet, non chiffré"
+msgstr "tout Internet, non chiffré"
+
 msgid "toutes les 24 heures"
 msgstr "toutes les 24 heures"
 
@@ -1612,6 +1696,9 @@ msgstr "traces de la conversation inconnues"
 msgid "travail en arrière-plan en échec"
 msgstr "travail en arrière-plan en échec"
 
+msgid "trop de boutons : {max} au plus"
+msgstr "trop de boutons : {max} au plus"
+
 msgid "trop de boutons sur une ligne : {buttons}, maximum {max}"
 msgstr "trop de boutons sur une ligne : {buttons}, maximum {max}"
 
@@ -1620,6 +1707,9 @@ msgstr "trop de canaux de notification"
 
 msgid "trop de connexions ouvertes"
 msgstr "trop de connexions ouvertes"
+
+msgid "trop de demandes en cours"
+msgstr "trop de demandes en cours"
 
 msgid "trop de messages en attente"
 msgstr "trop de messages en attente"
@@ -1650,6 +1740,9 @@ msgstr "un autre module installé porte presque le même nom : retire-le d'abord
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
+
+msgid "un média ne s’ouvre que si la personne le demande"
+msgstr "un média ne s’ouvre que si la personne le demande"
 
 msgid "une notification a un titre"
 msgstr "une notification a un titre"
@@ -1707,6 +1800,9 @@ msgstr "{field} trop grand : {length}"
 
 msgid "{gigabytes} Go"
 msgstr "{gigabytes} Go"
+
+msgid "{host} est approuvé pour « {other} », pas pour « {means} »"
+msgstr "{host} est approuvé pour « {other} », pas pour « {means} »"
 
 msgid "{hours} h {minutes}"
 msgstr "{hours} h {minutes}"

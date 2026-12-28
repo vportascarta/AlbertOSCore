@@ -163,7 +163,7 @@ async fn approbation_et_reglages() {
     assert_eq!(theme, find("ocean").colors());
     assert_eq!(
         seen,
-        json!({ "language": "fr", "mot": "défaut", "source": "" })
+        json!({ "language": "fr", "lists": {}, "mot": "défaut", "source": "" })
     );
 
     // Un réglage refusé laisse la version précédente en marche.
@@ -486,7 +486,12 @@ async fn une_liste_se_regle_hors_de_l_assistant() {
     bench.until(State::Running).await;
     let edit = async |list: &str, gesture| {
         let arguments = json!({ "values": { "mot": "été" } });
-        bench.modules.edit("essai", list, gesture, &arguments).await
+        let edited = bench
+            .modules
+            .edit("essai", list, gesture, &arguments)
+            .await?;
+        assert_eq!(edited.grant, None, "rien à retenir");
+        Ok::<_, albertos_core::Error>(edited.answer)
     };
     let items = edit("mots", Gesture::List).await.unwrap();
     assert_eq!(items[0]["title"], "Un");
@@ -726,15 +731,15 @@ async fn une_beta_du_contrat_ne_va_qu_avec_elle_meme() {
     let engine = Engine::default();
     let component = Component::from_file(&engine, albertos_test::module("essai")).unwrap();
     for (offered, accepted) in [
-        ("1.0.0-beta.1", true),
-        ("1.0.0-beta.2", false),
+        ("1.0.0-beta.2", true),
+        ("1.0.0-beta.3", false),
         ("1.0.0", false),
     ] {
         let mut linker = Linker::<Later>::new(&engine);
         wasmtime_wasi::p2::add_to_linker_async(&mut linker).unwrap();
         for (name, item) in component.component_type().imports(&engine) {
             let (Some(interface), ComponentItem::ComponentInstance(instance)) =
-                (name.strip_suffix("@1.0.0-beta.1"), item.ty)
+                (name.strip_suffix("@1.0.0-beta.2"), item.ty)
             else {
                 continue;
             };
@@ -761,4 +766,133 @@ async fn une_beta_du_contrat_ne_va_qu_avec_elle_meme() {
             );
         }
     }
+}
+
+/// Répond « bonjour » à toute requête, après `delay`.
+async fn greeter(delay: Duration) -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let mut head = [0; 1_024];
+            let _read = stream.read(&mut head).await;
+            sleep(delay).await;
+            let answer = "HTTP/1.1 200 OK\r\nContent-Length: 7\r\nConnection: close\r\n\r\nbonjour";
+            drop(stream.write_all(answer.as_bytes()).await);
+        }
+    });
+    port
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn une_adresse_de_liste_est_permise_et_son_secret_reste_ici() {
+    let port = greeter(Duration::ZERO).await;
+    let mut wanted = config("essai", &[], &[]);
+    let bench = Bench::new(&wanted);
+    bench.until(State::Running).await;
+    let url = format!("http://127.0.0.1:{port}/");
+    // Hors du geste, l'adresse reste interdite.
+    let refused = bench.call("http", json!(url)).await.unwrap_err();
+    assert!(refused.contains("non approuvé"), "{refused}");
+    let edit = async |gesture, arguments: Value| {
+        bench
+            .modules
+            .edit("essai", "lieux", gesture, &arguments)
+            .await
+    };
+    let values = json!({ "values": { "url": url, "pass": "secret-1" } });
+    let checked = edit(Gesture::Check, values.clone()).await.unwrap();
+    assert_eq!(
+        (&checked.answer["note"], checked.grant),
+        (&json!("bonjour"), None)
+    );
+    let (key, grant) = edit(Gesture::Save, values).await.unwrap().grant.unwrap();
+    let grant = grant.unwrap();
+    assert_eq!(
+        (key.as_str(), grant.hosts.as_slice()),
+        ("lieux/7", &["127.0.0.1:* http media".to_owned()][..])
+    );
+    assert_eq!(grant.secrets["pass"].reveal(), "secret-1");
+
+    // Une fois retenue, l'adresse est permise et le module reçoit le mot de passe.
+    let module = wanted.modules.get_mut("essai").unwrap();
+    module.grants.insert(key, grant);
+    bench.modules.set_config(&wanted);
+    let allowed = async {
+        while bench.call("http", json!(url)).await.is_err() {
+            sleep(Duration::from_millis(50)).await;
+        }
+    };
+    timeout(Duration::from_secs(10), allowed).await.unwrap();
+    let seen: Value =
+        serde_json::from_str(&bench.call("config", json!({})).await.unwrap()).unwrap();
+    assert_eq!(seen["lists"]["lieux"]["7"]["pass"], "secret-1");
+    // La page sait seulement qu'il existe, même si le module le rend.
+    let items = edit(Gesture::List, json!({})).await.unwrap().answer;
+    assert_eq!(
+        (&items[0]["values"]["pass"], &items[0]["secrets"]),
+        (&json!(""), &json!(["pass"]))
+    );
+    // Laissé vide, il est gardé ; une autre adresse ne l'emporte pas.
+    for (url, kept) in [(url.as_str(), true), ("http://127.0.0.2/", false)] {
+        let same = json!({ "id": "7", "values": { "url": url, "pass": "" } });
+        let grant = edit(Gesture::Save, same)
+            .await
+            .unwrap()
+            .grant
+            .unwrap()
+            .1
+            .unwrap();
+        assert_eq!(grant.secrets.contains_key("pass"), kept, "{url}");
+    }
+    let gone = edit(Gesture::Delete, json!({ "id": "7" })).await.unwrap();
+    assert_eq!(gone.grant, Some(("lieux/7".to_owned(), None)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn une_longue_attente_ne_bloque_pas_le_module() {
+    let port = greeter(Duration::from_millis(1_800)).await;
+    let mut bench = Bench::new(&config("essai", &[format!("127.0.0.1:{port}")], &[]));
+    bench.until(State::Running).await;
+    let url = json!(format!("http://127.0.0.1:{port}/"));
+    let request = bench.call("attend", url.clone()).await.unwrap();
+    // Plus long que la limite d'un appel : le module répond pourtant tout de suite.
+    assert_eq!(bench.call("compte", json!({})).await.unwrap(), "1");
+    bench.tile(&format!("réponse {request} 200")).await;
+    for _ in 0..4 {
+        bench.call("attend", url.clone()).await.unwrap();
+    }
+    let refused = bench.call("attend", url).await.unwrap_err();
+    assert!(refused.contains("trop de demandes"), "{refused}");
+    // Une adresse refusée l'est tout de suite.
+    let away = bench.call("attend", json!("http://autre.ca/")).await;
+    assert!(away.unwrap_err().contains("non approuvé"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn une_notification_porte_une_image_et_un_bouton() {
+    let mut bench = Bench::new(&config("essai", &[], &[]));
+    bench.until(State::Running).await;
+    bench.call("annonce", json!("voir")).await.unwrap();
+    let rang = async {
+        loop {
+            if let Some(Event::Rang(notice)) = bench.events.recv().await {
+                return notice;
+            }
+        }
+    };
+    let notice = timeout(Duration::from_secs(5), rang).await.unwrap();
+    assert_eq!(notice.picture.unwrap().0.as_slice(), [0xFF, 0xD8]);
+    assert_eq!(notice.buttons[0].label, "Voir");
+    bench.modules.action("essai", &notice.buttons[0].id);
+    bench.tile("action voir").await;
+    // Sans lecteur, un média se refuse avec une phrase.
+    let refused = bench
+        .call("image", json!("http://a.ca/x"))
+        .await
+        .unwrap_err();
+    assert_eq!(refused, "les médias ne sont pas disponibles");
 }

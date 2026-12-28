@@ -1229,7 +1229,15 @@ fn card(widget: Widget) -> Card {
 }
 
 fn decode(data: &str) -> anyhow::Result<Image> {
-    let bytes = BASE64_STANDARD.decode(data)?;
+    decode_bytes(&BASE64_STANDARD.decode(data)?)
+}
+
+/// Lit une image JPEG ou PNG, dont la taille est bornée.
+///
+/// # Errors
+///
+/// Échoue si elle est illisible ou trop grande.
+pub fn decode_bytes(bytes: &[u8]) -> anyhow::Result<Image> {
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format()?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(MAX_IMAGE_SIDE);

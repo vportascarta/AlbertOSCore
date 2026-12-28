@@ -16,6 +16,7 @@ use std::time::Duration;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
+use bindings::albertos::module::http::Response;
 use bindings::albertos::module::notifications;
 use bindings::exports::albertos::module::guest::{Guest, Reply};
 use serde_json::{Value, json};
@@ -213,6 +214,7 @@ impl Guest for Demo {
         Ok(Reply {
             summary: summary.to_owned(),
             widgets: Value::Array(widgets).to_string(),
+            images: Vec::new(),
         })
     }
 
@@ -324,6 +326,10 @@ impl Guest for Demo {
     }
 
     fn on_close(_socket: u32) {}
+
+    fn on_response(_request: u32, _answer: Result<Response, String>) -> bool {
+        false
+    }
 }
 
 bindings::export!(Demo with_types_in bindings);

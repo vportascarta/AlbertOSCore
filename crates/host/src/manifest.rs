@@ -1,5 +1,8 @@
+use std::collections::BTreeSet;
+
 use albertos_core::Error;
 use albertos_core::config::{Channel, ChannelMode, ToolMode};
+use albertos_core::reach::{Means, Rule, Width};
 use albertos_i18n::tr;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -41,10 +44,14 @@ pub struct Choice {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "AccessForm")]
 pub struct Access {
-    /// Sous la forme `hôte` ou `hôte:port`.
+    /// Règle entière, comme `api.ca` ou `https://* media` : c'est elle que l'on approuve.
     pub host: String,
     /// À quoi il sert, pour décider en connaissance de cause.
     pub why: String,
+    /// Moyens de l'API par lesquels il sera joint.
+    pub means: BTreeSet<Means>,
+    /// Largeur, pour avertir ; absente si la règle est mal écrite et ne permettra rien.
+    pub width: Option<Width>,
 }
 
 /// Un module peut donner l'hôte seul.
@@ -56,17 +63,24 @@ enum AccessForm {
         host: String,
         #[serde(default)]
         why: String,
+        #[serde(default, rename = "for")]
+        means: BTreeSet<Means>,
     },
 }
 
 impl From<AccessForm> for Access {
     fn from(form: AccessForm) -> Self {
-        match form {
-            AccessForm::Host(host) => Self {
-                host,
-                why: String::new(),
-            },
-            AccessForm::Full { host, why } => Self { host, why },
+        let (host, why, means) = match form {
+            AccessForm::Host(host) => (host, String::new(), BTreeSet::new()),
+            AccessForm::Full { host, why, means } => (host, why, means),
+        };
+        let host = Rule::write(&host, &means);
+        let rule = Rule::parse(&host);
+        Self {
+            means: rule.as_ref().map_or(means, |rule| rule.means().clone()),
+            width: rule.map(|rule| rule.width()),
+            host,
+            why,
         }
     }
 }
@@ -93,6 +107,41 @@ pub struct Setting {
     /// Outil que ce réglage concerne ; vide pour tout le module.
     #[serde(default)]
     pub tool: String,
+    /// Moyens de joindre l'hôte d'une adresse.
+    #[serde(flatten)]
+    pub link: Link,
+}
+
+/// Ce qu'enregistrer une adresse permet.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Link {
+    /// Moyens de l'API ; sans aucun, `http` et `websocket`.
+    #[serde(default, rename = "for", skip_serializing_if = "BTreeSet::is_empty")]
+    pub means: BTreeSet<Means>,
+    /// `all` pour permettre tous les ports de cet appareil.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ports: Option<Ports>,
+}
+
+/// Ports permis avec une adresse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Ports {
+    /// Tous ceux de l'appareil : une caméra répond sur plusieurs.
+    All,
+}
+
+impl Link {
+    /// Règle qui permet l'hôte de `address`, si c'est une adresse.
+    #[must_use]
+    pub fn rule(&self, address: &str) -> Option<String> {
+        let host = crate::modules::host_of(address)?;
+        let host = match self.ports {
+            None => host,
+            Some(Ports::All) => format!("{}:*", host.rsplit_once(':')?.0),
+        };
+        Some(Rule::write(&host, &self.means))
+    }
 }
 
 /// Outil offert au modèle.
@@ -182,9 +231,12 @@ pub struct Field {
     /// Vrai s'il ne peut pas rester vide.
     #[serde(default)]
     pub required: bool,
+    /// Moyens de joindre l'hôte d'une adresse.
+    #[serde(flatten)]
+    pub link: Link,
 }
 
-/// Nature d'un champ. Aucun n'est secret : le module rend ce qu'il a gardé.
+/// Nature d'un champ.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum FieldKind {
@@ -199,6 +251,10 @@ pub enum FieldKind {
     Many,
     /// `yes` ou `no`.
     Toggle,
+    /// Adresse ; l'enregistrer approuve aussi son hôte.
+    Url,
+    /// Mot de passe : `AlbertOS` le garde, le module ne le rend jamais.
+    Secret,
 }
 
 /// Éléments que le module garde et que la personne règle dans l'administration.
@@ -213,6 +269,32 @@ pub struct List {
     pub hint: String,
     /// Champs du formulaire.
     pub fields: Vec<Field>,
+}
+
+/// Ce que le module fait des médias.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Media {
+    /// Vrai s'il ouvre des médias dans la page Média.
+    pub open: bool,
+    /// Présent s'il propose des médias à chercher ou à parcourir.
+    pub source: Option<Offer>,
+}
+
+/// Source de médias, telle que la page Média la montre.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Offer {
+    /// Nom affiché.
+    pub title: String,
+    /// Icône, par son nom.
+    #[serde(default)]
+    pub icon: String,
+    /// Vrai si l'on peut y chercher un texte.
+    #[serde(default)]
+    pub search: bool,
+    /// Vrai si l'on peut la parcourir.
+    #[serde(default)]
+    pub browse: bool,
 }
 
 /// Ce qu'un module dit de lui-même.
@@ -253,6 +335,9 @@ pub struct Manifest {
     /// Listes réglées dans l'administration.
     #[serde(default)]
     pub lists: Vec<List>,
+    /// Ce que le module fait des médias.
+    #[serde(default)]
+    pub media: Media,
 }
 
 fn default_refresh() -> u64 {
@@ -330,7 +415,24 @@ impl Manifest {
             })
         });
         let database = old.database || !self.database;
-        hosts && addresses && channels && tools && database
+        let media = (old.media.open || !self.media.open)
+            && (old.media.source.is_some() || self.media.source.is_none());
+        // Une adresse saisie dans une liste permet son hôte, elle aussi.
+        let links = |manifest: &Self| -> Vec<(String, Link)> {
+            let settings = manifest.settings.iter().filter(is_url);
+            let settings = settings.map(|setting| (setting.key.clone(), setting.link.clone()));
+            let fields = manifest.lists.iter().flat_map(|list| {
+                let urls = list
+                    .fields
+                    .iter()
+                    .filter(|field| field.kind == FieldKind::Url);
+                urls.map(|field| (format!("{}/{}", list.name, field.key), field.link.clone()))
+            });
+            settings.chain(fields).collect()
+        };
+        let known = links(old);
+        let links = links(self).iter().all(|link| known.contains(link));
+        hosts && addresses && channels && tools && database && media && links
     }
 
     /// Titres des outils, tels que la personne les lit.

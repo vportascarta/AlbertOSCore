@@ -40,6 +40,21 @@ msgstr "API {contract}, not supported: update this module"
 msgid "API {contract}, prise en charge"
 msgstr "API {contract}, supported"
 
+msgid "ATTENTION : envoyer ce qu’il sait sans chiffrement, à n’importe quel site"
+msgstr "WARNING: send what it knows unencrypted, to any site"
+
+msgid "ATTENTION : envoyer ce qu’il sait à n’importe quel site d’Internet"
+msgstr "WARNING: send what it knows to any site on the Internet"
+
+msgid "ATTENTION : joindre tous les services de {host}"
+msgstr "WARNING: reach every service on {host}"
+
+msgid "ATTENTION : jouer un média de n’importe quel site, ce qui peut cacher quelques données"
+msgstr "WARNING: play media from any site, which can hide some data"
+
+msgid "ATTENTION : jouer un média non chiffré, que le réseau peut lire ou changer"
+msgstr "WARNING: play unencrypted media, which the network can read or change"
+
 msgid "Abricot"
 msgstr "Apricot"
 
@@ -421,6 +436,9 @@ msgstr "Fallback LLM"
 msgid "LLM principal en panne, essai du repli"
 msgstr "main LLM down, trying the fallback"
 
+msgid "La lecture s’est arrêtée"
+msgstr "Playback stopped"
+
 msgid "La mise à jour a été refusée."
 msgstr "The update was rejected."
 
@@ -709,6 +727,9 @@ msgstr "No tile received: check the log if you expected one."
 msgid "Passerelle"
 msgstr "Gateway"
 
+msgid "Photo illisible"
+msgstr "Unreadable photo"
+
 msgid "Pilote"
 msgstr "Driver"
 
@@ -925,6 +946,9 @@ msgstr "administration unavailable"
 msgid "administration ouverte"
 msgstr "administration open"
 
+msgid "adresse incomplète : {address}"
+msgstr "incomplete address: {address}"
+
 msgid "adresse invalide : {error}"
 msgstr "invalid address: {error}"
 
@@ -1018,6 +1042,9 @@ msgstr "this module is no longer installed"
 msgid "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 msgstr "this module did not ask for a database, or is not approved"
 
+msgid "ce module n’a pas demandé à ouvrir des médias"
+msgstr "this module did not ask to open media"
+
 msgid "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
 msgstr "this module isn’t running: allow it and save its settings"
 
@@ -1026,6 +1053,9 @@ msgstr "this module follows API {version}, which is too new: update AlbertOS fir
 
 msgid "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
 msgstr "this module follows the old API {version}: install its new version, its settings stay"
+
+msgid "ce média n’est plus ouvert"
+msgstr "this media is no longer open"
 
 msgid "cette heure est déjà passée"
 msgstr "this time has already passed"
@@ -1111,6 +1141,9 @@ msgstr "tomorrow at {hour}"
 msgid "demande de l'écran en échec"
 msgstr "request from the screen failed"
 
+msgid "demande {request}, la réponse suivra"
+msgstr "request {request}, the answer will follow"
+
 msgid "description du module illisible"
 msgstr "unreadable module description"
 
@@ -1173,6 +1206,12 @@ msgstr "unknown error"
 
 msgid "espagnol"
 msgstr "Spanish"
+
+msgid "examen de {place}"
+msgstr "examining {place}"
+
+msgid "favoris non enregistrés"
+msgstr "favorites not saved"
 
 msgid "fichier de module illisible"
 msgstr "unreadable module file"
@@ -1239,6 +1278,15 @@ msgstr "“minutes” is missing"
 
 msgid "il y en a plusieurs, donne « id » :\n{list}"
 msgstr "there are several, give “id”:\n{list}"
+
+msgid "image de notification trop lourde : 1 Mo au plus"
+msgstr "notification image too large: 1 MB at most"
+
+msgid "image de {place}"
+msgstr "image from {place}"
+
+msgid "image de {size} octets"
+msgstr "image of {size} bytes"
 
 msgid "image illisible"
 msgstr "unreadable image"
@@ -1321,6 +1369,9 @@ msgstr "the module isn't responding"
 msgid "le module ne s'est pas décrit"
 msgstr "the module didn't describe itself"
 
+msgid "le module n’a pas nommé cet élément"
+msgstr "the module did not name this item"
+
 msgid "le module redémarre, réessaie bientôt"
 msgstr "the module is restarting, try again soon"
 
@@ -1329,6 +1380,12 @@ msgstr "the module stopped"
 
 msgid "le service a fermé la connexion"
 msgstr "the service closed the connection"
+
+msgid "lecture interrompue"
+msgstr "playback interrupted"
+
+msgid "les médias ne sont pas disponibles"
+msgstr "media is not available"
 
 msgid "liste inconnue : {list}"
 msgstr "unknown list: {list}"
@@ -1423,6 +1480,12 @@ msgstr "module engine unavailable"
 msgid "moteurs vocaux arrêtés, nouvel essai bientôt"
 msgstr "voice engines stopped, trying again soon"
 
+msgid "média refusé"
+msgstr "media refused"
+
+msgid "média {id}"
+msgstr "media {id}"
+
 msgid "niveau hors de 0 à 100"
 msgstr "level outside 0 to 100"
 
@@ -1471,8 +1534,14 @@ msgstr "badly described tool: {name}"
 msgid "outil {tool}"
 msgstr "tool {tool}"
 
+msgid "ouverture de {place}"
+msgstr "opening {place}"
+
 msgid "ouverture de {url}"
 msgstr "opening {url}"
+
+msgid "ouvrir des médias quand tu le demandes"
+msgstr "open media when you ask"
 
 msgid "page inconnue. Les pages sont : {names}"
 msgstr "unknown page. The pages are: {names}"
@@ -1488,6 +1557,9 @@ msgstr "Portuguese"
 
 msgid "priorité du son refusée"
 msgstr "sound priority denied"
+
+msgid "proposer des médias : {title}"
+msgstr "offer media: {title}"
 
 msgid "protocole non permis : {scheme}"
 msgstr "protocol not allowed: {scheme}"
@@ -1522,6 +1594,9 @@ msgstr "received on connection {socket}"
 msgid "rien de particulier"
 msgstr "nothing in particular"
 
+msgid "rien à ouvrir"
+msgstr "nothing to open"
+
 msgid "réglage inutilisable"
 msgstr "unusable setting"
 
@@ -1545,6 +1620,9 @@ msgstr "answer too long: add LIMIT to the query"
 
 msgid "réponse trop volumineuse"
 msgstr "reply too large"
+
+msgid "réponse à la demande {request}"
+msgstr "answer to request {request}"
 
 msgid "répétition inconnue : {other}"
 msgstr "unknown repetition: {other}"
@@ -1591,6 +1669,12 @@ msgstr "today, tomorrow, a day such as monday, or a YYYY-MM-DD date. Absent: the
 msgid "tous les jours"
 msgstr "every day"
 
+msgid "tout Internet, chiffré"
+msgstr "the whole Internet, encrypted"
+
+msgid "tout Internet, non chiffré"
+msgstr "the whole Internet, unencrypted"
+
 msgid "toutes les 24 heures"
 msgstr "every 24 hours"
 
@@ -1612,6 +1696,9 @@ msgstr "unknown conversation traces"
 msgid "travail en arrière-plan en échec"
 msgstr "background work failed"
 
+msgid "trop de boutons : {max} au plus"
+msgstr "too many buttons: {max} at most"
+
 msgid "trop de boutons sur une ligne : {buttons}, maximum {max}"
 msgstr "too many buttons on one line: {buttons}, maximum {max}"
 
@@ -1620,6 +1707,9 @@ msgstr "too many notification channels"
 
 msgid "trop de connexions ouvertes"
 msgstr "too many open connections"
+
+msgid "trop de demandes en cours"
+msgstr "too many requests in progress"
 
 msgid "trop de messages en attente"
 msgstr "too many pending messages"
@@ -1650,6 +1740,9 @@ msgstr "another installed module has almost the same name: remove it first"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "a timer lasts from one second to 24 hours; beyond that, set a reminder"
+
+msgid "un média ne s’ouvre que si la personne le demande"
+msgstr "media only opens when the person asks"
 
 msgid "une notification a un titre"
 msgstr "a notification has a title"
@@ -1707,6 +1800,9 @@ msgstr "{field} too large: {length}"
 
 msgid "{gigabytes} Go"
 msgstr "{gigabytes} GB"
+
+msgid "{host} est approuvé pour « {other} », pas pour « {means} »"
+msgstr "{host} is approved for “{other}”, not for “{means}”"
 
 msgid "{hours} h {minutes}"
 msgstr "{hours} h {minutes}"

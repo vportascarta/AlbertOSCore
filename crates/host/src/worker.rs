@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use albertos_core::journal::{Kind, Recorder};
+use albertos_core::reach::Reach;
 use albertos_core::tool::ToolOutput;
 use albertos_core::{Error, Event, widget};
 use albertos_i18n::tr;
@@ -8,7 +9,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
 use wasmtime::component::Component;
 
-use crate::instance::{Failure, Instance, MAX_MEMORY, Notifier, Runtime};
+use crate::instance::{Failure, Granted, Instance, MAX_MEMORY, Notifier, Runtime, Stage};
 use crate::manifest::Manifest;
 use crate::network::{Incoming, ready};
 use crate::storage::Drawer;
@@ -30,6 +31,10 @@ pub(crate) enum Request {
     Call {
         tool: String,
         args: String,
+        /// Vrai si une personne attend la réponse.
+        asked: bool,
+        /// Adresses prêtées le temps de l'appel.
+        lent: Reach,
         reply: oneshot::Sender<Result<ToolOutput, Error>>,
     },
     Action(String),
@@ -42,12 +47,14 @@ pub(crate) struct Program {
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) component: Component,
-    pub(crate) hosts: Vec<String>,
+    pub(crate) reach: Reach,
     pub(crate) settings: String,
     pub(crate) recorder: Recorder,
     pub(crate) notifier: Notifier,
     /// Base du module, s'il en a demandé une.
     pub(crate) drawer: Option<Drawer>,
+    /// Médias de l'appareil, s'il en a.
+    pub(crate) stage: Option<Stage>,
 }
 
 type Running = (Instance, mpsc::Receiver<Incoming>);
@@ -57,10 +64,14 @@ impl Program {
         let start = self.runtime.start(
             &self.id,
             &self.component,
-            self.hosts.clone(),
+            self.reach.clone(),
             MAX_MEMORY,
             self.recorder.clone(),
-            Some((self.notifier.clone(), self.drawer.clone())),
+            Some(Granted {
+                notifier: self.notifier.clone(),
+                drawer: self.drawer.clone(),
+                stage: self.stage.clone(),
+            }),
         );
         let (mut instance, inbox) = start.await?;
         instance.configure(&self.settings).await?;
@@ -119,8 +130,8 @@ impl Worker {
         let mut running = Some(running);
         // Au démarrage de l'appareil, le réseau arrive après les modules : sans lui, la
         // première tuile échouerait. Les demandes, elles, sont servies tout de suite.
-        let hosts = self.program.hosts.clone();
-        let network = ready(hosts, self.program.runtime.limits.network);
+        let reach = self.program.reach.clone();
+        let network = ready(reach, self.program.runtime.limits.network);
         tokio::pin!(network);
         let mut waiting = true;
         loop {
@@ -222,8 +233,14 @@ impl Worker {
 
     async fn serve(&mut self, instance: &mut Instance, request: Request) -> Result<(), Failure> {
         match request {
-            Request::Call { tool, args, reply } => {
-                let (answer, outcome) = match instance.call(&tool, &args).await {
+            Request::Call {
+                tool,
+                args,
+                asked,
+                lent,
+                reply,
+            } => {
+                let (answer, outcome) = match instance.call(&tool, &args, asked, lent).await {
                     Ok(result) => {
                         let output = widget::parse(&result.widgets).map(|widgets| ToolOutput {
                             source: self.program.name.clone(),

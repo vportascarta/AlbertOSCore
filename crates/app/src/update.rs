@@ -106,6 +106,7 @@ pub fn announce(
             "La version {version} est prête à installer.",
             version = status.version
         ),
+        ..Post::default()
     };
     // Déjà vue, même écartée ou avant un redémarrage, elle n'est pas redite.
     reminders.post(post, &Channel::default())

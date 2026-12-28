@@ -898,7 +898,11 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 **Reconnaître un morceau sans titre** (idée du 27 décembre 2026, à approuver) : une autre option, éteinte par défaut, car une empreinte ou un extrait du son part vers un service.
 
 - **Fichiers :** AcoustID, libre et gratuit, avec une clé d'application. Chromaprint calcule l'empreinte dans l'appareil. Il compare des morceaux depuis leur début : il ne convient ni à une radio, ni à l'entrée ligne.
-- **Radio, entrée ligne, « c'est quoi, cette chanson ? » :** un service comme AudD ou ACRCloud, payant, avec la clé de la personne, et seulement quand elle le demande. Prix et conditions à vérifier. Shazam n'a pas d'API officielle pour Linux, à notre connaissance.
+- **Radio, entrée ligne, « c'est quoi, cette chanson ? » (retenu le 27 décembre 2026) :** par la base de Shazam, réécrit en Rust, d'après `songrec` (GPL-3.0).
+  - **L'extrait** vient du son que le lecteur décode déjà : 5 à 8 secondes, en mono 16 kHz, en mémoire. Ni second `ffmpeg`, ni fichier. L'empreinte se calcule dans l'appareil ; elle seule part.
+  - **Le titre ICY d'abord :** beaucoup de stations le donnent. Sans lui, un essai toutes les 30 à 60 secondes au plus, et un seul par morceau reconnu.
+  - **Rien de reconnu** (nouvelles, publicité, animateur) : le dernier titre reste, puis s'efface après quelques minutes.
+  - **Accès non officiel :** il peut cesser de marcher ou être bloqué. La fonction échoue en silence et ralentit ses essais. Elle ne doit rien empêcher d'autre. AudD et ACRCloud, payants, restent l'autre choix.
 - **Jamais le micro :** l'extrait vient du lecteur ou de l'entrée choisie.
 
 #### 18.12 Médias pour le modèle

@@ -143,6 +143,7 @@ pub fn announce(reminders: &Reminders, change: &Change) {
         id: id.to_owned(),
         title,
         body,
+        ..Post::default()
     };
     if let Err(error) = reminders.display(&post, None, false) {
         tracing::warn!(%error, "{}", tr!("notification perdue"));

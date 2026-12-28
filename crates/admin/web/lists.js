@@ -19,7 +19,9 @@ function input(item, values, change) {
   if (item.kind === "choice") return h("wa-select", { label: item.label, hint: item.hint, value, onchange: (event) => write(event.target.value) },
     item.options.map((option) => h("wa-option", { value: option.value }, option.label)));
   if (item.kind === "toggle") return h("wa-switch", { hint: item.hint, checked: value === "yes", onchange: (event) => write(event.target.checked ? "yes" : "no") }, item.label);
-  return h("wa-input", { label: item.label, hint: item.hint, type: item.kind === "time" ? "time" : "text", required: Boolean(item.required), autocomplete: "off", value, oninput: (event) => write(event.target.value ?? "") });
+  // Un mot de passe gardé ne revient pas ici : la page sait seulement qu'il existe.
+  if (item.kind === "secret") return h("wa-input", { label: item.label, hint: item.hint, type: "password", "password-toggle": true, autocomplete: "new-password", placeholder: item.kept ? t("Déjà enregistré ; laisse vide pour le garder") : "", value, oninput: (event) => write(event.target.value ?? "") });
+  return h("wa-input", { label: item.label, hint: item.hint, type: { time: "time", url: "url" }[item.kind] ?? "text", required: Boolean(item.required), autocomplete: "off", value, oninput: (event) => write(event.target.value ?? "") });
 }
 
 /** Section d'une liste de module : ses éléments, puis le formulaire de celui qu'on change. */
@@ -72,12 +74,15 @@ export function list(id, described) {
           await show();
           return;
         }
-        const { note, values: understood } = await api("POST", `${path}/check`, { id: item?.id, values });
+        const { note, values: understood, fields = [] } = await api("POST", `${path}/check`, { id: item?.id, values });
         // La personne a continué d'écrire pendant la recherche.
         if (asked !== turn) return;
         checked = understood ?? values;
         result.replaceChildren(h("wa-callout", { variant: "success", appearance: "outlined", size: "s" }, icon("circle-check", { slot: "icon" }),
-          h("div", {}, (note || t("Tout est bon.")).split("\n").map((line) => h("div", {}, line)), h("p", { class: "about" }, t("Enregistre si c’est bien ça, sinon corrige.")))));
+          h("div", {}, (note || t("Tout est bon.")).split("\n").map((line) => h("div", {}, line)), h("p", { class: "about" }, t("Enregistre si c’est bien ça, sinon corrige.")))),
+          // Réglages que le module n'a pu proposer qu'après avoir joint l'appareil : les
+          // changer ne demande pas de vérifier de nouveau.
+          ...fields.map((field) => input(field, checked, () => {})));
       } catch (error) {
         if (asked === turn) result.replaceChildren(problem(error));
       } finally { send.loading = false; settle(); }
@@ -85,7 +90,7 @@ export function list(id, described) {
     settle();
     box.replaceChildren(h("form", { class: "wa-stack", onsubmit: submit },
       h("h3", { class: "wa-heading-s" }, item ? t("Modifier « {name} »", { name: item.title }) : t("Ajouter")),
-      described.fields.map((field) => input(field, values, change)),
+      described.fields.map((field) => input({ ...field, kept: item?.secrets?.includes(field.key) }, values, change)),
       result,
       h("div", { class: "wa-cluster wa-gap-xs" }, send, h("wa-button", { appearance: "plain", onclick: show }, t("Annuler")))));
     // Le champ se dessine juste après son ajout ; avant, il refuse le curseur.

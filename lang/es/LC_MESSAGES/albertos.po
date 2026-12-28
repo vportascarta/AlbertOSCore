@@ -40,6 +40,21 @@ msgstr "API {contract}, no compatible: actualiza este módulo"
 msgid "API {contract}, prise en charge"
 msgstr "API {contract}, compatible"
 
+msgid "ATTENTION : envoyer ce qu’il sait sans chiffrement, à n’importe quel site"
+msgstr "ATENCIÓN: enviar lo que sabe sin cifrar, a cualquier sitio"
+
+msgid "ATTENTION : envoyer ce qu’il sait à n’importe quel site d’Internet"
+msgstr "ATENCIÓN: enviar lo que sabe a cualquier sitio de Internet"
+
+msgid "ATTENTION : joindre tous les services de {host}"
+msgstr "ATENCIÓN: conectarse a todos los servicios de {host}"
+
+msgid "ATTENTION : jouer un média de n’importe quel site, ce qui peut cacher quelques données"
+msgstr "ATENCIÓN: reproducir contenido de cualquier sitio, lo que puede ocultar algunos datos"
+
+msgid "ATTENTION : jouer un média non chiffré, que le réseau peut lire ou changer"
+msgstr "ATENCIÓN: reproducir contenido sin cifrar, que la red puede leer o cambiar"
+
 msgid "Abricot"
 msgstr "Albaricoque"
 
@@ -421,6 +436,9 @@ msgstr "LLM de reserva"
 msgid "LLM principal en panne, essai du repli"
 msgstr "LLM principal averiado, probando el de reserva"
 
+msgid "La lecture s’est arrêtée"
+msgstr "La reproducción se detuvo"
+
 msgid "La mise à jour a été refusée."
 msgstr "La actualización ha sido rechazada."
 
@@ -709,6 +727,9 @@ msgstr "No se ha recibido ninguna tesela: mira el registro si esperabas una."
 msgid "Passerelle"
 msgstr "Puerta de enlace"
 
+msgid "Photo illisible"
+msgstr "Foto ilegible"
+
 msgid "Pilote"
 msgstr "Controlador"
 
@@ -925,6 +946,9 @@ msgstr "administración no disponible"
 msgid "administration ouverte"
 msgstr "administración abierta"
 
+msgid "adresse incomplète : {address}"
+msgstr "dirección incompleta: {address}"
+
 msgid "adresse invalide : {error}"
 msgstr "dirección no válida: {error}"
 
@@ -1018,6 +1042,9 @@ msgstr "este módulo ya no está instalado"
 msgid "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 msgstr "este módulo no ha pedido una base de datos o no está autorizado"
 
+msgid "ce module n’a pas demandé à ouvrir des médias"
+msgstr "este módulo no pidió abrir contenido multimedia"
+
 msgid "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
 msgstr "este módulo no está en marcha: autorízalo y guarda sus ajustes"
 
@@ -1026,6 +1053,9 @@ msgstr "este módulo sigue la API {version}, demasiado reciente: actualiza prime
 
 msgid "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
 msgstr "este módulo sigue la antigua API {version}: instala su nueva versión, sus ajustes se conservan"
+
+msgid "ce média n’est plus ouvert"
+msgstr "este contenido ya no está abierto"
 
 msgid "cette heure est déjà passée"
 msgstr "esa hora ya ha pasado"
@@ -1111,6 +1141,9 @@ msgstr "mañana a las {hour}"
 msgid "demande de l'écran en échec"
 msgstr "petición de la pantalla fallida"
 
+msgid "demande {request}, la réponse suivra"
+msgstr "solicitud {request}, la respuesta llegará después"
+
 msgid "description du module illisible"
 msgstr "descripción del módulo ilegible"
 
@@ -1173,6 +1206,12 @@ msgstr "error desconocido"
 
 msgid "espagnol"
 msgstr "español"
+
+msgid "examen de {place}"
+msgstr "examen de {place}"
+
+msgid "favoris non enregistrés"
+msgstr "favoritos no guardados"
 
 msgid "fichier de module illisible"
 msgstr "archivo de módulo ilegible"
@@ -1239,6 +1278,15 @@ msgstr "falta «minutes»"
 
 msgid "il y en a plusieurs, donne « id » :\n{list}"
 msgstr "hay varios, da «id»:\n{list}"
+
+msgid "image de notification trop lourde : 1 Mo au plus"
+msgstr "imagen de notificación demasiado grande: 1 MB como máximo"
+
+msgid "image de {place}"
+msgstr "imagen de {place}"
+
+msgid "image de {size} octets"
+msgstr "imagen de {size} bytes"
 
 msgid "image illisible"
 msgstr "imagen ilegible"
@@ -1321,6 +1369,9 @@ msgstr "el módulo no responde"
 msgid "le module ne s'est pas décrit"
 msgstr "el módulo no se ha descrito"
 
+msgid "le module n’a pas nommé cet élément"
+msgstr "el módulo no nombró este elemento"
+
 msgid "le module redémarre, réessaie bientôt"
 msgstr "el módulo se está reiniciando, inténtalo en un momento"
 
@@ -1329,6 +1380,12 @@ msgstr "el módulo se ha detenido"
 
 msgid "le service a fermé la connexion"
 msgstr "el servicio ha cerrado la conexión"
+
+msgid "lecture interrompue"
+msgstr "reproducción interrumpida"
+
+msgid "les médias ne sont pas disponibles"
+msgstr "el contenido multimedia no está disponible"
 
 msgid "liste inconnue : {list}"
 msgstr "lista desconocida: {list}"
@@ -1423,6 +1480,12 @@ msgstr "motor de módulos no disponible"
 msgid "moteurs vocaux arrêtés, nouvel essai bientôt"
 msgstr "motores de voz detenidos, nuevo intento pronto"
 
+msgid "média refusé"
+msgstr "contenido multimedia rechazado"
+
+msgid "média {id}"
+msgstr "contenido {id}"
+
 msgid "niveau hors de 0 à 100"
 msgstr "nivel fuera de 0 a 100"
 
@@ -1471,8 +1534,14 @@ msgstr "herramienta mal descrita: {name}"
 msgid "outil {tool}"
 msgstr "herramienta {tool}"
 
+msgid "ouverture de {place}"
+msgstr "apertura de {place}"
+
 msgid "ouverture de {url}"
 msgstr "apertura de {url}"
+
+msgid "ouvrir des médias quand tu le demandes"
+msgstr "abrir contenido multimedia cuando lo pidas"
 
 msgid "page inconnue. Les pages sont : {names}"
 msgstr "página desconocida. Las páginas son: {names}"
@@ -1488,6 +1557,9 @@ msgstr "portugués"
 
 msgid "priorité du son refusée"
 msgstr "prioridad del sonido denegada"
+
+msgid "proposer des médias : {title}"
+msgstr "ofrecer contenido multimedia: {title}"
 
 msgid "protocole non permis : {scheme}"
 msgstr "protocolo no permitido: {scheme}"
@@ -1522,6 +1594,9 @@ msgstr "recibido por la conexión {socket}"
 msgid "rien de particulier"
 msgstr "nada en particular"
 
+msgid "rien à ouvrir"
+msgstr "nada que abrir"
+
 msgid "réglage inutilisable"
 msgstr "ajuste inutilizable"
 
@@ -1545,6 +1620,9 @@ msgstr "respuesta demasiado larga: añade LIMIT a la consulta"
 
 msgid "réponse trop volumineuse"
 msgstr "respuesta demasiado grande"
+
+msgid "réponse à la demande {request}"
+msgstr "respuesta a la solicitud {request}"
 
 msgid "répétition inconnue : {other}"
 msgstr "repetición desconocida: {other}"
@@ -1591,6 +1669,12 @@ msgstr "today, tomorrow, un día como monday, o una fecha AAAA-MM-DD. Ausente: l
 msgid "tous les jours"
 msgstr "todos los días"
 
+msgid "tout Internet, chiffré"
+msgstr "todo Internet, cifrado"
+
+msgid "tout Internet, non chiffré"
+msgstr "todo Internet, sin cifrar"
+
 msgid "toutes les 24 heures"
 msgstr "cada 24 horas"
 
@@ -1612,6 +1696,9 @@ msgstr "trazas de la conversación desconocidas"
 msgid "travail en arrière-plan en échec"
 msgstr "trabajo en segundo plano fallido"
 
+msgid "trop de boutons : {max} au plus"
+msgstr "demasiados botones: {max} como máximo"
+
 msgid "trop de boutons sur une ligne : {buttons}, maximum {max}"
 msgstr "demasiados botones en una línea: {buttons}, máximo {max}"
 
@@ -1620,6 +1707,9 @@ msgstr "demasiados canales de notificación"
 
 msgid "trop de connexions ouvertes"
 msgstr "demasiadas conexiones abiertas"
+
+msgid "trop de demandes en cours"
+msgstr "demasiadas solicitudes en curso"
 
 msgid "trop de messages en attente"
 msgstr "demasiados mensajes en espera"
@@ -1650,6 +1740,9 @@ msgstr "otro módulo instalado tiene casi el mismo nombre: elimínalo primero"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "un temporizador dura de un segundo a 24 horas; más allá, pon un recordatorio"
+
+msgid "un média ne s’ouvre que si la personne le demande"
+msgstr "un contenido solo se abre si la persona lo pide"
 
 msgid "une notification a un titre"
 msgstr "una notificación tiene un título"
@@ -1707,6 +1800,9 @@ msgstr "{field} demasiado grande: {length}"
 
 msgid "{gigabytes} Go"
 msgstr "{gigabytes} GB"
+
+msgid "{host} est approuvé pour « {other} », pas pour « {means} »"
+msgstr "{host} está aprobado para «{other}», no para «{means}»"
 
 msgid "{hours} h {minutes}"
 msgstr "{hours} h {minutes}"

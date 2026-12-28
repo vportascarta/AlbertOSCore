@@ -663,6 +663,9 @@ impl Assistant {
             Some(_) if !call.arguments.is_object() => Err(Error::tool(tr!(
                 "arguments invalides : un objet JSON est attendu"
             ))),
+            Some((provider, _)) if self.quiet => {
+                provider.call_unseen(&call.name, &call.arguments).await
+            }
             Some((provider, _)) => provider.call(&call.name, &call.arguments).await,
             None => Err(Error::tool(tr!("outil inconnu : {name}", name = call.name))),
         };

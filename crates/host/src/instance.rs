@@ -2,9 +2,14 @@ use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
 use albertos_core::journal::{Kind, Recorder};
-use albertos_core::reminder::{Post, Reminders};
+use albertos_core::media::{Picture, State};
+use albertos_core::reach::Reach;
+use albertos_core::reminder::{Button, Post, Reminders};
 use albertos_core::{Error, widget};
 use albertos_i18n::tr;
+use albertos_media::player::{About, Item};
+use albertos_media::source::Source;
+use albertos_media::studio::Studio;
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 use wasmtime::component::{Component, HasSelf, Linker, ResourceTable};
@@ -12,11 +17,13 @@ use wasmtime::{Config, Engine, ResourceLimiter, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
 use crate::bindings::Module;
-use crate::bindings::albertos::module::{context, database, http, log, notifications, websocket};
+use crate::bindings::albertos::module::{
+    context, database, http, log, media, notifications, websocket,
+};
 use crate::contract::Contract;
 use crate::manifest::Topic;
 use crate::modules::Wanted;
-use crate::network::{Incoming, Network};
+use crate::network::{Fetched, Incoming, Network};
 use crate::storage::{self, Drawer};
 
 pub(crate) use crate::bindings::exports::albertos::module::guest::Reply;
@@ -34,12 +41,17 @@ const MAX_LOG: usize = 1_000;
 /// Longueur de l'identifiant d'une notification.
 const MAX_ID: usize = 200;
 /// Interfaces offertes aux modules, pour `context.supports`.
-const INTERFACES: [&str; 6] = [
+/// Image d'une notification, en octets.
+const MAX_IMAGE: usize = 1024 * 1024;
+/// Boutons d'une notification.
+const MAX_BUTTONS: usize = 3;
+const INTERFACES: [&str; 7] = [
     "log",
     "http",
     "websocket",
     "notifications",
     "database",
+    "media",
     "context",
 ];
 
@@ -102,6 +114,22 @@ struct Host {
     notifier: Option<Notifier>,
     /// Absent aussi si le module n'a pas demandé de base.
     drawer: Option<Drawer>,
+    /// Absent aussi quand l'appareil n'a pas de lecteur.
+    stage: Option<Stage>,
+    /// Vrai pendant un appel que la personne a demandé.
+    asked: bool,
+}
+
+/// Accès d'un module approuvé aux médias.
+#[derive(Debug, Clone)]
+pub(crate) struct Stage {
+    pub(crate) studio: Studio,
+    /// Identifiant du module.
+    pub(crate) owner: String,
+    /// Son nom affiché.
+    pub(crate) name: String,
+    /// Vrai s'il a demandé à ouvrir des médias.
+    pub(crate) opens: bool,
 }
 
 impl WasiView for Host {
@@ -129,10 +157,23 @@ impl notifications::Host for Host {
         title: String,
         body: String,
     ) -> Result<(), String> {
+        self.post(notifications::Notification {
+            channel,
+            id,
+            title,
+            body,
+            image: None,
+            buttons: Vec::new(),
+        })
+        .await
+    }
+
+    async fn post(&mut self, notification: notifications::Notification) -> Result<(), String> {
+        let (channel, id) = (&notification.channel, &notification.id);
         let summary = tr!("notification {channel}/{id}", channel, id);
-        let detail = format!("{title}\n{body}");
+        let detail = format!("{}\n{}", notification.title, notification.body);
         let result = match &self.notifier {
-            Some(notifier) => notifier.post(channel, id, title, body).await,
+            Some(notifier) => notifier.post(notification).await,
             None => Err(tr!("module non approuvé").to_owned()),
         };
         let failed = result.is_err();
@@ -153,6 +194,10 @@ impl notifications::Host for Host {
     }
 }
 
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "le contrat rend toutes les fonctions asynchrones"
+)]
 impl http::Host for Host {
     async fn request(
         &mut self,
@@ -208,11 +253,212 @@ impl http::Host for Host {
             result.is_err(),
             Some(start.elapsed()),
         );
-        result.map(|answer| http::Response {
+        result.map(Into::into)
+    }
+
+    async fn start(
+        &mut self,
+        method: String,
+        url: String,
+        headers: Vec<(String, String)>,
+        body: Option<Vec<u8>>,
+    ) -> Result<u32, String> {
+        let result = self.network.start(&method, &url, headers, body);
+        let detail = match &result {
+            Ok(request) => tr!("demande {request}, la réponse suivra", request),
+            Err(error) => error.clone(),
+        };
+        let summary = format!("{method} {url}");
+        self.recorder
+            .record(Kind::Http, &summary, &detail, result.is_err(), None);
+        result
+    }
+}
+
+impl From<Fetched> for http::Response {
+    fn from(answer: Fetched) -> Self {
+        Self {
             status: answer.status,
             headers: answer.headers,
             body: answer.body,
+        }
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "le contrat rend toutes les fonctions asynchrones"
+)]
+impl media::Host for Host {
+    async fn snapshot(&mut self, source: media::Origin, max_width: u32) -> Result<Vec<u8>, String> {
+        let start = Instant::now();
+        let place = place_of(&source.url);
+        let ready = self
+            .stage()
+            .and_then(|stage| Ok((stage, self.source(source)?)));
+        let result = async {
+            let (stage, source) = ready?;
+            let size = (max_width.min(MAX_SIDE), MAX_SIDE);
+            stage
+                .studio
+                .decoder
+                .still(&source, size, 0.0)
+                .await
+                .map_err(said)
+        };
+        let result = result.await;
+        let detail = match &result {
+            Ok(image) => tr!("image de {size} octets", size = image.len()),
+            Err(error) => error.clone(),
+        };
+        self.note_media(
+            &tr!("image de {place}", place),
+            &detail,
+            result.is_err(),
+            start,
+        );
+        result
+    }
+
+    async fn probe(&mut self, source: media::Origin) -> Result<media::Info, String> {
+        let start = Instant::now();
+        let place = place_of(&source.url);
+        let ready = self
+            .stage()
+            .and_then(|stage| Ok((stage, self.source(source)?)));
+        let result = async {
+            let (stage, source) = ready?;
+            stage.studio.decoder.probe(&source).await.map_err(said)
+        };
+        let result = result.await;
+        let detail = result
+            .as_ref()
+            .map_or_else(Clone::clone, |info| info.codec.clone());
+        self.note_media(
+            &tr!("examen de {place}", place),
+            &detail,
+            result.is_err(),
+            start,
+        );
+        result.map(|info| media::Info {
+            picture: info.picture,
+            sound: info.sound,
+            codec: info.codec,
+            seconds: info.seconds,
         })
+    }
+
+    async fn open(&mut self, source: media::Origin, about: media::About) -> Result<u32, String> {
+        let start = Instant::now();
+        let place = place_of(&source.url);
+        let result = self.open_media(source, about);
+        let detail = match &result {
+            Ok(id) => tr!("média {id}", id),
+            Err(error) => error.clone(),
+        };
+        self.note_media(
+            &tr!("ouverture de {place}", place),
+            &detail,
+            result.is_err(),
+            start,
+        );
+        result
+    }
+
+    async fn update(&mut self, id: u32, about: media::About) -> Result<(), String> {
+        let stage = self.stage()?;
+        let cover = self.cover(about.cover.as_deref());
+        let about = About {
+            title: about.title,
+            subtitle: about.subtitle,
+            cover,
+        };
+        stage
+            .studio
+            .player
+            .update(&stage.owner, id, about)
+            .map_err(said)
+    }
+
+    async fn close(&mut self, id: u32) -> Result<(), String> {
+        let stage = self.stage()?;
+        stage.studio.player.close(&stage.owner, id).map_err(said)
+    }
+
+    async fn status(&mut self, id: u32) -> media::State {
+        let state = self.stage().ok();
+        let state = state.and_then(|stage| stage.studio.player.status(&stage.owner, id));
+        match state {
+            Some(State::Opening) => media::State::Opening,
+            Some(State::Playing) => media::State::Playing,
+            Some(State::Paused) => media::State::Paused,
+            Some(State::Reconnecting) => media::State::Reconnecting,
+            Some(State::Failed(_)) | None => media::State::Closed,
+        }
+    }
+}
+
+/// Côté le plus grand d'une image rendue à un module.
+const MAX_SIDE: u32 = 1_920;
+
+#[expect(clippy::needless_pass_by_value, reason = "sert à `map_err`")]
+fn said(error: Error) -> String {
+    tracing::debug!(%error, "{}", tr!("média refusé"));
+    error.message().to_owned()
+}
+
+/// Hôte d'une adresse, pour le journal : elle peut porter un mot de passe.
+fn place_of(url: &str) -> String {
+    let url = url::Url::parse(url).ok();
+    let host = url.as_ref().and_then(|url| url.host_str());
+    host.unwrap_or("?").to_owned()
+}
+
+impl Host {
+    fn stage(&self) -> Result<Stage, String> {
+        let missing = || tr!("les médias ne sont pas disponibles").to_owned();
+        self.stage.clone().ok_or_else(missing)
+    }
+
+    fn source(&self, stream: media::Origin) -> Result<Source, String> {
+        let reach = self.network.media_reach();
+        Source::address(&stream.url, stream.headers, reach).map_err(said)
+    }
+
+    /// Couverture ; une mauvaise adresse ne doit pas empêcher le son.
+    fn cover(&self, url: Option<&str>) -> Option<Source> {
+        let url = url.filter(|url| !url.is_empty())?;
+        Source::address(url, Vec::new(), self.network.media_reach()).ok()
+    }
+
+    fn open_media(&self, source: media::Origin, about: media::About) -> Result<u32, String> {
+        let stage = self.stage()?;
+        if !stage.opens {
+            return Err(tr!("ce module n’a pas demandé à ouvrir des médias").to_owned());
+        }
+        if !self.asked {
+            let refused = tr!("un média ne s’ouvre que si la personne le demande");
+            return Err(refused.to_owned());
+        }
+        let item = Item {
+            source: self.source(source)?,
+            cover: self.cover(about.cover.as_deref()),
+            cover_url: about.cover.unwrap_or_default(),
+            title: about.title,
+            subtitle: about.subtitle,
+            live: about.live,
+            origin: None,
+        };
+        let player = &stage.studio.player;
+        player
+            .open(&stage.owner, &stage.name, vec![item], 0)
+            .map_err(said)
+    }
+
+    fn note_media(&self, summary: &str, detail: &str, failed: bool, start: Instant) {
+        let duration = Some(start.elapsed());
+        self.recorder
+            .record(Kind::Http, summary, detail, failed, duration);
     }
 }
 
@@ -399,13 +645,21 @@ impl Notifier {
         known.ok_or_else(|| tr!("canal non déclaré : {channel}", channel))
     }
 
-    async fn post(
-        &self,
-        channel: String,
-        id: String,
-        title: String,
-        body: String,
-    ) -> Result<(), String> {
+    async fn post(&self, notification: notifications::Notification) -> Result<(), String> {
+        let notifications::Notification {
+            channel,
+            id,
+            title,
+            body,
+            image,
+            buttons,
+        } = notification;
+        if image.as_ref().is_some_and(|image| image.len() > MAX_IMAGE) {
+            return Err(tr!("image de notification trop lourde : 1 Mo au plus").to_owned());
+        }
+        if buttons.len() > MAX_BUTTONS {
+            return Err(tr!("trop de boutons : {max} au plus", max = MAX_BUTTONS));
+        }
         let topic = self.topic(&channel)?;
         let settings = {
             let wanted = self.wanted.lock().unwrap_or_else(PoisonError::into_inner);
@@ -420,6 +674,14 @@ impl Notifier {
             id: check_id(id)?,
             title,
             body,
+            picture: image.map(|image| Picture(Arc::new(image))),
+            buttons: buttons
+                .into_iter()
+                .map(|button| Button {
+                    id: button.id,
+                    label: button.label,
+                })
+                .collect(),
         };
         let reminders = self.reminders.clone();
         // L'écriture va jusqu'au disque : hors des fils de tokio.
@@ -449,6 +711,13 @@ fn finish(done: Result<Result<(), Error>, tokio::task::JoinError>) -> Result<(),
         Ok(result) => result.map_err(|error| error.message().to_owned()),
         Err(error) => Err(error.to_string()),
     }
+}
+
+/// Ce qu'un module approuvé peut faire de plus.
+pub(crate) struct Granted {
+    pub(crate) notifier: Notifier,
+    pub(crate) drawer: Option<Drawer>,
+    pub(crate) stage: Option<Stage>,
 }
 
 /// Délais appliqués aux modules.
@@ -526,20 +795,21 @@ impl Runtime {
         Contract::of(kind.exports(&self.engine).map(|(name, _)| name))
     }
 
-    /// Crée une instance neuve, qui ne joint que `hosts`.
+    /// Crée une instance neuve, qui ne joint que ce que permet `reach`.
     pub(crate) async fn start(
         &self,
         name: &str,
         component: &Component,
-        hosts: Vec<String>,
+        reach: Reach,
         memory: usize,
         recorder: Recorder,
-        access: Option<(Notifier, Option<Drawer>)>,
+        access: Option<Granted>,
     ) -> Result<(Instance, mpsc::Receiver<Incoming>), Error> {
         self.contract(component)?.check()?;
-        let (notifier, drawer) =
-            access.map_or((None, None), |(notifier, drawer)| (Some(notifier), drawer));
-        let (network, inbox) = Network::new(hosts).map_err(|error| {
+        let (notifier, drawer, stage) = access.map_or((None, None, None), |granted| {
+            (Some(granted.notifier), granted.drawer, granted.stage)
+        });
+        let (network, inbox) = Network::new(reach).map_err(|error| {
             Error::tool(tr!("réseau du module indisponible")).with_source(error)
         })?;
         let host = Host {
@@ -552,6 +822,8 @@ impl Runtime {
             network,
             notifier,
             drawer,
+            stage,
+            asked: false,
         };
         let mut store = Store::new(&self.engine, host);
         store.limiter(|host| &mut host.limits);
@@ -635,13 +907,25 @@ impl Instance {
         result
     }
 
-    pub(crate) async fn call(&mut self, tool: &str, args: &str) -> Result<Reply, Failure> {
+    /// Appelle un outil. `asked` dit que la personne attend la réponse ; `lent` ajoute des
+    /// adresses le temps de l'appel.
+    pub(crate) async fn call(
+        &mut self,
+        tool: &str,
+        args: &str,
+        asked: bool,
+        lent: Reach,
+    ) -> Result<Reply, Failure> {
         let start = Instant::now();
+        self.store.data_mut().asked = asked;
+        self.store.data_mut().network.lend(lent);
         let call = self
             .module
             .albertos_module_guest()
             .call_call(&mut self.store, tool, args);
         let result = flatten(guard(self.limit, call).await);
+        self.store.data_mut().asked = false;
+        self.store.data_mut().network.lend(Reach::default());
         let summary = tr!("outil {tool}", tool);
         self.note(Kind::Tool, &summary, args, start, &result, |reply| {
             format!("{}\n{}", reply.summary, reply.widgets)
@@ -662,11 +946,13 @@ impl Instance {
 
     pub(crate) async fn action(&mut self, id: &str) -> Result<(), Failure> {
         let start = Instant::now();
+        self.store.data_mut().asked = true;
         let call = self
             .module
             .albertos_module_guest()
             .call_on_action(&mut self.store, id);
         let result = flatten(guard(self.limit, call).await);
+        self.store.data_mut().asked = false;
         let summary = tr!("bouton {id}", id);
         self.note(Kind::Action, &summary, "", start, &result, |()| {
             String::new()
@@ -677,7 +963,14 @@ impl Instance {
     /// Transmet un événement réseau ; vrai si la tuile doit changer.
     pub(crate) async fn receive(&mut self, event: Incoming) -> Result<bool, Failure> {
         let start = Instant::now();
+        let event = match event {
+            Incoming::Response(request, answer) => {
+                return self.respond(start, request, answer).await;
+            }
+            event => event,
+        };
         let (summary, sent, result) = match &event {
+            Incoming::Response(..) => return Ok(false),
             Incoming::Message(socket, text, _room) => {
                 let call = self.module.albertos_module_guest().call_on_message(
                     &mut self.store,
@@ -706,6 +999,31 @@ impl Instance {
             }
         };
         self.note(Kind::Socket, &summary, sent, start, &result, |_| {
+            String::new()
+        });
+        result
+    }
+
+    /// Transmet la réponse à une demande faite sans attendre.
+    async fn respond(
+        &mut self,
+        start: Instant,
+        request: u32,
+        answer: Result<Fetched, String>,
+    ) -> Result<bool, Failure> {
+        let sent = match &answer {
+            Ok(answer) => format!("HTTP {}, {} o", answer.status, answer.body.len()),
+            Err(error) => error.clone(),
+        };
+        let answer = answer.map(Into::into);
+        let call = self.module.albertos_module_guest().call_on_response(
+            &mut self.store,
+            request,
+            answer.as_ref().map_err(String::as_str),
+        );
+        let result = guard(self.limit, call).await.map_err(Failure::Crash);
+        let summary = tr!("réponse à la demande {request}", request);
+        self.note(Kind::Http, &summary, &sent, start, &result, |_| {
             String::new()
         });
         result

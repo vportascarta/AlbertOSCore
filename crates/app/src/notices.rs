@@ -15,13 +15,14 @@ use albertos_ui::{
     Channel as ChannelRow, Logic, MainWindow, Notice, NoticeAction, NoticeKind, Page,
     RestMode as Mode, Section, State,
 };
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use tokio::sync::mpsc;
 
 use crate::control::Control;
 use crate::dates::moment;
 use crate::history::local;
 use crate::update;
+use crate::view::decode_bytes;
 
 /// Choix d'un canal, dans l'ordre de la liste à l'écran.
 const MODES: [ChannelMode; 4] = [
@@ -42,6 +43,8 @@ const SNOOZE: Duration = Duration::from_mins(10);
 #[derive(Default)]
 pub struct Notices {
     items: Vec<Reminder>,
+    /// Images des notifications, déjà décodées.
+    pictures: BTreeMap<u64, Image>,
     active: Rc<VecModel<Notice>>,
     upcoming: Rc<VecModel<Notice>>,
     /// Numéro montré en bannière, et depuis quand.
@@ -79,6 +82,18 @@ impl Notices {
 
     /// Remplace la liste.
     pub fn set(&mut self, window: &MainWindow, items: Vec<Reminder>, now: Duration) {
+        self.pictures
+            .retain(|id, _| items.iter().any(|item| item.id == *id));
+        for item in &items {
+            let known = self.items.iter().find(|known| known.id == item.id);
+            let same = known.is_some_and(|known| known.picture == item.picture);
+            if let Some(picture) = item.picture.as_ref().filter(|_| !same) {
+                match decode_bytes(&picture.0) {
+                    Ok(image) => drop(self.pictures.insert(item.id, image)),
+                    Err(error) => tracing::warn!(%error, "{}", tr!("image illisible")),
+                }
+            }
+        }
         self.items = items;
         self.tick(window, now);
     }
@@ -120,7 +135,7 @@ impl Notices {
         for item in &self.items {
             let running = item.kind == Kind::Timer || item.state == Progress::Done;
             let list = if running { &mut active } else { &mut upcoming };
-            list.push(notice(item, time));
+            list.push(notice(item, time, self.pictures.get(&item.id).cloned()));
         }
         // Ce qui attend un geste passe avant ce qui court encore.
         active.sort_by_key(|notice| !notice.done);
@@ -181,7 +196,11 @@ fn replace(model: &VecModel<Notice>, rows: Vec<Notice>) {
     }
 }
 
-fn notice(item: &Reminder, now: u64) -> Notice {
+fn notice(item: &Reminder, now: u64, picture: Option<Image>) -> Notice {
+    let button = |index: usize| {
+        let button = item.buttons.get(index);
+        button.map_or_else(SharedString::default, |button| button.label.as_str().into())
+    };
     let due = moment(&local(item.due), &clock::now());
     let done = item.state == Progress::Done;
     let paused = matches!(item.state, Progress::Paused { .. });
@@ -225,6 +244,11 @@ fn notice(item: &Reminder, now: u64) -> Notice {
         done,
         ringing: item.ringing,
         quiet: item.quiet,
+        pictured: picture.is_some(),
+        picture: picture.unwrap_or_default(),
+        first: button(0),
+        second: button(1),
+        third: button(2),
     }
 }
 
@@ -316,6 +340,7 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
             });
         }
     });
+    connect_buttons(window, control);
     logic.on_clear_notices({
         let control = control.clone();
         move || {
@@ -357,6 +382,39 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
         }
     });
     show(window, control);
+}
+
+/// Un bouton d'un module lui est transmis, et la notification a servi.
+fn connect_buttons(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
+    logic.on_notice_button({
+        let (weak, control) = (window.as_weak(), control.clone());
+        move |id, index| {
+            let all = control.alarms().list();
+            let Some(item) = id
+                .parse()
+                .ok()
+                .and_then(|id: u64| all.iter().find(|item| item.id == id))
+            else {
+                return;
+            };
+            let button = usize::try_from(index)
+                .ok()
+                .and_then(|index| item.buttons.get(index));
+            if let (Some(button), Some((module, _))) = (button, item.key.split_once('/')) {
+                control.modules().action(module, &button.id);
+                if let Some(window) = weak.upgrade() {
+                    window.global::<State>().set_shade(false);
+                }
+            }
+            let (id, control) = (item.id, control.clone());
+            std::thread::spawn(move || {
+                if let Err(error) = control.alarms().act(id, Action::Dismiss) {
+                    control.report(&error);
+                }
+            });
+        }
+    });
 }
 
 /// Change le réglage d'un canal, à partir de celui en vigueur.

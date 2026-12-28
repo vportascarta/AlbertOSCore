@@ -21,9 +21,17 @@ component NoticeButtons inherits HorizontalLayout {
         text: @tr("Voir la mise à jour");
         activated => { Logic.notice(root.notice.id, NoticeAction.open); }
     }
+    for label[index] in [root.notice.first, root.notice.second, root.notice.third]: HorizontalLayout {
+        if label != "": KitButton {
+            control-size: ControlSize.comfortable;
+            intent: index == 0 ? ButtonIntent.primary : ButtonIntent.secondary;
+            text: label;
+            activated => { Logic.notice-button(root.notice.id, index); }
+        }
+    }
     if root.notice.done: KitButton {
         control-size: ControlSize.comfortable;
-        intent: root.notice.kind == NoticeKind.update ? ButtonIntent.secondary : ButtonIntent.primary;
+        intent: root.notice.kind == NoticeKind.update || root.notice.first != "" ? ButtonIntent.secondary : ButtonIntent.primary;
         text: root.notice.ringing && root.notice.kind == NoticeKind.timer ? @tr("Arrêter") : "OK";
         activated => { Logic.notice(root.notice.id, NoticeAction.dismiss); }
     }
@@ -109,6 +117,22 @@ component NoticeText inherits HorizontalLayout {
     }
 }
 
+// Ce qu'a vu une caméra, assez grand pour juger d'un coup d'œil.
+component NoticePicture inherits Rectangle {
+    in property <Notice> notice;
+    height: min(240px, self.width * root.notice.picture.height / max(1, root.notice.picture.width));
+    border-radius: 12px;
+    clip: true;
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.notice.picture;
+        image-fit: contain;
+        accessible-role: image;
+        accessible-label: root.notice.title;
+    }
+}
+
 component NoticeCard inherits Rectangle {
     in property <Notice> notice;
     background: KitThemeContext.current.surface;
@@ -119,6 +143,7 @@ component NoticeCard inherits Rectangle {
         padding: 14px;
         spacing: 12px;
         NoticeText { notice: root.notice; }
+        if root.notice.pictured: NoticePicture { notice: root.notice; }
         if root.notice.kind == NoticeKind.timer && !root.notice.done: KitProgress { value: root.notice.progress; }
         NoticeButtons { notice: root.notice; }
     }
@@ -316,6 +341,7 @@ export component Banner inherits Rectangle {
         padding: 16px;
         spacing: 12px;
         NoticeText { notice: State.banner; shaking: State.ringing && !Look.reduce-motion; }
+        if State.banner.pictured: NoticePicture { notice: State.banner; }
         HorizontalLayout {
             spacing: 12px;
             NoticeButtons { notice: State.banner; }

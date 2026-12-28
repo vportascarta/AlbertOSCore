@@ -26,6 +26,7 @@ use tokio::time::sleep;
 
 use crate::config::{Channel, ChannelMode};
 use crate::database::Database;
+use crate::media::Picture;
 use crate::provider::ToolSpec;
 use crate::tool::{ToolOutput, ToolProvider};
 use crate::{Error, Event, clock};
@@ -151,6 +152,12 @@ pub struct Reminder {
     /// Module, canal et identifiant choisi par le module.
     #[serde(default)]
     pub key: String,
+    /// Image à montrer ; un redémarrage l'oublie.
+    #[serde(skip)]
+    pub picture: Option<Picture>,
+    /// Boutons de la notification d'un module.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buttons: Vec<Button>,
     /// Gardée en silence : ni bannière, ni son.
     #[serde(default)]
     pub quiet: bool,
@@ -182,6 +189,8 @@ impl Reminder {
             task: 0,
             source: String::new(),
             key: String::new(),
+            picture: None,
+            buttons: Vec::new(),
             quiet: false,
             failed: false,
             due,
@@ -242,8 +251,17 @@ pub enum Action {
     RunNow,
 }
 
+/// Bouton d'une notification ; le toucher appelle le module.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Button {
+    /// Identifiant rendu au module.
+    pub id: String,
+    /// Texte affiché.
+    pub label: String,
+}
+
 /// Notification envoyée par un module.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Post {
     /// Identifiant du module.
     pub module: String,
@@ -259,6 +277,10 @@ pub struct Post {
     pub title: String,
     /// Texte, venu de l'extérieur.
     pub body: String,
+    /// Image à montrer.
+    pub picture: Option<Picture>,
+    /// Boutons.
+    pub buttons: Vec<Button>,
 }
 
 impl Post {
@@ -675,6 +697,8 @@ impl Reminders {
             // Toujours affichée : elle change sans sonner de nouveau.
             item.public.title = shorten(&post.title, MAX_TITLE);
             item.public.body = body;
+            item.public.picture.clone_from(&post.picture);
+            item.public.buttons.clone_from(&post.buttons);
             item.public.due = wall();
             self.persist(&item.public);
             drop(items);
@@ -698,6 +722,8 @@ impl Reminders {
         let notice = Reminder {
             body,
             source: post.source.clone(),
+            picture: post.picture.clone(),
+            buttons: post.buttons.clone(),
             key,
             quiet,
             state: State::Done,
@@ -1760,6 +1786,7 @@ mod tests {
             id: id.to_owned(),
             title: "Dentiste".to_owned(),
             body: body.to_owned(),
+            ..Post::default()
         };
         let mode = |mode| Channel {
             mode,

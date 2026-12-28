@@ -41,6 +41,15 @@ pub trait ToolProvider: Send + Sync {
     ///
     /// Échoue si l'outil est inconnu, refuse ses arguments ou n'aboutit pas.
     async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error>;
+
+    /// Exécute l'outil `name` pour une tâche que personne ne regarde.
+    ///
+    /// # Errors
+    ///
+    /// Échoue comme [`ToolProvider::call`].
+    async fn call_unseen(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+        self.call(name, arguments).await
+    }
 }
 
 /// Outils intégrés au core : l'heure et l'affichage de cartes.

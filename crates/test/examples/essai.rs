@@ -7,7 +7,7 @@ mod bindings {
 
 use std::cell::{Cell, RefCell};
 
-use bindings::albertos::module::{context, database, http, notifications, websocket};
+use bindings::albertos::module::{context, database, http, media, notifications, websocket};
 use bindings::exports::albertos::module::guest::{Guest, Reply};
 
 thread_local! {
@@ -18,6 +18,22 @@ thread_local! {
 
 struct Essai;
 
+fn stream(url: &str) -> media::Origin {
+    media::Origin {
+        url: url.trim_matches('"').to_owned(),
+        headers: Vec::new(),
+    }
+}
+
+fn about() -> media::About {
+    media::About {
+        title: "Essai".to_owned(),
+        subtitle: String::new(),
+        cover: None,
+        live: false,
+    }
+}
+
 fn tool(name: &str) -> String {
     format!(r#"{{"name":"{name}","description":"Essai","parameters":{{"type":"object"}}}}"#)
 }
@@ -26,12 +42,12 @@ impl Guest for Essai {
     fn describe() -> String {
         let tools = [
             "compte", "config", "http", "ws", "boucle", "memoire", "panique", "fichier", "notifie",
-            "sql", "lot", "connait", "octets",
+            "sql", "lot", "connait", "octets", "attend", "image", "ouvre", "annonce",
         ]
         .map(tool)
         .join(",");
         format!(
-            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"database":true,"theme":true,"lists":[{{"name":"mots","title":"Mots","fields":[{{"key":"mot","label":"Mot"}}]}}],"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
+            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"database":true,"theme":true,"lists":[{{"name":"mots","title":"Mots","fields":[{{"key":"mot","label":"Mot"}}]}},{{"name":"lieux","title":"Lieux","fields":[{{"key":"url","label":"Adresse","kind":"url","for":["http","media"],"ports":"all"}},{{"key":"pass","label":"Mot de passe","kind":"secret"}}]}}],"media":{{"open":true,"source":{{"title":"Essai","search":true}}}},"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
         )
     }
 
@@ -48,6 +64,42 @@ impl Guest for Essai {
             "@mots/list" => r#"[{"id":"1","title":"Un"}]"#.to_owned(),
             "@mots/check" => args,
             "@mots/save" => return Err("mot refusé".to_owned()),
+            // Rend le mot de passe reçu : l'hôte ne doit pas le laisser passer.
+            "@lieux/list" => r#"[{"id":"7","values":{"url":"x","pass":"fuite"}}]"#.to_owned(),
+            "@lieux/check" => {
+                let url = args
+                    .split(r#""url":""#)
+                    .nth(1)
+                    .and_then(|rest| rest.split('"').next());
+                let answer = http::request("GET", url.unwrap_or_default(), &[], None)?;
+                format!(r#"{{"note":"{answer}"}}"#)
+            }
+            "@lieux/save" => r#"{"id":"7"}"#.to_owned(),
+            "@lieux/delete" => "{}".to_owned(),
+            "@media/search" => args,
+            "attend" => http::start("GET", args.trim_matches('"'), &[], None)?.to_string(),
+            "image" => {
+                let image = media::snapshot(&stream(&args), 100)?;
+                image.starts_with(&[0xFF, 0xD8]).to_string()
+            }
+            "ouvre" => {
+                let id = media::open(&stream(&args), &about())?;
+                format!("{id} {:?}", media::status(id))
+            }
+            "annonce" => {
+                notifications::post(&notifications::Notification {
+                    channel: "infos".to_owned(),
+                    id: "2".to_owned(),
+                    title: "Mouvement".to_owned(),
+                    body: "Cour".to_owned(),
+                    image: Some(vec![0xFF, 0xD8]),
+                    buttons: vec![notifications::Button {
+                        id: args.trim_matches('"').to_owned(),
+                        label: "Voir".to_owned(),
+                    }],
+                })?;
+                String::new()
+            }
             "compte" => {
                 CALLS.set(CALLS.get() + 1);
                 CALLS.get().to_string()
@@ -108,6 +160,7 @@ impl Guest for Essai {
         Ok(Reply {
             summary,
             widgets: String::new(),
+            images: Vec::new(),
         })
     }
 
@@ -125,7 +178,12 @@ impl Guest for Essai {
     }
 
     fn on_action(id: String) -> Result<(), String> {
-        HEARD.set(format!("action {id}"));
+        if let Some(url) = id.strip_prefix("voir:") {
+            let id = media::open(&stream(url), &about())?;
+            HEARD.set(format!("ouvert {id}"));
+        } else {
+            HEARD.set(format!("action {id}"));
+        }
         Ok(())
     }
 
@@ -136,6 +194,14 @@ impl Guest for Essai {
 
     fn on_close(_socket: u32) {
         HEARD.set("fermé".to_owned());
+    }
+
+    fn on_response(request: u32, answer: Result<http::Response, String>) -> bool {
+        HEARD.set(match answer {
+            Ok(answer) => format!("réponse {request} {}", answer.status),
+            Err(error) => format!("échec {request} {error}"),
+        });
+        true
     }
 }
 

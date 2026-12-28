@@ -1,18 +1,20 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
-use albertos_core::config::{Channel, Config, Module as Settings, ToolMode};
+use albertos_core::config::{Channel, Config, Grant, Module as Settings, Secret, ToolMode};
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::provider::ToolSpec;
+use albertos_core::reach::Reach;
 use albertos_core::reminder::{Post, Reminders};
 use albertos_core::theme;
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::widget::{Action, CONSENT, Tone, Widget};
 use albertos_core::{Error, Event};
 use albertos_i18n::tr;
+use albertos_media::studio::Studio;
 use async_trait::async_trait;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -22,8 +24,8 @@ use url::Url;
 use wasmtime::component::Component;
 
 use crate::contract::{Contract, Support};
-use crate::instance::{Limits, MAX_UNKNOWN, Notifier, Runtime};
-use crate::manifest::{Manifest, SettingKind, is_identifier, is_module_id};
+use crate::instance::{Limits, MAX_UNKNOWN, Notifier, Runtime, Stage};
+use crate::manifest::{FieldKind, List, Manifest, SettingKind, is_identifier, is_module_id};
 use crate::storage::Vault;
 use crate::worker::{Handle, Program, Request, spawn};
 
@@ -202,6 +204,7 @@ struct Inner {
     asked: Mutex<Vec<Asked>>,
     reminders: Reminders,
     vault: Vault,
+    studio: OnceLock<Studio>,
 }
 
 /// Ensemble des modules installés.
@@ -254,8 +257,15 @@ impl Modules {
                 changed: Notify::new(),
                 asked: Mutex::default(),
                 reminders,
+                studio: OnceLock::new(),
             }),
         })
+    }
+
+    /// Donne aux modules le lecteur de l'appareil ; à faire avant [`Modules::watch`].
+    pub fn set_studio(&self, studio: Studio) {
+        // Un seul appareil, un seul lecteur : le premier donné reste.
+        drop(self.inner.studio.set(studio));
     }
 
     /// Surveille le dossier et la configuration, sans fin.
@@ -641,7 +651,14 @@ impl Modules {
         let describe = async {
             let recorder = self.inner.journal.recorder(id, []);
             let (mut instance, _inbox) = runtime
-                .start(id, &component, Vec::new(), MAX_UNKNOWN, recorder, None)
+                .start(
+                    id,
+                    &component,
+                    Reach::default(),
+                    MAX_UNKNOWN,
+                    recorder,
+                    None,
+                )
                 .await?;
             let described = instance.describe().await?;
             Ok((Manifest::parse(&described, language)?, described))
@@ -680,6 +697,7 @@ impl Modules {
                         _ => tr!("Module à mettre à jour : {id}", id),
                     },
                     body: error.message().to_owned(),
+                    ..Post::default()
                 };
                 self.inner.reminders.post(post, &Channel::default())
             }
@@ -723,8 +741,31 @@ impl Modules {
                 .settings
                 .iter()
                 .filter(|setting| setting.kind == SettingKind::Url)
-                .filter_map(|setting| host_of(settings.settings.get(&setting.key)?.reveal())),
+                .filter_map(|setting| {
+                    let address = settings.settings.get(&setting.key)?.reveal();
+                    setting.link.rule(address)
+                }),
         );
+        hosts.extend(
+            settings
+                .grants
+                .values()
+                .flat_map(|grant| grant.hosts.clone()),
+        );
+        // Les mots de passe des listes, que le module ne garde pas.
+        let mut kept: BTreeMap<&str, BTreeMap<&str, BTreeMap<&str, &str>>> = BTreeMap::new();
+        for (key, grant) in &settings.grants {
+            if let Some((list, item)) = key.split_once('/') {
+                let secrets = grant.secrets.iter();
+                let secrets = secrets.map(|(key, secret)| (key.as_str(), secret.reveal()));
+                kept.entry(list)
+                    .or_default()
+                    .insert(item, secrets.collect());
+            }
+        }
+        if !manifest.lists.is_empty() {
+            values.insert("lists".to_owned(), json!(kept));
+        }
         values.insert("language".to_owned(), json!(surroundings.language));
         if manifest.theme {
             let colors = theme::find(&surroundings.theme).colors();
@@ -742,6 +783,11 @@ impl Modules {
             .iter()
             .filter(|(key, _)| !public(key))
             .map(|(_, value)| value.reveal().to_owned());
+        let lists = settings
+            .grants
+            .values()
+            .flat_map(|grant| grant.secrets.values());
+        let secrets = secrets.chain(lists.map(|value| value.reveal().to_owned()));
         let program = Program {
             recorder: self.inner.journal.recorder(id, secrets),
             runtime: self.inner.runtime.clone(),
@@ -758,7 +804,13 @@ impl Modules {
                 .then(|| self.inner.vault.drawer(id, settings.storage)),
             name: self.display_name(id, manifest),
             component: component.clone(),
-            hosts,
+            reach: Reach::new(hosts),
+            stage: self.inner.studio.get().map(|studio| Stage {
+                studio: studio.clone(),
+                owner: id.to_owned(),
+                name: self.display_name(id, manifest),
+                opens: manifest.media.open,
+            }),
             settings: Value::Object(values).to_string(),
         };
         spawn(program, manifest.clone(), self.inner.events.clone())
@@ -882,7 +934,7 @@ impl Modules {
         tokio::spawn(async move {
             let event = match asked {
                 None => Event::Failure(tr!("Cette confirmation a expiré").to_owned()),
-                Some(asked) => match modules.run(&asked.name, &asked.arguments).await {
+                Some(asked) => match modules.run(&asked.name, &asked.arguments, true).await {
                     Ok(output) => {
                         if !output.widgets.is_empty() {
                             let (source, widgets) = (output.source, output.widgets);
@@ -912,7 +964,7 @@ impl Modules {
         Some((id.clone(), tool))
     }
 
-    async fn run(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+    async fn run(&self, name: &str, arguments: &Value, asked: bool) -> Result<ToolOutput, Error> {
         let unknown = || Error::tool(tr!("outil inconnu : {name}", name));
         let (id, tool) = self.locate(name).ok_or_else(unknown)?;
         let requests = lock(&self.inner.slots)
@@ -924,6 +976,8 @@ impl Modules {
         let request = Request::Call {
             tool: tool.to_owned(),
             args: arguments.to_string(),
+            asked,
+            lent: Reach::default(),
             reply,
         };
         let stopped = || Error::tool(tr!("le module s'est arrêté"));
@@ -936,7 +990,8 @@ impl Modules {
     /// Fait un geste sur la liste `list` du module `id`, pour la page d'administration.
     ///
     /// Le module le reçoit comme un outil nommé `@liste/geste`. Aucun outil ne peut porter
-    /// un tel nom : l'assistant n'y a donc pas accès.
+    /// un tel nom : l'assistant n'y a donc pas accès. Une adresse saisie est permise le temps
+    /// du geste ; [`Edited::grant`] dit ce qu'il faut retenir une fois l'élément enregistré.
     ///
     /// # Errors
     ///
@@ -947,8 +1002,8 @@ impl Modules {
         list: &str,
         gesture: Gesture,
         arguments: &Value,
-    ) -> Result<Value, Error> {
-        let requests = {
+    ) -> Result<Edited, Error> {
+        let known = {
             let slots = lock(&self.inner.slots);
             let handle = slots.get(id).and_then(|slot| slot.handle.as_ref());
             let handle = handle.ok_or_else(|| {
@@ -956,24 +1011,109 @@ impl Modules {
                     "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
                 ))
             })?;
-            if !handle.manifest.lists.iter().any(|known| known.name == list) {
-                return Err(Error::tool(tr!("liste inconnue : {list}", list)));
-            }
-            handle.requests.clone()
+            let known = handle
+                .manifest
+                .lists
+                .iter()
+                .find(|known| known.name == list);
+            known
+                .cloned()
+                .ok_or_else(|| Error::tool(tr!("liste inconnue : {list}", list)))?
         };
+        let grants = lock(&self.inner.wanted)
+            .0
+            .get(id)
+            .map(|module| module.grants.clone());
+        let grants = grants.unwrap_or_default();
+        let item = arguments["id"].as_str().unwrap_or_default();
+        let mut arguments = arguments.clone();
+        let mut grant = match gesture {
+            Gesture::Check | Gesture::Save => fill(
+                &known,
+                &mut arguments,
+                grants.get(&format!("{list}/{item}")),
+            )?,
+            Gesture::List | Gesture::Delete => Grant::default(),
+        };
+        let lent = Reach::new(&grant.hosts);
+        let tool = format!("@{list}/{}", gesture.name());
+        let mut answer = self.reserved(id, &tool, &arguments, lent).await?;
+        let grant = match gesture {
+            Gesture::List => {
+                mark(&known, &mut answer, &grants);
+                None
+            }
+            Gesture::Check => None,
+            Gesture::Delete => Some((format!("{list}/{item}"), None)),
+            Gesture::Save if grant == Grant::default() => None,
+            Gesture::Save => {
+                // Un nouvel élément reçoit son numéro du module.
+                let own = answer["id"].as_str().unwrap_or(item).to_owned();
+                if own.is_empty() {
+                    return Err(Error::tool(tr!("le module n’a pas nommé cet élément")));
+                }
+                grant.secrets.retain(|_, secret| !secret.is_empty());
+                Some((format!("{list}/{own}"), Some(grant)))
+            }
+        };
+        Ok(Edited { answer, grant })
+    }
+
+    /// Interroge une source de médias : `@media/browse`, `@media/search` ou
+    /// `@media/resolve`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le module est arrêté, n'est pas une source ou refuse la demande.
+    pub async fn ask_source(
+        &self,
+        id: &str,
+        question: &str,
+        arguments: &Value,
+    ) -> Result<Value, Error> {
+        let tool = format!("@media/{question}");
+        self.reserved(id, &tool, arguments, Reach::default()).await
+    }
+
+    /// Appelle une fonction que l'assistant ne voit pas, et lit sa réponse.
+    async fn reserved(
+        &self,
+        id: &str,
+        tool: &str,
+        arguments: &Value,
+        lent: Reach,
+    ) -> Result<Value, Error> {
+        let stopped = || Error::tool(tr!("le module s'est arrêté"));
+        let requests = lock(&self.inner.slots)
+            .get(id)
+            .and_then(|slot| slot.handle.as_ref())
+            .map(|handle| handle.requests.clone())
+            .ok_or_else(stopped)?;
         let (reply, answer) = oneshot::channel();
         let request = Request::Call {
-            tool: format!("@{list}/{}", gesture.name()),
+            tool: tool.to_owned(),
             args: arguments.to_string(),
+            asked: false,
+            lent,
             reply,
         };
-        let stopped = || Error::tool(tr!("le module s'est arrêté"));
         if requests.send(request).await.is_err() {
             return Err(stopped());
         }
         let output = answer.await.unwrap_or_else(|_closed| Err(stopped()))?;
         serde_json::from_str(&output.summary)
             .map_err(|error| Error::tool(tr!("réponse du module illisible")).with_source(error))
+    }
+
+    /// Règles d'adresses en vigueur pour le module `id`, pour ce qu'il donne à jouer.
+    #[must_use]
+    pub fn reach(&self, id: &str) -> Reach {
+        let wanted = lock(&self.inner.wanted);
+        let settings = wanted.0.get(id).filter(|settings| settings.enabled);
+        settings.map_or_else(Reach::default, |settings| {
+            let grants = settings.grants.values().flat_map(|grant| &grant.hosts);
+            Reach::new(settings.hosts.iter().chain(grants))
+        })
     }
 
     /// Le nom sert à retrouver le module d'un bouton : il doit être unique.
@@ -1005,6 +1145,75 @@ impl Modules {
                 widgets: Vec::new(),
             }));
         }
+    }
+}
+
+/// Résultat d'un geste sur une liste.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Edited {
+    /// Réponse du module, à montrer.
+    pub answer: Value,
+    /// Élément, sous la forme `liste/numéro`, et ce qu'il faut en retenir ; rien pour
+    /// l'oublier.
+    pub grant: Option<(String, Option<Grant>)>,
+}
+
+/// Lit les adresses et les mots de passe d'un élément saisi. Un mot de passe laissé vide
+/// reprend celui de `known`, sauf si l'adresse a changé : il irait à un autre appareil.
+fn fill(list: &List, arguments: &mut Value, known: Option<&Grant>) -> Result<Grant, Error> {
+    let mut grant = Grant::default();
+    let values = &mut arguments["values"];
+    for field in list
+        .fields
+        .iter()
+        .filter(|field| field.kind == FieldKind::Url)
+    {
+        let address = values[&field.key].as_str().unwrap_or_default();
+        if !address.is_empty() {
+            let rule = field.link.rule(address);
+            let rule =
+                rule.ok_or_else(|| Error::tool(tr!("adresse incomplète : {address}", address)))?;
+            grant.hosts.push(rule);
+        }
+    }
+    let same = known.filter(|known| known.hosts == grant.hosts);
+    for field in list
+        .fields
+        .iter()
+        .filter(|field| field.kind == FieldKind::Secret)
+    {
+        let typed = values[&field.key].as_str().unwrap_or_default();
+        let secret = if typed.is_empty() {
+            let kept = same.and_then(|known| known.secrets.get(&field.key));
+            kept.cloned().unwrap_or_default()
+        } else {
+            Secret::new(typed)
+        };
+        values[&field.key] = secret.reveal().into();
+        grant.secrets.insert(field.key.clone(), secret);
+    }
+    Ok(grant)
+}
+
+/// Retire tout mot de passe qu'un module rendrait, et dit seulement lesquels sont gardés.
+fn mark(list: &List, items: &mut Value, grants: &BTreeMap<String, Grant>) {
+    let secrets = || {
+        list.fields
+            .iter()
+            .filter(|field| field.kind == FieldKind::Secret)
+    };
+    for item in items.as_array_mut().into_iter().flatten() {
+        let id = item["id"].as_str().unwrap_or_default();
+        let grant = grants.get(&format!("{}/{id}", list.name));
+        let kept: Vec<&str> = secrets()
+            .map(|field| field.key.as_str())
+            .filter(|key| grant.is_some_and(|grant| grant.secrets.contains_key(*key)))
+            .collect();
+        let kept = json!(kept);
+        for field in secrets() {
+            item["values"][&field.key] = json!("");
+        }
+        item["secrets"] = kept;
     }
 }
 
@@ -1120,10 +1329,20 @@ impl ToolProvider for Modules {
     }
 
     async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+        self.obey(name, arguments, true).await
+    }
+
+    async fn call_unseen(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+        self.obey(name, arguments, false).await
+    }
+}
+
+impl Modules {
+    async fn obey(&self, name: &str, arguments: &Value, asked: bool) -> Result<ToolOutput, Error> {
         let unknown = || Error::tool(tr!("outil inconnu : {name}", name));
         let (id, tool) = self.locate(name).ok_or_else(unknown)?;
         match self.mode(&id, tool).ok_or_else(unknown)? {
-            ToolMode::Free => self.run(name, arguments).await,
+            ToolMode::Free => self.run(name, arguments, asked).await,
             ToolMode::Ask => self.hold(&id, tool, arguments),
             ToolMode::Off => Err(unknown()),
         }

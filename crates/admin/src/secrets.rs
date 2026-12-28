@@ -13,6 +13,12 @@ pub(crate) fn hide(config: &Config, modules: &[Status]) -> Result<Value, Error> 
         let set = secret.as_str().is_some_and(|text| !text.is_empty());
         *secret = json!({ "set": set });
     });
+    // Les accès des listes se règlent élément par élément, jamais avec la page entière.
+    for module in value["modules"].as_object_mut().into_iter().flatten() {
+        if let Some(module) = module.1.as_object_mut() {
+            module.remove("grants");
+        }
+    }
     Ok(value)
 }
 
@@ -43,6 +49,10 @@ pub(crate) fn restore(
     let mut none = Map::new();
     for (id, module) in value["modules"].as_object_mut().unwrap_or(&mut none) {
         let before = &current["modules"][id.as_str()];
+        module["grants"] = match &before["grants"] {
+            Value::Null => json!({}),
+            grants => grants.clone(),
+        };
         let manifest = modules
             .iter()
             .find(|status| status.id == *id)
@@ -150,7 +160,7 @@ fn keep(value: &mut Value, current: &Value) {
 mod tests {
     use std::collections::BTreeMap;
 
-    use albertos_core::config::{Llm, Module, Secret};
+    use albertos_core::config::{Grant, Llm, Module, Secret};
 
     use super::*;
 
@@ -169,6 +179,13 @@ mod tests {
                 enabled: true,
                 hosts: Vec::new(),
                 settings: BTreeMap::from([("token".to_owned(), Secret::new("jeton-1234"))]),
+                grants: BTreeMap::from([(
+                    "cameras/1".to_owned(),
+                    Grant {
+                        hosts: vec!["10.0.0.2:* media".to_owned()],
+                        secrets: BTreeMap::from([("pass".to_owned(), Secret::new("cam-1234"))]),
+                    },
+                )]),
                 ..Module::default()
             },
         );

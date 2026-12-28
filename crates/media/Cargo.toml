@@ -19,6 +19,7 @@ tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "
 tokio-rustls = { workspace = true }
 tracing = { workspace = true }
 url = { workspace = true }
+wyoming = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }

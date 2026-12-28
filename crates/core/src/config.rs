@@ -342,6 +342,18 @@ pub struct Module {
     pub channels: BTreeMap<String, Channel>,
     /// Place accordée à sa base de données, en mégaoctets.
     pub storage: u32,
+    /// Adresses et mots de passe des éléments de ses listes, sous `liste/numéro`.
+    pub grants: BTreeMap<String, Grant>,
+}
+
+/// Ce qu'un élément de liste permet au module, et qu'il ne garde pas lui-même.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Grant {
+    /// Règles d'adresses, comme [`Module::hosts`].
+    pub hosts: Vec<String>,
+    /// Mots de passe, par champ.
+    pub secrets: BTreeMap<String, Secret>,
 }
 
 impl Module {
@@ -358,6 +370,7 @@ impl Default for Module {
             approved: String::new(),
             tools: BTreeMap::new(),
             channels: BTreeMap::new(),
+            grants: BTreeMap::new(),
             storage: Self::STORAGE,
         }
     }
@@ -906,6 +919,13 @@ mod tests {
                     },
                 )]),
                 storage: 25,
+                grants: BTreeMap::from([(
+                    "cameras/1".to_owned(),
+                    Grant {
+                        hosts: vec!["10.0.0.2:* media".to_owned()],
+                        secrets: BTreeMap::from([("pass".to_owned(), Secret::new("cam"))]),
+                    },
+                )]),
             },
         );
         config.save(folder.path()).unwrap();

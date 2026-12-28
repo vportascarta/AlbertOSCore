@@ -12,11 +12,16 @@ albertos-link = { workspace = true }
 
 [dev-dependencies]
 albertos-core = { workspace = true }
+albertos-host = { workspace = true }
 albertos-media = { workspace = true }
+albertos-test = { workspace = true }
+async-trait = { workspace = true }
 rcgen = { workspace = true }
+serde_json = { workspace = true }
 tempfile = { workspace = true }
-tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
 tokio-rustls = { workspace = true }
+wyoming = { workspace = true }
 
 [lints]
 workspace = true

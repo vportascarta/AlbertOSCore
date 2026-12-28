@@ -25,6 +25,10 @@ use albertos_core::{Assistant, Error, Event};
 use albertos_host::{Gesture, Installed, Limits, Modules, Status};
 use albertos_i18n::{Language, set_language, tr};
 use albertos_local::{Engines, Entry, Library};
+use albertos_media::decoder::Decoder;
+use albertos_media::player::Player;
+use albertos_media::shelf::Shelf;
+use albertos_media::studio::Studio;
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -46,6 +50,8 @@ struct Inner {
     /// Modèles de la voix dans l'appareil, et le programme qui les fait tourner.
     library: Library,
     engines: Engines,
+    /// Décodeur et lecteur des médias.
+    studio: Studio,
     journal: Journal,
     identity: Identity,
     database: Database,
@@ -135,6 +141,14 @@ impl Control {
             &journal,
         );
         let audio = Alsa::new(config.audio.clone(), recorder);
+        let media = folder.join("media");
+        let decoder = Decoder::new(media.join("cameras.json"));
+        let shelf = Shelf::open(media.join("favoris.json"));
+        let studio = Studio {
+            player: Player::new(decoder.clone(), Arc::new(audio.clone()), shelf),
+            decoder,
+        };
+        modules.set_studio(studio.clone());
         let session = Session::new(
             assistant.clone(),
             Voice::default(),
@@ -154,6 +168,7 @@ impl Control {
                 audio,
                 library: Library::new(folder.join("voice")),
                 engines: Engines::new(),
+                studio,
                 journal,
                 identity: Identity::open(folder)?,
                 history: History::new(database.clone()),
@@ -215,6 +230,12 @@ impl Control {
     #[must_use]
     pub fn session(&self) -> &Session {
         &self.inner.session
+    }
+
+    /// Médias de l'appareil.
+    #[must_use]
+    pub fn studio(&self) -> &Studio {
+        &self.inner.studio
     }
 
     /// Modules installés.
@@ -772,7 +793,22 @@ impl Backend for Control {
         gesture: Gesture,
         arguments: &Value,
     ) -> Result<Value, Error> {
-        self.inner.modules.edit(id, list, gesture, arguments).await
+        let edited = self
+            .inner
+            .modules
+            .edit(id, list, gesture, arguments)
+            .await?;
+        if let Some((key, grant)) = edited.grant {
+            self.change(|config| {
+                let module = config.modules.entry(id.to_owned()).or_default();
+                match grant {
+                    Some(grant) => drop(module.grants.insert(key, grant)),
+                    None => drop(module.grants.remove(&key)),
+                }
+            })?;
+            self.inner.modules.set_config(&self.config());
+        }
+        Ok(edited.answer)
     }
 
     async fn store(&self) -> Result<Vec<Offered>, Error> {

@@ -202,6 +202,21 @@ msgstr "This module asks"
 msgid "Ce module ne demande aucune adresse fixe."
 msgstr "This module asks for no fixed address."
 
+msgid "Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet, sans chiffrement : le réseau peut le lire ou le changer."
+msgstr "This module will be able to send what it knows to any site on the Internet, unencrypted: the network can read or change it."
+
+msgid "Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet."
+msgstr "This module will be able to send what it knows to any site on the Internet."
+
+msgid "Ce module pourra joindre tous les services de {host}."
+msgstr "This module will be able to reach every service on {host}."
+
+msgid "Ce module pourra jouer un média de n’importe quel site d’Internet, et glisser quelques données dans son adresse."
+msgstr "This module will be able to play media from any site on the Internet, and could slip some data into the address."
+
+msgid "Ce module pourra jouer un média non chiffré de n’importe quel site d’Internet : le réseau peut le lire ou le changer."
+msgstr "This module will be able to play unencrypted media from any site on the Internet: the network can read or change it."
+
 msgid "Ce que l’assistant doit en faire"
 msgstr "What the assistant should do with it"
 
@@ -351,6 +366,9 @@ msgstr "Including {cached} MB of cached files, released when needed."
 
 msgid "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
 msgstr "Folder where versions are published. The signature of each version is checked."
+
+msgid "Déjà enregistré ; laisse vide pour le garder"
+msgstr "Already saved; leave empty to keep it"
 
 msgid "Démarrage et panne"
 msgstr "Startup and failure"
@@ -1240,6 +1258,12 @@ msgstr "server:{port}"
 msgid "tous les jours"
 msgstr "every day"
 
+msgid "tout Internet, chiffré"
+msgstr "the whole Internet, encrypted"
+
+msgid "tout Internet, non chiffré"
+msgstr "the whole Internet, unencrypted"
+
 msgid "toutes les heures"
 msgstr "every hour"
 
@@ -1363,6 +1387,12 @@ msgid "à offrir {n} outil à l’assistant : {names}"
 msgid_plural "à offrir {n} outils à l’assistant : {names}"
 msgstr[0] "to offer {n} tool to the assistant: {names}"
 msgstr[1] "to offer {n} tools to the assistant: {names}"
+
+msgid "à ouvrir des médias dans la page Média, quand tu le demandes"
+msgstr "to open media in the Media page, when you ask"
+
+msgid "à proposer des médias : {title}"
+msgstr "to offer media: {title}"
 
 msgid "à t’envoyer des notifications : {names}"
 msgstr "to send you notifications: {names}"

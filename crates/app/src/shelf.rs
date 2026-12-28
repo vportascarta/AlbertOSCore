@@ -9,7 +9,10 @@ use albertos_admin::Backend;
 use albertos_admin::store::Offered;
 use albertos_core::Error;
 use albertos_core::config::Module as Settings;
-use albertos_host::{Contract, Manifest, SettingKind, State as Condition, Status, Support};
+use albertos_core::reach::{Means, Width};
+use albertos_host::{
+    Access, Contract, FieldKind, Manifest, SettingKind, State as Condition, Status, Support,
+};
 use albertos_i18n::tr;
 use albertos_ui::{Logic, MainWindow, ModuleRow, State};
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -253,10 +256,10 @@ fn asks(manifest: &Manifest, settings: &Settings) -> String {
         .hosts
         .iter()
         .partition(|access| settings.hosts.contains(&access.host));
-    let listed = |hosts: &[&albertos_host::Access]| {
+    let listed = |hosts: &[&Access]| {
         let hosts = hosts.iter().map(|access| match access.why.as_str() {
-            "" => access.host.clone(),
-            why => format!("{} ({})", access.host, why.to_lowercase()),
+            "" => place(access),
+            why => format!("{} ({})", place(access), why.to_lowercase()),
         });
         hosts.collect::<Vec<_>>().join(", ")
     };
@@ -269,8 +272,18 @@ fn asks(manifest: &Manifest, settings: &Settings) -> String {
             hosts = listed(&new)
         ));
     }
+    points.extend(manifest.hosts.iter().filter_map(warning));
+    if manifest.media.open {
+        points.push(tr!("ouvrir des médias quand tu le demandes").to_owned());
+    }
+    if let Some(source) = &manifest.media.source {
+        points.push(tr!("proposer des médias : {title}", title = source.title));
+    }
     let mut kinds = manifest.settings.iter().map(|setting| setting.kind);
-    if kinds.any(|kind| kind == SettingKind::Url) {
+    let mut fields = manifest.lists.iter().flat_map(|list| &list.fields);
+    if kinds.any(|kind| kind == SettingKind::Url)
+        || fields.any(|field| field.kind == FieldKind::Url)
+    {
         points.push(tr!("joindre l’adresse saisie dans ses réglages").to_owned());
     }
     if manifest.database {
@@ -298,6 +311,42 @@ fn asks(manifest: &Manifest, settings: &Settings) -> String {
         points.push(tr!("rien de particulier").to_owned());
     }
     lines(&points)
+}
+
+/// Adresse d'une règle, sans ses moyens.
+fn place(access: &Access) -> String {
+    match access.width {
+        Some(Width::Secure) => tr!("tout Internet, chiffré").to_owned(),
+        Some(Width::Clear) => tr!("tout Internet, non chiffré").to_owned(),
+        _ => access.host.split(' ').next().unwrap_or_default().to_owned(),
+    }
+}
+
+/// Ce qu'une règle large permet ; rien pour un hôte et un port.
+fn warning(access: &Access) -> Option<String> {
+    let free = access.means.iter().any(|means| *means != Means::Media);
+    let text = match (access.width?, free) {
+        (Width::Narrow, _) => return None,
+        (Width::Device, _) => {
+            let host = access.host.split(":*").next().unwrap_or_default();
+            return Some(tr!("ATTENTION : joindre tous les services de {host}", host));
+        }
+        (Width::Secure, false) => {
+            tr!(
+                "ATTENTION : jouer un média de n’importe quel site, ce qui peut cacher quelques données"
+            )
+        }
+        (Width::Secure, true) => {
+            tr!("ATTENTION : envoyer ce qu’il sait à n’importe quel site d’Internet")
+        }
+        (Width::Clear, false) => {
+            tr!("ATTENTION : jouer un média non chiffré, que le réseau peut lire ou changer")
+        }
+        (Width::Clear, true) => {
+            tr!("ATTENTION : envoyer ce qu’il sait sans chiffrement, à n’importe quel site")
+        }
+    };
+    Some(text.to_owned())
 }
 
 fn lines(points: &[String]) -> String {

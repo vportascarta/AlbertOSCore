@@ -8,15 +8,21 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
+use albertos_core::Error;
+use albertos_core::media::{Kind, Order, Origin, Playing, State};
 use albertos_core::reach::Reach;
+use albertos_core::voice::{Lane, Speaker};
 use albertos_link::media::Work;
 use albertos_media::decoder::{Decoder, Output};
+use albertos_media::player::{Item, Player};
+use albertos_media::shelf::Shelf;
 use albertos_media::source::Source;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::net::TcpListener;
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::rustls::ServerConfig;
 use tokio_rustls::rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use wyoming::AudioFormat;
 
 fn make(file: &Path, options: &[&str]) {
     let mut command = Command::new("ffmpeg");
@@ -312,4 +318,163 @@ async fn joint_une_camera() {
             expected
         );
     }
+}
+
+/// Haut-parleur qui avale tout, au rythme d'un vrai ou presque, et compte.
+#[derive(Default)]
+struct Ear {
+    heard: AtomicUsize,
+    playing: AtomicUsize,
+}
+
+struct Here<'a>(&'a Ear);
+
+impl Drop for Here<'_> {
+    fn drop(&mut self) {
+        self.0.playing.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+#[async_trait::async_trait]
+impl Speaker for Ear {
+    async fn play(
+        &self,
+        lane: Lane,
+        mut audio: tokio::sync::mpsc::Receiver<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error> {
+        assert_eq!(lane, Lane::Music);
+        self.playing.fetch_add(1, Ordering::Relaxed);
+        let _here = Here(self);
+        while let Some((format, bytes)) = audio.recv().await {
+            assert_eq!((format.rate, format.channels), (48_000, 2));
+            self.heard.fetch_add(bytes.len(), Ordering::Relaxed);
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        Ok(())
+    }
+}
+
+fn item(source: Source, title: &str) -> Item {
+    Item {
+        source,
+        title: title.to_owned(),
+        subtitle: String::new(),
+        cover: None,
+        cover_url: String::new(),
+        live: false,
+        origin: Some(Origin {
+            source: "essai".to_owned(),
+            item: title.to_owned(),
+        }),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande ffmpeg"]
+async fn le_lecteur_joue_sa_file_et_montre_une_photo() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = |name: &str| folder.path().join(name);
+    let tags = ["-metadata", "title=Titre", "-metadata", "artist=Artiste"];
+    make(&file("un.mp3"), &[&TONE[..], &tags].concat());
+    make(
+        &file("deux.flac"),
+        &["-f", "lavfi", "-i", "sine=duration=20"],
+    );
+    make(
+        &file("photo.jpg"),
+        &[&FILM[..], &["-frames:v", "1"]].concat(),
+    );
+    let ear = Arc::new(Ear::default());
+    let shelf = Shelf::open(file("favoris.json"));
+    let player = Player::new(
+        decoder(folder.path()),
+        Arc::clone(&ear) as Arc<dyn Speaker>,
+        shelf.clone(),
+    );
+    let mut watch = player.watch();
+    let source = |name: &str| Source::File(file(name));
+    let songs = vec![
+        item(source("un.mp3"), ""),
+        item(source("deux.flac"), "Deux"),
+    ];
+    let id = player.open("a", "Essai", songs, 0).unwrap();
+    let wait = Duration::from_secs(10);
+    macro_rules! until {
+        ($test:expr) => {{
+            let found = tokio::time::timeout(wait, watch.wait_for($test)).await;
+            let playing: Playing = found.expect("à temps").unwrap().clone();
+            playing
+        }};
+    }
+    let first = until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.state == State::Playing))
+    .sound
+    .unwrap();
+    assert_eq!(
+        (first.title.as_str(), first.subtitle.as_str()),
+        ("Titre", "Artiste")
+    );
+    assert!(first.has_next && first.length.unwrap() > 2.9);
+    // Le premier fini, le suivant vient seul.
+    let second = until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.title == "Deux" && now.position > 1.0));
+    assert!(!second.sound.unwrap().has_next);
+    assert!(ear.heard.load(Ordering::Relaxed) > 600_000);
+
+    // Une photo ne coupe pas la musique ; un autre module n'y touche pas.
+    let photo = player
+        .open("b", "Photos", vec![item(source("photo.jpg"), "Photo")], 0)
+        .unwrap();
+    let shown = until!(|p| p.view.as_ref().is_some_and(|now| now.picture.is_some()));
+    let view = shown.view.as_ref().unwrap();
+    assert_eq!((view.kind, &view.state), (Kind::Photo, &State::Playing));
+    assert_eq!(shown.sound.unwrap().state, State::Playing);
+    player.close("a", photo).unwrap_err();
+    assert_eq!(player.status("b", id), None);
+    player.close("b", photo).unwrap();
+    until!(|p| p.view.is_none());
+
+    // Pause, reprise au même endroit, avance, favori.
+    player.order(Order::Pause);
+    let paused = until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.state == State::Paused));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(
+        ear.playing.load(Ordering::Relaxed),
+        0,
+        "rien ne sort en pause"
+    );
+    let at = paused.sound.unwrap().position;
+    player.order(Order::Resume);
+    until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.state == State::Playing && now.position >= at));
+    player.order(Order::Seek(15.0));
+    until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.position >= 15.0 && now.state == State::Playing));
+    player.order(Order::Favorite(true));
+    until!(|p| p.sound.as_ref().is_some_and(|now| now.favorite));
+    assert_eq!(shelf.favorites()[0].title, "Deux");
+    assert_eq!(shelf.recent().len(), 3);
+    player.order(Order::Stop);
+    until!(|p| p.sound.is_none());
+
+    // Illisible : une phrase, pas un silence.
+    std::fs::write(file("faux.mp3"), "rien").unwrap();
+    player
+        .open("a", "Essai", vec![item(source("faux.mp3"), "Faux")], 0)
+        .unwrap();
+    until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| matches!(now.state, State::Failed(_))));
 }

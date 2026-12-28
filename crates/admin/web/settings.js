@@ -466,10 +466,10 @@ function hosts(id, asked) {
   const extra = { read: () => get(at).filter((host) => !known.includes(host)).join(", "), write: (text) => [...get(at).filter((host) => known.includes(host)), ...LIST.write(text)] };
   return h("div", { class: "wa-stack wa-gap-s" },
     h("h3", { class: "wa-heading-s" }, t("Réseau")),
-    asked.length > 0 ? asked.map(({ host, why }) => h("wa-switch", {
-      checked: get(at).includes(host), hint: why || t("Le module ne dit pas à quoi sert cette adresse."),
+    asked.length > 0 ? asked.map((access) => [access, access.host]).map(([access, host]) => h("wa-switch", {
+      checked: get(at).includes(host), hint: [warning(access), access.why || t("Le module ne dit pas à quoi sert cette adresse.")].filter(Boolean).join(" "),
       onchange: (event) => set(at, event.target.checked ? [...get(at), host] : get(at).filter((other) => other !== host)),
-    }, host)) : h("p", { class: "about" }, t("Ce module ne demande aucune adresse fixe.")),
+    }, `${place(access)}${access.means.length === 1 ? ` · ${access.means[0]}` : ""}`)) : h("p", { class: "about" }, t("Ce module ne demande aucune adresse fixe.")),
     field(at, t("Autres hôtes permis"), { placeholder: t("api.exemple.ca, serveur:8123"), hint: t("Séparés par des virgules. Tout le reste est bloqué.") }, extra));
 }
 
@@ -525,6 +525,17 @@ function contractLine(contract) {
 
 // Ce qui est déplié, par module : la page se redessine sans le refermer.
 const unfolded = new Map();
+/** Adresse d'une règle, sans ses moyens. */
+const place = ({ host, width }) => ({ secure: t("tout Internet, chiffré"), clear: t("tout Internet, non chiffré") }[width] ?? host.split(" ")[0]);
+/** Ce qu'une règle large permet, dit avant l'accord ; rien pour un hôte et un port. */
+function warning({ host, width, means }) {
+  const free = means.some((name) => name !== "media");
+  if (width === "device") return t("Ce module pourra joindre tous les services de {host}.", { host: host.split(":*")[0] });
+  if (width === "secure") return free ? t("Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet.") : t("Ce module pourra jouer un média de n’importe quel site d’Internet, et glisser quelques données dans son adresse.");
+  if (width === "clear") return free ? t("Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet, sans chiffrement : le réseau peut le lire ou le changer.") : t("Ce module pourra jouer un média non chiffré de n’importe quel site d’Internet : le réseau peut le lire ou le changer.");
+  return null;
+}
+
 /** `next` : fiche plus récente du magasin, à installer par `install`. */
 function moduleCard({ id, state, error, manifest, digest, used, contract }, next, { remove, erase, install }) {
   const at = ["modules", id];
@@ -564,8 +575,11 @@ function moduleCard({ id, state, error, manifest, digest, used, contract }, next
       entry.approved && entry.enabled && h("wa-callout", { variant: "warning", appearance: "outlined", size: "s" }, icon("circle-exclamation", { slot: "icon" }), used ? t("Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
       h("h3", { class: "wa-heading-s" }, t("Ce module demande")),
       h("ul", { class: "asks" },
-        h("li", {}, icon("globe"), asked.length ? t("à joindre {hosts}", { hosts: asked.map(({ host, why }) => (why ? `${host} (${why.toLowerCase()})` : host)).join(", ") }) : t("aucune adresse fixe")),
-        settings.some(({ kind }) => kind === "url") && h("li", {}, icon("globe"), t("à joindre l’adresse que tu saisiras")),
+        h("li", {}, icon("globe"), asked.length ? t("à joindre {hosts}", { hosts: asked.map((access) => (access.why ? `${place(access)} (${access.why.toLowerCase()})` : place(access))).join(", ") }) : t("aucune adresse fixe")),
+        ...asked.map(warning).filter(Boolean).map((text) => h("li", {}, icon("triangle-exclamation"), h("strong", {}, text))),
+        manifest?.media?.open && h("li", {}, icon("play"), t("à ouvrir des médias dans la page Média, quand tu le demandes")),
+        manifest?.media?.source && h("li", {}, icon("music"), t("à proposer des médias : {title}", manifest.media.source)),
+        (settings.some(({ kind }) => kind === "url") || lists.some(({ fields }) => fields.some(({ kind }) => kind === "url"))) && h("li", {}, icon("globe"), t("à joindre l’adresse que tu saisiras")),
         manifest?.database && h("li", {}, icon("cubes"), t("à garder des données sur l’appareil, {storage} Mo au plus", { storage: entry.storage })),
         channels.length > 0 && h("li", {}, icon("comments"), t("à t’envoyer des notifications : {names}", { names: channels.map((item) => item.title || item.name).join(", ") })),
         h("li", {}, icon("wrench"), tools.length ? tn(tools.length, "à offrir {n} outil à l’assistant : {names}", "à offrir {n} outils à l’assistant : {names}", { names: tools.map((item) => item.title || item.name).join(", ") }) : t("aucun outil"))),

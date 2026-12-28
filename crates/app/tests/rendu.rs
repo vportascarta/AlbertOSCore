@@ -444,6 +444,8 @@ fn notifications(bench: &Bench) {
     let state = bench.ui.global::<State>();
     let now = reminder::wall();
     let item = |id, kind, title: &str, body: &str, due: u64, progress| Reminder {
+        picture: None,
+        buttons: Vec::new(),
         id,
         kind,
         title: title.to_owned(),
@@ -794,6 +796,8 @@ fn repos(bench: &Bench) {
         view.borrow_mut().tick(&bench.ui);
     };
     let timer = Reminder {
+        picture: None,
+        buttons: Vec::new(),
         id: 7,
         kind: Kind::Timer,
         title: "Pâtes".to_owned(),
