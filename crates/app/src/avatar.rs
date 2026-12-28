@@ -29,6 +29,10 @@ const DONE: [Mood; 5] = [
     Mood::Winking,
     Mood::Smug,
 ];
+/// Quand une chanson ou une radio joue.
+const DANCE: [Mood; 3] = [Mood::Grooving, Mood::Strutting, Mood::Bouncing];
+/// Pas d'une danse, après le premier.
+const STEPS: u32 = 2;
 /// De temps en temps, quand il ne se passe rien.
 const FIDGET: [Mood; 14] = [
     Mood::Winking,
@@ -96,6 +100,10 @@ pub struct Avatar {
     next_startle: Duration,
     working: bool,
     ringing: bool,
+    /// De la musique joue.
+    music: bool,
+    /// Pas de danse encore à faire.
+    steps: u32,
     /// Expression qui conclura la demande ; aucune tant que rien n'est compris.
     ending: Option<Mood>,
     failures: usize,
@@ -120,6 +128,8 @@ impl Avatar {
             next_startle: Duration::ZERO,
             working: false,
             ringing: false,
+            music: false,
+            steps: 0,
             ending: None,
             failures: 0,
             pets: 0,
@@ -263,6 +273,16 @@ impl Avatar {
         self.show(mood, now);
     }
 
+    /// De la musique commence ou s'arrête. Tant qu'elle joue, il danse de temps en temps au
+    /// lieu de s'endormir.
+    pub fn set_music(&mut self, music: bool, now: Duration) {
+        if std::mem::replace(&mut self.music, music) == music {
+            return;
+        }
+        self.steps = 0;
+        self.touch(now);
+    }
+
     /// On touche l'écran.
     pub fn touch(&mut self, now: Duration) {
         self.stir(now);
@@ -340,6 +360,20 @@ impl Avatar {
         match mood {
             Mood::Idle if typing => self.show(Mood::Typing, now),
             Mood::Typing if !typing => self.show(Mood::Idle, now),
+            Mood::Idle if self.music => {
+                if still {
+                    // Sans mouvement, il écoute.
+                } else if self.steps > 0 {
+                    self.steps -= 1;
+                    let mood = self.pick(&DANCE);
+                    self.show(mood, now);
+                } else if now >= self.next_fidget {
+                    self.steps = STEPS;
+                    let mood = self.pick(&DANCE);
+                    self.show(mood, now);
+                    self.plan_fidget(now);
+                }
+            }
             Mood::Idle => {
                 let calm = now.saturating_sub(self.calm_since);
                 if calm > SLEEP_AFTER {
@@ -488,6 +522,32 @@ mod tests {
         seen.extend([Mood::Dozing, Mood::Asleep, Mood::Awake]);
         let missing = Mood::ALL.into_iter().filter(|mood| !seen.contains(mood));
         assert_eq!(missing.collect::<Vec<_>>(), []);
+    }
+
+    #[test]
+    fn danse_sur_la_musique_sans_s_endormir() {
+        let (mut avatar, mut now) = (Avatar::new(5), Duration::ZERO);
+        avatar.set_music(true, now);
+        let seen = live(&mut avatar, &mut now, Duration::from_mins(12));
+        let steps: HashSet<_> = DANCE.into_iter().chain([Mood::Idle]).collect();
+        assert_eq!(seen, steps, "il danse, et se repose entre deux danses");
+        // Une demande passe avant, puis la danse reprend.
+        avatar.set_phase(Phase::Listening, now);
+        avatar.draw(now, false, false);
+        assert_eq!(avatar.mood(), Mood::Listening);
+        avatar.set_phase(Phase::Idle, now);
+        // Sans mouvement, il ne fait qu'écouter.
+        avatar.show(Mood::Idle, now);
+        for _ in 0..3_000 {
+            now += FRAME;
+            avatar.draw(now, false, true);
+            assert_eq!(avatar.mood(), Mood::Idle);
+        }
+        avatar.set_music(false, now);
+        let seen = live(&mut avatar, &mut now, Duration::from_mins(6));
+        assert!(seen.contains(&Mood::Asleep));
+        avatar.set_music(true, now);
+        assert_eq!(avatar.mood(), Mood::Awake);
     }
 
     #[test]

@@ -588,6 +588,10 @@ impl View {
                 self.active = (self.clock)();
             }
         }
+        // Un balado ou un livre ne se danse pas.
+        let sound = state.get_sound();
+        let music = state.get_sound_open() && sound.step == MediaStep::Playing && !sound.long;
+        self.avatar.set_music(music, (self.clock)());
         self.doze(window);
         if !matches!(self.phase, CorePhase::Idle | CorePhase::Error) {
             return;
