@@ -249,6 +249,7 @@ version = "0.16.0-beta.1"
 dependencies = [
  "albertos-i18n",
  "async-trait",
+ "aws-lc-rs",
  "if-addrs",
  "jiff",
  "rusqlite",

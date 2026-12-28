@@ -1726,6 +1726,9 @@ msgstr "this media is no longer open"
 msgid "cet identifiant ne sert pas vers {host}"
 msgstr "this credential is not used for {host}"
 
+msgid "cet identifiant n’existe plus"
+msgstr "this credential no longer exists"
+
 msgid "cette heure est déjà passée"
 msgstr "this time has already passed"
 
@@ -1740,6 +1743,9 @@ msgstr "this source is no longer there"
 
 msgid "champ « type » absent"
 msgstr "“type” field missing"
+
+msgid "clé du coffre des identifiants illisible"
+msgstr "the key of the credentials vault cannot be read"
 
 msgid "compatible OpenAI ({host})"
 msgstr "OpenAI-compatible ({host})"
@@ -1861,6 +1867,9 @@ msgstr "December"
 msgid "décodeur interrompu"
 msgstr "decoder interrupted"
 
+msgid "déjà {max} identifiants : il faut en retirer"
+msgstr "already {max} credentials: some must be removed"
+
 msgid "déjà {max} minuteurs et rappels : il faut en retirer"
 msgstr "already {max} timers and reminders: some must be removed"
 
@@ -1978,8 +1987,17 @@ msgstr "invalid module identifier: {id} (expected: author.module, in lowercase l
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "notification identifier: 1 to {max} bytes"
 
+msgid "identifiant illisible"
+msgstr "unreadable credential"
+
+msgid "identifiant illisible : saisis-le de nouveau"
+msgstr "unreadable credential: enter it again"
+
 msgid "identifiant inconnu : redemande sa marque"
 msgstr "unknown credential: ask for its marker again"
+
+msgid "identifiant non enregistré"
+msgstr "credential not saved"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "what to remind is missing"
@@ -2076,6 +2094,9 @@ msgstr "the button failed: {message}"
 
 msgid "le bouton n'a rien donné"
 msgstr "the button did nothing"
+
+msgid "le coffre des identifiants ne répond pas"
+msgstr "the credentials vault does not respond"
 
 msgid "le micro s'est arrêté"
 msgstr "the microphone stopped"
@@ -2550,6 +2571,9 @@ msgstr "another installed module has almost the same name: remove it first"
 
 msgid "un direct ne s'avance pas"
 msgstr "a live stream cannot be skipped"
+
+msgid "un identifiant ne peut pas être vide"
+msgstr "a credential cannot be empty"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "a timer lasts from one second to 24 hours; beyond that, set a reminder"

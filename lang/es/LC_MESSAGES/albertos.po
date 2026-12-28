@@ -1726,6 +1726,9 @@ msgstr "este contenido ya no está abierto"
 msgid "cet identifiant ne sert pas vers {host}"
 msgstr "esta credencial no sirve para {host}"
 
+msgid "cet identifiant n’existe plus"
+msgstr "esta credencial ya no existe"
+
 msgid "cette heure est déjà passée"
 msgstr "esa hora ya ha pasado"
 
@@ -1740,6 +1743,9 @@ msgstr "esta fuente ya no está"
 
 msgid "champ « type » absent"
 msgstr "falta el campo «type»"
+
+msgid "clé du coffre des identifiants illisible"
+msgstr "no se puede leer la clave del almacén de credenciales"
 
 msgid "compatible OpenAI ({host})"
 msgstr "compatible con OpenAI ({host})"
@@ -1861,6 +1867,9 @@ msgstr "diciembre"
 msgid "décodeur interrompu"
 msgstr "decodificador interrumpido"
 
+msgid "déjà {max} identifiants : il faut en retirer"
+msgstr "ya hay {max} credenciales: hay que quitar alguna"
+
 msgid "déjà {max} minuteurs et rappels : il faut en retirer"
 msgstr "ya hay {max} temporizadores y recordatorios: hay que quitar alguno"
 
@@ -1978,8 +1987,17 @@ msgstr "identificador de módulo no válido: {id} (se espera: autor.modulo, en m
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "identificador de notificación: de 1 a {max} bytes"
 
+msgid "identifiant illisible"
+msgstr "credencial ilegible"
+
+msgid "identifiant illisible : saisis-le de nouveau"
+msgstr "credencial ilegible: vuelve a escribirla"
+
 msgid "identifiant inconnu : redemande sa marque"
 msgstr "credencial desconocida: vuelve a pedir su marca"
+
+msgid "identifiant non enregistré"
+msgstr "credencial no guardada"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "falta lo que hay que recordar"
@@ -2076,6 +2094,9 @@ msgstr "el botón ha fallado: {message}"
 
 msgid "le bouton n'a rien donné"
 msgstr "el botón no ha hecho nada"
+
+msgid "le coffre des identifiants ne répond pas"
+msgstr "el almacén de credenciales no responde"
 
 msgid "le micro s'est arrêté"
 msgstr "el micrófono se ha detenido"
@@ -2550,6 +2571,9 @@ msgstr "otro módulo instalado tiene casi el mismo nombre: elimínalo primero"
 
 msgid "un direct ne s'avance pas"
 msgstr "un directo no se puede adelantar"
+
+msgid "un identifiant ne peut pas être vide"
+msgstr "una credencial no puede estar vacía"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "un temporizador dura de un segundo a 24 horas; más allá, pon un recordatorio"

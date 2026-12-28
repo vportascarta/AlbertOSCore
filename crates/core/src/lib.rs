@@ -33,6 +33,7 @@ pub mod sound;
 mod stop;
 pub mod theme;
 pub mod tool;
+pub mod vault;
 pub mod voice;
 pub mod volume;
 pub mod widget;

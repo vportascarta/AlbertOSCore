@@ -1726,6 +1726,9 @@ msgstr "ce média n’est plus ouvert"
 msgid "cet identifiant ne sert pas vers {host}"
 msgstr "cet identifiant ne sert pas vers {host}"
 
+msgid "cet identifiant n’existe plus"
+msgstr "cet identifiant n’existe plus"
+
 msgid "cette heure est déjà passée"
 msgstr "cette heure est déjà passée"
 
@@ -1740,6 +1743,9 @@ msgstr "cette source n’est plus là"
 
 msgid "champ « type » absent"
 msgstr "champ « type » absent"
+
+msgid "clé du coffre des identifiants illisible"
+msgstr "clé du coffre des identifiants illisible"
 
 msgid "compatible OpenAI ({host})"
 msgstr "compatible OpenAI ({host})"
@@ -1861,6 +1867,9 @@ msgstr "décembre"
 msgid "décodeur interrompu"
 msgstr "décodeur interrompu"
 
+msgid "déjà {max} identifiants : il faut en retirer"
+msgstr "déjà {max} identifiants : il faut en retirer"
+
 msgid "déjà {max} minuteurs et rappels : il faut en retirer"
 msgstr "déjà {max} minuteurs et rappels : il faut en retirer"
 
@@ -1978,8 +1987,17 @@ msgstr "identifiant de module invalide : {id} (attendu : auteur.module, en minus
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "identifiant de notification : 1 à {max} octets"
 
+msgid "identifiant illisible"
+msgstr "identifiant illisible"
+
+msgid "identifiant illisible : saisis-le de nouveau"
+msgstr "identifiant illisible : saisis-le de nouveau"
+
 msgid "identifiant inconnu : redemande sa marque"
 msgstr "identifiant inconnu : redemande sa marque"
+
+msgid "identifiant non enregistré"
+msgstr "identifiant non enregistré"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "il manque ce qu'il faut rappeler"
@@ -2076,6 +2094,9 @@ msgstr "le bouton a échoué : {message}"
 
 msgid "le bouton n'a rien donné"
 msgstr "le bouton n'a rien donné"
+
+msgid "le coffre des identifiants ne répond pas"
+msgstr "le coffre des identifiants ne répond pas"
 
 msgid "le micro s'est arrêté"
 msgstr "le micro s'est arrêté"
@@ -2550,6 +2571,9 @@ msgstr "un autre module installé porte presque le même nom : retire-le d'abord
 
 msgid "un direct ne s'avance pas"
 msgstr "un direct ne s'avance pas"
+
+msgid "un identifiant ne peut pas être vide"
+msgstr "un identifiant ne peut pas être vide"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
