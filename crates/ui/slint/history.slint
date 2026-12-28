@@ -9,7 +9,7 @@ import { EntryField } from "entry.slint";
 
 component TalkRow inherits Rectangle {
     in property <PastTalk> talk;
-    min-height: 60px;
+    min-height: 68px;
     border-radius: 14px;
     border-width: 1px;
     border-color: KitThemeContext.current.border-subtle;
@@ -22,7 +22,7 @@ component TalkRow inherits Rectangle {
     touch := TouchArea { clicked => { Logic.read-talk(root.talk.id); } }
     HorizontalLayout {
         padding-left: 16px;
-        padding-right: 4px;
+        padding-right: 8px;
         spacing: 12px;
         VerticalLayout {
             alignment: center;

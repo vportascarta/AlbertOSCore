@@ -159,11 +159,11 @@ component Upcoming inherits Rectangle {
     border-color: KitThemeContext.current.border-subtle;
     HorizontalLayout {
         padding: 14px;
-        // Le bouton, sans fond, a déjà de l'air autour de son icône.
+        // Le bouton rouge a le même air sur ses trois côtés.
         padding-top: 8px;
         padding-bottom: 8px;
-        padding-right: 2px;
-        spacing: 4px;
+        padding-right: 8px;
+        spacing: 8px;
         NoticeText { horizontal-stretch: 1; centered: true; notice: root.notice; }
         if root.notice.kind == NoticeKind.task: VerticalLayout {
             alignment: center;
