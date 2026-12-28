@@ -226,6 +226,10 @@ pub(crate) struct Look(pub(crate) Pieces);
 
 #[async_trait]
 impl ToolProvider for Look {
+    fn is_foreign(&self, _: &str) -> bool {
+        true
+    }
+
     fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         // Rien d'ouvert, rien à regarder : un petit modèle n'a pas à y penser.
         if self.0.studio.player.now().view.is_none() {

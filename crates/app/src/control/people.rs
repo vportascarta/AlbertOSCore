@@ -246,6 +246,7 @@ impl Control {
         inner.modules.forget_person(id)?;
         inner.reminders.forget_owner(id)?;
         self.forget_talks_of(id);
+        inner.memory.close(id);
         inner.database.forget_owner(id)?;
         let folder = inner.folder.join(PEOPLE).join(id);
         match std::fs::remove_dir_all(&folder) {

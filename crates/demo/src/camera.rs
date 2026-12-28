@@ -288,6 +288,7 @@ fn pretend(ui: &MainWindow, section: Section) {
         | Section::Permissions
         | Section::Credentials
         | Section::Profiles
+        | Section::Memory
         | Section::Place
         | Section::Store
         | Section::Tasks

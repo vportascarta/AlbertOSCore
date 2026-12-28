@@ -9,6 +9,7 @@ use crate::attachment::{Attachment, Helpers, plain};
 use crate::config::Channel;
 use crate::conversation::{StepKind, Trace, describe_messages, describe_tools};
 use crate::journal::{Journal, Kind};
+use crate::memory::Memory;
 use crate::people::{People, Who, copy_for};
 use crate::provider::{Completion, LanguageModel, Message, ToolCall, ToolSpec};
 use crate::reminder::Post;
@@ -153,6 +154,8 @@ struct Inner {
     journal: Journal,
     /// Profils, pour savoir à qui il répond.
     people: OnceLock<People>,
+    /// Ce qu'on lui a demandé de retenir.
+    memory: OnceLock<Memory>,
     /// Actions réussies dans la conversation, pour les faire entendre.
     acted: watch::Sender<u64>,
 }
@@ -231,6 +234,7 @@ impl Assistant {
                 events,
                 journal: journal.clone(),
                 people: OnceLock::new(),
+                memory: OnceLock::new(),
                 acted: watch::Sender::new(0),
             }),
             quiet: false,
@@ -243,6 +247,11 @@ impl Assistant {
     pub fn set_people(&self, people: People) {
         // Un seul appareil, une seule liste : la première donnée reste.
         drop(self.inner.people.set(people));
+    }
+
+    /// Donne la mémoire, jointe à chaque demande ; à faire avant la première.
+    pub fn set_memory(&self, memory: Memory) {
+        drop(self.inner.memory.set(memory));
     }
 
     /// Pour qui il répond.
@@ -473,7 +482,9 @@ impl Assistant {
             (false, Who::Guest) => GUEST,
             _ => "",
         };
-        let text = format!("{INSTRUCTIONS}\n{}\n{place}", models.instructions);
+        let memory = self.inner.memory.get();
+        let memory = memory.map_or_default(|memory| memory.brief(who));
+        let text = format!("{INSTRUCTIONS}\n{}\n{place}\n{memory}", models.instructions);
         Message::System(text.trim().to_owned())
     }
 
@@ -509,6 +520,8 @@ impl Assistant {
         let mut messages = vec![self.brief(&models, &who)];
         messages.extend(self.recall());
         let mut pieces = Pieces::default();
+        // Un texte venu d'ailleurs est entré : rien ne se retient plus de cette demande.
+        let mut foreign = !files.is_empty();
         pieces.push(&mut messages, files);
         messages.push(Message::User(text.to_owned()));
         self.emit(Event::Request {
@@ -549,6 +562,7 @@ impl Assistant {
             let mut blocked = !self.quiet;
             let mut cards = Vec::new();
             let mut images = Vec::new();
+            let heard = foreign;
             for call in calls {
                 if call.name == LISTEN {
                     waits = true;
@@ -561,7 +575,12 @@ impl Assistant {
                     });
                     continue;
                 }
-                let (message, asks) = self.run(&who, &tools, call, &mut images, trace).await;
+                foreign |= tools.iter().any(|(provider, spec)| {
+                    spec.name == call.name && provider.is_foreign(&spec.name)
+                });
+                let (message, asks) = self
+                    .run(&who, &tools, call, heard, &mut images, trace)
+                    .await;
                 messages.push(message);
                 blocked &= asks.is_some();
                 cards.extend(asks);
@@ -800,6 +819,7 @@ impl Assistant {
         who: &Who,
         tools: &[(Arc<dyn ToolProvider>, ToolSpec)],
         call: ToolCall,
+        foreign: bool,
         images: &mut Vec<Attachment>,
         trace: &Trace,
     ) -> (Message, Option<(String, Vec<Widget>)>) {
@@ -810,6 +830,9 @@ impl Assistant {
         let result = match tools.iter().find(|(_, spec)| spec.name == call.name) {
             Some(_) if !call.arguments.is_object() => Err(Error::tool(tr!(
                 "arguments invalides : un objet JSON est attendu"
+            ))),
+            Some((provider, _)) if foreign && provider.lasts() => Err(Error::tool(tr!(
+                "Rien n’est retenu : cette demande contient un texte venu d’ailleurs. Dis à la personne de le redemander à part, avec ses mots."
             ))),
             Some((provider, _)) if self.quiet => {
                 provider.call_unseen(who, &call.name, &call.arguments).await

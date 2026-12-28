@@ -257,6 +257,10 @@ fn choices(found: &[(Shop, Entry)], start: &str) -> ToolOutput {
 
 #[async_trait]
 impl ToolProvider for MediaTools {
+    fn is_foreign(&self, _: &str) -> bool {
+        true
+    }
+
     fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         let shops = self.0.shops();
         let names: Vec<&str> = shops.iter().map(|shop| shop.title.as_str()).collect();

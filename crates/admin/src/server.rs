@@ -8,6 +8,7 @@ use albertos_core::config::{Secret, Slot};
 use albertos_core::database::Search;
 use albertos_core::icon;
 use albertos_core::journal::Journal;
+use albertos_core::memory::Edit;
 use albertos_core::menu::MENU;
 use albertos_core::people::{Place as Where, Who, owner_of};
 use albertos_core::reminder::Action;
@@ -52,7 +53,7 @@ const COOKIE: &str = "albertos";
 const PASS: &str = "albertos-pass";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 20] = [
+const FILES: [(&str, &str, &str); 21] = [
     ("/", "text/html", include_str!("../web/index.html")),
     ("/pass", "text/html", include_str!("../web/pass.html")),
     ("/compte", "text/html", include_str!("../web/account.html")),
@@ -88,6 +89,11 @@ const FILES: [(&str, &str, &str); 20] = [
         "/conversations.js",
         "text/javascript",
         include_str!("../web/conversations.js"),
+    ),
+    (
+        "/memory.js",
+        "text/javascript",
+        include_str!("../web/memory.js"),
     ),
     (
         "/people.js",
@@ -241,6 +247,7 @@ pub async fn serve(
         .route("/api/logout", post(logout))
         .route("/api/menu", get(menu))
         .route("/api/people", get(people).post(alter))
+        .route("/api/memory", get(memory).post(retain))
         .route("/api/config", get(read).put(write))
         .route("/api/device", get(read_device))
         .route("/api/modules", get(modules))
@@ -636,6 +643,29 @@ async fn people(Extension(backend): Seen) -> Response {
     let mut all = backend.people().list();
     all.retain(|person| who.is_admin() || person.id == who.id());
     Json(json!({ "me": who.id(), "admin": who.is_admin(), "people": all })).into_response()
+}
+
+async fn memory(Extension(backend): Seen) -> Response {
+    match backend.memory() {
+        Ok(known) => Json(known).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+/// Changement de la mémoire de la maison, ou de celle de la personne.
+#[derive(Deserialize)]
+struct Retained {
+    home: bool,
+    #[serde(flatten)]
+    edit: Edit,
+}
+
+async fn retain(Extension(backend): Seen, Json(given): Json<Retained>) -> Response {
+    let done = move || backend.edit_memory(given.home, given.edit);
+    match tokio::task::spawn_blocking(done).await {
+        Ok(done) => answer(done),
+        Err(error) => failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
+    }
 }
 
 async fn alter(

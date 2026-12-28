@@ -1200,6 +1200,11 @@ const STOP: &str = "stop_work";
 
 #[async_trait]
 impl ToolProvider for Reminders {
+    /// La liste montre aussi ce qu'ont envoyé les modules.
+    fn is_foreign(&self, name: &str) -> bool {
+        name == LIST
+    }
+
     fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         let spec = |name: &str, description: &str, parameters: Value| ToolSpec {
             name: name.to_owned(),

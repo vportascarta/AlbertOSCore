@@ -44,7 +44,7 @@ export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 // Une page de réglages. Le menu lui-même vient d'`albertos-core`, comme celui de
 // l'administration : voir `app/src/menu.rs`.
-export enum Section { model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, permissions, credentials, store, notices, tasks, talks, journal, place, time, network, update, access, hardware, about, profiles }
+export enum Section { model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, permissions, credentials, store, notices, tasks, talks, journal, place, time, network, update, access, hardware, about, profiles, memory }
 // Fenêtre des profils : choisir quelqu'un, taper un NIP, ou un code de secours.
 export enum ProfileStep { people, pin, rescue }
 export struct PersonChip { id: string, name: string, initial: string, color: int, current: bool }

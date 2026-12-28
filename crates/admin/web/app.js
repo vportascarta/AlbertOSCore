@@ -5,6 +5,7 @@ import { conversations } from "/conversations.js";
 import { hardware } from "/hardware.js";
 import { journal } from "/journal.js";
 import { credentials } from "/credentials.js";
+import { memory } from "/memory.js";
 import { gate, people, showRescue } from "/people.js";
 import { tasks } from "/tasks.js";
 
@@ -19,6 +20,7 @@ const pages = {
   modele: { render: settings.model },
   voix: { render: settings.voice },
   conversation: { render: settings.talk },
+  memoire: { render: memory },
   widgets: { render: settings.widgets },
   themes: { render: settings.themes },
   affichage: { render: settings.screen },

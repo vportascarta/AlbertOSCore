@@ -6,12 +6,13 @@ use std::sync::{Arc, Mutex};
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
 use albertos_admin::pass::{Connect, Field, Passes, Stage, Task};
 use albertos_admin::store::Offered;
-use albertos_admin::{Backend, Change, Identity, Place, Supply, new_code, serve};
+use albertos_admin::{Backend, Change, Identity, Place, Recollection, Supply, new_code, serve};
 use albertos_core::Error;
 use albertos_core::attachment::Reads;
 use albertos_core::config::{Config, Module, Position, Secret, Slot};
 use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
+use albertos_core::memory::Edit;
 use albertos_core::people::{People, Who};
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
@@ -64,6 +65,14 @@ impl Backend for Fake {
 
     fn people(&self) -> &People {
         &self.4
+    }
+
+    fn memory(&self) -> Result<Recollection, Error> {
+        Ok(Recollection::default())
+    }
+
+    fn edit_memory(&self, _: bool, _: Edit) -> Result<(), Error> {
+        Ok(())
     }
 
     fn alter_people(&self, change: Change) -> Result<Option<String>, Error> {

@@ -531,6 +531,16 @@ Aujourd'hui, Albert oublie les échanges après dix minutes de silence, et seule
 
 **Fini quand :** un fait dit un jour sert le lendemain, après un redémarrage ; celui d'une personne n'apparaît ni pour une autre, ni pour un invité, ni dans ce qui est envoyé au modèle pour eux ; une notification qui dit « retiens que… » ne change rien.
 
+### État au 28 décembre 2026 (mémoire)
+
+Fait à l'écran et dans l'administration, pour la 0.16.0-beta.2. Reste à mesurer cinquante faits avec un vrai petit modèle.
+
+- **Sans aucun profil,** tout va dans la mémoire de la maison, comme avant les profils.
+- **Un membre peut ajouter à celle de la maison,** en le demandant ; seul un administrateur la corrige ou l'efface.
+- **Chaque ajout s'affiche** sur une carte : ce qui est retenu ne l'est jamais en silence.
+- **Une demande où est entré un texte venu d'ailleurs ne retient rien** : pièce jointe, réponse d'un module, liste des rappels. Il faut la redire à part.
+- **À regarder à l'étape 9 :** la réponse d'un module reste dix minutes dans la conversation. Un piège pourrait y attendre la demande suivante ; la carte le montrerait, mais rien ne l'empêche.
+
 ## 8. Recherche d'appareils
 
 Un bouton « Rechercher » à côté d'un champ d'adresse montre les appareils trouvés sur le réseau de la maison.

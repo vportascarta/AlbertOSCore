@@ -14,6 +14,7 @@ use albertos::{past, settings, zoom};
 use albertos_admin::{Backend, Change};
 use albertos_core::config::{HomePage, Module, Secret};
 use albertos_core::conversation::Origin;
+use albertos_core::memory::Edit;
 use albertos_core::people::Who;
 use albertos_core::reminder::{Action, Kind, Reminder, Repeat};
 use albertos_core::vault::{Content, Kind as CredentialKind};
@@ -210,6 +211,7 @@ fn chacun_chez_soi() {
     membre(&bench);
     pages_et_tuiles(&bench);
     listes(&bench);
+    memoire(&bench);
     oubli(&bench);
     depart(&bench, folder.path());
 }
@@ -498,6 +500,78 @@ fn listes(bench: &Bench) {
         .insert(format!("a.agenda@{tom}"), Module::default());
     as_lea.save(config).unwrap_err();
     as_tom.uninstall("a.ouvert").unwrap_err();
+}
+
+/// Ce que l'assistant retient : à la maison pour tous, le reste à chacun.
+fn memoire(bench: &Bench) {
+    let (control, tom) = (&bench.control, bench.id("Tom"));
+    let add = |text: &str| Edit::Add { text: text.into() };
+    let as_tom = control.acting_for(control.people().on_behalf(&tom));
+    let guest = control.acting_for(Who::Guest);
+    as_tom
+        .edit_memory(false, add("Tom est allergique aux noix"))
+        .unwrap();
+    for (who, home) in [(&as_tom, true), (&guest, true), (&guest, false)] {
+        who.edit_memory(home, add("Non")).unwrap_err();
+    }
+    // Léa écrit à l'écran, d'abord pour elle, puis pour la maison.
+    bench.enter("Léa", "482913");
+    bench.open(Section::Memory);
+    bench.draw("memoire-vide");
+    let write = |rank: usize, text: &str| {
+        let form = bench.state().get_form();
+        let places = form.iter().enumerate().filter_map(|(group, content)| {
+            let row = content.rows.iter().position(|row| row.value == "Ajouter")?;
+            Some((i32::try_from(group).unwrap(), i32::try_from(row).unwrap()))
+        });
+        let (group, row) = places.collect::<Vec<_>>()[rank];
+        bench.logic().invoke_form(group, row, "".into(), 1);
+        bench.pass(50);
+        bench.act("À retenir", text, 0);
+    };
+    write(0, "Léa prend le bus de 7 h 40");
+    write(1, "Les poubelles passent le mardi");
+    let labels = bench.labels();
+    assert!(
+        labels.contains(&"Léa prend le bus de 7 h 40".to_owned()),
+        "{labels:?}"
+    );
+    assert!(
+        !labels.iter().any(|label| label.contains("noix")),
+        "{labels:?}"
+    );
+    bench.draw("memoire");
+    bench.act("Léa prend le bus de 7 h 40", "", 2);
+    bench.draw("memoire-phrase");
+    bench.act("À retenir", "Léa prend le bus de 7 h 55", 0);
+
+    let texts = |who: &Control| {
+        let known = who.memory().unwrap();
+        let all = known
+            .home
+            .into_iter()
+            .chain(known.mine.into_iter().flatten());
+        all.map(|fact| fact.text).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        texts(control),
+        [
+            "Les poubelles passent le mardi",
+            "Léa prend le bus de 7 h 55"
+        ]
+    );
+    assert_eq!(
+        texts(&as_tom),
+        [
+            "Les poubelles passent le mardi",
+            "Tom est allergique aux noix"
+        ]
+    );
+    bench.logic().invoke_leave_person();
+    bench.pass(50);
+    // Fermée avec le profil, la page ne montre plus rien.
+    assert!(!bench.labels().iter().any(|label| label.contains("bus")));
+    assert_eq!(texts(control), Vec::<String>::new());
 }
 
 /// Le code de secours, à l'écran, donne un nouveau NIP et un nouveau code.

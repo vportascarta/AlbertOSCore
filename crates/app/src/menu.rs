@@ -12,10 +12,11 @@ use crate::control::Control;
 use crate::view::glyph;
 
 /// Page de l'écran pour chaque identifiant du menu.
-const PAGES: [(&str, Section); 27] = [
+const PAGES: [(&str, Section); 28] = [
     ("modele", Section::Model),
     ("voix", Section::Voice),
     ("conversation", Section::Talk),
+    ("memoire", Section::Memory),
     ("widgets", Section::Widgets),
     ("themes", Section::Themes),
     ("affichage", Section::Screen),

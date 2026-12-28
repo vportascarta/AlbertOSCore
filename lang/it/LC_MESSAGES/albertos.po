@@ -387,6 +387,9 @@ msgstr "Non è lo stesso account: ricollega {name}"
 msgid "Ce n’est pas à toi"
 msgstr "Questo non è tuo"
 
+msgid "Ce n’est plus dans la mémoire"
+msgstr "Non è più nella memoria"
+
 msgid "Ce profil est ouvert à l’écran : ferme-le d’abord"
 msgstr "Questo profilo è aperto sullo schermo: chiudilo prima"
 
@@ -612,6 +615,12 @@ msgstr "Core"
 msgid "Cœurs logiques"
 msgstr "Core logici"
 
+msgid "C’est dans la mémoire de la maison : dis à la personne que tout le monde peut l’entendre, même sans profil."
+msgstr "È nella memoria della casa: di’ alla persona che tutti possono sentirlo, anche senza profilo."
+
+msgid "C’est déjà retenu"
+msgstr "È già memorizzato"
+
 msgid "Dans les réglages d’un module"
 msgstr "Nelle impostazioni di un modulo"
 
@@ -656,6 +665,9 @@ msgstr "Ultimo uso"
 
 msgid "Dernier usage : {time}"
 msgstr "Ultimo uso: {time}"
+
+msgid "Dis « retiens que… » ou « oublie que… ». Albert relit ces phrases à chaque demande : elles partent donc vers le modèle choisi, en ligne ou non."
+msgstr "Di’ «ricorda che…» o «dimentica che…». Albert rilegge queste frasi a ogni richiesta: vanno quindi al modello scelto, online o no."
 
 msgid "Disque {name}"
 msgstr "Disco {name}"
@@ -1005,6 +1017,9 @@ msgstr "Interrotta"
 msgid "Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la place de time"
 msgstr "Intervallo in minuti, almeno 5: 60 per ogni ora. Al posto di time"
 
+msgid "Invités"
+msgstr "Ospiti"
+
 msgid "JSON Wyoming invalide : {error}"
 msgstr "JSON Wyoming non valido: {error}"
 
@@ -1052,6 +1067,9 @@ msgstr "L’aggiornamento è stato rifiutato."
 
 msgid "La mise à jour de la clé USB n’est pas signée pour cet appareil."
 msgstr "L’aggiornamento sulla chiavetta USB non è firmato per questo dispositivo."
+
+msgid "La mémoire est pleine : {most} faits au plus. Efface-en un d’abord."
+msgstr "La memoria è piena: {most} fatti al massimo. Cancellane prima uno."
 
 msgid "La notification « {title} »"
 msgstr "La notifica «{title}»"
@@ -1284,6 +1302,9 @@ msgstr "I motori vocali del dispositivo hanno fallito"
 msgid "Les plus récents d’abord. Les jetons sont masqués, mais l’état de ta maison peut y paraître."
 msgstr "Prima i più recenti. I token sono nascosti, ma può comparire lo stato della tua casa."
 
+msgid "Les poubelles passent le mardi"
+msgstr "La spazzatura passa il martedì"
+
 msgid "Libre"
 msgstr "Libero"
 
@@ -1473,6 +1494,9 @@ msgstr "Memoria"
 msgid "Mémoire : {part}"
 msgstr "Memoria: {part}"
 
+msgid "Mémoire de la maison"
+msgstr "Memoria della casa"
+
 msgid "M’en servir"
 msgstr "Usarlo io"
 
@@ -1572,6 +1596,12 @@ msgstr "Organizzazione"
 msgid "Oublier la position"
 msgstr "Dimentica la posizione"
 
+msgid "Oublier « {fact} » ?"
+msgstr "Dimenticare «{fact}»?"
+
+msgid "Oublié"
+msgstr "Dimenticato"
+
 msgid "Oui"
 msgstr "Sì"
 
@@ -1586,6 +1616,9 @@ msgstr "Strumenti: {tools}"
 
 msgid "Outils demandés"
 msgstr "Strumenti richiesti"
+
+msgid "Ouvre d’abord ton profil"
+msgstr "Apri prima il tuo profilo"
 
 msgid "Ouvre le profil d’un administrateur pour répondre"
 msgstr "Apri il profilo di un amministratore per rispondere"
@@ -1665,6 +1698,15 @@ msgstr "Permesso: {name} ({why})"
 msgid "Permissions"
 msgstr "Permessi"
 
+msgid "Personne d’autre ne la voit, pas même un administrateur."
+msgstr "Nessun altro la vede, nemmeno un amministratore."
+
+msgid "Personne d’autre ne pourra l’entendre."
+msgstr "Nessun altro potrà sentirlo."
+
+msgid "Personne n’a ouvert son profil : rien n’est retenu. Propose à la personne d’ouvrir le sien, avec le rond sous ton visage."
+msgstr "Nessuno ha aperto il suo profilo: non è stato memorizzato nulla. Proponi alla persona di aprire il suo, con il cerchio sotto il tuo viso."
+
 msgid "Personnes"
 msgstr "Persone"
 
@@ -1707,8 +1749,14 @@ msgstr "Posizione"
 msgid "Position de la maison"
 msgstr "Posizione della casa"
 
+msgid "Pour add et change : une phrase courte et complète, qui se comprend seule : « Les poubelles passent le mardi »"
+msgstr "Per add e change: una frase breve e completa, che si capisca da sola: «La spazzatura passa il martedì»"
+
 msgid "Pour avancer ou reculer ; 30 sans précision"
 msgstr "Per avanzare o tornare indietro; 30 se non precisato"
+
+msgid "Pour change et remove : le numéro entre crochets, comme m3"
+msgstr "Per change e remove: il numero tra parentesi quadre, come m3"
 
 msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
 msgstr "Per riparare il dispositivo da riga di comando, come root. Lascialo chiuso il resto del tempo."
@@ -1833,6 +1881,12 @@ msgstr "Sostituisci"
 msgid "Remplis la page qui s’y est ouverte."
 msgstr "Compila la pagina che si è aperta lì."
 
+msgid "Retenu"
+msgstr "Memorizzato"
+
+msgid "Retient, corrige ou oublie un fait pour les prochains jours, seulement quand la personne le demande : « retiens que… », « oublie que… ». Ne dis pas que tu retiens quelque chose sans l'appeler."
+msgstr "Memorizza, corregge o dimentica un fatto per i prossimi giorni, solo quando la persona lo chiede: «ricorda che…», «dimentica che…». Non dire che memorizzi qualcosa senza chiamarlo."
+
 msgid "Retirer"
 msgstr "Rimuovi"
 
@@ -1862,6 +1916,9 @@ msgstr "Non c'è nulla di aperto."
 
 msgid "Rien ne démarre avant ton accord, une fois installé."
 msgstr "Una volta installato, nulla si avvia senza il tuo consenso."
+
+msgid "Rien n’est retenu : cette demande contient un texte venu d’ailleurs. Dis à la personne de le redemander à part, avec ses mots."
+msgstr "Non è stato memorizzato nulla: questa richiesta contiene un testo venuto da altrove. Di’ alla persona di chiederlo di nuovo a parte, con parole sue."
 
 msgid "Rien pour l’instant."
 msgstr "Niente per ora."
@@ -1938,6 +1995,9 @@ msgstr "Senza profilo: {tool}"
 msgid "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
 msgstr "Senza un profilo aperto, Albert usa solo i moduli permessi a tutti. Ognuno si regola nella sua pagina."
 
+msgid "Sans profil ouvert, retenir pour la maison"
+msgstr "Senza un profilo aperto, memorizzare per la casa"
+
 msgid "Savoir où est la maison, telle que tu l’as indiquée."
 msgstr "Sapere dov’è la casa, come l’hai indicata."
 
@@ -1976,6 +2036,9 @@ msgstr "Servizi di account online"
 
 msgid "Ses échanges"
 msgstr "I suoi scambi"
+
+msgid "Seul un administrateur corrige ou efface la mémoire de la maison"
+msgstr "Solo un amministratore corregge o cancella la memoria della casa"
 
 msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Solo i moduli firmati da AlbertOS, e se la nuova versione non chiede nulla di più. Gli altri attendono la tua autorizzazione."
@@ -2055,6 +2118,9 @@ msgstr "Separati da virgole."
 msgid "Séparés par des virgules. Vide, tous ceux du service."
 msgstr "Separate da virgole. Vuoto, tutte quelle del servizio."
 
+msgid "Ta mémoire"
+msgstr "La tua memoria"
+
 msgid "Table NHLT dans le BIOS"
 msgstr "Tabella NHLT nel BIOS"
 
@@ -2124,11 +2190,26 @@ msgstr "Tocca ciò che vuoi aprire"
 msgid "Touche le bouton à l’écran pour confirmer."
 msgstr "Tocca il pulsante sullo schermo per confermare."
 
+msgid "Tout effacer"
+msgstr "Elimina tutto"
+
+msgid "Tout effacer ? Impossible de revenir en arrière."
+msgstr "Cancellare tutto? Non si può tornare indietro."
+
 msgid "Tout est bon."
 msgstr "Tutto a posto."
 
+msgid "Tout le monde peut l’entendre, même sans ouvrir de profil."
+msgstr "Tutti possono sentirla, anche senza aprire un profilo."
+
+msgid "Tout le monde pourra l’entendre, même sans ouvrir de profil."
+msgstr "Tutti potranno sentirlo, anche senza aprire un profilo."
+
 msgid "Tout le reste est bloqué."
 msgstr "Tutto il resto è bloccato."
+
+msgid "Tout oublier"
+msgstr "Dimenticare tutto"
 
 msgid "Tout retirer"
 msgstr "Togli tutte"
@@ -2150,6 +2231,9 @@ msgstr "Lavorare in background"
 
 msgid "Trop d'essais. Attends {seconds} s."
 msgstr "Troppi tentativi. Attendi {seconds} s."
+
+msgid "Trop long : une phrase de {most} lettres au plus"
+msgstr "Troppo lungo: una frase di {most} lettere al massimo"
 
 msgid "Trouvé, sans rien jouer : "
 msgstr "Trovato, senza riprodurre nulla: "
@@ -2207,6 +2291,9 @@ msgstr "Un amministratore può sempre usarlo."
 
 msgid "Un administrateur peut t’en donner un nouveau."
 msgstr "Un amministratore può dartene uno nuovo."
+
+msgid "Un code ou un mot de passe ne se retient pas ici : il partirait vers le modèle à chaque demande. Garde-le dans Réglages > Identifiants."
+msgstr "Un codice o una password non si memorizza qui: andrebbe al modello a ogni richiesta. Conservalo in Impostazioni > Credenziali."
 
 msgid "Un compte en ligne se relie depuis la page du service"
 msgstr "Un account online si collega dalla pagina del servizio"
@@ -2310,6 +2397,9 @@ msgstr "Volume delle notifiche: {level}%"
 msgid "Volume général : {level} %"
 msgstr "Volume generale: {level}%"
 
+msgid "Vrai seulement si la personne demande que toute la maison le sache"
+msgstr "Vero solo se la persona chiede che tutta la casa lo sappia"
+
 msgid "Vérification du fichier, encore un instant"
 msgstr "Verifica del file, ancora un attimo"
 
@@ -2324,6 +2414,9 @@ msgstr "Widget"
 
 msgid "Widgets de {name}"
 msgstr "Widget di {name}"
+
+msgid "action inconnue : {action}"
+msgstr "azione sconosciuta: {action}"
 
 msgid "action inconnue : {name}"
 msgstr "azione sconosciuta: {name}"
@@ -2970,6 +3063,9 @@ msgstr "lo strumento non è riuscito: {message}"
 msgid "l'élément est refusé : {message}"
 msgstr "l'elemento è rifiutato: {message}"
 
+msgid "la mémoire ne répond pas"
+msgstr "la memoria non risponde"
+
 msgid "la nouvelle version du module attend un accord"
 msgstr "la nuova versione del modulo attende un’autorizzazione"
 
@@ -3174,6 +3270,9 @@ msgstr "contenuto eliminato"
 msgid "média {id}"
 msgstr "contenuto {id}"
 
+msgid "mémoire illisible"
+msgstr "memoria illeggibile"
+
 msgid "météo, radio…"
 msgstr "meteo, radio…"
 
@@ -3335,6 +3434,9 @@ msgstr "riavvio impossibile"
 
 msgid "reste {left}"
 msgstr "restano {left}"
+
+msgid "retenir, oublier, souvenir, faits"
+msgstr "ricordare, dimenticare, ricordo, fatti"
 
 msgid "reçu sur la connexion {socket}"
 msgstr "ricevuto sulla connessione {socket}"
@@ -3860,6 +3962,9 @@ msgstr "Da ricollegare"
 msgid "À refaire"
 msgstr "Da rifare"
 
+msgid "À retenir"
+msgstr "Da memorizzare"
+
 msgid "À revoir"
 msgstr "Da rivedere"
 
@@ -3896,6 +4001,9 @@ msgstr "Schermo"
 msgid "Écran branché"
 msgstr "Schermo collegato"
 
+msgid "Écris ce qu’il faut retenir"
+msgstr "Scrivi che cosa memorizzare"
+
 msgid "Écris le texte à montrer pour ce mot"
 msgstr "Scrivi il testo da mostrare per questa parola"
 
@@ -3904,6 +4012,9 @@ msgstr "Scrivi un nome di {most} lettere al massimo"
 
 msgid "État"
 msgstr "Stato"
+
+msgid "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais corriger ni effacer."
+msgstr "Se disattivato, Albert propone di aprire un profilo. Un ospite non può mai correggere né cancellare."
 
 msgid "Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."
 msgstr "Spenti all'inizio: questi servizi sanno cosa ascolti. Nulla viene mai dal microfono."

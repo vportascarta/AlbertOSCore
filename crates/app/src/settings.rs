@@ -246,6 +246,7 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
         | Section::Credentials
         | Section::Place
         | Section::Profiles
+        | Section::Memory
         | Section::Store
         | Section::Tasks
         | Section::Talks

@@ -18,6 +18,7 @@ use albertos_core::Error;
 use albertos_core::attachment::Reads;
 use albertos_core::config::{Config, Position, Secret, Slot};
 use albertos_core::journal::Journal;
+use albertos_core::memory::{Edit, Fact};
 use albertos_core::people::{People, Who};
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
@@ -109,6 +110,17 @@ pub enum Change {
     Rescue,
 }
 
+/// Ce que l'assistant retient, tel que le voit une personne.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Recollection {
+    /// Pour toute la maison.
+    pub home: Vec<Fact>,
+    /// Pour elle seule ; rien sans profil ouvert.
+    pub mine: Option<Vec<Fact>>,
+    /// Vrai si elle peut corriger celle de la maison.
+    pub rules: bool,
+}
+
 /// Ce que la page peut lire et changer, pour la personne qui s'en sert.
 #[async_trait]
 pub trait Backend: Send + Sync {
@@ -127,6 +139,20 @@ pub trait Backend: Send + Sync {
     ///
     /// Échoue si la personne n'en a pas le droit, ou si le changement est refusé.
     fn alter_people(&self, change: Change) -> Result<Option<String>, Error>;
+
+    /// Ce que l'assistant retient.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la mémoire ne répond pas.
+    fn memory(&self) -> Result<Recollection, Error>;
+
+    /// Change ce qu'il retient, pour la maison si `home`, sinon pour la personne.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si elle n'en a pas le droit, ou si la phrase ne convient pas.
+    fn edit_memory(&self, home: bool, edit: Edit) -> Result<(), Error>;
 
     /// Configuration en vigueur.
     fn config(&self) -> Config;

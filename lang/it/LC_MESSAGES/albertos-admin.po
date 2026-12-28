@@ -489,6 +489,9 @@ msgstr "Inviato"
 msgid "C’est refusé."
 msgstr "Rifiutato."
 
+msgid "C’est retenu."
+msgstr "Memorizzato."
+
 msgid "C’est retiré."
 msgstr "Rimosso."
 
@@ -539,6 +542,9 @@ msgstr "Ultimo messaggio ricevuto"
 
 msgid "Dernier usage : {time}"
 msgstr "Ultimo uso: {time}"
+
+msgid "Dis « retiens que… » ou « oublie que… ». Albert relit ces phrases à chaque demande : elles partent donc vers le modèle choisi, en ligne ou non."
+msgstr "Di’ «ricorda che…» o «dimentica che…». Albert rilegge queste frasi a ogni richiesta: vanno quindi al modello scelto, online o no."
 
 msgid "Données"
 msgstr "Dati"
@@ -846,6 +852,9 @@ msgstr "Installato prima dei profili, è rimasto aperto a tutti."
 msgid "Interrompue"
 msgstr "Interrotta"
 
+msgid "Invités"
+msgstr "Ospiti"
+
 msgid "Jamais"
 msgstr "Mai"
 
@@ -974,6 +983,9 @@ msgstr "Qui appariranno i moduli che autorizzi e ciò che chiedono."
 
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "Le notifiche attendono nel pannello: niente avviso, niente suono, niente lettura ad alta voce."
+
+msgid "Les poubelles passent le mardi"
+msgstr "La spazzatura passa il martedì"
 
 msgid "Les réponses restent écrites à l’écran."
 msgstr "Le risposte restano scritte sullo schermo."
@@ -1161,6 +1173,9 @@ msgstr "Contenuti multimediali"
 msgid "Mémoire"
 msgstr "Memoria"
 
+msgid "Mémoire de la maison"
+msgstr "Memoria della casa"
+
 msgid "M’en servir"
 msgstr "Usarlo io"
 
@@ -1238,6 +1253,12 @@ msgstr "Ollama (locale)"
 
 msgid "Organisation"
 msgstr "Organizzazione"
+
+msgid "Oublier « {fact} » ?"
+msgstr "Dimenticare «{fact}»?"
+
+msgid "Oublié"
+msgstr "Dimenticato"
 
 msgid "Outil"
 msgstr "Strumento"
@@ -1319,6 +1340,9 @@ msgstr "Consenti di usare gli strumenti"
 
 msgid "Permissions"
 msgstr "Permessi"
+
+msgid "Personne d’autre ne la voit, pas même un administrateur."
+msgstr "Nessun altro la vede, nemmeno un amministratore."
 
 msgid "Personnes"
 msgstr "Persone"
@@ -1596,6 +1620,9 @@ msgstr "Senza profilo: {tool}"
 msgid "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
 msgstr "Senza un profilo aperto, Albert usa solo i moduli permessi a tutti. Ognuno si regola nella sua pagina."
 
+msgid "Sans profil ouvert, retenir pour la maison"
+msgstr "Senza un profilo aperto, memorizzare per la casa"
+
 msgid "Se connecter chez {service}"
 msgstr "Accedi a {service}"
 
@@ -1692,6 +1719,9 @@ msgstr "Separate da virgole. Vuoto, tutte quelle del servizio."
 msgid "S’arrête"
 msgstr "In arresto"
 
+msgid "Ta mémoire"
+msgstr "La tua memoria"
+
 msgid "Ta parole lui est envoyée."
 msgstr "Gli viene inviato quello che dici."
 
@@ -1746,14 +1776,26 @@ msgstr "Tutti"
 msgid "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 msgstr "Tutto ciò che i moduli inviano e ricevono, e i messaggi di AlbertOS. Il dispositivo conserva gli ultimi 20.000 scambi, anche dopo un riavvio. I token sono nascosti, ma può apparire lo stato della tua casa: rileggi prima di condividere."
 
+msgid "Tout effacer"
+msgstr "Elimina tutto"
+
+msgid "Tout effacer ? Impossible de revenir en arrière."
+msgstr "Cancellare tutto? Non si può tornare indietro."
+
 msgid "Tout est bon."
 msgstr "Tutto a posto."
 
 msgid "Tout est à jour."
 msgstr "È tutto aggiornato."
 
+msgid "Tout le monde peut l’entendre, même sans ouvrir de profil."
+msgstr "Tutti possono sentirla, anche senza aprire un profilo."
+
 msgid "Tout le reste est bloqué."
 msgstr "Tutto il resto è bloccato."
+
+msgid "Tout oublier"
+msgstr "Dimenticare tutto"
 
 msgid "Tout, sons compris"
 msgstr "Tutto, suoni compresi"
@@ -2128,6 +2170,9 @@ msgstr "Di chi è"
 msgid "À refaire"
 msgstr "Da rifare"
 
+msgid "À retenir"
+msgstr "Da memorizzare"
+
 msgid "À revoir"
 msgstr "Da rivedere"
 
@@ -2193,6 +2238,9 @@ msgstr "Spegnere il dispositivo? Per riaccenderlo, premi il suo pulsante. Fino a
 
 msgid "Éteindre l’écran"
 msgstr "Spegni lo schermo"
+
+msgid "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais corriger ni effacer."
+msgstr "Se disattivato, Albert propone di aprire un profilo. Un ospite non può mai correggere né cancellare."
 
 msgid "Éteint, le micro ne s’ouvre qu’avec le bouton. Aussi sur l’écran, à côté du visage."
 msgstr "Se spento, il microfono si apre solo con il pulsante. Anche sullo schermo, accanto al viso."

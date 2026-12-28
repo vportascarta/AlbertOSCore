@@ -133,7 +133,7 @@ export function choice(label, value, options, change, props = {}) {
     options.map(([key, text]) => h("wa-option", { value: key }, text)));
 }
 
-function toggle(path, label, hint, change) {
+export function toggle(path, label, hint, change) {
   return h("wa-switch", { checked: Boolean(get(path)), hint, onchange: (event) => { set(path, event.target.checked); change?.(); } }, label);
 }
 

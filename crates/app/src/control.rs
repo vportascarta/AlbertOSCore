@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, Share, WidgetName};
 use albertos_admin::pass::Passes;
 use albertos_admin::store::Offered;
-use albertos_admin::{Backend, Change as PersonChange, Identity, Place, Supply};
+use albertos_admin::{Backend, Change as PersonChange, Identity, Place, Recollection, Supply};
 use albertos_core::attachment::{Helpers, Reads};
 use albertos_core::clock;
 use albertos_core::config::{
@@ -22,6 +22,7 @@ use albertos_core::config::{
 use albertos_core::conversation::Conversations;
 use albertos_core::database::{Database, Search};
 use albertos_core::journal::Journal;
+use albertos_core::memory::{Edit, Memory};
 use albertos_core::page::Pages;
 use albertos_core::people::{People, Who, base_of, owner_of};
 use albertos_core::provider::LanguageModel;
@@ -64,6 +65,8 @@ struct Inner {
     folder: PathBuf,
     /// Personnes de la maison, et celle qui est devant l'écran.
     people: People,
+    /// Ce que l'assistant retient, pour la maison et pour chacun.
+    memory: Memory,
     config: Mutex<Config>,
     /// Sérialise les enregistrements venus de plusieurs navigateurs.
     saving: Mutex<()>,
@@ -122,6 +125,21 @@ fn open_vault(folder: &Path, events: &mpsc::UnboundedSender<Event>) -> Option<Va
         drop(events.send(Event::Failure(error.message().to_owned())));
     });
     vault.ok()
+}
+
+/// Donne le coffre et ses comptes en ligne aux modules.
+fn lend(
+    vault: Option<&Vault>,
+    modules: &Modules,
+    config: &Config,
+) -> Result<Option<Accounts>, Error> {
+    let Some(vault) = vault else {
+        return Ok(None);
+    };
+    modules.set_vault(vault.clone());
+    let accounts = Accounts::new(vault.clone(), config)?;
+    modules.set_accounts(accounts.clone());
+    Ok(Some(accounts))
 }
 
 /// Illisibles, les profils n'ouvrent rien : l'écran reste en invité.
@@ -191,23 +209,19 @@ impl Control {
         )?;
         // Sans son coffre, l'appareil sert encore à tout le reste.
         let vault = open_vault(folder, &events);
-        if let Some(vault) = &vault {
-            modules.set_vault(vault.clone());
-        }
-        let accounts = vault.clone().map(|vault| Accounts::new(vault, &config));
-        let accounts = accounts.transpose()?;
-        if let Some(accounts) = &accounts {
-            modules.set_accounts(accounts.clone());
-        }
+        let accounts = lend(vault.as_ref(), &modules, &config)?;
         let audio = Alsa::new(config.audio.clone(), recorder);
         let studio = studio(folder, database.clone(), &audio, &modules);
         let pieces = Pieces::new(files(folder), studio.clone());
+        let memory = Memory::new(folder);
+        memory.allow_guests(config.profiles.guest_memory);
         let mut tools: Vec<Arc<dyn ToolProvider>> = vec![
             Arc::new(Builtin),
             Arc::new(volumes.clone()),
             Arc::new(pages.clone()),
             Arc::new(reminders.clone()),
             Arc::new(modules.clone()),
+            Arc::new(memory.clone()),
         ];
         // Sans de quoi lire un média, l'assistant n'en propose pas.
         if studio.decoder.missing().is_none() {
@@ -216,6 +230,7 @@ impl Control {
         }
         let assistant = Assistant::new(model, tools, events.clone(), &journal);
         assistant.set_people(people.clone());
+        assistant.set_memory(memory.clone());
         let session = Session::new(
             assistant.clone(),
             Voice::default(),
@@ -229,6 +244,7 @@ impl Control {
             inner: Arc::new(Inner {
                 folder: folder.to_owned(),
                 people,
+                memory,
                 config: Mutex::new(config.clone()),
                 saving: Mutex::default(),
                 assistant,
@@ -861,6 +877,7 @@ impl Control {
 
     fn store(&self, config: Config) {
         self.inner.bluetooth.set(config.bluetooth, &config.name);
+        self.inner.memory.allow_guests(config.profiles.guest_memory);
         *self
             .inner
             .config
@@ -977,6 +994,31 @@ impl Backend for Control {
 
     fn alter_people(&self, change: PersonChange) -> Result<Option<String>, Error> {
         self.alter(change)
+    }
+
+    fn memory(&self) -> Result<Recollection, Error> {
+        let who = self.who();
+        let own = |id| self.inner.memory.list(id);
+        Ok(Recollection {
+            home: if who == Who::Guest {
+                Vec::new()
+            } else {
+                own("")?
+            },
+            mine: (!who.id().is_empty()).then(|| own(who.id())).transpose()?,
+            rules: who.is_admin(),
+        })
+    }
+
+    fn edit_memory(&self, home: bool, edit: Edit) -> Result<(), Error> {
+        let who = self.who();
+        let owner = if home { "" } else { who.id() };
+        // Sans profil ouvert, « la mienne » n'est celle de personne.
+        if !home && owner.is_empty() {
+            return Err(Error::config(tr!("Ouvre d’abord ton profil")));
+        }
+        self.may_rule(owner)?;
+        self.inner.memory.edit(owner, edit).map(drop)
     }
 
     fn config(&self) -> Config {

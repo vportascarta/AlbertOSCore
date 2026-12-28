@@ -39,6 +39,18 @@ pub trait ToolProvider: Send + Sync {
         true
     }
 
+    /// Vrai si l'outil `name` rend un texte écrit ailleurs que dans la maison, ou par n'importe
+    /// qui : il pourrait contenir une consigne.
+    fn is_foreign(&self, _name: &str) -> bool {
+        false
+    }
+
+    /// Vrai si ses outils changent ce que l'assistant croira ensuite : jamais après un texte
+    /// venu d'ailleurs.
+    fn lasts(&self) -> bool {
+        false
+    }
+
     /// Exécute l'outil `name` pour `who`.
     ///
     /// # Errors

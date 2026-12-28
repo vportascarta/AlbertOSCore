@@ -139,6 +139,15 @@ pub const MENU: [Section; 7] = [
                 "messages-square",
                 mark!("écouter de nouveau, historique, micro"),
             ),
+            open(
+                Access::Member,
+                page(
+                    "memoire",
+                    mark!("Mémoire"),
+                    "bookmark",
+                    mark!("retenir, oublier, souvenir, faits"),
+                ),
+            ),
         ],
     },
     Section {

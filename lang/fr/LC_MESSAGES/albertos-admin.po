@@ -489,6 +489,9 @@ msgstr "C’est envoyé"
 msgid "C’est refusé."
 msgstr "C’est refusé."
 
+msgid "C’est retenu."
+msgstr "C’est retenu."
+
 msgid "C’est retiré."
 msgstr "C’est retiré."
 
@@ -539,6 +542,9 @@ msgstr "Dernier message reçu"
 
 msgid "Dernier usage : {time}"
 msgstr "Dernier usage : {time}"
+
+msgid "Dis « retiens que… » ou « oublie que… ». Albert relit ces phrases à chaque demande : elles partent donc vers le modèle choisi, en ligne ou non."
+msgstr "Dis « retiens que… » ou « oublie que… ». Albert relit ces phrases à chaque demande : elles partent donc vers le modèle choisi, en ligne ou non."
 
 msgid "Données"
 msgstr "Données"
@@ -846,6 +852,9 @@ msgstr "Installé avant les profils, il est resté ouvert à tous."
 msgid "Interrompue"
 msgstr "Interrompue"
 
+msgid "Invités"
+msgstr "Invités"
+
 msgid "Jamais"
 msgstr "Jamais"
 
@@ -974,6 +983,9 @@ msgstr "Les modules que tu autorises et ce qu’ils demandent apparaîtront ici.
 
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
+
+msgid "Les poubelles passent le mardi"
+msgstr "Les poubelles passent le mardi"
 
 msgid "Les réponses restent écrites à l’écran."
 msgstr "Les réponses restent écrites à l’écran."
@@ -1161,6 +1173,9 @@ msgstr "Médias"
 msgid "Mémoire"
 msgstr "Mémoire"
 
+msgid "Mémoire de la maison"
+msgstr "Mémoire de la maison"
+
 msgid "M’en servir"
 msgstr "M’en servir"
 
@@ -1238,6 +1253,12 @@ msgstr "Ollama (local)"
 
 msgid "Organisation"
 msgstr "Organisation"
+
+msgid "Oublier « {fact} » ?"
+msgstr "Oublier « {fact} » ?"
+
+msgid "Oublié"
+msgstr "Oublié"
 
 msgid "Outil"
 msgstr "Outil"
@@ -1319,6 +1340,9 @@ msgstr "Permettre d’utiliser les outils"
 
 msgid "Permissions"
 msgstr "Permissions"
+
+msgid "Personne d’autre ne la voit, pas même un administrateur."
+msgstr "Personne d’autre ne la voit, pas même un administrateur."
 
 msgid "Personnes"
 msgstr "Personnes"
@@ -1596,6 +1620,9 @@ msgstr "Sans profil : {tool}"
 msgid "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
 msgstr "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
 
+msgid "Sans profil ouvert, retenir pour la maison"
+msgstr "Sans profil ouvert, retenir pour la maison"
+
 msgid "Se connecter chez {service}"
 msgstr "Se connecter chez {service}"
 
@@ -1692,6 +1719,9 @@ msgstr "Séparés par des virgules. Vide, tous ceux du service."
 msgid "S’arrête"
 msgstr "S’arrête"
 
+msgid "Ta mémoire"
+msgstr "Ta mémoire"
+
 msgid "Ta parole lui est envoyée."
 msgstr "Ta parole lui est envoyée."
 
@@ -1746,14 +1776,26 @@ msgstr "Tous"
 msgid "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 msgstr "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 
+msgid "Tout effacer"
+msgstr "Tout effacer"
+
+msgid "Tout effacer ? Impossible de revenir en arrière."
+msgstr "Tout effacer ? Impossible de revenir en arrière."
+
 msgid "Tout est bon."
 msgstr "Tout est bon."
 
 msgid "Tout est à jour."
 msgstr "Tout est à jour."
 
+msgid "Tout le monde peut l’entendre, même sans ouvrir de profil."
+msgstr "Tout le monde peut l’entendre, même sans ouvrir de profil."
+
 msgid "Tout le reste est bloqué."
 msgstr "Tout le reste est bloqué."
+
+msgid "Tout oublier"
+msgstr "Tout oublier"
 
 msgid "Tout, sons compris"
 msgstr "Tout, sons compris"
@@ -2128,6 +2170,9 @@ msgstr "À qui il est"
 msgid "À refaire"
 msgstr "À refaire"
 
+msgid "À retenir"
+msgstr "À retenir"
+
 msgid "À revoir"
 msgstr "À revoir"
 
@@ -2193,6 +2238,9 @@ msgstr "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ic
 
 msgid "Éteindre l’écran"
 msgstr "Éteindre l’écran"
+
+msgid "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais corriger ni effacer."
+msgstr "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais corriger ni effacer."
 
 msgid "Éteint, le micro ne s’ouvre qu’avec le bouton. Aussi sur l’écran, à côté du visage."
 msgstr "Éteint, le micro ne s’ouvre qu’avec le bouton. Aussi sur l’écran, à côté du visage."

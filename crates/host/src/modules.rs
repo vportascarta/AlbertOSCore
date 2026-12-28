@@ -1896,6 +1896,10 @@ async fn find(folder: &Path) -> std::io::Result<BTreeMap<String, Stamp>> {
 
 #[async_trait]
 impl ToolProvider for Modules {
+    fn is_foreign(&self, _: &str) -> bool {
+        true
+    }
+
     fn specs(&self, who: &Who) -> Vec<ToolSpec> {
         let wanted = lock(&self.inner.wanted).0.clone();
         let running: Vec<(String, String, Vec<crate::manifest::Tool>)> = {

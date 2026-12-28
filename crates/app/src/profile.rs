@@ -154,7 +154,7 @@ impl Hall {
         view.set_who(self.control.who());
         view.edit(&window, false);
         drop(view);
-        forms::close(&self.control);
+        forms::close(&window, &self.control);
         ask(Asked::Nothing);
         let state = window.global::<State>();
         state.set_profile_open(false);

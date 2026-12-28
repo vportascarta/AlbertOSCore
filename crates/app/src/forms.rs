@@ -10,6 +10,7 @@ mod credentials;
 mod device;
 mod gate;
 mod lists;
+mod memory;
 mod modules;
 mod people;
 mod permissions;
@@ -623,12 +624,13 @@ fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
 }
 
 /// Oublie la page ouverte et ce qui y attendait : quelqu'un d'autre arrive.
-pub(crate) fn close(control: &Control) {
+pub(crate) fn close(window: &MainWindow, control: &Control) {
     phone::close(control);
     gate::forget();
     people::forget();
     credentials::forget();
     OPEN.take();
+    window.global::<State>().set_form(ModelRc::default());
 }
 
 /// Ouvre une page de réglages.
@@ -697,6 +699,7 @@ fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Gro
         Section::Permissions => (permissions::page(control, &config), String::new()),
         Section::Credentials => credentials::page(control, &config),
         Section::Profiles => people::page(control, &config),
+        Section::Memory => memory::page(control, &config),
         Section::Place => (place::page(&config), String::new()),
         Section::Store => modules::store(control, &config, os),
         _ => (Vec::new(), String::new()),
