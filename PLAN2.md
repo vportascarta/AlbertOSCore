@@ -1,6 +1,6 @@
 # Plan 2 : réglages, permissions, magasin et profils
 
-28 décembre 2026 · **proposition à approuver**
+28 décembre 2026 · **ordre des étapes et choix principaux approuvés**, détail à approuver étape par étape
 
 Ce plan part de la 0.15.0 et couvre la suite. [PLAN.md](PLAN.md) reste la référence pour ce qui existe déjà : décisions prises, image, mises à jour, voix, média. Ses étapes 15, 16 et 18.12 sont reprises et remplacées ici.
 
@@ -9,11 +9,11 @@ Ce plan part de la 0.15.0 et couvre la suite. [PLAN.md](PLAN.md) reste la réfé
 | Étape | Version | Donne |
 | --- | --- | --- |
 | [1. Réglages](#1-réglages) | 0.16 | Menu en sections, plus de place, tout se règle à l'écran, administration élargie |
-| [2. Permissions et identifiants](#2-permissions-et-identifiants) | 0.17 | API v1.beta3, permissions à la Android, position de la maison, coffre des mots de passe |
+| [2. Permissions et identifiants](#2-permissions-et-identifiants) | 0.17 | API v1.beta3, permissions à la Android, position de la maison, coffre des mots de passe et connexion aux comptes (OAuth) |
 | [3. Magasin](#3-magasin) | 0.18 | Le menu Modules devient un magasin, avec une page par module |
 | [4. Tâches longues](#4-tâches-longues) | 0.19 | Travail en arrière-plan, visible et annulable |
 | [5. Pièces jointes](#5-pièces-jointes) | 0.20 | Images, documents et sons donnés au modèle, selon ce qu'il sait lire |
-| [6. Profils](#6-profils) | 0.21 | Personnes, NIP, modules et identifiants de chacun |
+| [6. Profils](#6-profils) | 0.21 | Personnes, NIP, mode invité, modules et identifiants de chacun |
 | [7. Analyse de sécurité](#7-analyse-de-sécurité) | 0.22 | Examen complet, puis corrections |
 
 **Pourquoi cet ordre :**
@@ -134,8 +134,8 @@ Un module déclare tout ce qu'il demande au même endroit, avec une raison dans 
 | --- | --- | --- |
 | `database` | Une base SQLite, à lui seul (existe) | Rien n'est gardé |
 | `files` | Un dossier à lui seul, avec une place limitée (nouveau) | Idem |
-| `http`, `websocket` | Les adresses nommées, et elles seules (existe) | L'appel est refusé |
-| `media` | Ouvrir un média, être une source de la page Média (existe) | Idem |
+| `http`, `websocket` | Joindre les adresses permises par ses [filtres](#filtres-dadresses), et elles seules (existe) | L'appel est refusé |
+| `media` | Jouer ou montrer un média des adresses permises par ses filtres ; ouvrir la page Média, en être une source (existe) | Idem |
 | `notifications` | Ses canaux, réglables un à un (existe) | Rien ne s'affiche |
 | `location` | La position, approximative ou exacte (nouveau) | La personne saisit une ville dans le module |
 | `credentials` | Créer, utiliser et supprimer ses identifiants (nouveau) | Pas de connexion à un compte |
@@ -151,6 +151,19 @@ Un module déclare tout ce qu'il demande au même endroit, avec une raison dans 
 
 **Appareil en service :** les accords déjà donnés deviennent des permissions accordées. Rien n'est redemandé, sauf ce qui est nouveau.
 
+### Filtres d'adresses
+
+Ceux d'aujourd'hui restent, avec les mêmes contrôles. Ils deviennent le détail des permissions `http`, `websocket` et `media`, chacune avec sa propre liste : une adresse permise pour `media` ne l'est pas pour `http`.
+
+| Filtre | Permet |
+| --- | --- |
+| `exemple.ca`, `exemple.ca:8000` | Un hôte, ou un hôte et un port |
+| `192.168.1.49:*` | Tous les ports de cet appareil |
+| `https://*`, `http://*` | Toute adresse publique, avec un avertissement selon le moyen |
+
+- **`*` ne couvre jamais la maison :** ni adresse privée, ni l'appareil lui-même. Le contrôle porte sur l'adresse IP trouvée, à chaque connexion et à chaque redirection d'un média.
+- **La personne peut ajouter ou retirer un filtre** sur la page du module. Une adresse saisie dans un réglage permet son hôte, comme aujourd'hui.
+
 ### Position de la maison
 
 - **Un réglage global,** dans Maison > Position : adresse ou ville, coordonnées, pays. Saisi à la main, jamais deviné par l'adresse IP.
@@ -163,23 +176,33 @@ Un module déclare tout ce qu'il demande au même endroit, avec une raison dans 
 
 Un coffre dans le core, pour les clés d'API, les jetons et les comptes avec mot de passe. Il sert aussi au core : modèles, voix, dossier partagé.
 
-**Le principe : un module utilise un identifiant sans jamais le voir.**
+**Deux principes :**
 
-1. Le module demande un identifiant : nom, sorte, adresses où il servira, raison.
-2. AlbertOS affiche le formulaire. La personne saisit, ou choisit un identifiant qu'elle a déjà.
-3. Le module reçoit un jeton de remplacement, sans valeur hors de l'appareil.
-4. Il le place où il veut dans sa requête. AlbertOS y met le vrai secret au moment d'envoyer, et **seulement vers les adresses liées à cet identifiant.**
+- **Un identifiant se saisit une fois et peut servir à plusieurs modules.** Il a un numéro, `id`, que les modules se partagent si la personne le permet. Outlook Courriel et Outlook Agenda se servent ainsi du même compte.
+- **Un module utilise un identifiant autorisé, sans jamais recevoir le mot de passe lui-même.** Il ne connaît que l'`id`.
+
+**Déroulement :**
+
+1. Le module demande un identifiant : service, sorte, adresses où il servira, droits voulus, raison.
+2. AlbertOS montre d'abord ceux qui conviennent : « Utiliser le compte Outlook de Léa ? », ou « Ajouter un autre compte ». Accepter prend un toucher, sans rien retaper.
+3. Le module reçoit l'`id`, et une marque à placer dans ses requêtes. Elle n'a aucune valeur hors de l'appareil.
+4. AlbertOS remplace la marque par le vrai secret au moment d'envoyer, **seulement vers les adresses liées à cet identifiant.**
+
+**Ce que cela évite :** aujourd'hui, Home Assistant reçoit son jeton en clair. Un module défectueux ou piégé pourrait l'écrire dans le journal, le garder dans sa base ou l'envoyer à une autre adresse permise. Avec la marque, il se connecte aussi bien, mais n'a rien à divulguer.
 
 ```wit
 interface credentials {
-  enum kind { api-key, token, login }
-  /// Demande un identifiant à la personne, ou rend celui qui existe déjà.
-  request: func(name: string, kind: kind) -> result<handle, error>;
+  enum kind { api-key, token, login, oauth }
+  /// Demande un identifiant à la personne ; rend l'`id` de celui qu'elle choisit ou crée.
+  request: func(need: need) -> result<id, error>;
+  /// Identifiants que la personne a permis à ce module, et rien des autres.
+  granted: func() -> list<summary>;
   /// Texte à placer dans une requête ; remplacé par le secret à l'envoi.
-  marker: func(credential: handle, part: part) -> string;
+  marker: func(credential: id, part: part) -> result<string, error>;
   /// Empreinte calculée par AlbertOS, pour les services qui n'acceptent pas le secret tel quel.
-  digest: func(credential: handle, algorithm: algorithm, before: list<u8>, after: list<u8>) -> result<list<u8>, error>;
-  remove: func(credential: handle) -> result<_, error>;
+  digest: func(credential: id, algorithm: algorithm, before: list<u8>, after: list<u8>) -> result<list<u8>, error>;
+  /// Ne plus s'en servir. Supprimé pour de bon si aucun autre module ne l'utilise.
+  release: func(credential: id) -> result<_, error>;
 }
 ```
 
@@ -191,20 +214,44 @@ Une esquisse : elle doit d'abord passer l'épreuve des trois modules actuels, ch
 | Home Assistant | Un message WebSocket, en JSON | `marker` |
 | Caméras | Un calcul ONVIF, et l'adresse du flux RTSP | `digest` et `marker` |
 
+- **L'`id` ne donne aucun droit :** connaître celui d'un autre module ne sert à rien sans l'accord de la personne.
+- **Un accord par module :** le partage se retire pour l'un sans toucher à l'autre.
 - **Portée :** maison, ou une personne (étape 6). Le module ne sait que « il y en a un », pas à qui il est.
-- **Partagé entre modules :** seulement si la personne choisit elle-même un identifiant existant, et vers les mêmes adresses.
-- **Désinstaller un module efface ses identifiants.** Un identifiant partagé reste tant qu'un autre s'en sert. L'écran dit lesquels partent.
-- **Changer d'adresse efface le lien :** le secret est redemandé, comme aujourd'hui.
-- **Page Identifiants :** nom, sorte, qui s'en sert, dernier usage ; remplacer ou supprimer, jamais relire.
+- **Désinstaller un module** retire son accès et supprime les identifiants que lui seul utilisait. L'écran dit lesquels partent et lesquels restent.
+- **Une adresse de plus** pour un identifiant demande un nouvel accord : un module ne peut pas l'envoyer ailleurs de lui-même.
+- **Page Identifiants :** nom, sorte, modules qui s'en servent, dernier usage ; remplacer ou supprimer, jamais relire.
 - **Masqués** dans le journal, les erreurs et les réponses que le module reçoit.
+
+### Connexion à un compte (OAuth et OpenID Connect)
+
+Pour Outlook, Google et les autres services où l'on se connecte sur leur propre page. AlbertOS ne voit jamais ce mot de passe.
+
+- **Le core s'occupe de tout :** ouvrir la connexion, garder les jetons dans le coffre, les renouveler, les révoquer. Le module ne place que sa marque.
+- **OpenID Connect** est la même mécanique, qui dit en plus à qui est le compte : l'écran affiche « léa@exemple.ca » plutôt que « compte 2 ». Il ne sert pas à ouvrir un profil AlbertOS.
+- **Un service, plusieurs modules :** Microsoft, Google ou un serveur OpenID Connect sont décrits une fois, dans le core. Deux modules du même service partagent la connexion.
+- **Droits séparés :** Outlook Courriel obtient un jeton pour les courriels, Outlook Agenda pour l'agenda. Un nouveau droit demande de repasser par la page du service.
+- **Connexion perdue** (mot de passe changé, accès révoqué) : une notification, et « Se reconnecter » sur la page de l'identifiant.
+
+**Se connecter depuis l'appareil :** il n'a pas de navigateur. L'écran montre un code et un QR ; on termine sur son téléphone. Vérifié dans leur documentation le 28 décembre 2026 :
+
+| Service | Par un code à l'écran | Conséquence |
+| --- | --- | --- |
+| Microsoft, compte personnel | Oui, sans secret d'application | **Premier service à faire** |
+| Microsoft, compte de travail | Oui, mais Microsoft conseille aux entreprises de bloquer cette méthode | Peut être refusé par l'employeur ; l'écran doit le dire clairement |
+| Google | Seulement l'identité, une partie de Drive et YouTube : **ni Gmail, ni Agenda** | Il faut une autre voie |
+| Serveur OpenID Connect de la maison | S'il l'annonce | Même code que Microsoft |
+
+**Google, à trancher :** sa méthode pour ordinateur renvoie vers `127.0.0.1`, donc vers le téléphone et non vers AlbertOS, et recopier un code à la main n'est plus permis. Il reste une page de retour sur un vrai domaine, donc sur le site, à étudier. Une application Google encore « en test » perd aussi sa connexion après 7 jours, et une application publique doit être vérifiée par Google. Pour un agenda Google en lecture, son adresse iCal privée évite tout cela.
+
+**Inscription de l'application :** Microsoft et Google exigent un numéro d'application. Un numéro commun à AlbertOS est plus simple pour la personne ; chacun peut aussi mettre le sien.
 
 **Rangement :** un fichier à part, chiffré, dont la clé est protégée par la puce TPM s'il y en a une. Cela protège une copie du fichier ou un rapport envoyé par erreur. Sans puce, la clé est sur le même disque : l'écran doit le dire. Rien ne protège contre quelqu'un qui a les droits root.
 
 **Retour à la version précédente :** elle ne connaît pas le coffre. Les secrets sont donc copiés, puis effacés des anciens fichiers seulement une version plus tard. L'écart est annoncé dans les nouveautés.
 
-**Ordre de travail :** attaques à empêcher, contrat complet, permissions, position, coffre, puis les six modules et les exemples.
+**Ordre de travail :** attaques à empêcher, contrat complet, permissions et filtres, position, coffre et partage, les six modules et les exemples, puis OAuth avec Microsoft.
 
-**Fini quand :** les six modules marchent en v1.beta3 ; un module d'essai malveillant n'obtient ni secret, ni position, ni adresse refusés ; la mise à jour du mini PC garde ses modules connectés, et le retour en arrière aussi.
+**Fini quand :** les six modules marchent en v1.beta3 ; un module d'essai malveillant n'obtient ni secret, ni position, ni adresse refusés ; deux modules d'essai se servent d'un même compte Microsoft, chacun avec ses droits, et retirer l'un laisse l'autre connecté ; la mise à jour du mini PC garde ses modules connectés, et le retour en arrière aussi.
 
 ## 3. Magasin
 
@@ -223,6 +270,7 @@ Le menu Modules s'ouvre sur le magasin.
 
 - **La même page avant et après l'installation :** plus besoin de chercher où un module se règle.
 - **Installer :** toucher, lire les permissions, accepter, remplir les réglages exigés, terminé. L'empreinte et la signature sont contrôlées comme aujourd'hui.
+- **Qui peut installer (décidé) :** avant les profils, toute personne devant l'écran, avec le code d'administration, demandé à chaque installation. Ensuite, un administrateur, avec son NIP. Désinstaller et accepter une permission suivent la même règle.
 - **Désinstaller** dit ce qui part : réglages, base, dossier, identifiants, favoris, widgets.
 - **Fichier `.wasm` ajouté à la main :** toujours possible, depuis l'administration, avec « non signé » bien visible.
 - **Sans Internet :** les modules installés restent réglables.
@@ -324,7 +372,8 @@ Reprend les étapes 15 et 16 de [PLAN.md](PLAN.md). **NIP seulement pour commenc
 
 | | Maison (personne d'identifié) | Membre | Administrateur |
 | --- | --- | --- | --- |
-| Pages et modules communs | Oui | Oui | Oui |
+| Pages communes | Oui | Oui | Oui |
+| Modules et outils | Ceux permis aux invités | Ceux qui lui sont permis | Tous, sauf ceux propres à un autre |
 | Ses pages, modules, rappels, conversations | Non | Oui | Les siens |
 | Ses identifiants et permissions | Non | Oui | Les siens et ceux de la maison |
 | Installer un module, régler l'appareil | Non | Non | Oui |
@@ -336,6 +385,17 @@ Reprend les étapes 15 et 16 de [PLAN.md](PLAN.md). **NIP seulement pour commenc
 - **NIP oublié :** un administrateur le remplace. Pour le seul administrateur, un code de secours est donné à la création.
 - **L'administration** demande un prénom et un NIP, à la place du code unique. Chacun n'y voit que ce qui est à lui.
 
+### Mode invité
+
+Sans profil ouvert, l'écran est en mode Maison. On peut parler à Albert sans NIP, avec les outils permis aux invités seulement.
+
+- **Un interrupteur par module,** « Utilisable sans profil », et le même par outil pour plus de finesse : voir les lampes, mais pas ouvrir le garage.
+- **Réglé par un administrateur,** sur la page du module. Demandé à l'installation, éteint au départ.
+- **Un module peut le déconseiller,** jamais se l'accorder. Un module `user`, comme le courriel, n'y a pas droit : il n'aurait pas de compte à utiliser.
+- **Cela vaut aussi pour ses widgets, ses boutons et ses notifications** à l'écran, pas seulement pour la voix.
+- **Un outil refusé n'est pas donné au modèle.** Albert sait seulement qu'un profil ouvert permettrait plus, et le propose.
+- **À la mise à jour,** les modules déjà installés restent utilisables sans profil, pour que la maison continue de marcher. L'écran en montre la liste à revoir.
+
 ### Modules et données de chacun
 
 - **Portée,** déclarée par le module dès la v1.beta3 : `house` (Météo), `user` (courriel, agenda), ou les deux.
@@ -346,9 +406,9 @@ Reprend les étapes 15 et 16 de [PLAN.md](PLAN.md). **NIP seulement pour commenc
 - **Supprimer une personne** efface son dossier : base, réglages, fichiers et identifiants.
 - **Preuve :** un module Agenda, le premier de portée `user`.
 
-**Appareil en service :** au premier démarrage, l'écran demande l'ancien code, puis un prénom et un NIP. Tout ce qui existe reste à la maison.
+**Appareil en service :** au premier démarrage, l'écran demande le code d'administration. Qui le connaît choisit un prénom et un NIP, et **devient le premier administrateur (décidé)**. L'ancien code ne sert plus ensuite. Tout ce qui existe reste à la maison ; un identifiant peut ensuite passer à une personne.
 
-**Fini quand :** deux personnes ont chacune leur agenda, et un test vérifie pour chaque liste (outils, widgets, notifications, historique, journal, identifiants, tâches, pièces jointes) que l'une ne voit rien de l'autre. Mise à jour et retour en arrière essayés dans QEMU, puis sur le mini PC.
+**Fini quand :** deux personnes ont chacune leur agenda, et un test vérifie pour chaque liste (outils, widgets, notifications, historique, journal, identifiants, tâches, pièces jointes) que l'une ne voit rien de l'autre, ni l'invité d'elles deux. Mise à jour et retour en arrière essayés dans QEMU, puis sur le mini PC.
 
 ## 7. Analyse de sécurité
 
@@ -361,8 +421,8 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 | Partie | Questions |
 | --- | --- |
 | Modules | Sortir du bac à sable, joindre une adresse refusée, épuiser la mémoire, lire la base ou le dossier d'un autre |
-| Coffre | Faire sortir un secret par une requête, une redirection, une erreur, le journal ou un rapport |
-| Profils | Passer de membre à administrateur, lire les données d'un autre, deviner un NIP |
+| Coffre | Faire sortir un secret par une requête, une redirection, une erreur, le journal ou un rapport ; se servir de l'identifiant d'un autre module ; détourner une connexion OAuth |
+| Profils | Passer de membre à administrateur, lire les données d'un autre, deviner un NIP, sortir du mode invité |
 | Assistant | Consigne cachée dans une page, un titre, une image ou un PDF ; action sans accord |
 | Administration | Session volée, requête forgée depuis un autre site, route sans contrôle de rôle |
 | Fichiers et flux | `ffmpeg`, PDF, images, sous-titres, listes HLS |
@@ -395,20 +455,30 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 
 - **Réglages :** c'est l'étape la plus large à l'écran. La description commune doit venir en premier ; sans elle, chaque page se fait deux fois.
 - **Coffre :** le jeton de remplacement doit marcher dans une adresse, du JSON et un flux RTSP, chacun avec son encodage. À essayer sur Home Assistant et Caméras avant de figer le contrat.
+- **OAuth dépend des services :** leurs règles changent, et une entreprise peut refuser. Un module doit rester utile sans lui quand une autre voie existe.
 - **Contrat dessiné d'avance :** les parties `tasks` et `user` ne serviront que plus tard. Une beta.4 reste possible si l'usage montre une erreur.
 - **Fuite entre personnes :** d'où le test par liste, à deux personnes.
 - **Mémoire :** un exemplaire par personne et par tâche. À mesurer avec un module Python, le plus lourd.
 
+## Décidé le 28 décembre 2026
+
+| Sujet | Décision |
+| --- | --- |
+| Ordre des étapes | Celui de ce plan |
+| Taille des réglages en 1080p | 125 % |
+| Installer un module avant les profils | Toute personne devant l'écran, avec le code d'administration ; elle devient administrateur au passage aux profils |
+| Adresses | Les filtres actuels restent, pour `http`, `websocket` et `media` |
+| Identifiants | Désignés par un `id`, réutilisables par plusieurs modules, chacun avec son accord |
+| Comptes en ligne | OAuth et OpenID Connect, gérés par le core |
+| Module qui interroge le modèle lui-même | Pas maintenant ; les notifications analysées couvrent le besoin |
+| Parler à Albert sans NIP | Oui, avec les modules et outils permis en mode invité |
+
 ## À décider
 
-| Question | Ma proposition |
-| --- | --- |
-| L'ordre des étapes te convient-il ? | Oui, tel quel ; l'étape 5 peut remonter après la 1 |
-| Taille des réglages en 1080p ? | 125 %, à confirmer sur un aperçu |
-| Avant les profils, qui peut installer un module à l'écran ? | N'importe qui devant l'écran, avec le code d'administration demandé à l'installation |
-| Un module peut-il exiger de lire un secret en clair ? | Non, jamais ; on ajoute un moyen dans le core s'il en manque un |
-| Un module peut-il interroger le modèle lui-même, en arrière-plan ? | Pas maintenant : coût et consignes piégées ; les notifications analysées couvrent le besoin |
-| Maison peut-elle parler à Albert sans NIP ? | Oui, avec les outils communs seulement |
+| Question | Quand | Ma proposition |
+| --- | --- | --- |
+| Se connecter à Google : page de retour sur le site, ou iCal seulement ? | Étape 2 | iCal d'abord ; la page de retour si le courriel Google est voulu |
+| Numéro d'application Microsoft : commun, ou un par personne ? | Étape 2 | Commun, avec la possibilité de mettre le sien |
 
 ## Plus tard
 
