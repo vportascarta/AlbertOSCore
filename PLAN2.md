@@ -125,6 +125,23 @@ L'écran et l'administration décrivent aujourd'hui les mêmes réglages chacun 
 
 Cette étape change l'API des modules. **Le contrat est dessiné en entier ici, en une seule nouvelle version, v1.beta3,** tâches longues, profils et recherche d'appareils compris : les modules ne sont à recompiler qu'une fois. Ce qui n'est pas encore écrit répond « non » à `context.supports`.
 
+### Attaques à empêcher
+
+| Attaque | Ce qui l'arrête |
+| --- | --- |
+| Un module écrit un secret dans le journal, sa base ou une requête vers un autre site | Il n'a qu'une marque ; elle n'est remplacée que vers les adresses de l'identifiant, et fait échouer toute autre requête |
+| Il se fait renvoyer le secret par le serveur, dans une réponse ou une erreur | Le secret est retiré de tout ce que le module reçoit, sous chaque forme où il a été écrit |
+| Il demande l'empreinte d'un mot de passe, puis le devine hors ligne | `digest` rend une marque, jamais l'empreinte |
+| Il se sert de l'`id` d'un autre module | L'accord est par module : un `id` seul ne donne rien |
+| Il ajoute une adresse à un identifiant déjà accordé | Un nouvel accord est demandé |
+| Une redirection emmène la requête, et le secret, ailleurs | Elles ne sont pas suivies ; pour un média, l'adresse est contrôlée à chaque saut et la marque n'y est pas remise |
+| Un nom public mène à une adresse de la maison | L'adresse IP trouvée est contrôlée, comme aujourd'hui |
+| Il harcèle de demandes jusqu'à un « oui » | Une seule demande par permission et par besoin sans geste de la personne ; un refus reste |
+| Il fait accorder une permission par la voix ou par le modèle | Seul un toucher accorde |
+| Une nouvelle version en demande plus, la nuit | Elle attend un accord sur la différence |
+| Un invité photographie le code QR | Il ne sert qu'une fois, deux minutes, pour une seule tâche |
+| Une réponse OAuth volée ou forgée | `state` lié à ce téléphone, et PKCE : la preuve ne quitte pas l'appareil |
+
 ### Permissions
 
 Un module déclare tout ce qu'il demande au même endroit, avec une raison dans chaque langue :
@@ -150,7 +167,7 @@ Un module déclare tout ce qu'il demande au même endroit, avec une raison dans 
 
 - **Demandée à l'installation** si le module ne peut rien faire sans elle ; **au premier besoin** si elle est facultative, avec une carte à l'écran.
 - **Un choix par permission :** permise ou refusée, modifiable à tout moment. Une permission nécessaire refusée arrête le module et le dit.
-- **Un refus est une réponse normale :** le module reçoit l'erreur `denied`, jamais un plantage. `context.granted(nom)` lui permet de s'adapter avant.
+- **Un refus est une réponse normale :** le module reçoit l'erreur `denied`, jamais un plantage. `context.permission(nom)` lui permet de s'adapter avant.
 - **Jamais accordée à la voix ni par le modèle,** comme pour les actions sensibles : il faut un toucher.
 - **Une mise à jour qui demande plus** attend un accord sur la seule différence, même signée.
 - **Page Permissions :** dans les deux sens, par module et par permission (« qui connaît ma position ? »), avec la date du dernier usage.
@@ -197,23 +214,12 @@ Un coffre dans le core, pour les clés d'API, les jetons et les comptes avec mot
 
 **Ce que cela évite :** aujourd'hui, Home Assistant reçoit son jeton en clair. Un module défectueux ou piégé pourrait l'écrire dans le journal, le garder dans sa base ou l'envoyer à une autre adresse permise. Avec la marque, il se connecte aussi bien, mais n'a rien à divulguer.
 
-```wit
-interface credentials {
-  enum kind { api-key, token, login, oauth }
-  /// Demande un identifiant à la personne ; rend l'`id` de celui qu'elle choisit ou crée.
-  request: func(need: need) -> result<id, error>;
-  /// Identifiants que la personne a permis à ce module, et rien des autres.
-  granted: func() -> list<summary>;
-  /// Texte à placer dans une requête ; remplacé par le secret à l'envoi.
-  marker: func(credential: id, part: part) -> result<string, error>;
-  /// Empreinte calculée par AlbertOS, pour les services qui n'acceptent pas le secret tel quel.
-  digest: func(credential: id, algorithm: algorithm, before: list<u8>, after: list<u8>) -> result<list<u8>, error>;
-  /// Ne plus s'en servir. Supprimé pour de bon si aucun autre module ne l'utilise.
-  release: func(credential: id) -> result<_, error>;
-}
-```
+**Le contrat complet est écrit** dans `wit/versions/module-1.0.0-beta.3.wit` : `credentials`, mais aussi `files`, `location`, `tasks`, et ce que `context` en dit. Deux choix faits en l'écrivant :
 
-Une esquisse : elle doit d'abord passer l'épreuve des trois modules actuels, chacun avec une façon différente de se connecter.
+- **`digest` rend une marque, et non l'empreinte.** Avec l'empreinte, un module devinerait hors ligne un mot de passe trop simple.
+- **`marker` dit où la marque est placée** (adresse, JSON, XML, en-tête) : un mot de passe avec un guillemet ou un `&` casserait sinon la requête.
+
+Il doit encore passer l'épreuve des trois modules actuels, chacun avec une façon différente de se connecter.
 
 | Module | Où va le secret | Moyen |
 | --- | --- | --- |
