@@ -213,7 +213,7 @@ fn field(field: &Field, edit: &Edit, again: bool) -> Vec<Row> {
         let text = match input {
             Input::Text(text) => text.trim().to_owned(),
             Input::Clear => String::new(),
-            Input::Number(_) | Input::Phone => return,
+            Input::Number(_) | Input::Phone | Input::Find => return,
         };
         change(context, &key, json!(text), again);
     };
@@ -275,7 +275,9 @@ fn field(field: &Field, edit: &Edit, again: bool) -> Vec<Row> {
         FieldKind::Time => Row::text(label, text, |_, _| {})
             .example("08:45")
             .act(typed),
-        FieldKind::Text | FieldKind::Url => Row::text(label, text, |_, _| {}).act(typed),
+        FieldKind::Text | FieldKind::Url => Row::text(label, text, |_, _| {})
+            .find(&field.find)
+            .act(typed),
     };
     vec![row.hint(field.hint.as_str())]
 }

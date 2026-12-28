@@ -75,6 +75,9 @@ button.section-title { cursor: pointer; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; color: inherit; text-decoration: none; }
 .line.full { flex-direction: column; align-items: stretch; justify-content: center; }
 .line.actions { justify-content: start; gap: 8px; }
+/* Bouton d'un champ, juste sous lui et sans trait entre les deux. */
+.line.under { justify-content: end; min-height: 0; margin-block-start: -8px; }
+.line.under::before { display: none; }
 .line-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .line-label { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
 .line-text ul { margin: 0; padding-inline-start: 1.1em; }

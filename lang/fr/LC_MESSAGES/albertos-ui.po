@@ -772,6 +772,9 @@ msgstr "Recevoir les versions bêta"
 msgid "Recherche en cours…"
 msgstr "Recherche en cours…"
 
+msgid "Rechercher sur le réseau : {}"
+msgstr "Rechercher sur le réseau : {}"
+
 msgid "Rechercher une mise à jour"
 msgstr "Rechercher une mise à jour"
 

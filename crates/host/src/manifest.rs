@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use albertos_core::Error;
 use albertos_core::config::{Channel, ChannelMode, ToolMode};
+use albertos_core::discover::Sort;
 use albertos_core::reach::{Means, Reach, Rule, Width};
 use albertos_i18n::tr;
 use serde::{Deserialize, Serialize};
@@ -118,6 +119,10 @@ pub struct Setting {
     /// Moyens de joindre l'hôte d'une adresse.
     #[serde(flatten)]
     pub link: Link,
+    /// Appareils que la personne peut chercher pour remplir une adresse : `onvif`, ou un
+    /// service comme `_home-assistant._tcp`. Le module ne voit que celui qu'elle choisit.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub find: String,
 }
 
 /// Ce qu'enregistrer une adresse permet.
@@ -259,6 +264,10 @@ pub struct Field {
     /// Moyens de joindre l'hôte d'une adresse.
     #[serde(flatten)]
     pub link: Link,
+    /// Appareils que la personne peut chercher pour remplir une adresse : `onvif`, ou un
+    /// service comme `_home-assistant._tcp`. Le module ne voit que celui qu'elle choisit.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub find: String,
 }
 
 /// Nature d'un champ.
@@ -489,6 +498,7 @@ impl Manifest {
                 )));
             }
         }
+        manifest.check_searches()?;
         manifest.check_permissions()?;
         manifest.hosts = manifest.gather();
         Ok(manifest)
@@ -518,6 +528,23 @@ impl Manifest {
         self.wish(Permission::Database)
             .or_else(|| self.wish(Permission::Files))
             .is_some()
+    }
+
+    /// Une recherche ne remplit qu'une adresse.
+    fn check_searches(&self) -> Result<(), Error> {
+        let settings = self.settings.iter();
+        let settings = settings.map(|item| (&item.find, item.kind == SettingKind::Url));
+        let fields = self.lists.iter().flat_map(|list| &list.fields);
+        let fields = fields.map(|field| (&field.find, field.kind == FieldKind::Url));
+        for (find, url) in settings.chain(fields) {
+            if !find.is_empty() && (!url || Sort::parse(find).is_none()) {
+                return Err(Error::tool(tr!(
+                    "recherche d’appareils mal décrite : {name}",
+                    name = format_args!("{find:?}")
+                )));
+            }
+        }
+        Ok(())
     }
 
     /// Un module qui oublie de demander ce dont il se sert échouerait plus tard, sans que son
@@ -806,6 +833,20 @@ mod tests {
         let needed = read(r#","permissions":[{"name":"files"}]"#);
         assert!(!needed.asks_no_more_than(&optional));
         assert!(optional.asks_no_more_than(&needed));
+    }
+
+    #[test]
+    fn une_recherche_ne_remplit_qu_une_adresse() {
+        let read = |more: &str| {
+            let json = format!(r#"{{"name":"A","settings":[{{"key":"k","label":"K",{more}}}]}}"#);
+            Manifest::parse(&json, "fr")
+        };
+        for good in ["onvif", "_home-assistant._tcp"] {
+            read(&format!(r#""kind":"url","find":"{good}""#)).unwrap();
+        }
+        for wrong in [r#""find":"onvif""#, r#""kind":"url","find":"*""#] {
+            read(wrong).unwrap_err();
+        }
     }
 
     #[test]

@@ -47,7 +47,7 @@ AlbertOS repose sur le travail de ces projets. Leurs licences restent les leurs 
 | [crc32fast](https://github.com/srijs/rust-crc32fast) | Somme de contrôle de cette empreinte | MIT ou Apache-2.0 |
 | [tracing](https://github.com/tokio-rs/tracing) | Journaux | MIT |
 | [rustls-webpki](https://github.com/rustls/webpki), [rustls-pki-types](https://github.com/rustls/pki-types) | Signature des modules | ISC ; MIT ou Apache-2.0 |
-| [sha2](https://github.com/RustCrypto/hashes), [getrandom](https://github.com/rust-random/getrandom), [base64](https://github.com/marshallpierce/rust-base64), [if-addrs](https://github.com/messense/if-addrs), [anyhow](https://github.com/dtolnay/anyhow) | Utilitaires | MIT ou équivalent |
+| [sha2](https://github.com/RustCrypto/hashes), [getrandom](https://github.com/rust-random/getrandom), [base64](https://github.com/marshallpierce/rust-base64), [if-addrs](https://github.com/messense/if-addrs), [roxmltree](https://github.com/RazrFalcon/roxmltree), [anyhow](https://github.com/dtolnay/anyhow) | Utilitaires | MIT ou équivalent |
 | [hound](https://github.com/ruuda/hound), [tempfile](https://github.com/Stebalien/tempfile) | Essais et démonstration | Apache-2.0 ; MIT ou Apache-2.0 |
 
 Ces bibliothèques en amènent d'autres. La liste exacte, avec chaque version, est dans `Cargo.lock`. Leurs licences s'affichent avec :

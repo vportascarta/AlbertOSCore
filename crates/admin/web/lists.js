@@ -1,6 +1,6 @@
 // Listes d'un module, comme les trajets : le module les décrit, cette page les dessine.
 // Chaque geste va droit au module, sans passer par le brouillon des réglages.
-import { api, h, icon, line, start, t } from "/ui.js";
+import { api, finder, h, icon, line, start, t } from "/ui.js";
 
 const empty = (item) => (item.kind === "many" ? item.default ?? [] : item.default ?? "");
 
@@ -21,7 +21,7 @@ function input(item, values, change) {
   if (item.kind === "toggle") return h("wa-switch", { hint: item.hint, checked: value === "yes", onchange: (event) => write(event.target.checked ? "yes" : "no") }, item.label);
   // Un mot de passe gardé ne revient pas ici : la page sait seulement qu'il existe.
   if (item.kind === "secret") return h("wa-input", { label: item.label, hint: item.hint, type: "password", "password-toggle": true, autocomplete: "new-password", placeholder: item.kept ? t("Déjà enregistré ; laisse vide pour le garder") : "", value, oninput: (event) => write(event.target.value ?? "") });
-  return h("wa-input", { label: item.label, hint: item.hint, type: { time: "time", url: "url" }[item.kind] ?? "text", required: Boolean(item.required), autocomplete: "off", value, oninput: (event) => write(event.target.value ?? "") });
+  return finder(h("wa-input", { label: item.label, hint: item.hint, type: { time: "time", url: "url" }[item.kind] ?? "text", required: Boolean(item.required), autocomplete: "off", value, oninput: (event) => write(event.target.value ?? "") }), item.find);
 }
 
 /** Section d'une liste de module : ses éléments, puis le formulaire de celui qu'on change. */

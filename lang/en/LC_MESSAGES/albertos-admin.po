@@ -153,6 +153,9 @@ msgstr "At least 8 characters. The account is called “media”."
 msgid "Aucun"
 msgstr "None"
 
+msgid "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
+msgstr "No device announces itself. Check that it is on and on the same network, or type its address."
+
 msgid "Aucun identifiant gardé"
 msgstr "No credentials kept"
 
@@ -1242,6 +1245,9 @@ msgstr "ID"
 msgid "Numéro d’application"
 msgstr "Application ID"
 
+msgid "N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne."
+msgstr "Any device can take a name: check that the address is the right one."
+
 msgid "OK Albert"
 msgstr "OK Albert"
 
@@ -1466,6 +1472,9 @@ msgstr "Receive beta versions"
 
 msgid "Recherche en cours…"
 msgstr "Checking…"
+
+msgid "Rechercher sur le réseau"
+msgstr "Search the network"
 
 msgid "Rechercher une mise à jour"
 msgstr "Check for updates"

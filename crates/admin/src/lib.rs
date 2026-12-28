@@ -17,6 +17,7 @@ use std::sync::Arc;
 use albertos_core::Error;
 use albertos_core::attachment::Reads;
 use albertos_core::config::{Config, Position, Secret, Slot};
+use albertos_core::discover::{Found, Sort};
 use albertos_core::journal::Journal;
 use albertos_core::memory::{Edit, Fact};
 use albertos_core::people::{People, Who};
@@ -246,6 +247,13 @@ pub trait Backend: Send + Sync {
         gesture: Gesture,
         arguments: &Value,
     ) -> Result<Value, Error>;
+
+    /// Appareils du réseau qui s'annoncent, pour remplir une adresse.
+    ///
+    /// # Errors
+    ///
+    /// Échoue sans profil ouvert, ou si l'appareil n'est sur aucun réseau.
+    async fn find(&self, sort: &Sort) -> Result<Vec<Found>, Error>;
 
     /// Modules offerts par le magasin, lus sur le site des versions.
     ///

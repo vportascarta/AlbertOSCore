@@ -622,6 +622,7 @@ fn setting(id: &str, item: &Setting, settings: &Module, all: &[Setting]) -> Row 
                 "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
             ))
             .example(item.default.as_str())
+            .find(&item.find)
         }
         SettingKind::Text => Row::text(label, value, move |config, text| {
             put(config, Secret::new(text));

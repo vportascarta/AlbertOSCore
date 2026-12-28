@@ -129,7 +129,7 @@ impl Guest for Essai {
             ],
             "settings": [
                 { "key": "mot", "label": "Mot", "default": "défaut" },
-                { "key": "source", "label": "Source", "kind": "url" },
+                { "key": "source", "label": "Source", "kind": "url", "find": "_home-assistant._tcp" },
                 { "key": "cle", "label": "Clé", "kind": "secret" },
             ],
             "theme": true,
@@ -137,7 +137,7 @@ impl Guest for Essai {
             "lists": [
                 { "name": "mots", "title": "Mots", "fields": [{ "key": "mot", "label": "Mot" }] },
                 { "name": "lieux", "title": "Lieux", "fields": [
-                    { "key": "url", "label": "Adresse", "kind": "url", "for": ["http", "media"], "ports": "all" },
+                    { "key": "url", "label": "Adresse", "kind": "url", "for": ["http", "media"], "ports": "all", "find": "onvif" },
                     { "key": "pass", "label": "Mot de passe", "kind": "secret" },
                 ] },
             ],

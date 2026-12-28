@@ -6,6 +6,7 @@ use std::time::Duration;
 use albertos_core::Error;
 use albertos_core::config::{Secret, Slot};
 use albertos_core::database::Search;
+use albertos_core::discover::Sort;
 use albertos_core::icon;
 use albertos_core::journal::Journal;
 use albertos_core::memory::Edit;
@@ -247,6 +248,7 @@ pub async fn serve(
         .route("/api/logout", post(logout))
         .route("/api/menu", get(menu))
         .route("/api/people", get(people).post(alter))
+        .route("/api/find", post(find))
         .route("/api/memory", get(memory).post(retain))
         .route("/api/config", get(read).put(write))
         .route("/api/device", get(read_device))
@@ -648,6 +650,22 @@ async fn people(Extension(backend): Seen) -> Response {
 async fn memory(Extension(backend): Seen) -> Response {
     match backend.memory() {
         Ok(known) => Json(known).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+/// Appareils cherchés, comme les nomme un champ.
+#[derive(Deserialize)]
+struct Searched {
+    find: String,
+}
+
+async fn find(Extension(backend): Seen, Json(given): Json<Searched>) -> Response {
+    let Some(sort) = Sort::parse(&given.find) else {
+        return failure(StatusCode::BAD_REQUEST, tr!("Recherche inconnue."));
+    };
+    match backend.find(&sort).await {
+        Ok(found) => Json(found).into_response(),
         Err(error) => refused(&error),
     }
 }

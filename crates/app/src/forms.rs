@@ -8,6 +8,7 @@
 mod assistant;
 mod credentials;
 mod device;
+mod finder;
 mod gate;
 mod lists;
 mod memory;
@@ -24,6 +25,7 @@ use albertos_admin::Backend;
 use albertos_admin::pass::{Field, Task};
 use albertos_core::clock;
 use albertos_core::config::{Config, Secret};
+use albertos_core::discover::Sort;
 use albertos_i18n::tr;
 use albertos_ui::{
     FormGroup, FormKind, FormRow, FormTone, IconGlyph, Logic, MainWindow, Section, State,
@@ -48,6 +50,8 @@ pub(crate) enum Input {
     Clear,
     /// À saisir sur un téléphone.
     Phone,
+    /// À choisir parmi les appareils du réseau.
+    Find,
 }
 
 /// De quoi agir depuis une ligne.
@@ -82,6 +86,8 @@ struct Shown {
     part: f32,
     tone: Tone,
     phone: bool,
+    /// Appareils à proposer pour ce champ.
+    find: Option<Sort>,
     /// Icône, par son nom.
     icon: String,
     /// Image du magasin, par son nom de fichier ; `on` dit qu'elle est là.
@@ -326,6 +332,12 @@ impl Row {
         self
     }
 
+    /// Bouton qui cherche `sort` sur le réseau, comme `_home-assistant._tcp`.
+    pub(crate) fn find(mut self, sort: &str) -> Self {
+        self.shown.find = Sort::parse(sort);
+        self
+    }
+
     /// Bouton principal de la page.
     pub(crate) fn main(mut self) -> Self {
         self.shown.on = true;
@@ -391,6 +403,7 @@ impl Shown {
             part: self.part,
             tone: tone(self.tone),
             phone: self.phone,
+            find: self.find.is_some(),
             glyph: if self.icon.is_empty() {
                 IconGlyph::default()
             } else {
@@ -466,6 +479,8 @@ struct Open {
     stale: bool,
     /// Champ attendu d'un téléphone : son code QR prend la place de la page.
     phone: Option<phone::Phone>,
+    /// Appareils proposés pour un champ, à la place de la page.
+    finder: Option<finder::Finder>,
     /// Geste qui attend le code d'administration, à la place de la page lui aussi.
     gate: Option<gate::Gate>,
 }
@@ -563,17 +578,17 @@ pub fn connect(window: &MainWindow, control: &Control) {
             let input = match (typed, value) {
                 (Some(true), -1) => Input::Clear,
                 (Some(true), -2) => Input::Phone,
+                (Some(true), -3) => Input::Find,
                 (Some(true), _) => Input::Text(text.into()),
                 _ => Input::Number(value),
             };
             let Some(act) = act else { return };
-            if matches!(input, Input::Phone) {
-                let place = (usize::try_from(group), usize::try_from(row));
-                if let (Ok(group), Ok(row)) = place {
-                    by_phone(&context, group, row, act);
-                }
-            } else {
-                act(&context, input);
+            let place = (usize::try_from(group), usize::try_from(row));
+            let (Ok(group), Ok(row)) = place else { return };
+            match input {
+                Input::Phone => by_phone(&context, group, row, act),
+                Input::Find => by_search(&context, group, row, act),
+                input => act(&context, input),
             }
         }
     });
@@ -586,7 +601,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
         }
     });
     logic.on_leave_form(move || {
-        if gate::close() || phone::close(&context.control) {
+        if gate::close() || finder::close() || phone::close(&context.control) {
             return context.redraw();
         }
         let mut path = inside();
@@ -621,6 +636,17 @@ fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
             act(context, Input::Text(answer.reveal().to_owned()));
         }
     });
+}
+
+/// Fait choisir l'adresse d'un champ parmi les appareils du réseau.
+fn by_search(context: &Context, group: usize, row: usize, act: Act) {
+    let field = OPEN.with_borrow(|open| {
+        let shown = open.drawn.get(group)?.3.get(row)?;
+        Some((shown.label.clone(), shown.find.clone()?))
+    });
+    if let Some((label, sort)) = field {
+        finder::ask(context, label, sort, act);
+    }
 }
 
 /// Oublie la page ouverte et ce qui y attendait : quelqu'un d'autre arrive.
@@ -676,7 +702,8 @@ fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Gro
     if !crate::profile::admits(section, &control.who()) {
         return (Vec::new(), String::new());
     }
-    if let Some(page) = gate::page().or_else(|| phone::page(control)) {
+    let over = gate::page().or_else(finder::page);
+    if let Some(page) = over.or_else(|| phone::page(control)) {
         return page;
     }
     let config = draft(control);

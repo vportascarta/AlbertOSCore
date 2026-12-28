@@ -12,11 +12,12 @@ use albertos::profile::{self, Tiles};
 use albertos::view::View;
 use albertos::{past, settings, zoom};
 use albertos_admin::{Backend, Change};
-use albertos_core::config::{HomePage, Module, Secret};
+use albertos_core::config::{Config, HomePage, Module, Secret};
 use albertos_core::conversation::Origin;
 use albertos_core::memory::Edit;
 use albertos_core::people::Who;
 use albertos_core::reminder::{Action, Kind, Reminder, Repeat};
+use albertos_core::tool::ToolProvider;
 use albertos_core::vault::{Content, Kind as CredentialKind};
 use albertos_core::voice::Command;
 use albertos_core::widget::Widget;
@@ -628,4 +629,82 @@ fn depart(bench: &Bench, folder: &Path) {
             .iter()
             .all(|item| item.owner != tom)
     );
+}
+
+/// Du bouton « Rechercher » au module, qui ne reçoit que l'appareil choisi. Le réseau est
+/// le vrai : sans rien qui s'annonce, l'essai s'arrête à la liste vide.
+#[test]
+#[ignore = "demande les modules compilés, et cherche sur le vrai réseau"]
+fn un_module_ne_recoit_que_l_appareil_choisi() {
+    let folder = tempfile::tempdir().unwrap();
+    let modules = folder.path().join("modules");
+    std::fs::create_dir(&modules).unwrap();
+    let wasm = albertos_test::module("essai");
+    std::fs::copy(&wasm, modules.join("essai.wasm")).unwrap();
+    let module = Module {
+        enabled: true,
+        approved: albertos_host::digest(&std::fs::read(wasm).unwrap()),
+        ..Module::default()
+    };
+    let config = Config {
+        modules: [("essai".to_owned(), module)].into(),
+        ..Config::default()
+    };
+    config.save(folder.path()).unwrap();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _context = runtime.enter();
+    let bench = Bench::new(folder.path());
+    let watched = bench.control.modules().clone();
+    runtime.spawn(async move { watched.watch().await });
+    let wait = |done: &dyn Fn() -> bool| {
+        for _ in 0..200 {
+            if done() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+            settings::refresh(&bench.ui, &bench.control);
+            bench.pass(50);
+        }
+        panic!("trop long : {:?}", bench.labels());
+    };
+    let sees = || {
+        let nothing = serde_json::json!({});
+        let modules = bench.control.modules();
+        let answer = modules.call(&Who::Anyone, "essai__config", &nothing);
+        runtime.block_on(answer).ok().map(|answer| answer.summary)
+    };
+    wait(&|| sees().is_some());
+    bench.open(Section::Modules);
+    bench.logic().invoke_open_module(0);
+    bench.pass(50);
+    bench.draw("adresse");
+    bench.act("Source", "", -3);
+    assert_eq!(bench.state().get_form_inside(), "Appareils trouvés");
+    let searching = || bench.labels().contains(&"Recherche en cours…".to_owned());
+    assert!(searching());
+    bench.draw("cherche");
+    wait(&|| !searching());
+    bench.draw("trouves");
+    let form = bench.state().get_form();
+    let rows: Vec<_> = form
+        .iter()
+        .flat_map(|group| group.rows.iter().collect::<Vec<_>>())
+        .collect();
+    let found: Vec<_> = rows.iter().filter(|row| row.value == "Choisir").collect();
+    let Some(chosen) = found.first() else {
+        println!("rien ne s'annonce ici");
+        return;
+    };
+    bench.act(&chosen.label, "", 1);
+    assert_ne!(bench.state().get_form_inside(), "Appareils trouvés");
+    bench.draw("choisi");
+    let address = chosen.hint.as_str();
+    wait(&|| sees().is_some_and(|seen| seen.contains(address)));
+    let given = sees().unwrap();
+    assert!(
+        found[1..]
+            .iter()
+            .all(|other| !given.contains(other.hint.as_str()))
+    );
+    assert!(!given.contains(chosen.label.as_str()), "{given}");
 }

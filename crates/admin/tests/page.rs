@@ -11,6 +11,7 @@ use albertos_core::Error;
 use albertos_core::attachment::Reads;
 use albertos_core::config::{Config, Module, Position, Secret, Slot};
 use albertos_core::conversation::Origin;
+use albertos_core::discover::{Found, Sort};
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::memory::Edit;
 use albertos_core::people::{People, Who};
@@ -203,6 +204,13 @@ impl Backend for Fake {
             ("albertos.google-maps", "routes", Gesture::Save) => Ok(arguments.clone()),
             _ => Err(Error::tool("liste inconnue")),
         }
+    }
+
+    async fn find(&self, _: &Sort) -> Result<Vec<Found>, Error> {
+        Ok(vec![Found {
+            name: "Maison".to_owned(),
+            address: "http://192.168.1.20:8123".to_owned(),
+        }])
     }
 
     async fn store(&self) -> Result<Vec<Offered>, Error> {
@@ -728,6 +736,17 @@ async fn chacun_entre_avec_son_nip() {
             StatusCode::FORBIDDEN,
             "{path}"
         );
+    }
+    // Un membre cherche aussi, pour ses modules ; la page ne choisit pas le protocole.
+    let found: Value = post("/api/find", &tom, json!({ "find": "_home-assistant._tcp" }))
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(found[0]["address"], "http://192.168.1.20:8123");
+    for (cookie, find) in [(&tom, "*"), (&String::new(), "onvif")] {
+        let refused = post("/api/find", cookie, json!({ "find": find })).await;
+        assert!(refused.status().is_client_error(), "{find}");
     }
     let menu = get("/api/menu", &tom).await.text().await.unwrap();
     assert!(menu.contains("identifiants") && !menu.contains("\"acces\""));

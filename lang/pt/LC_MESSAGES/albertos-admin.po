@@ -153,6 +153,9 @@ msgstr "Pelo menos 8 caracteres. A conta se chama “media”."
 msgid "Aucun"
 msgstr "Nenhum"
 
+msgid "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
+msgstr "Nenhum aparelho se anuncia. Verifique se ele está ligado e na mesma rede, ou digite o endereço."
+
 msgid "Aucun identifiant gardé"
 msgstr "Nenhuma credencial guardada"
 
@@ -1242,6 +1245,9 @@ msgstr "Número"
 msgid "Numéro d’application"
 msgstr "Número do aplicativo"
 
+msgid "N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne."
+msgstr "Qualquer aparelho pode usar um nome: verifique se o endereço é o certo."
+
 msgid "OK Albert"
 msgstr "OK Albert"
 
@@ -1466,6 +1472,9 @@ msgstr "Receber as versões beta"
 
 msgid "Recherche en cours…"
 msgstr "Buscando…"
+
+msgid "Rechercher sur le réseau"
+msgstr "Procurar na rede"
 
 msgid "Rechercher une mise à jour"
 msgstr "Buscar atualizações"

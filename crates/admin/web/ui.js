@@ -49,6 +49,29 @@ export const date = (ms) => day.format(ms);
 export const when = (ms) => moment.format(ms);
 const moment = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" });
 
+/** Champ d'adresse, avec de quoi la choisir parmi les appareils du réseau qui s'annoncent. */
+export function finder(input, find) {
+  if (!find) return input;
+  const list = h("div", { class: "rows found", "aria-live": "polite" });
+  const note = (text) => h("div", { class: "line" }, h("div", { class: "about" }, text));
+  const button = h("wa-button", { size: "s", appearance: "outlined", onclick: async () => {
+    button.loading = true;
+    list.replaceChildren(note(t("Recherche en cours…")));
+    try {
+      const found = await api("POST", "/api/find", { find });
+      list.replaceChildren(...(found.length ? [note(t("N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne.")), ...found.map(({ name, address }) =>
+        line(name, address, h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Choisir")} : ${name}, ${address}`, onclick: () => {
+          input.value = address;
+          list.replaceChildren();
+          input.dispatchEvent(new Event("input"));
+          input.dispatchEvent(new Event("change"));
+        } }, t("Choisir"))))] : [note(t("Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."))]));
+    } catch (error) { list.replaceChildren(note(error.message)); }
+    button.loading = false;
+  } }, start("magnifying-glass"), t("Rechercher sur le réseau"));
+  return h("div", { class: "rows" }, input, h("div", { class: "line under" }, button), list);
+}
+
 /** Met la page de base, écrite en français, dans la langue de l'appareil. */
 export function translate(root) {
   document.documentElement.lang = language;

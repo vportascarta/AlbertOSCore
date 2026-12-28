@@ -2,7 +2,7 @@
 // avant « Enregistrer ».
 import { languages, locale } from "/lang.js";
 import { list } from "/lists.js";
-import { advanced, api, drawing, empty, every, fold, group, h, icon, line, rows, say, start, t, tn, when } from "/ui.js";
+import { advanced, api, drawing, empty, every, finder, fold, group, h, icon, line, rows, say, start, t, tn, when } from "/ui.js";
 
 let saved = null, draft = null, installed = [], known = [];
 // Qui s'en sert : son numéro, vide avec le code de l'écran, et les personnes qu'il peut voir.
@@ -203,7 +203,7 @@ const service = (path, slot, known) => live(rows(), (draw) => {
       set(path, { kind: next.kind, url: next.url, model: next.model, api_key: "" });
       draw();
     }),
-    (name === "ollama" || preset.address) && field([...path, "url"], t("Adresse"), { placeholder: t("http://serveur:11434/v1"), inputmode: "url", ...moved([...path, "url"], llm.url, [[...path, "api_key"]], draw) }),
+    (name === "ollama" || preset.address) && finder(field([...path, "url"], t("Adresse"), { placeholder: t("http://serveur:11434/v1"), inputmode: "url", ...moved([...path, "url"], llm.url, [[...path, "api_key"]], draw) }), "_ollama._tcp"),
     field([...path, "model"], t("Modèle"), { placeholder: name === "ollama" ? "qwen3:8b" : "", hint: name === "ollama" ? t("Il doit savoir appeler des outils et être déjà téléchargé dans Ollama.") : undefined }),
     preset.key && secret([...path, "api_key"], t("Clé d’API")),
     ...abilities(path, slot, known, llm, draw),
@@ -293,7 +293,7 @@ function speechServer(part, port, home, draw) {
   const wyoming = kind === "wyoming";
   return [
     home && choice(t("Protocole"), kind, PROTOCOLS, (next) => { set([part], emptySpeech(next)); draw(); }),
-    field([part, "address"], t("Adresse"), { placeholder: wyoming ? t("serveur:{port}", { port }) : home ? t("http://serveur:8000/v1") : "https://api.openai.com/v1", ...moved([part, "address"], address, [[part, "api_key"]], draw) }),
+    finder(field([part, "address"], t("Adresse"), { placeholder: wyoming ? t("serveur:{port}", { port }) : home ? t("http://serveur:8000/v1") : "https://api.openai.com/v1", ...moved([part, "address"], address, [[part, "api_key"]], draw) }), wyoming && "_wyoming._tcp"),
     !wyoming && field([part, "model"], t("Modèle"), { placeholder: part === "stt" ? "gpt-4o-mini-transcribe" : "gpt-4o-mini-tts" }),
     part === "tts" && field([part, "voice"], t("Voix"), { placeholder: wyoming ? t("fr_FR-siwis-medium") : "alloy", hint: wyoming ? t("Vide, le service choisit sa voix par défaut.") : undefined }),
     !wyoming && secret([part, "api_key"], t("Clé d’API")),
@@ -305,7 +305,7 @@ const newSpeech = (place) => place === "online" ? emptySpeech("open-ai", "https:
 
 /** Réglages d'openWakeWord sur un serveur. */
 const wakeServer = () => [
-  field(["wake", "address"], t("Adresse d’openWakeWord"), { placeholder: t("serveur:10400") }),
+  finder(field(["wake", "address"], t("Adresse d’openWakeWord"), { placeholder: t("serveur:10400") }), "_wyoming._tcp"),
   field(["wake", "names"], t("Mots écoutés"), { placeholder: "ok_nabu, hey_jarvis", hint: t("Séparés par des virgules. Vide, tous ceux du service.") }, LIST),
 ];
 
@@ -566,7 +566,7 @@ function setting(id, item, settings, draw) {
   if (item.kind === "choice") return choice(item.label, get(at) || item.default, item.options.map(({ value, label }) => [value, label]), (value) => set(at, value), { hint: item.hint });
   if (item.kind === "toggle") return h("wa-switch", { hint: item.hint, checked: (get(at) || item.default) === "yes", onchange: (event) => set(at, event.target.checked ? "yes" : "no") }, item.label);
   const secrets = settings.filter(({ kind }) => kind === "secret").map(({ key }) => ["modules", id, "settings", key]);
-  return field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: t("Le module pourra joindre cette adresse. En changer efface le jeton enregistré."), ...moved(at, get(at), secrets, draw) } : {}) });
+  return finder(field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: t("Le module pourra joindre cette adresse. En changer efface le jeton enregistré."), ...moved(at, get(at), secrets, draw) } : {}) }), item.find);
 }
 
 const wishOf = (manifest, name) => manifest?.permissions.find((wish) => wish.name === name);
@@ -951,8 +951,9 @@ export function modules(root, { argument }) {
     await refresh();
     draw();
   };
+  // Redessiner effacerait aussi les appareils qu'une recherche vient de trouver.
   // Un bouton qui garde le focus n'empêche pas de montrer un accord donné à l'écran.
-  const writing = () => root.contains(document.activeElement) && document.activeElement.matches("wa-input, wa-textarea, wa-select");
+  const writing = () => root.querySelector(".found:not(:empty)") || root.contains(document.activeElement) && document.activeElement.matches("wa-input, wa-textarea, wa-select");
   const timer = setInterval(() => { if (!document.hidden && !dirty() && !writing()) look(false); }, 3000);
   // Ce que la page savait peut dater : l'écran a pu accepter un module depuis.
   look(true).catch(() => {});

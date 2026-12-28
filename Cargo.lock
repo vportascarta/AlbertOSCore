@@ -274,6 +274,7 @@ dependencies = [
  "aws-lc-rs",
  "if-addrs",
  "jiff",
+ "roxmltree",
  "rusqlite",
  "serde",
  "serde_json",

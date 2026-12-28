@@ -175,6 +175,9 @@ msgstr "Antarctica"
 msgid "Appareil"
 msgstr "Device"
 
+msgid "Appareils trouvés"
+msgstr "Devices found"
+
 msgid "Application"
 msgstr "Application"
 
@@ -209,6 +212,9 @@ msgstr "At least 6 letters or digits, without accents. Upper and lower case are 
 
 msgid "Au moins 8 signes. Le compte s’appelle « media »."
 msgstr "At least 8 characters. The account is called “media”."
+
+msgid "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
+msgstr "No device announces itself. Check that it is on and on the same network, or type its address."
 
 msgid "Aucun minuteur ni rappel."
 msgstr "No timers or reminders."
@@ -432,6 +438,9 @@ msgstr "This device is not responding. Is it on and close by?"
 msgid "Cet appareil ne se règle pas d’ici"
 msgstr "This device can’t be set up from here"
 
+msgid "Cet appareil n’est branché à aucun réseau de la maison."
+msgstr "This device is not connected to any home network."
+
 msgid "Cette confirmation a expiré"
 msgstr "This confirmation has expired"
 
@@ -458,6 +467,9 @@ msgstr "Searches media and shows the list, without playing anything."
 
 msgid "Chercher"
 msgstr "Search"
+
+msgid "Chercher encore"
+msgstr "Search again"
 
 msgid "Chercher les pochettes manquantes"
 msgstr "Find missing covers"
@@ -1572,6 +1584,9 @@ msgstr "Number given by list_reminders. Not needed if there is only one"
 msgid "Numéro du travail. Inutile s'il n'y en a qu'un"
 msgstr "Job number. Not needed if there is only one"
 
+msgid "N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne."
+msgstr "Any device can take a name: check that the address is the right one."
+
 msgid "Océan"
 msgstr "Ocean"
 
@@ -1844,6 +1859,9 @@ msgstr "Get news from the allowed addresses, without waiting."
 
 msgid "Recherche en cours…"
 msgstr "Searching…"
+
+msgid "Recherche inconnue."
+msgstr "Unknown search."
 
 msgid "Reconnaître les morceaux sans titre"
 msgstr "Recognize songs without a title"
@@ -3422,6 +3440,9 @@ msgstr "nightly check failed to start"
 
 msgid "recherche de médias en échec"
 msgstr "media search failed"
+
+msgid "recherche d’appareils mal décrite : {name}"
+msgstr "device search badly described: {name}"
 
 msgid "recherche impossible dans le journal"
 msgstr "log search failed"

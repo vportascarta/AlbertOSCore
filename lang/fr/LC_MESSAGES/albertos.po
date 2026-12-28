@@ -175,6 +175,9 @@ msgstr "Antarctique"
 msgid "Appareil"
 msgstr "Appareil"
 
+msgid "Appareils trouvés"
+msgstr "Appareils trouvés"
+
 msgid "Application"
 msgstr "Application"
 
@@ -209,6 +212,9 @@ msgstr "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent 
 
 msgid "Au moins 8 signes. Le compte s’appelle « media »."
 msgstr "Au moins 8 signes. Le compte s’appelle « media »."
+
+msgid "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
+msgstr "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
 
 msgid "Aucun minuteur ni rappel."
 msgstr "Aucun minuteur ni rappel."
@@ -432,6 +438,9 @@ msgstr "Cet appareil ne répond pas. Est-il allumé et tout près ?"
 msgid "Cet appareil ne se règle pas d’ici"
 msgstr "Cet appareil ne se règle pas d’ici"
 
+msgid "Cet appareil n’est branché à aucun réseau de la maison."
+msgstr "Cet appareil n’est branché à aucun réseau de la maison."
+
 msgid "Cette confirmation a expiré"
 msgstr "Cette confirmation a expiré"
 
@@ -458,6 +467,9 @@ msgstr "Cherche des médias et montre la liste, sans rien jouer."
 
 msgid "Chercher"
 msgstr "Chercher"
+
+msgid "Chercher encore"
+msgstr "Chercher encore"
 
 msgid "Chercher les pochettes manquantes"
 msgstr "Chercher les pochettes manquantes"
@@ -1572,6 +1584,9 @@ msgstr "Numéro donné par list_reminders. Inutile s'il n'y en a qu'un"
 msgid "Numéro du travail. Inutile s'il n'y en a qu'un"
 msgstr "Numéro du travail. Inutile s'il n'y en a qu'un"
 
+msgid "N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne."
+msgstr "N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne."
+
 msgid "Océan"
 msgstr "Océan"
 
@@ -1844,6 +1859,9 @@ msgstr "Recevoir des nouvelles aux adresses permises, sans attendre."
 
 msgid "Recherche en cours…"
 msgstr "Recherche en cours…"
+
+msgid "Recherche inconnue."
+msgstr "Recherche inconnue."
 
 msgid "Reconnaître les morceaux sans titre"
 msgstr "Reconnaître les morceaux sans titre"
@@ -3422,6 +3440,9 @@ msgstr "recherche de la nuit impossible"
 
 msgid "recherche de médias en échec"
 msgstr "recherche de médias en échec"
+
+msgid "recherche d’appareils mal décrite : {name}"
+msgstr "recherche d’appareils mal décrite : {name}"
 
 msgid "recherche impossible dans le journal"
 msgstr "recherche impossible dans le journal"

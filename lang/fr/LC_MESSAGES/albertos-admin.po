@@ -153,6 +153,9 @@ msgstr "Au moins 8 signes. Le compte s’appelle « media »."
 msgid "Aucun"
 msgstr "Aucun"
 
+msgid "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
+msgstr "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
+
 msgid "Aucun identifiant gardé"
 msgstr "Aucun identifiant gardé"
 
@@ -1242,6 +1245,9 @@ msgstr "Numéro"
 msgid "Numéro d’application"
 msgstr "Numéro d’application"
 
+msgid "N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne."
+msgstr "N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne."
+
 msgid "OK Albert"
 msgstr "OK Albert"
 
@@ -1466,6 +1472,9 @@ msgstr "Recevoir les versions bêta"
 
 msgid "Recherche en cours…"
 msgstr "Recherche en cours…"
+
+msgid "Rechercher sur le réseau"
+msgstr "Rechercher sur le réseau"
 
 msgid "Rechercher une mise à jour"
 msgstr "Rechercher une mise à jour"

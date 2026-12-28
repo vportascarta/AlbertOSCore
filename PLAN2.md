@@ -557,6 +557,16 @@ Elle ne dépend que des étapes 1 et 2 : elle peut être avancée.
 
 **Fini quand :** Home Assistant et la caméra C100 s'ajoutent sans taper d'adresse, à l'écran comme dans l'administration, et un module d'essai ne voit rien d'autre que l'appareil choisi.
 
+### État au 28 décembre 2026 (recherche)
+
+Fait à l'écran et dans l'administration, pour la 0.16.0-beta.2.
+
+- **Un module déclare `find`** sur une adresse, `onvif` ou un service comme `_home-assistant._tcp`. `wit/module.wit` n'a pas changé.
+- **Home Assistant** est trouvé et choisi sur un vrai réseau, à l'écran comme dans l'administration.
+- **La C100** répond à notre question, avec son nom et son adresse. Elle n'a été interrogée que directement : elle est sur un autre réseau que l'ordinateur d'essai, et une recherche ne passe pas d'un réseau à l'autre. Reste à la trouver depuis le mini PC, s'il est sur le même.
+- **Pare-feu :** essayé avec une fausse caméra dans un réseau isolé. L'ancien laissait tomber sa réponse ; le port 3702 est maintenant ouvert.
+- **Ollama ne s'annonce pas de lui-même :** le bouton ne trouve que celui que quelqu'un annonce sous `_ollama._tcp`.
+
 ## 9. Analyse de sécurité
 
 Sur tout le projet, une fois les étapes 1 à 8 en place, avant la 0.16.0 stable.

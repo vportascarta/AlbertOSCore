@@ -78,6 +78,10 @@ const PROVIDERS: [Provider; 6] = [
     },
 ];
 
+/// Noms sous lesquels ces serveurs s'annoncent, quand ils le font.
+const OLLAMA_SERVICE: &str = "_ollama._tcp";
+const WYOMING: &str = "_wyoming._tcp";
+
 fn provider(llm: &Llm) -> usize {
     if llm.kind == LlmKind::Claude {
         return 1;
@@ -163,7 +167,8 @@ fn service(
                     llm.files = false;
                 }
             })
-            .example("http://serveur:11434/v1"),
+            .example("http://serveur:11434/v1")
+            .find(OLLAMA_SERVICE),
         );
     }
     let mut model = Row::text(tr!("Modèle"), llm.model.as_str(), move |config, text| {
@@ -397,7 +402,8 @@ fn speech(speech: &Speech, slot: fn(&mut Config) -> &mut Speech, spoken: bool) -
             },
         )
         .hint(tr!("Vide, ce serveur ne sert pas."))
-        .example(example),
+        .example(example)
+        .find(if wyoming { WYOMING } else { "" }),
     ];
     if !wyoming {
         rows.push(
@@ -447,7 +453,8 @@ pub(super) fn servers(config: &Config) -> Vec<Group> {
             |config, text| text.clone_into(&mut config.wake.address),
         )
         .hint(tr!("Vide, ce serveur ne sert pas."))
-        .example("serveur:10400"),
+        .example("serveur:10400")
+        .find(WYOMING),
         Row::text(
             tr!("Mots écoutés"),
             config.wake.names.join(", "),

@@ -175,6 +175,9 @@ msgstr "Antártida"
 msgid "Appareil"
 msgstr "Dispositivo"
 
+msgid "Appareils trouvés"
+msgstr "Aparelhos encontrados"
+
 msgid "Application"
 msgstr "Aplicativo"
 
@@ -209,6 +212,9 @@ msgstr "Pelo menos 6 letras ou números, sem acentos. Maiúsculas não fazem dif
 
 msgid "Au moins 8 signes. Le compte s’appelle « media »."
 msgstr "Pelo menos 8 caracteres. A conta se chama “media”."
+
+msgid "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
+msgstr "Nenhum aparelho se anuncia. Verifique se ele está ligado e na mesma rede, ou digite o endereço."
 
 msgid "Aucun minuteur ni rappel."
 msgstr "Nenhum temporizador nem lembrete."
@@ -432,6 +438,9 @@ msgstr "Este dispositivo não responde. Está ligado e por perto?"
 msgid "Cet appareil ne se règle pas d’ici"
 msgstr "Este dispositivo não é configurado por aqui"
 
+msgid "Cet appareil n’est branché à aucun réseau de la maison."
+msgstr "Este aparelho não está conectado a nenhuma rede da casa."
+
 msgid "Cette confirmation a expiré"
 msgstr "Esta confirmação expirou"
 
@@ -458,6 +467,9 @@ msgstr "Busca mídia e mostra a lista, sem tocar nada."
 
 msgid "Chercher"
 msgstr "Buscar"
+
+msgid "Chercher encore"
+msgstr "Procurar de novo"
 
 msgid "Chercher les pochettes manquantes"
 msgstr "Buscar as capas que faltam"
@@ -1572,6 +1584,9 @@ msgstr "Número dado por list_reminders. Desnecessário se houver só um"
 msgid "Numéro du travail. Inutile s'il n'y en a qu'un"
 msgstr "Número do trabalho. Desnecessário se houver só um"
 
+msgid "N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne."
+msgstr "Qualquer aparelho pode usar um nome: verifique se o endereço é o certo."
+
 msgid "Océan"
 msgstr "Oceano"
 
@@ -1844,6 +1859,9 @@ msgstr "Receber novidades dos endereços permitidos, sem esperar."
 
 msgid "Recherche en cours…"
 msgstr "Buscando…"
+
+msgid "Recherche inconnue."
+msgstr "Busca desconhecida."
 
 msgid "Reconnaître les morceaux sans titre"
 msgstr "Reconhecer músicas sem título"
@@ -3422,6 +3440,9 @@ msgstr "busca noturna impossível"
 
 msgid "recherche de médias en échec"
 msgstr "busca de mídia falhou"
+
+msgid "recherche d’appareils mal décrite : {name}"
+msgstr "busca de aparelhos mal descrita: {name}"
 
 msgid "recherche impossible dans le journal"
 msgstr "busca impossível no registro"

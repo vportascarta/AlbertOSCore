@@ -47,7 +47,7 @@ fn field(row: Row, put: impl Fn(&mut Typed, String) + 'static) -> Row {
         let text = match input {
             Input::Text(text) => text.trim().to_owned(),
             Input::Clear => String::new(),
-            Input::Number(_) | Input::Phone => return,
+            Input::Number(_) | Input::Phone | Input::Find => return,
         };
         TYPED.with_borrow_mut(|typed| {
             put(typed, text);

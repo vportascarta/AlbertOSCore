@@ -21,6 +21,7 @@ use albertos_core::config::{
 };
 use albertos_core::conversation::Conversations;
 use albertos_core::database::{Database, Search};
+use albertos_core::discover::{self, Found, Sort};
 use albertos_core::journal::Journal;
 use albertos_core::memory::{Edit, Memory};
 use albertos_core::page::Pages;
@@ -1174,6 +1175,14 @@ impl Backend for Control {
     fn erase(&self, id: &str) -> Result<(), Error> {
         self.may_rule(owner_of(id))?;
         self.inner.modules.erase(id)
+    }
+
+    async fn find(&self, sort: &Sort) -> Result<Vec<Found>, Error> {
+        // Ce que la maison a comme appareils ne regarde pas un invité.
+        if self.who() == Who::Guest {
+            return Err(Error::config(tr!("Ouvre d’abord ton profil")));
+        }
+        discover::find(sort).await
     }
 
     async fn edit(

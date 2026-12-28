@@ -19,6 +19,7 @@ pub mod clock;
 pub mod config;
 pub mod conversation;
 pub mod database;
+pub mod discover;
 mod error;
 mod event;
 pub mod icon;
