@@ -470,13 +470,23 @@ Aujourd'hui, Albert oublie les échanges après dix minutes de silence, et seule
 - **Seulement sur demande :** « retiens que… », « oublie que… ». Retenir de lui-même garderait aussi les erreurs de transcription.
 - **Un seul outil, `edit_memory` :** ajouter, corriger, supprimer. Les faits suivent les consignes à chaque demande, environ 1 000 jetons pour cinquante. À mesurer avec un petit modèle.
 - **Rien depuis l'extérieur :** ni une notification, ni une tâche en arrière-plan, ni une pièce jointe ne peuvent y écrire. Sinon, un message piégé resterait dans les consignes. Un module n'y a pas accès.
-- **Deux mémoires :** celle de la maison, et celle de chacun, qui ne sert que si son profil est ouvert. « Retiens » écrit dans la mémoire du profil ouvert, sinon dans celle de la maison. En mode invité, on la consulte sans la changer, sauf choix contraire d'un administrateur.
+- **Une mémoire par personne, à part de celle de la maison :**
+
+  | Profil ouvert | Albert utilise | « Retiens que… » écrit dans |
+  | --- | --- | --- |
+  | Aucun (invité) | La maison | Rien : Albert propose d'ouvrir un profil, sauf si un administrateur le permet |
+  | Léa | La maison et Léa | Celle de Léa ; celle de la maison seulement si elle le demande |
+
+- **La maison est lue par tous, invités compris.** Albert le rappelle au moment d'y écrire, et rien n'y passe tout seul.
+- **Jamais de mélange :** la mémoire de Léa est dans sa propre base, et n'est pas envoyée au modèle quand son profil est fermé. Fermer le profil ferme aussi la conversation.
+- **En arrière-plan,** une tâche utilise la mémoire de la personne qui l'a créée. Son résultat s'affiche comme une notification personnelle, sans le contenu tant qu'elle n'est pas là. L'analyse d'une notification de la maison n'utilise que la mémoire de la maison.
+- **Un administrateur** voit et corrige celle de la maison, jamais celle d'un autre. Il ne peut que supprimer le profil, ce qui efface aussi sa mémoire.
 - **Page Assistant > Mémoire :** voir, corriger, effacer, à l'écran et dans l'administration. Elle dit que ces faits partent chez le fournisseur du modèle à chaque demande.
 - **Codes et mots de passe refusés** quand ils se reconnaissent ; Albert propose les identifiants à la place.
 
 **Après les profils,** pour ne pas avoir à trier ensuite ce qui est à qui.
 
-**Fini quand :** un fait dit un jour sert le lendemain, après un redémarrage ; celui d'une personne ne sert jamais à une autre ; une notification qui dit « retiens que… » ne change rien.
+**Fini quand :** un fait dit un jour sert le lendemain, après un redémarrage ; celui d'une personne n'apparaît ni pour une autre, ni pour un invité, ni dans ce qui est envoyé au modèle pour eux ; une notification qui dit « retiens que… » ne change rien.
 
 ## 8. Recherche d'appareils
 
