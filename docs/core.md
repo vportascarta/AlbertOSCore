@@ -88,15 +88,18 @@ Compiler `engines/` demande g++ et l'archive `linux-x64-static-lib` de sherpa-on
 
 **Modules :** l'hôte garde pour chacun `modules/ID/settings.toml`, ses réglages, et `modules/ID/data.db`, sa base privée (`host/storage.rs`, qui filtre chaque instruction et limite la place, le temps et les écritures). `host/contract.rs` lit l'API inscrite dans le fichier et dit si elle est prise en charge. `app/shelf.rs` montre les versions du magasin et les accords ; `Control::update_modules` installe la nuit celles qui sont signées et ne demandent rien de plus.
 
+**Réglages :** `core/menu.rs` décrit le seul menu, sections, noms, icônes et mots de la recherche ; l'écran le lit par `app/menu.rs`, la page web par `/api/menu`. À l'écran, `app/forms/` décrit une page simple en groupes de lignes, chacune avec ce qu'elle fait, et `ui/slint/rows.slint` les dessine toutes pareil. Le Wi-Fi, le Bluetooth, le son, les widgets, les thèmes et les modèles vocaux ont leur propre dessin dans `settings.slint`. Une ligne s'enregistre dès qu'elle change ; si l'ensemble ne tient pas encore, la page dit ce qui manque et n'écrit rien. Les réglages ont leur taille, `display.settings_scale`, plus petite que celle de la page de repos sur un grand écran. Pour revoir chaque page en trois tailles : `ALBERTOS_APERCUS=/tmp/vues cargo test -p albertos --test reglages`.
+
 **Droits :** le programme tourne sans privilège. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
 
 **Deux modes :** `system::mode()` rend `Mode::Os` si `/etc/albertos-version` existe, donc dans l'image, et `Mode::App` sinon. L'écran le lit dans `State.os`, la page web dans `mode` de `/api/device`. Tout ce qui règle le système (réseau, horloge, SSH, mises à jour, retour à l'usine) n'est offert qu'en `Os`. `ALBERTOS_MODE=os` ou `app` force le mode pour un essai ; en `os` sur un PC, les demandes au système échouent, faute du service qui les traite.
 
 | Pour ajouter… | Touche à |
 | --- | --- |
-| Un réglage | `core/config.rs`, `admin/web/settings.js`, puis `app` et `ui/slint/settings.slint` s'il se change à l'écran |
+| Un réglage | `core/config.rs`, `admin/web/settings.js`, et `app/forms/` pour l'écran. `crates/app/tests/complet.rs` refuse celui qui manque d'un côté |
+| Une page de réglages | `MENU` dans `core/menu.rs`, `Section` dans `ui/slint/state.slint`, `PAGES` dans `app/menu.rs`, `pages` dans `admin/web/app.js` |
 | Un contrôle fait à la main, à l'écran | Pose `Reach` (`ui/slint/reach.slint`) avant sa zone à toucher : un clavier l'atteint alors aussi |
-| Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis la liste `PROVIDERS` de `settings.js` |
+| Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis les listes `PROVIDERS` de `settings.js` et d'`app/forms/assistant.rs` |
 | Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `crates/test/examples/demo`, et `docs/modules.md` d'`AlbertOSModules`. Icônes : `scripts/icones.py` |
 | Une capacité pour les modules | `wit/` et `host/`. Une version publiée ne change plus : copie-la sous son nouveau numéro, `wit/versions/module-X.Y.Z.wit`, déplace le lien (`ln -sfn versions/module-X.Y.Z.wit wit/module.wit`) et change `CURRENT` dans `host/contract.rs`. Puis copie le dossier dans `AlbertOSModules` : `cp -a wit/. ../AlbertOSModules/wit/` |
 | Une permission de module | `host/manifest.rs` : ajoute-la aussi à `asks_no_more_than`, sinon une mise à jour de la nuit l'obtiendrait sans accord |

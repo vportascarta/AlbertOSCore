@@ -72,15 +72,15 @@ Oui, tout doit pouvoir se régler à l'écran. Réduire le zoom aide, mais ne su
 
 **Un seul menu (décidé) :** mêmes sections, mêmes noms, même ordre et mêmes icônes, à l'écran et dans l'administration.
 
-| Section | Pages |
-| --- | --- |
-| **Assistant** | Modèle, repli et consignes, Voix et mot de réveil, Conversation, Mémoire (étape 7) |
-| **Écran** | Pages et widgets, Thèmes, Affichage, Langue |
-| **Son et médias** | Son, Bluetooth, Dossier partagé, Pochettes en ligne |
-| **Modules** | [Magasin](#3-magasin), Installés, Permissions, Identifiants |
-| **Activité** | Notifications, [Tâches](#4-tâches-longues) (en cours, à venir, terminées), Conversations, Journal |
-| **Maison** | Personnes (étape 6), Position, Date et heure |
-| **Appareil** | Nom et réseau, Mises à jour, Matériel, Accès (administration, SSH), À propos |
+| Section | Pages de la beta.1 | À venir |
+| --- | --- | --- |
+| **Assistant** | Modèle, Voix et réveil, Conversation | Mémoire (étape 7) |
+| **Écran** | Pages et widgets, Thèmes, Affichage, Langue | |
+| **Son et médias** | Son, Bluetooth, Mes fichiers, Compléments en ligne | |
+| **Modules** | Installés, Magasin | Permissions, Identifiants (étape 2), [Magasin](#3-magasin) refait (étape 3) |
+| **Activité** | Notifications, Tâches, Conversations, Journal | [Tâches](#4-tâches-longues) en cours et terminées (étape 4) |
+| **Maison** | Date et heure | Position (étape 2), Personnes (étape 6) |
+| **Appareil** | Réseau, Mises à jour, Accès, Matériel, À propos | |
 
 - **Recherche :** un champ en haut du menu trouve un réglage par son nom.
 - **Ce qui ne s'applique pas ne s'affiche pas,** comme aujourd'hui en mode application.
@@ -90,15 +90,17 @@ Oui, tout doit pouvoir se régler à l'écran. Réduire le zoom aide, mais ne su
 
 Sur un écran 4K, la page n'occupe qu'une colonne étroite au milieu. Étirer cette colonne donnerait des champs et des lignes de texte interminables : la place sert plutôt à montrer plus de choses à la fois.
 
+**Fait autrement que prévu :** l'aperçu en blocs sur deux colonnes paraissait déséquilibré. Des lignes, réglage à gauche et champ à droite, l'ont remplacé.
+
 | Page | Sur un grand écran |
 | --- | --- |
-| Réglages | Les groupes se rangent en deux, puis trois colonnes ; un champ garde une largeur lisible |
-| Magasin | Une grille de modules, puis la page du module à côté de la liste |
+| Réglages | Une colonne centrée, de largeur lisible. Au-delà de 150 rem, la section entière s'affiche, une page sous l'autre, et les groupes d'une page se rangent côte à côte |
+| Modules | La liste à gauche, le module à droite |
 | Conversations | Liste et conversation côte à côte, sur toute la largeur |
 | Journal, Matériel | Toute la largeur, pour ne plus couper les lignes |
 
-- **Le nombre de colonnes suit la place réelle,** pas la taille de l'écran : une fenêtre étroite ou un zoom du navigateur donnent toujours une page correcte.
-- **L'ordre reste le même** au clavier et pour un lecteur d'écran, quel que soit le nombre de colonnes.
+- **La disposition suit la place réelle,** pas la taille de l'écran : une fenêtre étroite ou un zoom du navigateur donnent toujours une page correcte.
+- **L'ordre reste le même** au clavier et pour un lecteur d'écran.
 - **À contrôler** sur téléphone, en 1080p et en 4K.
 
 - **Sur un téléphone,** le menu d'abord, puis la page, comme sur le petit écran d'AlbertOS.
@@ -108,14 +110,14 @@ Sur un écran 4K, la page n'occupe qu'une colonne étroite au milieu. Étirer ce
 
 L'écran et l'administration décrivent aujourd'hui les mêmes réglages chacun de leur côté. Les compléter à la main doublerait le travail, puis les écarts.
 
-- **Dans le core,** chaque réglage simple est décrit une fois : nom, sorte, choix possibles, section, courant ou avancé, qui peut le changer.
-- **Deux dessins :** Slint à l'écran, Web Awesome dans l'administration. Les réglages des modules, déjà décrits dans `describe`, passent par le même dessin.
-- **Pages dessinées à la main** quand il le faut : Wi-Fi, Bluetooth, disposition des widgets, choix des modèles vocaux.
-- **Un test** refuse un réglage de la configuration absent d'un des deux côtés, sauf une courte liste d'exceptions écrites.
+- **Fait :** le menu est décrit une seule fois, dans le core. À l'écran, les pages simples et les réglages des modules partagent un même dessin de lignes.
+- **Pas fait :** l'administration garde ses pages écrites à la main. Une description commune de chaque réglage aurait demandé de refaire aussi ce qui marchait, pour un gain faible.
+- **À la place, un essai** (`crates/app/tests/complet.rs`) refuse un réglage de la configuration absent d'un des deux côtés, sauf une courte liste d'exceptions écrites. Il cherche des noms : il repère un oubli, pas un réglage mal branché.
+- **Pages dessinées à la main** quand il le faut : Wi-Fi, Bluetooth, son, disposition des widgets, thèmes, choix des modèles vocaux.
 
 **Réservé à l'écran,** comme aujourd'hui : Wi-Fi, heure à la main, retour à l'usine. L'administration le dit au même endroit du menu, pour qu'on ne les y cherche pas.
 
-**Ordre de travail :** aperçu à approuver, description commune, menu et sections des deux côtés avec la nouvelle disposition, taille, puis les pages manquantes, l'assistant en premier et les listes des modules en dernier.
+**Reste pour la 0.16.0 stable :** refaire la démonstration, le film et les photos du guide, qui touchent encore l'ancien menu. Le skill de publication ne les demande pas pour une bêta.
 
 **Fini quand :** un appareil neuf se règle en entier sans ouvrir l'administration, en 800 × 480 comme en 1080p ; l'administration remplit un écran 4K ; un aperçu de chaque page est approuvé avant d'écrire la suite.
 
