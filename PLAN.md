@@ -652,7 +652,7 @@ flowchart LR
 
 #### 18.1 Pile `ffmpeg`
 
-**Déjà fait :** FFmpeg 9.0.3 est dans l'image depuis la 0.15.0-beta.1, sans ses parties GPL, qui interdiraient OpenSSL. `scripts/essayer-ffmpeg.py` réussit sur HTTP, HTTPS, RTSP et RTSPS. La mise à jour grossit de 5,1 Mo, à 240,7 Mo. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Rien ne s'en sert encore.
+**Déjà fait :** FFmpeg 9.0.3 est dans l'image depuis la 0.15.0-beta.1, sans ses parties GPL, qui interdiraient OpenSSL. `scripts/essayer-ffmpeg.py` réussit sur HTTP, HTTPS, RTSP et RTSPS. `scripts/essayer-camera.py` essaie une vraie caméra, à lancer à la main : il demande le mot de passe sans le garder. La mise à jour grossit de 5,1 Mo, à 240,7 Mo. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Rien ne s'en sert encore.
 
 - **Programme `albertos-media` :** construit sur le modèle d'`albertos-engines`, avec une socket systemd, une connexion par travail, et les messages dans `crates/link`. Il lance `ffmpeg`, seul à lire ce qui vient du dehors, et ne voit ni réglages, ni conversations. Sur un PC, sans l'image, AlbertOS le lance lui-même avec le `ffmpeg` du poste.
 - **Quatre travaux :** examiner un flux, en tirer une image JPEG, le jouer en PCM 48 kHz stéréo, le jouer en images et en son. Aucune option de `ffmpeg` ne vient d'un module, d'un réglage ou du modèle.
