@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 albertos-link = { workspace = true }
+pdf-extract = { workspace = true }
 
 [dev-dependencies]
 albertos-core = { workspace = true }

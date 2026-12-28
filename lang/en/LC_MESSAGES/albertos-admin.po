@@ -292,6 +292,9 @@ msgstr "What it sends and receives."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "What it can do. You can change your mind at any time."
 
+msgid "Ce qu’il sait lire"
+msgstr "What it can read"
+
 msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 msgstr "For the screen, the voice, the replies, the modules and this page."
 
@@ -478,6 +481,9 @@ msgstr "Written request"
 msgid "Demander à l’écran"
 msgstr "Ask on the screen"
 
+msgid "Demandé au service"
+msgstr "Ask the service"
+
 msgid "Dernier essai en échec"
 msgstr "Last attempt failed"
 
@@ -504,6 +510,9 @@ msgstr "Shared folder"
 
 msgid "Durée permise à une tâche, en minutes"
 msgstr "Time allowed for a task, in minutes"
+
+msgid "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
+msgstr "Describes photos to a model that cannot read them. It does not need to know how to call tools."
 
 msgid "Déjà enregistré"
 msgstr "Already saved"
@@ -555,6 +564,9 @@ msgstr "They arrive earlier and may not work well. To return to stable versions,
 
 msgid "Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."
 msgstr "They are added, named and arranged on the screen, on the Pages and widgets page."
+
+msgid "En ce moment : {list}."
+msgstr "Right now: {list}."
 
 msgid "En cours"
 msgstr "In progress"
@@ -616,8 +628,17 @@ msgstr "Device error {status}."
 msgid "Essaie un autre mot ou un autre jour."
 msgstr "Try another word or another day."
 
+msgid "Essayer"
+msgstr "Try"
+
+msgid "Essayer avec des fichiers connus"
+msgstr "Try it with known files"
+
 msgid "Exacte"
 msgstr "Exact"
+
+msgid "Faire décrire les images"
+msgstr "Have images described"
 
 msgid "Faire défiler les pages"
 msgstr "Rotate the pages"
@@ -865,6 +886,9 @@ msgstr "Reads answers aloud."
 msgid "Longitude"
 msgstr "Longitude"
 
+msgid "Lui envoyer les pièces jointes"
+msgstr "Send it attachments"
+
 msgid "Luminosité"
 msgstr "Brightness"
 
@@ -972,6 +996,9 @@ msgstr "Fallback model"
 
 msgid "Modèle du mot"
 msgstr "Word model"
+
+msgid "Modèle pour les images"
+msgstr "Model for images"
 
 msgid "Modèle principal"
 msgstr "Main model"
@@ -1143,6 +1170,9 @@ msgstr "Allow it to use tools"
 
 msgid "Permissions"
 msgstr "Permissions"
+
+msgid "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+msgstr "Photos, documents and module images then leave your home. When off, nothing leaves, not even their description."
 
 msgid "Pilote"
 msgstr "Driver"
@@ -1492,11 +1522,20 @@ msgstr "Your requests and the modules’ replies will go to this online service.
 msgid "Texte compris"
 msgstr "Text understood"
 
+msgid "Texte et images"
+msgstr "Text and images"
+
 msgid "Texte lu"
 msgstr "Text read"
 
+msgid "Texte seulement"
+msgstr "Text only"
+
 msgid "Texte à afficher"
 msgstr "Text to show"
+
+msgid "Texte, images et documents"
+msgstr "Text, images and documents"
 
 msgid "Thème"
 msgstr "Theme"
@@ -1524,6 +1563,9 @@ msgstr "Everything is up to date."
 
 msgid "Tout le reste est bloqué."
 msgstr "Everything else is blocked."
+
+msgid "Tout, sons compris"
+msgstr "Everything, sounds included"
 
 msgid "Toutes"
 msgstr "All"
@@ -1608,6 +1650,9 @@ msgstr "A service on the Internet, often paid."
 
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "A widget with the running ones, then the next ones."
+
+msgid "Une image et un PDF d’AlbertOS, où un nombre est écrit. Enregistre d’abord tes changements."
+msgstr "An image and a PDF from AlbertOS, each with a number written in it. Save your changes first."
 
 msgid "Une nouvelle version attend ton accord"
 msgstr "A new version is waiting for your approval"
@@ -1705,6 +1750,9 @@ msgstr "no tools"
 msgid "aucune adresse fixe"
 msgstr "no fixed address"
 
+msgid "documents PDF"
+msgstr "PDF documents"
+
 msgid "du lundi au vendredi"
 msgstr "Monday to Friday"
 
@@ -1729,6 +1777,9 @@ msgstr "http://server:8000/v1"
 msgid "https://exemple.ca/albertos"
 msgstr "https://example.com/albertos"
 
+msgid "images"
+msgstr "images"
+
 msgid "italien"
 msgstr "Italian"
 
@@ -1743,6 +1794,12 @@ msgstr "server:10400"
 
 msgid "serveur:{port}"
 msgstr "server:{port}"
+
+msgid "sons"
+msgstr "sounds"
+
+msgid "texte"
+msgstr "text"
 
 msgid "tous les jours"
 msgstr "every day"

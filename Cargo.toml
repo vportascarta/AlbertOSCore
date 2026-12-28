@@ -47,6 +47,7 @@ i-slint-common = { version = "1.19", default-features = false, features = ["font
 image = { version = "0.25", default-features = false }
 jiff = { version = "1.1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 mimalloc = { version = "3", default-features = false }
+pdf-extract = { version = "0.12", default-features = false }
 qrcodegen = { version = "1.8", default-features = false }
 # SQLite est compilé avec le projet : l'image n'a pas à le fournir.
 rusqlite = { version = "0.44", default-features = false, features = ["bundled", "cache", "functions"] }

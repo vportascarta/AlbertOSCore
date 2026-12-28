@@ -283,6 +283,9 @@ msgstr "Demande une synthèse vocale."
 msgid "Demande écrite"
 msgstr "Demande écrite"
 
+msgid "Demander à Albert"
+msgstr "Demander à Albert"
+
 msgid "Derniers écoutés"
 msgstr "Derniers écoutés"
 
@@ -471,6 +474,9 @@ msgstr "Je réponds"
 
 msgid "Je t’écoute"
 msgstr "Je t’écoute"
+
+msgid "Joindre un fichier"
+msgstr "Joindre un fichier"
 
 msgid "Jour"
 msgstr "Jour"
@@ -777,6 +783,9 @@ msgstr "Reprendre la musique"
 
 msgid "Retirer des favoris"
 msgstr "Retirer des favoris"
+
+msgid "Retirer la pièce jointe"
+msgstr "Retirer la pièce jointe"
 
 msgid "Retour"
 msgstr "Retour"

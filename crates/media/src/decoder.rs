@@ -149,6 +149,16 @@ impl Decoder {
         self.result(source, work).await
     }
 
+    /// Texte d'un fichier PDF ; vide s'il n'a que des images.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il est illisible ou protégé.
+    pub async fn text(&self, source: &Source) -> Result<String, Error> {
+        let bytes = self.result(source, Work::Text).await?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    }
+
     async fn result(&self, source: &Source, work: Work) -> Result<Vec<u8>, Error> {
         let answer = async {
             let slot = self.slots.acquire().await;

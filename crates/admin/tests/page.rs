@@ -1,5 +1,6 @@
 //! Page servie pour vrai, jointe par un client HTTP.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
@@ -7,7 +8,8 @@ use albertos_admin::pass::{Connect, Field, Passes, Stage, Task};
 use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity, Place, Supply, new_code, serve};
 use albertos_core::Error;
-use albertos_core::config::{Config, Position, Secret};
+use albertos_core::attachment::Reads;
+use albertos_core::config::{Config, Position, Secret, Slot};
 use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::{Action, Reminder};
@@ -88,6 +90,14 @@ impl Backend for Fake {
 
     fn reminders(&self) -> Vec<Reminder> {
         Vec::new()
+    }
+
+    fn reads(&self) -> BTreeMap<Slot, Reads> {
+        BTreeMap::new()
+    }
+
+    async fn try_model(&self, _slot: Slot) -> Result<String, Error> {
+        Ok("Il ne lit que du texte.".to_owned())
     }
 
     fn works(&self) -> Vec<Work> {

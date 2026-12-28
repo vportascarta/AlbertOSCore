@@ -36,6 +36,7 @@ pub(crate) fn restore(
     for (part, address) in [
         ("llm", "url"),
         ("llm_fallback", "url"),
+        ("llm_images", "url"),
         ("stt", "address"),
         ("tts", "address"),
     ] {
@@ -44,6 +45,13 @@ pub(crate) fn restore(
             .any(|field| value[part][field] != current[part][field]);
         if moved && let Some(key) = value[part].get_mut("api_key") {
             forget(key);
+        }
+        // L'accord valait pour l'ancien service.
+        if moved
+            && value[part]["files"] == current[part]["files"]
+            && value[part]["files"].is_boolean()
+        {
+            value[part]["files"] = json!(false);
         }
     }
     let issuer = |config: &Value| config["accounts"]["server"]["issuer"].clone();
@@ -112,7 +120,7 @@ fn to_json(config: &Config) -> Result<Value, Error> {
 }
 
 fn visit(value: &mut Value, modules: &[Status], hide: &mut impl FnMut(&mut Value)) {
-    for part in ["llm", "llm_fallback", "stt", "tts"] {
+    for part in ["llm", "llm_fallback", "llm_images", "stt", "tts"] {
         if let Some(key) = value[part]
             .as_object_mut()
             .and_then(|p| p.get_mut("api_key"))

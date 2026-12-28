@@ -283,6 +283,9 @@ msgstr "Richiede la sintesi vocale."
 msgid "Demande écrite"
 msgstr "Richiesta scritta"
 
+msgid "Demander à Albert"
+msgstr "Chiedi ad Albert"
+
 msgid "Derniers écoutés"
 msgstr "Ascoltati di recente"
 
@@ -471,6 +474,9 @@ msgstr "Sto rispondendo"
 
 msgid "Je t’écoute"
 msgstr "Ti ascolto"
+
+msgid "Joindre un fichier"
+msgstr "Allega un file"
 
 msgid "Jour"
 msgstr "Giorno"
@@ -777,6 +783,9 @@ msgstr "Riprendi la musica"
 
 msgid "Retirer des favoris"
 msgstr "Rimuovi dai preferiti"
+
+msgid "Retirer la pièce jointe"
+msgstr "Rimuovi l’allegato"
 
 msgid "Retour"
 msgstr "Indietro"

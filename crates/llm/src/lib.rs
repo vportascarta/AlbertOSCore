@@ -8,6 +8,7 @@
 //! Ollama : cette API garde la taille de contexte réglée sur le serveur, donc
 //! AlbertOS ne force pas le rechargement d'un modèle partagé avec d'autres clients.
 
+mod chosen;
 mod claude;
 mod openai;
 mod sse;
@@ -30,12 +31,13 @@ pub use openai::OpenAi;
 ///
 /// Échoue si l'adresse ou la clé est inutilisable.
 pub fn language_model(config: &Llm) -> Result<Arc<dyn LanguageModel>, Error> {
-    Ok(match config.kind {
+    let model: Arc<dyn LanguageModel> = match config.kind {
         LlmKind::OpenAi => {
             Arc::new(OpenAi::new(&config.url, config.api_key.clone())?.model(&config.model))
         }
         LlmKind::Claude => Arc::new(Claude::new(&config.url, &config.api_key, &config.model)?),
-    })
+    };
+    Ok(Arc::new(chosen::Chosen::new(model, config)))
 }
 
 /// Construit les services vocaux ; une adresse vide désactive l'étape.

@@ -5,18 +5,23 @@ use std::fs;
 use std::io::ErrorKind;
 use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, Share, WidgetName};
 use albertos_admin::pass::Passes;
 use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity, Place, Supply};
+use albertos_core::attachment::{Helpers, Reads};
 use albertos_core::clock;
-use albertos_core::config::{Audio, Channel, Config, Consent, FollowUp, Secret, host_name};
+use albertos_core::config::{
+    Audio, Channel, Config, Consent, FollowUp, Secret, Slot, host_name, is_local,
+};
 use albertos_core::conversation::Conversations;
 use albertos_core::database::{Database, Search};
 use albertos_core::journal::Journal;
 use albertos_core::page::Pages;
+use albertos_core::provider::LanguageModel;
 use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::{Builtin, ToolProvider};
 use albertos_core::vault::{Content, Credential, Kind, Need, Vault};
@@ -46,9 +51,10 @@ use crate::bluetooth::Bluetooth;
 use crate::helper::Helper;
 use crate::history::{History, Item};
 use crate::line::LineIn;
+use crate::pieces::{Look, Pieces, Reader};
 use crate::{
-    bluetooth, hardware, layout, line, local, places, screen, shelf, ssh, store, system, update,
-    works,
+    bluetooth, hardware, layout, line, local, pieces, places, screen, shelf, ssh, store, system,
+    update, works,
 };
 
 struct Inner {
@@ -65,6 +71,11 @@ struct Inner {
     engines: Engines,
     /// Décodeur et lecteur des médias.
     studio: Studio,
+    pieces: Pieces,
+    /// Ce que sait lire chaque modèle, une fois son service interrogé.
+    reads: Mutex<BTreeMap<Slot, Reads>>,
+    /// Change à chaque réglage appliqué : une réponse en retard ne compte plus.
+    turn: AtomicU64,
     bluetooth: Bluetooth,
     journal: Journal,
     identity: Identity,
@@ -165,6 +176,7 @@ impl Control {
         }
         let audio = Alsa::new(config.audio.clone(), recorder);
         let studio = studio(folder, database.clone(), &audio, &modules);
+        let pieces = Pieces::new(files(folder), studio.clone());
         let mut tools: Vec<Arc<dyn ToolProvider>> = vec![
             Arc::new(Builtin),
             Arc::new(volumes.clone()),
@@ -175,6 +187,7 @@ impl Control {
         // Sans de quoi lire un média, l'assistant n'en propose pas.
         if studio.decoder.missing().is_none() {
             tools.push(Arc::new(MediaTools::new(studio.catalog.clone())));
+            tools.push(Arc::new(Look(pieces.clone())));
         }
         let assistant = Assistant::new(model, tools, events.clone(), &journal);
         let session = Session::new(
@@ -198,6 +211,9 @@ impl Control {
                 engines: Engines::new(),
                 bluetooth: start_bluetooth(&studio.catalog),
                 studio,
+                pieces,
+                reads: Mutex::default(),
+                turn: AtomicU64::new(0),
                 journal,
                 identity: Identity::open(folder)?,
                 passes: Passes::default(),
@@ -312,9 +328,16 @@ impl Control {
             "Langue de l'appareil : {}.\n{}",
             config.language, config.instructions
         );
+        let describer = config.llm_images.as_ref();
+        let describer = describer.map(albertos_llm::language_model).transpose()?;
+        self.ask_abilities(&main, fallback.as_ref(), describer.as_ref());
+        let helpers = Helpers {
+            describer,
+            scribe: Some(Arc::new(self.reader())),
+        };
         self.inner
             .assistant
-            .set_models(main, fallback, &instructions);
+            .set_models(main, fallback, &instructions, helpers);
         // Avant de prévenir l'écran, qui se redessine dans la nouvelle langue.
         set_language(Language::from_code(&config.language));
         self.show(config);
@@ -325,6 +348,80 @@ impl Control {
             accounts.set_config(config);
         }
         Ok(())
+    }
+
+    /// Lit les documents et les sons dans la maison ; la transcription est prise au moment
+    /// de s'en servir, car un modèle peut arriver entre-temps.
+    fn reader(&self) -> Reader {
+        let weak = Arc::downgrade(&self.inner);
+        Reader {
+            decoder: self.inner.studio.decoder.clone(),
+            ear: Box::new(move || {
+                let control = Self {
+                    inner: weak.upgrade()?,
+                };
+                let config = control.config();
+                let here = control.inner.library.has(&config.local.speech);
+                let voice = control.voice(&config).ok()?;
+                voice.stt.filter(|_| here || is_local(&config.stt.address))
+            }),
+        }
+    }
+
+    /// Demande à chaque service ce que son modèle lit, sans attendre.
+    fn ask_abilities(
+        &self,
+        main: &Arc<dyn LanguageModel>,
+        fallback: Option<&Arc<dyn LanguageModel>>,
+        describer: Option<&Arc<dyn LanguageModel>>,
+    ) {
+        let models = [
+            (Slot::Main, Some(main)),
+            (Slot::Fallback, fallback),
+            (Slot::Images, describer),
+        ];
+        let models: Vec<_> = models
+            .into_iter()
+            .filter_map(|(slot, model)| Some((slot, Arc::clone(model?))))
+            .collect();
+        let turn = self.inner.turn.fetch_add(1, Ordering::SeqCst) + 1;
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let weak = Arc::downgrade(&self.inner);
+        runtime.spawn(async move {
+            let (mut known, mut sight) = (BTreeMap::new(), false);
+            for (slot, model) in models {
+                let reads = model.reads().await;
+                sight |= slot != Slot::Fallback && reads.image && model.takes_files();
+                known.insert(slot, reads);
+            }
+            let Some(inner) = weak.upgrade() else { return };
+            if inner.turn.load(Ordering::SeqCst) != turn {
+                return;
+            }
+            let control = Self { inner };
+            control.inner.modules.set_sight(sight);
+            let mut reads = control.reads_now();
+            if *reads != known {
+                *reads = known;
+                drop(reads);
+                control.show(&control.config());
+            }
+        });
+    }
+
+    fn reads_now(&self) -> MutexGuard<'_, BTreeMap<Slot, Reads>> {
+        self.inner
+            .reads
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Ce que l'on peut joindre à une demande.
+    #[must_use]
+    pub fn pieces(&self) -> &Pieces {
+        &self.inner.pieces
     }
 
     /// Vrai si un code protège l'administration.
@@ -896,6 +993,34 @@ impl Backend for Control {
 
     fn reminders(&self) -> Vec<Reminder> {
         self.inner.reminders.list()
+    }
+
+    fn reads(&self) -> BTreeMap<Slot, Reads> {
+        self.reads_now().clone()
+    }
+
+    async fn try_model(&self, slot: Slot) -> Result<String, Error> {
+        let missing = || Error::config(tr!("ce modèle n’est pas réglé"));
+        let config = self.config();
+        let llm = slot.of(&config).ok_or_else(missing)?;
+        let found = pieces::try_model(llm).await?;
+        let tried = llm.clone();
+        self.change(|config| {
+            // La personne a pu choisir un autre modèle pendant l'essai.
+            if let Some(llm) = slot.of_mut(config)
+                && *llm == tried
+            {
+                llm.reads = Some(found);
+            }
+        })?;
+        self.apply(&self.config())?;
+        Ok(match (found.image, found.document) {
+            (true, true) => tr!("Il lit les images et les documents PDF."),
+            (true, false) => tr!("Il lit les images, pas les documents PDF."),
+            (false, true) => tr!("Il lit les documents PDF, pas les images."),
+            (false, false) => tr!("Il ne lit que du texte."),
+        }
+        .to_owned())
     }
 
     fn works(&self) -> Vec<Work> {

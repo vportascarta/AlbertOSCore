@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -155,6 +156,8 @@ struct Host {
     tasks: Option<Tasks>,
     /// La tâche que fait cet exemplaire.
     work: Option<Arc<Running>>,
+    /// Vrai si l'assistant peut regarder une image.
+    sight: Arc<AtomicBool>,
 }
 
 impl Host {
@@ -676,7 +679,9 @@ impl websocket::Host for Host {
 )]
 impl context::Host for Host {
     async fn supports(&mut self, name: String) -> bool {
-        INTERFACES.contains(&name.as_str()) || widget::KINDS.contains(&name.as_str())
+        name == "vision" && self.sight.load(Ordering::Relaxed)
+            || INTERFACES.contains(&name.as_str())
+            || widget::KINDS.contains(&name.as_str())
     }
 
     async fn permission(&mut self, name: String) -> context::Access {
@@ -1281,6 +1286,8 @@ pub(crate) struct Granted {
     pub(crate) keyring: Keyring,
     pub(crate) tasks: Option<Tasks>,
     pub(crate) work: Option<Arc<Running>>,
+    /// Vrai si l'assistant peut regarder une image.
+    pub(crate) sight: Arc<AtomicBool>,
 }
 
 /// Délais appliqués aux modules.
@@ -1393,6 +1400,7 @@ impl Runtime {
             asked: false,
             tasks: None,
             work: None,
+            sight: Arc::default(),
         };
         if let Some(granted) = access {
             host.notifier = Some(granted.notifier);
@@ -1403,6 +1411,7 @@ impl Runtime {
             host.keyring = Some(granted.keyring);
             host.tasks = granted.tasks;
             host.work = granted.work;
+            host.sight = granted.sight;
         }
         let mut store = Store::new(&self.engine, host);
         store.limiter(|host| &mut host.limits);

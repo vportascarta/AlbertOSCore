@@ -292,6 +292,9 @@ msgstr "Ce qu’il envoie et reçoit."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 
+msgid "Ce qu’il sait lire"
+msgstr "Ce qu’il sait lire"
+
 msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 msgstr "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 
@@ -478,6 +481,9 @@ msgstr "Demande écrite"
 msgid "Demander à l’écran"
 msgstr "Demander à l’écran"
 
+msgid "Demandé au service"
+msgstr "Demandé au service"
+
 msgid "Dernier essai en échec"
 msgstr "Dernier essai en échec"
 
@@ -504,6 +510,9 @@ msgstr "Dossier partagé"
 
 msgid "Durée permise à une tâche, en minutes"
 msgstr "Durée permise à une tâche, en minutes"
+
+msgid "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
+msgstr "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
 
 msgid "Déjà enregistré"
 msgstr "Déjà enregistré"
@@ -555,6 +564,9 @@ msgstr "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versio
 
 msgid "Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."
 msgstr "Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."
+
+msgid "En ce moment : {list}."
+msgstr "En ce moment : {list}."
 
 msgid "En cours"
 msgstr "En cours"
@@ -616,8 +628,17 @@ msgstr "Erreur {status} de l’appareil."
 msgid "Essaie un autre mot ou un autre jour."
 msgstr "Essaie un autre mot ou un autre jour."
 
+msgid "Essayer"
+msgstr "Essayer"
+
+msgid "Essayer avec des fichiers connus"
+msgstr "Essayer avec des fichiers connus"
+
 msgid "Exacte"
 msgstr "Exacte"
+
+msgid "Faire décrire les images"
+msgstr "Faire décrire les images"
 
 msgid "Faire défiler les pages"
 msgstr "Faire défiler les pages"
@@ -865,6 +886,9 @@ msgstr "Lit les réponses à voix haute."
 msgid "Longitude"
 msgstr "Longitude"
 
+msgid "Lui envoyer les pièces jointes"
+msgstr "Lui envoyer les pièces jointes"
+
 msgid "Luminosité"
 msgstr "Luminosité"
 
@@ -972,6 +996,9 @@ msgstr "Modèle de repli"
 
 msgid "Modèle du mot"
 msgstr "Modèle du mot"
+
+msgid "Modèle pour les images"
+msgstr "Modèle pour les images"
 
 msgid "Modèle principal"
 msgstr "Modèle principal"
@@ -1143,6 +1170,9 @@ msgstr "Permettre d’utiliser les outils"
 
 msgid "Permissions"
 msgstr "Permissions"
+
+msgid "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+msgstr "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
 
 msgid "Pilote"
 msgstr "Pilote"
@@ -1492,11 +1522,20 @@ msgstr "Tes demandes et les réponses des modules partiront vers ce service en l
 msgid "Texte compris"
 msgstr "Texte compris"
 
+msgid "Texte et images"
+msgstr "Texte et images"
+
 msgid "Texte lu"
 msgstr "Texte lu"
 
+msgid "Texte seulement"
+msgstr "Texte seulement"
+
 msgid "Texte à afficher"
 msgstr "Texte à afficher"
+
+msgid "Texte, images et documents"
+msgstr "Texte, images et documents"
 
 msgid "Thème"
 msgstr "Thème"
@@ -1524,6 +1563,9 @@ msgstr "Tout est à jour."
 
 msgid "Tout le reste est bloqué."
 msgstr "Tout le reste est bloqué."
+
+msgid "Tout, sons compris"
+msgstr "Tout, sons compris"
 
 msgid "Toutes"
 msgstr "Toutes"
@@ -1608,6 +1650,9 @@ msgstr "Un service sur Internet, souvent payant."
 
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "Un widget avec celles en cours, puis les prochaines."
+
+msgid "Une image et un PDF d’AlbertOS, où un nombre est écrit. Enregistre d’abord tes changements."
+msgstr "Une image et un PDF d’AlbertOS, où un nombre est écrit. Enregistre d’abord tes changements."
 
 msgid "Une nouvelle version attend ton accord"
 msgstr "Une nouvelle version attend ton accord"
@@ -1705,6 +1750,9 @@ msgstr "aucun outil"
 msgid "aucune adresse fixe"
 msgstr "aucune adresse fixe"
 
+msgid "documents PDF"
+msgstr "documents PDF"
+
 msgid "du lundi au vendredi"
 msgstr "du lundi au vendredi"
 
@@ -1729,6 +1777,9 @@ msgstr "http://serveur:8000/v1"
 msgid "https://exemple.ca/albertos"
 msgstr "https://exemple.ca/albertos"
 
+msgid "images"
+msgstr "images"
+
 msgid "italien"
 msgstr "italien"
 
@@ -1743,6 +1794,12 @@ msgstr "serveur:10400"
 
 msgid "serveur:{port}"
 msgstr "serveur:{port}"
+
+msgid "sons"
+msgstr "sons"
+
+msgid "texte"
+msgstr "texte"
 
 msgid "tous les jours"
 msgstr "tous les jours"

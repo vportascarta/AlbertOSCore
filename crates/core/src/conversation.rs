@@ -562,6 +562,12 @@ pub(crate) fn describe_messages(messages: &[Message]) -> Value {
         .map(|message| match message {
             Message::System(text) => json!({ "role": "system", "content": text }),
             Message::User(text) => json!({ "role": "user", "content": text }),
+            // Ni leur contenu ni leur nom : la sorte et la taille suffisent à comprendre.
+            Message::Files { files, note } => json!({
+                "role": "user",
+                "files": files.iter().map(|file| json!({ "sort": file.sort, "bytes": file.data.len() })).collect::<Vec<_>>(),
+                "note": tr!("{chars} caractères", chars = note.chars().count()),
+            }),
             Message::Assistant {
                 text, calls: asked, ..
             } => json!({ "role": "assistant", "content": text, "tool_calls": calls(asked) }),

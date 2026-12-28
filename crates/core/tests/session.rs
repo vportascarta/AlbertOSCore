@@ -3,10 +3,12 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use albertos_core::attachment::{Attachment, Helpers, Reads, Sort};
 use albertos_core::config::{self, FollowUp};
 use albertos_core::conversation::{Conversations, Origin, Status, StepKind};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
+use albertos_core::media::Picture;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
     WakeWord,
@@ -58,7 +60,7 @@ impl LanguageModel for Script {
 
 async fn ask(assistant: &Assistant, text: &str) -> Result<String, Error> {
     let trace = Conversations::default().begin(Origin::Text);
-    let answer = assistant.ask(text, &trace, None).await;
+    let answer = assistant.ask(text, Vec::new(), &trace, None).await;
     answer.map(|answer| answer.text)
 }
 
@@ -121,6 +123,7 @@ async fn le_repli_prend_le_relais() {
         Arc::new(Script::default()),
         Some(Arc::new(Script::new([say("Bonjour")]))),
         "",
+        Helpers::default(),
     );
     assert_eq!(ask(&assistant, "Bonjour").await.unwrap(), "Bonjour");
 }
@@ -160,6 +163,7 @@ impl ToolProvider for Guarded {
             source: "Essai".to_owned(),
             summary: "Rien n'est encore fait".to_owned(),
             widgets: widget::parse(&buttons)?,
+            images: Vec::new(),
         })
     }
 }
@@ -178,7 +182,10 @@ async fn une_confirmation_arrete_le_modele() {
     let (voice, mut heard) = mpsc::unbounded_channel();
     for text in ["Efface.", "Oui."] {
         let trace = Conversations::default().begin(Origin::Text);
-        let answer = assistant.ask(text, &trace, Some(&voice)).await.unwrap();
+        let answer = assistant
+            .ask(text, Vec::new(), &trace, Some(&voice))
+            .await
+            .unwrap();
         assert!(answer.text.starts_with("Touche le bouton"));
         assert!(answer.paused && !answer.expects_more);
         // Un bouton d'ailleurs ne reprend rien.
@@ -907,4 +914,141 @@ async fn chaque_moment_a_son_signal() {
     commands.send(Command::Stop).await.unwrap();
     sleep(Duration::from_secs(1)).await;
     assert_eq!(speaker.0.lock().unwrap().len(), count);
+}
+
+/// Lit les images, contrairement à [`Script`].
+struct Eye(Script);
+
+#[async_trait]
+impl LanguageModel for Eye {
+    async fn reads(&self) -> Reads {
+        Reads {
+            image: true,
+            ..Reads::default()
+        }
+    }
+
+    async fn complete(
+        &self,
+        messages: &[Message],
+        tools: &[ToolSpec],
+        on_text: &mut OnText<'_>,
+    ) -> Result<Completion, Error> {
+        self.0.complete(messages, tools, on_text).await
+    }
+}
+
+/// Une image se décrit une fois par demande, et ne laisse rien derrière elle.
+#[tokio::test]
+async fn une_piece_ne_sert_que_le_temps_de_la_question() {
+    let folder = tempfile::tempdir().unwrap();
+    let journal = Journal::open(Database::open(&folder.path().join("history.db")).unwrap());
+    let (events, mut received) = mpsc::unbounded_channel();
+    let blind = Script::new([
+        call("current_time", json!({})),
+        say("Oui, une auto."),
+        say("Bleue."),
+    ]);
+    let eye = Script::new([say("Une auto bleue dans la cour.")]);
+    let assistant = Assistant::new(blind.clone(), vec![Arc::new(Builtin)], events, &journal);
+    let helpers = Helpers {
+        describer: Some(Arc::new(Eye(eye.clone()))),
+        scribe: None,
+    };
+    assistant.set_models(Arc::new(blind.clone()), None, "", helpers);
+    let image = Attachment::image("cour.jpg", Arc::new(b"\xFF\xD8\xFFsecret".to_vec())).unwrap();
+    assert_eq!(image.sort, Sort::Image);
+    let trace = journal.conversations().begin(Origin::Text);
+    let asked = assistant.ask("Il y a une auto ?", vec![image], &trace, None);
+    assert_eq!(asked.await.unwrap().text, "Oui, une auto.");
+    let id = trace.id();
+    trace.finish(None);
+    // Deux tours du modèle, une seule description.
+    assert_eq!(eye.seen.lock().unwrap().len(), 1);
+    let seen = blind.seen.lock().unwrap().clone();
+    assert!(seen.len() == 2 && seen[0][1] == seen[1][1]);
+    assert!(
+        matches!(&seen[1][1], Message::Files { note, files } if note.contains("auto bleue") && files.is_empty())
+    );
+    let kept = format!(
+        "{:?}",
+        serde_json::to_string(&journal.conversations().get(id).unwrap())
+    );
+    assert!(
+        !kept.contains("auto bleue") && !kept.contains("cour.jpg"),
+        "{kept}"
+    );
+    let shown = std::iter::from_fn(|| received.try_recv().ok());
+    let joined = shown.filter(|event| matches!(event, Event::Attached { online: None, .. }));
+    assert_eq!(joined.count(), 1);
+
+    assert_eq!(
+        ask(&assistant, "De quelle couleur ?").await.unwrap(),
+        "Bleue."
+    );
+    let last = blind.seen.lock().unwrap().last().cloned().unwrap();
+    assert!(
+        !last
+            .iter()
+            .any(|message| matches!(message, Message::Files { .. }))
+    );
+}
+
+/// Une caméra détecte quelque chose : le modèle reçoit l'image, et ce qu'il en dit s'affiche
+/// avec elle. Un modèle aveugle ne peut pas taire l'alerte sans le savoir.
+#[tokio::test(start_paused = true)]
+async fn une_alerte_de_camera_s_analyse_avec_son_image() {
+    let folder = tempfile::tempdir().unwrap();
+    let database = Database::open(&folder.path().join("history.db")).unwrap();
+    let journal = Journal::open(database.clone());
+    let (events, _received) = mpsc::unbounded_channel();
+    let reminders = Reminders::open(database, events.clone()).unwrap();
+    let eye = Script::new([say("Un livreur dépose un colis."), say("RIEN.")]);
+    let assistant = Assistant::new(Eye(eye.clone()), Vec::new(), events.clone(), &journal);
+    let session = Session::new(
+        assistant.clone(),
+        Voice::default(),
+        Mic,
+        Output::default(),
+        events,
+        &journal,
+    );
+    tokio::spawn(background::run(
+        session,
+        reminders.clone(),
+        config::Notify::default,
+    ));
+    let jpeg = Arc::new(b"\xFF\xD8\xFFcour".to_vec());
+    let alert = |id: &str| Post {
+        module: "albertos.camera".to_owned(),
+        source: "Caméras".to_owned(),
+        channel: "person".to_owned(),
+        topic: "Personne".to_owned(),
+        id: id.to_owned(),
+        title: format!("Personne, cour ({id})"),
+        body: String::new(),
+        picture: Some(Picture(Arc::clone(&jpeg))),
+        buttons: Vec::new(),
+    };
+    let channel = config::Channel {
+        mode: config::ChannelMode::Analyze,
+        ..config::Channel::default()
+    };
+    reminders.post(alert("1"), &channel).unwrap();
+    sleep(Duration::from_secs(5)).await;
+    let seen = eye.seen.lock().unwrap()[0].clone();
+    let Message::Files { files, .. } = &seen[1] else {
+        panic!("sans image");
+    };
+    assert!(files.len() == 1 && files[0].data == jpeg);
+    assert!(matches!(&seen[2], Message::User(text) if text.contains("ne peux pas la voir")));
+    let shown = reminders.list();
+    assert_eq!(shown[0].body, "Un livreur dépose un colis.");
+    assert_eq!(shown[0].picture, Some(Picture(Arc::clone(&jpeg))));
+
+    // Sans intérêt d'après l'image : rien de plus à l'écran.
+    reminders.post(alert("2"), &channel).unwrap();
+    sleep(Duration::from_secs(5)).await;
+    assert_eq!(eye.seen.lock().unwrap().len(), 2);
+    assert_eq!(reminders.list().len(), 1);
 }

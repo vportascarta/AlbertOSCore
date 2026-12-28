@@ -1,6 +1,8 @@
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use albertos_core::attachment::Attachment;
 use albertos_core::journal::{Kind, Recorder};
 use albertos_core::reach::Reach;
 use albertos_core::tool::ToolOutput;
@@ -11,6 +13,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
 use wasmtime::component::Component;
 
+use crate::bindings::exports::albertos::module::guest::Picture as Image;
 use crate::files::Folder;
 use crate::instance::{Failure, Granted, Instance, MAX_MEMORY, Notifier, Runtime, Stage};
 use crate::keyring::{Keyring, Own};
@@ -90,9 +93,15 @@ pub(crate) struct Program {
     pub(crate) rights: Rights,
     pub(crate) keyring: Keyring,
     pub(crate) works: Works,
+    /// Vrai si l'assistant peut regarder une image.
+    pub(crate) sight: Arc<AtomicBool>,
     /// Durée permise à une tâche.
     pub(crate) limit: Duration,
 }
+
+/// Images d'une réponse données au modèle, et octets de chacune.
+const MAX_IMAGES: usize = 4;
+const MAX_IMAGE: usize = 2 * 1024 * 1024;
 
 type Running = (Instance, mpsc::Receiver<Incoming>);
 
@@ -119,6 +128,7 @@ impl Program {
                 keyring: self.keyring.clone(),
                 tasks,
                 work,
+                sight: Arc::clone(&self.sight),
             }),
         );
         let (mut instance, inbox) = start.await?;
@@ -174,6 +184,15 @@ pub(crate) async fn spawn(
     };
     tokio::spawn(worker.run(running, queue));
     Ok(handle)
+}
+
+/// Images d'une réponse, pour le modèle : peu, petites, et vraiment des images.
+fn seen(images: Vec<Image>) -> Vec<Attachment> {
+    let small = images
+        .into_iter()
+        .filter(|image| image.data.len() <= MAX_IMAGE);
+    let known = small.filter_map(|image| Attachment::image(&image.alt, Arc::new(image.data)));
+    known.take(MAX_IMAGES).collect()
 }
 
 struct Worker {
@@ -309,6 +328,7 @@ impl Worker {
                             source: self.program.name.clone(),
                             summary: result.summary,
                             widgets,
+                            images: seen(result.images),
                         });
                         (output, Ok(()))
                     }

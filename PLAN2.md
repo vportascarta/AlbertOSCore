@@ -394,6 +394,8 @@ Le dossier partagé se lit en direct, sans index : il n'y a rien à suivre.
 
 ## 5. Pièces jointes
 
+**État : écrite et essayée le 28 décembre 2026,** avec de faux modèles et de vrais fichiers (photo, vidéo, son, PDF). Reste à faire avec un vrai modèle local : la question sur la cour et son délai, et un PDF avec un modèle qui les lit. Les sons n'ont pas d'essai par bouton.
+
 Reprend la 18.12 de [PLAN.md](PLAN.md) et l'élargit : la personne peut aussi joindre quelque chose elle-même.
 
 ### Ce que sait lire le modèle
@@ -426,7 +428,7 @@ Si rien ne marche, Albert le dit. Il ne répond pas comme s'il avait vu.
 - **« Écrire » :** un trombone, pour choisir dans le dossier partagé.
 - **Page Média :** « Demander à Albert », ou à la voix, « c'est où, cette photo ? ».
 - **Modules :** le champ `images` de leur réponse, enfin lu ; « qui est à la porte ? » avec Caméras.
-- **Notifications :** l'image part avec le texte quand la personne a choisi l'analyse.
+- **Notifications :** l'image part avec le texte quand la personne a choisi l'analyse. **C'est le but premier (décidé) :** quand une caméra détecte quelque chose, le modèle regarde l'image et dit ce qu'il y a. S'il ne peut pas la voir, il signale l'alerte au lieu de la taire.
 
 ### Règles
 

@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use albertos_core::Error;
-use albertos_core::config::Secret;
+use albertos_core::config::{Secret, Slot};
 use albertos_core::database::Search;
 use albertos_core::icon;
 use albertos_core::journal::Journal;
@@ -242,6 +242,8 @@ pub async fn serve(
             "/api/voice/words/{text}",
             put(add_word).layer(DefaultBodyLimit::max(WORD_MOST)),
         )
+        .route("/api/reads", get(reads))
+        .route("/api/reads/{slot}", post(try_model))
         .route("/api/works", get(works))
         .route("/api/works/{id}", delete(stop_work))
         .route("/api/reminders", get(reminders))
@@ -701,6 +703,17 @@ fn gone() -> Response {
 
 async fn reminders(State(admin): Shared) -> Response {
     Json(admin.backend.reminders()).into_response()
+}
+
+async fn reads(State(admin): Shared) -> Response {
+    Json(admin.backend.reads()).into_response()
+}
+
+async fn try_model(State(admin): Shared, Path(slot): Path<Slot>) -> Response {
+    match admin.backend.try_model(slot).await {
+        Ok(message) => Json(json!({ "message": message })).into_response(),
+        Err(error) => refused(&error),
+    }
 }
 
 async fn works(State(admin): Shared) -> Response {

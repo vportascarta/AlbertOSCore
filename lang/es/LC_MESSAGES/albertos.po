@@ -370,6 +370,9 @@ msgstr "Lo que envía y recibe."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "Lo que puede hacer. Puedes cambiar de opinión en cualquier momento."
 
+msgid "Ce qu’il sait lire"
+msgstr "Lo que sabe leer"
+
 msgid "Ce travail est déjà fini."
 msgstr "Este trabajo ya ha terminado."
 
@@ -580,6 +583,9 @@ msgstr "Pedir una cuenta o una clave. La usa sin ver nunca la contraseña."
 msgid "Demander à l’écran"
 msgstr "Preguntar en la pantalla"
 
+msgid "Demandé au service"
+msgstr "Preguntar al servicio"
+
 msgid "Demandés par un module"
 msgstr "Pedidas por un módulo"
 
@@ -631,6 +637,9 @@ msgstr "Duración permitida a una tarea, en minutos"
 msgid "Débit"
 msgstr "Velocidad"
 
+msgid "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
+msgstr "Describe las fotos a un modelo que no las lee. No necesita saber llamar a herramientas."
+
 msgid "Déjà enregistrés"
 msgstr "Ya guardadas"
 
@@ -669,6 +678,9 @@ msgstr "Ranura"
 
 msgid "En attente"
 msgstr "En espera"
+
+msgid "En ce moment : {list}."
+msgstr "En este momento: {list}."
 
 msgid "En cours"
 msgstr "En curso"
@@ -718,6 +730,12 @@ msgstr "Enviar y leer lo que quiera, solo en las direcciones permitidas."
 msgid "Espace"
 msgstr "Espacio"
 
+msgid "Essayer"
+msgstr "Probar"
+
+msgid "Essayer avec des fichiers connus"
+msgstr "Probar con archivos conocidos"
+
 msgid "Europe"
 msgstr "Europa"
 
@@ -726,6 +744,9 @@ msgstr "Exacta"
 
 msgid "Fabricant"
 msgstr "Fabricante"
+
+msgid "Faire décrire les images"
+msgstr "Hacer describir las imágenes"
 
 msgid "Fermer"
 msgstr "Cerrar"
@@ -802,6 +823,15 @@ msgstr "Debe saber llamar a herramientas y estar ya descargado en Ollama."
 msgid "Il est demandé pour installer, autoriser ou retirer un module."
 msgstr "Se pide para instalar, autorizar o quitar un módulo."
 
+msgid "Il lit les documents PDF, pas les images."
+msgstr "Lee los documentos PDF, no las imágenes."
+
+msgid "Il lit les images et les documents PDF."
+msgstr "Lee las imágenes y los documentos PDF."
+
+msgid "Il lit les images, pas les documents PDF."
+msgstr "Lee las imágenes, no los documentos PDF."
+
 msgid "Il lui manque des droits, ou il est à reconnecter."
 msgstr "Le faltan permisos, o hay que volver a conectarla."
 
@@ -816,6 +846,9 @@ msgstr "Todavía falta algo."
 
 msgid "Il manque quelque chose, ou un texte est trop long"
 msgstr "Falta algo, o un texto es demasiado largo"
+
+msgid "Il ne lit que du texte."
+msgstr "Solo lee texto."
 
 msgid "Il n’y a pas de magasin à cette adresse"
 msgstr "No hay ninguna tienda en esta dirección"
@@ -897,6 +930,9 @@ msgstr "Registro"
 
 msgid "L'appareil s'arrête"
 msgstr "El dispositivo se está apagando"
+
+msgid "L'image suit."
+msgstr "Sigue la imagen."
 
 msgid "LLM de repli"
 msgstr "LLM de reserva"
@@ -1150,6 +1186,9 @@ msgstr "Longitud"
 msgid "Longue à taper : colle-la plutôt depuis l’administration."
 msgstr "Es larga de escribir: mejor pégala desde la administración."
 
+msgid "Lui envoyer les pièces jointes"
+msgstr "Enviarle los archivos adjuntos"
+
 msgid "L’adresse des mises à jour doit commencer par http:// ou https://"
 msgstr "La dirección de actualizaciones debe empezar por http:// o https://"
 
@@ -1251,6 +1290,9 @@ msgstr "Modelo de reserva"
 
 msgid "Modèle ou adresse introuvable sur le service"
 msgstr "Modelo o dirección no encontrados en el servicio"
+
+msgid "Modèle pour les images"
+msgstr "Modelo para las imágenes"
 
 msgid "Modèle principal"
 msgstr "Modelo principal"
@@ -1471,6 +1513,9 @@ msgstr "Foto ilegible"
 msgid "Photographie ce code avec un téléphone branché au même réseau. Il ne sert qu’une fois, pendant deux minutes, et seulement pour ceci."
 msgstr "Escanea este código con un teléfono conectado a la misma red. Solo sirve una vez, durante dos minutos, y solo para esto."
 
+msgid "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+msgstr "Las fotos, los documentos y las imágenes de los módulos salen entonces de casa. Apagado, no sale nada, ni siquiera su descripción."
+
 msgid "Pilote"
 msgstr "Controlador"
 
@@ -1579,6 +1624,9 @@ msgstr "Volver a conectar"
 msgid "Refuser"
 msgstr "Rechazar"
 
+msgid "Regarde la photo ou la vidéo ouverte à l'écran, pour répondre à une question sur elle."
+msgstr "Mira la foto o el vídeo abierto en la pantalla, para responder a una pregunta sobre ello."
+
 msgid "Relancer"
 msgstr "Volver a lanzar"
 
@@ -1635,6 +1683,9 @@ msgstr "Nada por ahora."
 
 msgid "Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."
 msgstr "Nada por ahora. Un módulo que necesite una cuenta te la pedirá."
+
+msgid "Rien à joindre ici. Dépose des fichiers dans le dossier partagé."
+msgstr "No hay nada que adjuntar aquí. Deja archivos en la carpeta compartida."
 
 msgid "Rien à montrer ici."
 msgstr "Nada que mostrar aquí."
@@ -1840,6 +1891,15 @@ msgstr "Texto"
 msgid "Texte de la carte"
 msgstr "Texto de la tarjeta"
 
+msgid "Texte et images"
+msgstr "Texto e imágenes"
+
+msgid "Texte seulement"
+msgstr "Solo texto"
+
+msgid "Texte, images et documents"
+msgstr "Texto, imágenes y documentos"
+
 msgid "Thèmes"
 msgstr "Temas"
 
@@ -1866,6 +1926,9 @@ msgstr "Todo lo demás está bloqueado."
 
 msgid "Tout retirer"
 msgstr "Quitar todas"
+
+msgid "Tout, sons compris"
+msgstr "Todo, incluidos los sonidos"
 
 msgid "Toutes"
 msgstr "Todos"
@@ -1947,6 +2010,9 @@ msgstr "Un widget con las que están en curso y luego las próximas."
 
 msgid "Une base à lui seul, sur l’appareil, avec une place limitée."
 msgstr "Una base solo suya, en el dispositivo, con espacio limitado."
+
+msgid "Une image et un PDF d’AlbertOS, où un nombre est écrit. Le résultat remplace le choix ci-dessus."
+msgstr "Una imagen y un PDF de AlbertOS con un número escrito. El resultado reemplaza la opción de arriba."
 
 msgid "Une mise à jour s’installe. Attends qu’elle soit finie."
 msgstr "Se está instalando una actualización. Espera a que termine."
@@ -2113,6 +2179,9 @@ msgstr "ningún temporizador ni recordatorio con el número {id}"
 msgid "aucun média dans ce dossier"
 msgstr "ningún contenido en esta carpeta"
 
+msgid "aucun texte dedans"
+msgstr "no contiene texto"
+
 msgid "aucun travail n’est en cours"
 msgstr "no hay ningún trabajo en curso"
 
@@ -2125,11 +2194,17 @@ msgstr "ninguna dirección de sitio configurada"
 msgid "aucune entrée ligne n’est choisie dans les réglages"
 msgstr "no hay ninguna entrada de línea elegida en los ajustes"
 
+msgid "aucune image n’est ouverte"
+msgstr "no hay ninguna imagen abierta"
+
 msgid "aucune pochette dans MusicBrainz"
 msgstr "ninguna carátula en MusicBrainz"
 
 msgid "aucune source où chercher"
 msgstr "ninguna fuente donde buscar"
+
+msgid "aucune transcription dans la maison"
+msgstr "no hay transcripción en casa"
 
 msgid "aujourd'hui à {hour}"
 msgstr "hoy a las {hour}"
@@ -2167,6 +2242,9 @@ msgstr "canal mal nombrado: {name}"
 msgid "canal non déclaré : {channel}"
 msgstr "canal no declarado: {channel}"
 
+msgid "capacités du modèle inconnues"
+msgstr "capacidades del modelo desconocidas"
+
 msgid "carte vide : donne « body » ou « columns » et « rows »"
 msgstr "tarjeta vacía: da «body», o «columns» y «rows»"
 
@@ -2175,6 +2253,9 @@ msgstr "esta cuenta no puede usarse hacia estas direcciones"
 
 msgid "ce fichier contient un autre module que {expected}"
 msgstr "este archivo contiene un módulo distinto de {expected}"
+
+msgid "ce fichier dépasse 20 Mo"
+msgstr "este archivo supera los 20 MB"
 
 msgid "ce fichier n'est pas un module WebAssembly"
 msgstr "este archivo no es un módulo WebAssembly"
@@ -2217,6 +2298,15 @@ msgstr "este módulo sigue la API {version}, demasiado reciente: actualiza prime
 
 msgid "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
 msgstr "este módulo sigue la antigua API {version}: instala su nueva versión, sus ajustes se conservan"
+
+msgid "ce modèle ne lit pas ce genre de fichier"
+msgstr "este modelo no lee este tipo de archivo"
+
+msgid "ce modèle ne lit pas les images"
+msgstr "este modelo no lee imágenes"
+
+msgid "ce modèle n’est pas réglé"
+msgstr "este modelo no está configurado"
 
 msgid "ce média ne peut pas être un favori"
 msgstr "este contenido no puede ser favorito"
@@ -2370,6 +2460,9 @@ msgstr "domingo"
 
 msgid "dis ce qu'il faut jouer"
 msgstr "di qué hay que reproducir"
+
+msgid "documents PDF"
+msgstr "documentos PDF"
 
 msgid "donne « level » ou « change »"
 msgstr "da «level» o «change»"
@@ -2577,6 +2670,9 @@ msgstr "imagen de {size} bytes"
 
 msgid "image illisible"
 msgstr "imagen ilegible"
+
+msgid "images"
+msgstr "imágenes"
 
 msgid "indique la clé d’API"
 msgstr "indica la clave de API"
@@ -3076,6 +3172,9 @@ msgstr "solo se puede poner en pausa un temporizador"
 msgid "seule une tâche se lance à la demande"
 msgstr "solo una tarea se puede lanzar a petición"
 
+msgid "sons"
+msgstr "sonidos"
+
 msgid "sortie audio ouverte"
 msgstr "salida de audio abierta"
 
@@ -3090,6 +3189,9 @@ msgstr "eliminación del archivo {name}"
 
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "systemd no recibe las señales de vida"
+
+msgid "texte"
+msgstr "texto"
 
 msgid "today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ"
 msgstr "today, tomorrow, un día como monday, o una fecha AAAA-MM-DD"
@@ -3247,6 +3349,9 @@ msgstr "widgets no válidos"
 msgid "{argument} attend une valeur"
 msgstr "{argument} espera un valor"
 
+msgid "{chars} caractères"
+msgstr "{chars} caracteres"
+
 msgid "{cores} cœurs logiques"
 msgstr "{cores} núcleos lógicos"
 
@@ -3303,6 +3408,12 @@ msgstr "{message}. Tócalo en Ajustes > Voz y activación para continuar."
 
 msgid "{minutes} min"
 msgstr "{minutes} min"
+
+msgid "{names} · part vers {service}"
+msgstr "{names} · se envía a {service}"
+
+msgid "{names} · reste dans la maison"
+msgstr "{names} · se queda en casa"
 
 msgid "{name} : il reste {left}."
 msgstr "{name}: quedan {left}."

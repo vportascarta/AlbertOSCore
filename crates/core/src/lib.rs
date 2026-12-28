@@ -13,6 +13,7 @@
 //! Le core ne connaît aucun service domotique : tout passe par les outils.
 
 mod assistant;
+pub mod attachment;
 pub mod background;
 pub mod clock;
 pub mod config;

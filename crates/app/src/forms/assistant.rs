@@ -1,10 +1,15 @@
 //! Modèle de l'assistant, et serveurs de la voix.
 
 use albertos_core::Error;
-use albertos_core::config::{Config, Llm, LlmKind, Secret, Speech, SpeechKind};
+use std::sync::{Mutex, PoisonError};
+
+use albertos_admin::Backend;
+use albertos_core::attachment::Reads;
+use albertos_core::config::{Config, Llm, LlmKind, Secret, Slot, Speech, SpeechKind, is_local};
 use albertos_i18n::tr;
 
 use super::{Group, Row, Tone, rank};
+use crate::control::Control;
 
 /// Fournisseur proposé, avec ses réglages de départ.
 struct Provider {
@@ -87,6 +92,11 @@ fn provider(llm: &Llm) -> usize {
     })
 }
 
+/// Vrai si ce modèle est hors de la maison.
+fn online(llm: &Llm) -> bool {
+    llm.kind == LlmKind::Claude && llm.url.is_empty() || !is_local(&llm.url)
+}
+
 fn fresh(index: usize) -> Llm {
     let preset = &PROVIDERS[index.min(OTHER)];
     Llm {
@@ -94,6 +104,7 @@ fn fresh(index: usize) -> Llm {
         url: preset.url.to_owned(),
         model: preset.model.to_owned(),
         api_key: Secret::default(),
+        ..Llm::default()
     }
 }
 
@@ -103,10 +114,8 @@ fn fresh(index: usize) -> Llm {
 ///
 /// Échoue avec ce qui manque.
 pub(super) fn complete(config: &Config) -> Result<(), Error> {
-    for llm in [Some(&config.llm), config.llm_fallback.as_ref()]
-        .into_iter()
-        .flatten()
-    {
+    let slots = [Slot::Main, Slot::Fallback, Slot::Images];
+    for llm in slots.map(|slot| slot.of(config)).into_iter().flatten() {
         let preset = &PROVIDERS[provider(llm)];
         if llm.model.is_empty() {
             return Err(Error::config(tr!("indique le modèle")));
@@ -120,7 +129,12 @@ pub(super) fn complete(config: &Config) -> Result<(), Error> {
 }
 
 /// Lignes d'un modèle ; `slot` le désigne dans la configuration.
-fn service(llm: &Llm, slot: fn(&mut Config) -> &mut Llm) -> Vec<Row> {
+fn service(
+    control: &Control,
+    llm: &Llm,
+    slot: fn(&mut Config) -> &mut Llm,
+    place: Slot,
+) -> Vec<Row> {
     let index = provider(llm);
     let preset = &PROVIDERS[index];
     let names = PROVIDERS.iter().enumerate().map(|(index, preset)| {
@@ -146,6 +160,7 @@ fn service(llm: &Llm, slot: fn(&mut Config) -> &mut Llm) -> Vec<Row> {
                 if llm.url != text {
                     text.clone_into(&mut llm.url);
                     llm.api_key = Secret::default();
+                    llm.files = false;
                 }
             })
             .example("http://serveur:11434/v1"),
@@ -172,6 +187,7 @@ fn service(llm: &Llm, slot: fn(&mut Config) -> &mut Llm) -> Vec<Row> {
             )),
         );
     }
+    rows.extend(abilities(control, slot, llm, place));
     if preset.key && !preset.address {
         rows.push(Row::note(
             tr!("Tes demandes et les réponses des modules partiront vers ce service en ligne."),
@@ -181,26 +197,154 @@ fn service(llm: &Llm, slot: fn(&mut Config) -> &mut Llm) -> Vec<Row> {
     rows
 }
 
+/// Ce que l'on peut dire d'un modèle à la main, dans l'ordre de la liste.
+const ABILITIES: [Option<Reads>; 5] = [
+    None,
+    Some(Reads {
+        image: false,
+        document: false,
+        sound: false,
+    }),
+    Some(Reads {
+        image: true,
+        document: false,
+        sound: false,
+    }),
+    Some(Reads {
+        image: true,
+        document: true,
+        sound: false,
+    }),
+    Some(Reads {
+        image: true,
+        document: true,
+        sound: true,
+    }),
+];
+
+/// Ce que lit un modèle, en mots.
+fn named(reads: Reads) -> String {
+    let all = [
+        (true, tr!("texte")),
+        (reads.image, tr!("images")),
+        (reads.document, tr!("documents PDF")),
+        (reads.sound, tr!("sons")),
+    ];
+    let known = all.iter().filter(|(on, _)| *on).map(|(_, name)| *name);
+    known.collect::<Vec<_>>().join(", ")
+}
+
+/// Ce que le modèle lit, ce qu'on peut lui confier, et de quoi l'essayer.
+fn abilities(
+    control: &Control,
+    slot: fn(&mut Config) -> &mut Llm,
+    llm: &Llm,
+    place: Slot,
+) -> Vec<Row> {
+    let known = ABILITIES.iter().position(|reads| *reads == llm.reads);
+    let told = control.reads().get(&place).copied().unwrap_or_default();
+    let mut names = vec![
+        tr!("Demandé au service").to_owned(),
+        tr!("Texte seulement").to_owned(),
+        tr!("Texte et images").to_owned(),
+        tr!("Texte, images et documents").to_owned(),
+        tr!("Tout, sons compris").to_owned(),
+    ];
+    if known.is_none() {
+        names.push(named(told));
+    }
+    let current = known.unwrap_or(ABILITIES.len());
+    let mut rows = vec![
+        Row::choice(
+            tr!("Ce qu’il sait lire"),
+            names,
+            Some(current),
+            move |config, index| {
+                if let Some(reads) = ABILITIES.get(index) {
+                    slot(config).reads = *reads;
+                }
+            },
+        )
+        .hint(tr!("En ce moment : {list}.", list = named(told))),
+        Row::button(tr!("Essayer avec des fichiers connus"), tr!("Essayer"), move |context| {
+            let control = context.control.clone();
+            tokio::spawn(async move {
+                let result = control.try_model(place).await;
+                TRIED
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .replace((place, result.map_err(|error| error.message().to_owned())));
+            });
+        })
+        .hint(tr!(
+            "Une image et un PDF d’AlbertOS, où un nombre est écrit. Le résultat remplace le choix ci-dessus."
+        )),
+    ];
+    let tried = TRIED.lock().unwrap_or_else(PoisonError::into_inner);
+    match tried.as_ref() {
+        Some((of, Ok(message))) if *of == place => {
+            rows.push(Row::note(message.as_str(), Tone::Good));
+        }
+        Some((of, Err(message))) if *of == place => {
+            rows.push(Row::note(message.as_str(), Tone::Danger));
+        }
+        _ => {}
+    }
+    if online(llm) {
+        rows.push(
+            Row::toggle(tr!("Lui envoyer les pièces jointes"), llm.files, move |config, on| {
+                slot(config).files = on;
+            })
+            .hint(tr!(
+                "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+            )),
+        );
+    }
+    rows
+}
+
+/// Dernier essai d'un modèle, et ce qu'il a donné.
+static TRIED: Mutex<Option<(Slot, Result<String, String>)>> = Mutex::new(None);
+
 /// Page Modèle.
-pub(super) fn model(config: &Config) -> Vec<Group> {
+pub(super) fn model(control: &Control, config: &Config) -> Vec<Group> {
     let mut fallback = vec![Row::toggle(
         tr!("Utiliser un modèle de repli"),
         config.llm_fallback.is_some(),
         |config, on| config.llm_fallback = on.then(|| fresh(OLLAMA)),
     )];
     if let Some(llm) = &config.llm_fallback {
-        fallback.extend(service(llm, |config| {
-            config.llm_fallback.get_or_insert_with(|| fresh(OLLAMA))
-        }));
+        fallback.extend(service(
+            control,
+            llm,
+            |config| config.llm_fallback.get_or_insert_with(|| fresh(OLLAMA)),
+            Slot::Fallback,
+        ));
+    }
+    let mut images = vec![Row::toggle(
+        tr!("Faire décrire les images"),
+        config.llm_images.is_some(),
+        |config, on| config.llm_images = on.then(|| fresh(OLLAMA)),
+    )];
+    if let Some(llm) = &config.llm_images {
+        images.extend(service(
+            control,
+            llm,
+            |config| config.llm_images.get_or_insert_with(|| fresh(OLLAMA)),
+            Slot::Images,
+        ));
     }
     vec![
         Group::new(
             tr!("Modèle principal"),
-            service(&config.llm, |config| &mut config.llm),
+            service(control, &config.llm, |config| &mut config.llm, Slot::Main),
         )
         .about(tr!("Il comprend tes demandes et choisit les outils.")),
         Group::new(tr!("Modèle de repli"), fallback)
             .about(tr!("Prend le relais si le modèle principal est en panne.")),
+        Group::new(tr!("Modèle pour les images"), images).about(tr!(
+            "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
+        )),
         Group::new(
             tr!("Consignes"),
             vec![

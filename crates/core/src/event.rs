@@ -85,6 +85,14 @@ pub enum Event {
     ShowPage(usize),
     /// Minuteurs et rappels, à chaque changement, le plus proche d'abord.
     Reminders(Vec<Reminder>),
+    /// Des pièces jointes partent avec la demande : leurs noms, et le service en ligne qui les
+    /// reçoit, s'il y en a un.
+    Attached {
+        /// Noms.
+        names: Vec<String>,
+        /// Service en ligne.
+        online: Option<String>,
+    },
     /// Travaux en arrière-plan, à chaque changement : ceux en cours, puis les derniers finis.
     Works(Vec<Work>),
     /// Un minuteur est terminé ou un rappel arrive.

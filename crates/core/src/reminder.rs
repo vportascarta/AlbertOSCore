@@ -1180,6 +1180,7 @@ impl ToolProvider for Reminders {
             source: tr!("Rappels").to_owned(),
             summary,
             widgets: Vec::new(),
+            images: Vec::new(),
         })
     }
 }

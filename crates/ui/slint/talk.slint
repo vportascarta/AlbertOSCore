@@ -1,9 +1,10 @@
-import { ButtonIntent, ChatBubbleTone, ChatSide, KitChatBubble, KitThemeContext } from "@kit";
+import { ButtonIntent, ChatBubbleTone, ChatSide, ControlSize, KitChatBubble, KitIcon, KitScrollArea, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { EntryField } from "entry.slint";
 import { Look } from "look.slint";
 import { CardView } from "cards.slint";
+import { RowView } from "media.slint";
 import { Entry, EntryKind, Logic, Page, State } from "state.slint";
 
 // Trois points qui se relaient tant que rien n'est encore arrivé.
@@ -45,6 +46,19 @@ export component EntryView inherits VerticalLayout {
         text: root.entry.text;
         if root.entry.text == "": Dots { }
     }
+    // Ce qui part avec la demande, et où.
+    if root.entry.kind == EntryKind.joined: HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        KitIcon { glyph: LucideIcons.paperclip(); ink: KitThemeContext.current.text-secondary; }
+        Text {
+            text: root.entry.text;
+            color: KitThemeContext.current.text-secondary;
+            font-size: 14px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
     if root.entry.kind == EntryKind.notice: KitChatBubble {
         side: ChatSide.start;
         tone: ChatBubbleTone.muted;
@@ -68,12 +82,75 @@ export component EntryView inherits VerticalLayout {
     }
 }
 
+// Fichiers du dossier partagé que l'on peut joindre.
+component PieceView inherits VerticalLayout {
+    spacing: 12px;
+    if State.piece-message != "": Text {
+        text: State.piece-message;
+        color: KitThemeContext.current.text-secondary;
+        font-size: 16px;
+        wrap: word-wrap;
+    }
+    // Un défilement par dossier : chacun s'ouvre en haut.
+    for folder in [State.piece-folder]: Rectangle {
+        vertical-stretch: 1;
+        KitScrollArea {
+            x: 0px;
+            width: parent.width + Look.margin;
+            overlay-scrollbars: true;
+            scrolled => { Logic.touched(); }
+            VerticalLayout {
+                alignment: start;
+                padding-right: Look.margin;
+                spacing: 12px;
+                for row in State.pieces: RowView {
+                    entry: row;
+                    activated => { if row.folder { Logic.open-pieces(row.item); } else { Logic.attach(row.item); } }
+                }
+            }
+        }
+    }
+}
+
+// Rappel de la pièce jointe, au-dessus de la saisie.
+component AttachedView inherits Rectangle {
+    border-radius: 14px;
+    background: KitThemeContext.current.accent-subtle;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 4px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.paperclip(); ink: KitThemeContext.current.accent-ink; } }
+        Text {
+            text: State.attached;
+            color: KitThemeContext.current.text-primary;
+            font-size: 16px;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+        ActionButton {
+            glyph: LucideIcons.x();
+            label: @tr("Retirer la pièce jointe");
+            activated => { Logic.detach(); }
+        }
+    }
+}
+
 export component TalkPage inherits VerticalLayout {
     spacing: 12px;
     HorizontalLayout {
         spacing: 12px;
+        if State.picking && State.piece-folder != "": ActionButton {
+            glyph: LucideIcons.chevron-left();
+            label: @tr("Retour");
+            activated => { Logic.open-pieces(".."); }
+        }
         Text {
-            text: @tr("Conversation");
+            text: State.picking ? @tr("Joindre un fichier") : @tr("Conversation");
             color: KitThemeContext.current.text-primary;
             font-size: 21px;
             font-weight: 600;
@@ -83,14 +160,17 @@ export component TalkPage inherits VerticalLayout {
         ActionButton {
             glyph: LucideIcons.x();
             label: @tr("Fermer");
-            activated => { Logic.leave-talk(); }
+            activated => { if State.picking { State.picking = false; } else { Logic.detach(); Logic.leave-talk(); } }
         }
     }
+    if State.picking: PieceView { vertical-stretch: 1; }
     view := Flickable {
+        visible: !State.picking;
         // Suit la réponse qui s'écrit, sauf si la personne est remontée lire.
         private property <length> end: min(0px, self.height - self.content-height);
         private property <bool> following: true;
-        vertical-stretch: 1;
+        vertical-stretch: State.picking ? 0 : 1;
+        max-height: State.picking ? 0px : 100000px;
         content-width: self.width;
         content-height: list.preferred-height;
         flicked => {
@@ -105,8 +185,14 @@ export component TalkPage inherits VerticalLayout {
             for entry in State.entries: EntryView { entry: entry; }
         }
     }
-    if State.typing: HorizontalLayout {
+    if State.typing && !State.picking && State.attached != "": AttachedView { }
+    if State.typing && !State.picking: HorizontalLayout {
         spacing: 8px;
+        ActionButton {
+            glyph: LucideIcons.paperclip();
+            label: @tr("Joindre un fichier");
+            activated => { Logic.open-pieces(""); }
+        }
         input := EntryField {
             horizontal-stretch: 1;
             name: @tr("Demande écrite");

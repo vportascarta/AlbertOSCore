@@ -1,5 +1,6 @@
 //! Terminal AlbertOS : relie le core, les modules, l'administration et l'écran.
 
+pub mod attach;
 pub mod audio;
 pub mod avatar;
 pub mod bench;
@@ -19,6 +20,7 @@ pub mod menu;
 pub mod notices;
 pub mod notify;
 pub mod past;
+pub mod pieces;
 mod places;
 pub mod remote;
 pub mod screen;

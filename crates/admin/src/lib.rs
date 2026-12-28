@@ -11,8 +11,11 @@ mod secure;
 mod server;
 pub mod store;
 
+use std::collections::BTreeMap;
+
 use albertos_core::Error;
-use albertos_core::config::{Config, Position, Secret};
+use albertos_core::attachment::Reads;
+use albertos_core::config::{Config, Position, Secret, Slot};
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
@@ -101,6 +104,16 @@ pub trait Backend: Send + Sync {
 
     /// Minuteurs, rappels, tâches programmées et notifications.
     fn reminders(&self) -> Vec<Reminder>;
+
+    /// Ce que sait lire chaque modèle réglé.
+    fn reads(&self) -> BTreeMap<Slot, Reads>;
+
+    /// Essaie un modèle avec des fichiers connus, retient ce qu'il lit et le dit.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le modèle ne répond pas.
+    async fn try_model(&self, slot: Slot) -> Result<String, Error>;
 
     /// Travaux en arrière-plan : ceux en cours, puis les derniers finis.
     fn works(&self) -> Vec<Work>;

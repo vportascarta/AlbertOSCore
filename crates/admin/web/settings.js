@@ -181,7 +181,7 @@ function provider(llm) {
 }
 
 /** Lignes d'un modèle : le fournisseur, puis les seuls réglages qui le concernent. */
-const service = (path) => live(rows(), (draw) => {
+const service = (path, slot, known) => live(rows(), (draw) => {
   const llm = get(path);
   const name = provider(llm);
   const preset = PROVIDERS[name];
@@ -195,26 +195,75 @@ const service = (path) => live(rows(), (draw) => {
     (name === "ollama" || preset.address) && field([...path, "url"], t("Adresse"), { placeholder: t("http://serveur:11434/v1"), inputmode: "url", ...moved([...path, "url"], llm.url, [[...path, "api_key"]], draw) }),
     field([...path, "model"], t("Modèle"), { placeholder: name === "ollama" ? "qwen3:8b" : "", hint: name === "ollama" ? t("Il doit savoir appeler des outils et être déjà téléchargé dans Ollama.") : undefined }),
     preset.key && secret([...path, "api_key"], t("Clé d’API")),
+    ...abilities(path, slot, known, llm, draw),
     preset.key && !preset.address && caution("globe", t("Tes demandes et les réponses des modules partiront vers ce service en ligne.")),
   ];
 });
 
+/** Ce qu'un modèle peut lire en plus du texte, du moins au plus. */
+const READS = [
+  ["auto", t("Demandé au service"), null],
+  ["text", t("Texte seulement"), { image: false, document: false, sound: false }],
+  ["image", t("Texte et images"), { image: true, document: false, sound: false }],
+  ["document", t("Texte, images et documents"), { image: true, document: true, sound: false }],
+  ["sound", t("Tout, sons compris"), { image: true, document: true, sound: true }],
+];
+const readsName = (reads) => [t("texte"), reads?.image && t("images"), reads?.document && t("documents PDF"), reads?.sound && t("sons")].filter(Boolean).join(", ");
+
+/** Ce que le modèle lit, ce qu'on peut lui confier, et de quoi l'essayer. */
+function abilities(path, slot, known, llm, draw) {
+  const same = (reads) => (reads === null) === (llm.reads == null) && (reads === null || ["image", "document", "sound"].every((key) => reads[key] === llm.reads[key]));
+  const now = READS.find(([, , reads]) => same(reads))?.[0] ?? "other";
+  const options = READS.map(([key, name]) => [key, name]);
+  if (now === "other") options.push(["other", readsName(llm.reads)]);
+  const said = h("div", { role: "status" }, known[`${slot}-dit`] ? known[`${slot}-dit`] : known[slot] ? t("En ce moment : {list}.", { list: readsName(known[slot]) }) : "");
+  const trial = h("wa-button", { size: "s", appearance: "outlined", onclick: async () => {
+    trial.loading = true;
+    try {
+      known[`${slot}-dit`] = (await api("POST", `/api/reads/${slot}`)).message;
+      // Le résultat est déjà enregistré ; les autres changements restent en attente.
+      await refresh();
+      draw();
+    } catch (error) { said.textContent = error.message; }
+    trial.loading = false;
+  } }, t("Essayer"));
+  const away = llm.kind === "claude" && !llm.url || !isHome(llm.url);
+  return [
+    choice(t("Ce qu’il sait lire"), now, options, (key) => { set([...path, "reads"], READS.find(([name]) => name === key)?.[2] ?? null); draw(); }),
+    line(t("Essayer avec des fichiers connus"), [said, h("div", {}, t("Une image et un PDF d’AlbertOS, où un nombre est écrit. Enregistre d’abord tes changements."))], trial),
+    away && toggle([...path, "files"], t("Lui envoyer les pièces jointes"), t("Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description.")),
+  ];
+}
+
+/** Interrupteur d'un modèle facultatif, à `key`. */
+const optional = (key, label, draw) => h("wa-switch", {
+  checked: Boolean(draft[key]),
+  onchange: (event) => {
+    const { kind, url, model: name } = PROVIDERS.ollama;
+    set([key], event.target.checked ? (saved[key] ? structuredClone(saved[key]) : { kind, url, model: name, api_key: "" }) : null);
+    draw();
+  },
+}, label);
+
 export function model(root) {
-  live(root, (draw) => [
-    group(t("Modèle principal"), t("Il comprend tes demandes et choisit les outils."), service(["llm"])),
+  let known = null;
+  live(root, (draw) => {
+    if (!known) {
+      known = {};
+      api("GET", "/api/reads").then((told) => { known = told; draw(); }, () => {});
+    }
+    return [
+    group(t("Modèle principal"), t("Il comprend tes demandes et choisit les outils."), service(["llm"], "main", known)),
     group(t("Modèle de repli"), t("Prend le relais si le modèle principal est en panne."),
-      h("wa-switch", {
-        checked: Boolean(draft.llm_fallback),
-        onchange: (event) => {
-          const { kind, url, model: name } = PROVIDERS.ollama;
-          set(["llm_fallback"], event.target.checked ? (saved.llm_fallback ? structuredClone(saved.llm_fallback) : { kind, url, model: name, api_key: "" }) : null);
-          draw();
-        },
-      }, t("Utiliser un modèle de repli")),
-      draft.llm_fallback && service(["llm_fallback"])),
+      optional("llm_fallback", t("Utiliser un modèle de repli"), draw),
+      draft.llm_fallback && service(["llm_fallback"], "fallback", known)),
+    group(t("Modèle pour les images"), t("Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."),
+      optional("llm_images", t("Faire décrire les images"), draw),
+      draft.llm_images && service(["llm_images"], "images", known)),
     group(t("Consignes"), null,
       field(["instructions"], t("Consignes supplémentaires"), { tag: "wa-textarea", rows: 4, resize: "auto", placeholder: t("Tutoie-moi. Le chalet est à Tremblant."), hint: t("Ajoutées à celles d’AlbertOS à chaque demande.") })),
-  ]);
+    ];
+  });
 }
 
 /** Vrai pour une adresse de la maison, comme `is_local` dans l'appareil. */

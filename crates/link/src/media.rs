@@ -44,6 +44,8 @@ pub enum Input {
 pub enum Work {
     /// Description, en JSON de `ffprobe`.
     Probe,
+    /// Le texte d'un PDF.
+    Text,
     /// Une image JPEG.
     Still {
         /// Largeur au plus.
@@ -107,7 +109,7 @@ pub enum FromDecoder {
     },
     /// `ffmpeg` ferme une connexion.
     Shut,
-    /// Résultat de [`Work::Probe`] ou de [`Work::Still`] ; les octets suivent.
+    /// Résultat de [`Work::Probe`], de [`Work::Text`] ou de [`Work::Still`] ; les octets suivent.
     Result,
     /// Morceau de son.
     Sound,

@@ -21,7 +21,7 @@ pub fn build(input: &Input, work: &Work, port: Option<u16>, sound: Option<u16>) 
         command.args(["-nostdin", "-threads", "2"]);
         let start = match *work {
             Work::Still { start, .. } | Work::Sound { start } | Work::Film { start, .. } => start,
-            Work::Probe => 0.0,
+            Work::Probe | Work::Text => 0.0,
         };
         if start > 0.0 {
             command.args(["-ss", &format!("{start:.3}")]);
@@ -77,6 +77,8 @@ fn result(command: &mut Command, work: &Work, sound: Option<u16>) {
     let rate = RATE.to_string();
     let pcm = ["-c:a", "pcm_s16le", "-ac", "2", "-ar", &rate, "-f", "s16le"];
     match work {
+        // Lu sans `ffmpeg`.
+        Work::Text => {}
         Work::Probe => {
             command.args([
                 "-show_format",

@@ -13,6 +13,7 @@ use tokio::sync::mpsc;
 use wyoming::AudioFormat;
 
 use crate::Error;
+use crate::attachment::{Attachment, Reads};
 
 /// Appel d'outil demandé par le modèle.
 #[derive(Clone, PartialEq)]
@@ -43,6 +44,13 @@ pub enum Message {
     System(String),
     /// Demande de la personne.
     User(String),
+    /// Pièces jointes à la demande qui suit, ou au résultat d'outil qui précède.
+    Files {
+        /// Celles que ce modèle sait lire.
+        files: Vec<Attachment>,
+        /// Ce qu'il faut en dire, et les autres en mots.
+        note: String,
+    },
     /// Réponse du modèle, avec ses appels d'outils.
     Assistant {
         /// Texte, parfois vide quand le modèle appelle un outil.
@@ -68,6 +76,7 @@ impl fmt::Debug for Message {
         let (name, length) = match self {
             Self::System(text) => ("System", text.len()),
             Self::User(text) => ("User", text.len()),
+            Self::Files { files, .. } => ("Files", files.iter().map(|file| file.data.len()).sum()),
             Self::Assistant { text, .. } => ("Assistant", text.len()),
             Self::Tool { content, .. } => ("Tool", content.len()),
         };
@@ -129,6 +138,21 @@ pub trait LanguageModel: Send + Sync {
     /// Décrit le service pour la page de débogage, sans clé : nom et valeur.
     fn details(&self) -> Vec<(&'static str, String)> {
         Vec::new()
+    }
+
+    /// Ce que le modèle sait lire en plus du texte, d'après son service ou les réglages.
+    async fn reads(&self) -> Reads {
+        Reads::default()
+    }
+
+    /// Vrai si des pièces jointes peuvent lui être confiées.
+    fn takes_files(&self) -> bool {
+        true
+    }
+
+    /// Nom du service en ligne où part la demande ; rien s'il est dans la maison.
+    fn online(&self) -> Option<String> {
+        None
     }
 
     /// Continue la conversation ; `on_text` reçoit le texte dès qu'il arrive.

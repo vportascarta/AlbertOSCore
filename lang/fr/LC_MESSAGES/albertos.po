@@ -370,6 +370,9 @@ msgstr "Ce qu’il envoie et reçoit."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 
+msgid "Ce qu’il sait lire"
+msgstr "Ce qu’il sait lire"
+
 msgid "Ce travail est déjà fini."
 msgstr "Ce travail est déjà fini."
 
@@ -580,6 +583,9 @@ msgstr "Demander un compte ou une clé. Il s’en sert sans jamais voir le mot d
 msgid "Demander à l’écran"
 msgstr "Demander à l’écran"
 
+msgid "Demandé au service"
+msgstr "Demandé au service"
+
 msgid "Demandés par un module"
 msgstr "Demandés par un module"
 
@@ -631,6 +637,9 @@ msgstr "Durée permise à une tâche, en minutes"
 msgid "Débit"
 msgstr "Débit"
 
+msgid "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
+msgstr "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
+
 msgid "Déjà enregistrés"
 msgstr "Déjà enregistrés"
 
@@ -669,6 +678,9 @@ msgstr "Emplacement"
 
 msgid "En attente"
 msgstr "En attente"
+
+msgid "En ce moment : {list}."
+msgstr "En ce moment : {list}."
 
 msgid "En cours"
 msgstr "En cours"
@@ -718,6 +730,12 @@ msgstr "Envoyer et lire ce qu’il veut, aux adresses permises seulement."
 msgid "Espace"
 msgstr "Espace"
 
+msgid "Essayer"
+msgstr "Essayer"
+
+msgid "Essayer avec des fichiers connus"
+msgstr "Essayer avec des fichiers connus"
+
 msgid "Europe"
 msgstr "Europe"
 
@@ -726,6 +744,9 @@ msgstr "Exacte"
 
 msgid "Fabricant"
 msgstr "Fabricant"
+
+msgid "Faire décrire les images"
+msgstr "Faire décrire les images"
 
 msgid "Fermer"
 msgstr "Fermer"
@@ -802,6 +823,15 @@ msgstr "Il doit savoir appeler des outils et être déjà téléchargé dans Oll
 msgid "Il est demandé pour installer, autoriser ou retirer un module."
 msgstr "Il est demandé pour installer, autoriser ou retirer un module."
 
+msgid "Il lit les documents PDF, pas les images."
+msgstr "Il lit les documents PDF, pas les images."
+
+msgid "Il lit les images et les documents PDF."
+msgstr "Il lit les images et les documents PDF."
+
+msgid "Il lit les images, pas les documents PDF."
+msgstr "Il lit les images, pas les documents PDF."
+
 msgid "Il lui manque des droits, ou il est à reconnecter."
 msgstr "Il lui manque des droits, ou il est à reconnecter."
 
@@ -816,6 +846,9 @@ msgstr "Il manque encore quelque chose."
 
 msgid "Il manque quelque chose, ou un texte est trop long"
 msgstr "Il manque quelque chose, ou un texte est trop long"
+
+msgid "Il ne lit que du texte."
+msgstr "Il ne lit que du texte."
 
 msgid "Il n’y a pas de magasin à cette adresse"
 msgstr "Il n’y a pas de magasin à cette adresse"
@@ -897,6 +930,9 @@ msgstr "Journal"
 
 msgid "L'appareil s'arrête"
 msgstr "L'appareil s'arrête"
+
+msgid "L'image suit."
+msgstr "L'image suit."
 
 msgid "LLM de repli"
 msgstr "LLM de repli"
@@ -1150,6 +1186,9 @@ msgstr "Longitude"
 msgid "Longue à taper : colle-la plutôt depuis l’administration."
 msgstr "Longue à taper : colle-la plutôt depuis l’administration."
 
+msgid "Lui envoyer les pièces jointes"
+msgstr "Lui envoyer les pièces jointes"
+
 msgid "L’adresse des mises à jour doit commencer par http:// ou https://"
 msgstr "L’adresse des mises à jour doit commencer par http:// ou https://"
 
@@ -1251,6 +1290,9 @@ msgstr "Modèle de repli"
 
 msgid "Modèle ou adresse introuvable sur le service"
 msgstr "Modèle ou adresse introuvable sur le service"
+
+msgid "Modèle pour les images"
+msgstr "Modèle pour les images"
 
 msgid "Modèle principal"
 msgstr "Modèle principal"
@@ -1471,6 +1513,9 @@ msgstr "Photo illisible"
 msgid "Photographie ce code avec un téléphone branché au même réseau. Il ne sert qu’une fois, pendant deux minutes, et seulement pour ceci."
 msgstr "Photographie ce code avec un téléphone branché au même réseau. Il ne sert qu’une fois, pendant deux minutes, et seulement pour ceci."
 
+msgid "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+msgstr "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+
 msgid "Pilote"
 msgstr "Pilote"
 
@@ -1579,6 +1624,9 @@ msgstr "Reconnecter"
 msgid "Refuser"
 msgstr "Refuser"
 
+msgid "Regarde la photo ou la vidéo ouverte à l'écran, pour répondre à une question sur elle."
+msgstr "Regarde la photo ou la vidéo ouverte à l'écran, pour répondre à une question sur elle."
+
 msgid "Relancer"
 msgstr "Relancer"
 
@@ -1635,6 +1683,9 @@ msgstr "Rien pour l’instant."
 
 msgid "Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."
 msgstr "Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."
+
+msgid "Rien à joindre ici. Dépose des fichiers dans le dossier partagé."
+msgstr "Rien à joindre ici. Dépose des fichiers dans le dossier partagé."
 
 msgid "Rien à montrer ici."
 msgstr "Rien à montrer ici."
@@ -1840,6 +1891,15 @@ msgstr "Texte"
 msgid "Texte de la carte"
 msgstr "Texte de la carte"
 
+msgid "Texte et images"
+msgstr "Texte et images"
+
+msgid "Texte seulement"
+msgstr "Texte seulement"
+
+msgid "Texte, images et documents"
+msgstr "Texte, images et documents"
+
 msgid "Thèmes"
 msgstr "Thèmes"
 
@@ -1866,6 +1926,9 @@ msgstr "Tout le reste est bloqué."
 
 msgid "Tout retirer"
 msgstr "Tout retirer"
+
+msgid "Tout, sons compris"
+msgstr "Tout, sons compris"
 
 msgid "Toutes"
 msgstr "Toutes"
@@ -1947,6 +2010,9 @@ msgstr "Un widget avec celles en cours, puis les prochaines."
 
 msgid "Une base à lui seul, sur l’appareil, avec une place limitée."
 msgstr "Une base à lui seul, sur l’appareil, avec une place limitée."
+
+msgid "Une image et un PDF d’AlbertOS, où un nombre est écrit. Le résultat remplace le choix ci-dessus."
+msgstr "Une image et un PDF d’AlbertOS, où un nombre est écrit. Le résultat remplace le choix ci-dessus."
 
 msgid "Une mise à jour s’installe. Attends qu’elle soit finie."
 msgstr "Une mise à jour s’installe. Attends qu’elle soit finie."
@@ -2113,6 +2179,9 @@ msgstr "aucun minuteur ni rappel numéro {id}"
 msgid "aucun média dans ce dossier"
 msgstr "aucun média dans ce dossier"
 
+msgid "aucun texte dedans"
+msgstr "aucun texte dedans"
+
 msgid "aucun travail n’est en cours"
 msgstr "aucun travail n’est en cours"
 
@@ -2125,11 +2194,17 @@ msgstr "aucune adresse de site réglée"
 msgid "aucune entrée ligne n’est choisie dans les réglages"
 msgstr "aucune entrée ligne n’est choisie dans les réglages"
 
+msgid "aucune image n’est ouverte"
+msgstr "aucune image n’est ouverte"
+
 msgid "aucune pochette dans MusicBrainz"
 msgstr "aucune pochette dans MusicBrainz"
 
 msgid "aucune source où chercher"
 msgstr "aucune source où chercher"
+
+msgid "aucune transcription dans la maison"
+msgstr "aucune transcription dans la maison"
 
 msgid "aujourd'hui à {hour}"
 msgstr "aujourd'hui à {hour}"
@@ -2167,6 +2242,9 @@ msgstr "canal mal nommé : {name}"
 msgid "canal non déclaré : {channel}"
 msgstr "canal non déclaré : {channel}"
 
+msgid "capacités du modèle inconnues"
+msgstr "capacités du modèle inconnues"
+
 msgid "carte vide : donne « body » ou « columns » et « rows »"
 msgstr "carte vide : donne « body » ou « columns » et « rows »"
 
@@ -2175,6 +2253,9 @@ msgstr "ce compte ne peut pas servir vers ces adresses"
 
 msgid "ce fichier contient un autre module que {expected}"
 msgstr "ce fichier contient un autre module que {expected}"
+
+msgid "ce fichier dépasse 20 Mo"
+msgstr "ce fichier dépasse 20 Mo"
 
 msgid "ce fichier n'est pas un module WebAssembly"
 msgstr "ce fichier n'est pas un module WebAssembly"
@@ -2217,6 +2298,15 @@ msgstr "ce module suit l’API {version}, trop récente : mets d’abord AlbertO
 
 msgid "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
 msgstr "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
+
+msgid "ce modèle ne lit pas ce genre de fichier"
+msgstr "ce modèle ne lit pas ce genre de fichier"
+
+msgid "ce modèle ne lit pas les images"
+msgstr "ce modèle ne lit pas les images"
+
+msgid "ce modèle n’est pas réglé"
+msgstr "ce modèle n’est pas réglé"
 
 msgid "ce média ne peut pas être un favori"
 msgstr "ce média ne peut pas être un favori"
@@ -2370,6 +2460,9 @@ msgstr "dimanche"
 
 msgid "dis ce qu'il faut jouer"
 msgstr "dis ce qu'il faut jouer"
+
+msgid "documents PDF"
+msgstr "documents PDF"
 
 msgid "donne « level » ou « change »"
 msgstr "donne « level » ou « change »"
@@ -2577,6 +2670,9 @@ msgstr "image de {size} octets"
 
 msgid "image illisible"
 msgstr "image illisible"
+
+msgid "images"
+msgstr "images"
 
 msgid "indique la clé d’API"
 msgstr "indique la clé d’API"
@@ -3076,6 +3172,9 @@ msgstr "seul un minuteur se met en pause"
 msgid "seule une tâche se lance à la demande"
 msgstr "seule une tâche se lance à la demande"
 
+msgid "sons"
+msgstr "sons"
+
 msgid "sortie audio ouverte"
 msgstr "sortie audio ouverte"
 
@@ -3090,6 +3189,9 @@ msgstr "suppression du fichier {name}"
 
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "systemd ne reçoit pas les signes de vie"
+
+msgid "texte"
+msgstr "texte"
 
 msgid "today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ"
 msgstr "today, tomorrow, un jour comme monday, ou une date AAAA-MM-JJ"
@@ -3247,6 +3349,9 @@ msgstr "widgets invalides"
 msgid "{argument} attend une valeur"
 msgstr "{argument} attend une valeur"
 
+msgid "{chars} caractères"
+msgstr "{chars} caractères"
+
 msgid "{cores} cœurs logiques"
 msgstr "{cores} cœurs logiques"
 
@@ -3303,6 +3408,12 @@ msgstr "{message}. Touche-le dans Réglages > Voix et réveil pour reprendre."
 
 msgid "{minutes} min"
 msgstr "{minutes} min"
+
+msgid "{names} · part vers {service}"
+msgstr "{names} · part vers {service}"
+
+msgid "{names} · reste dans la maison"
+msgstr "{names} · reste dans la maison"
 
 msgid "{name} : il reste {left}."
 msgstr "{name} : il reste {left}."

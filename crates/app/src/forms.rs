@@ -664,7 +664,7 @@ fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Gro
     let config = draft(control);
     let os = window.global::<State>().get_os();
     match section {
-        Section::Model => (assistant::model(&config), String::new()),
+        Section::Model => (assistant::model(control, &config), String::new()),
         Section::Voice => (assistant::servers(&config), String::new()),
         Section::Screen => (device::sizes(window, &config), String::new()),
         Section::Files => (device::files(control, &config, os), String::new()),

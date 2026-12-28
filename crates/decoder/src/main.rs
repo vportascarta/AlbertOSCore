@@ -7,6 +7,7 @@
 //! qu'il y ouvre est transmis à AlbertOS, qui décide où cela mène.
 
 mod command;
+mod text;
 mod tunnel;
 
 use std::collections::VecDeque;
@@ -68,6 +69,21 @@ fn main() -> io::Result<()> {
             "le premier message doit donner le travail",
         ));
     };
+    if work == Work::Text {
+        // AlbertOS raccroche pour arrêter.
+        thread::spawn(move || {
+            while let Ok(Some(_)) = read::<ToDecoder>(&mut stream) {}
+            std::process::exit(0);
+        });
+        let body = match text::extract(&input) {
+            Ok(text) => {
+                outlet.send(0, FromDecoder::Result, text.into_bytes())?;
+                FromDecoder::Done
+            }
+            Err(detail) => FromDecoder::Failed { detail },
+        };
+        return outlet.send(0, body, Vec::new());
+    }
     let tunnels = match input {
         Input::File { .. } => None,
         Input::Web { .. } | Input::Camera { .. } => Some(Tunnels::open(outlet.clone())?),
@@ -134,7 +150,7 @@ fn forward(
     outlet: &Outlet,
 ) -> io::Result<u64> {
     match *work {
-        Work::Probe | Work::Still { .. } => {
+        Work::Probe | Work::Text | Work::Still { .. } => {
             let mut result = Vec::new();
             let size = stdout.take(MOST).read_to_end(&mut result)?;
             if size > 0 {

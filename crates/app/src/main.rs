@@ -14,7 +14,8 @@ use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
 use albertos::{
-    bluetooth, media, notices, past, remote, screen, settings, sound, system, update, works, zoom,
+    attach, bluetooth, media, notices, past, remote, screen, settings, sound, system, update,
+    works, zoom,
 };
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
@@ -232,10 +233,7 @@ fn connect(
         move || drop(commands.try_send(command.clone()))
     };
     logic.on_talk(send(Command::Talk));
-    logic.on_ask({
-        let commands = commands.clone();
-        move |text| drop(commands.try_send(Command::Ask(text.into())))
-    });
+    attach::connect(window, control, commands);
     // Dernière annulation, tant que le module ne l'a pas confirmée.
     let refused = Rc::new(Cell::new(None::<Instant>));
     logic.on_action({

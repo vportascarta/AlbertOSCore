@@ -233,6 +233,7 @@ impl View {
             Event::Microphone(_)
             | Event::Reminders(_)
             | Event::Works(_)
+            | Event::Attached { .. }
             | Event::Rang(_)
             | Event::ShowPage(_)
             | Event::OpenSettings(_) => {}
@@ -355,6 +356,17 @@ impl View {
                 self.notices.set(window, items, now);
                 self.follow_ring();
             }
+            Event::Attached { names, online } => {
+                // La réponse attendue n'a encore rien : la pièce passe avant elle.
+                self.settle_all();
+                let names = names.join(", ");
+                let text = match online {
+                    Some(service) => tr!("{names} · part vers {service}", names, service),
+                    None => tr!("{names} · reste dans la maison", names),
+                };
+                self.push(self.entry(EntryKind::Joined, &text));
+                self.await_reply();
+            }
             Event::Works(works) => self.notices.follow(window, works, now),
             Event::Rang(item) => {
                 self.avatar.touch(now);
@@ -413,6 +425,8 @@ impl View {
         self.asking = false;
         self.store();
         state.set_typing(false);
+        state.set_picking(false);
+        state.set_attached(SharedString::new());
         window.global::<Typing>().set_open(false);
         if state.get_page() == Page::Talk {
             state.set_page(Page::Home);

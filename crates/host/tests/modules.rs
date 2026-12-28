@@ -1232,3 +1232,24 @@ async fn une_tache_tourne_sans_bloquer_le_module() {
     bench.until(State::Running).await;
     assert_eq!(ended(1).await, format!("{id} Outcome::Interrupted "));
 }
+
+/// Les images d'une réponse vont au modèle, si ce sont bien de petites images.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn les_images_d_un_module_vont_au_modele() {
+    let bench = Bench::new(&config("essai", &[], &[]));
+    bench.until(State::Running).await;
+    let tool = bench.modules.specs().into_iter();
+    let mut tool = tool.filter(|spec| spec.name.ends_with("regarde"));
+    let tool = tool.next().unwrap().name;
+    let output = bench.modules.call(&tool, &json!({})).await.unwrap();
+    assert_eq!(output.summary, "false");
+    let names: Vec<&str> = output
+        .images
+        .iter()
+        .map(|image| image.name.as_str())
+        .collect();
+    assert_eq!(names, ["cour"]);
+    bench.modules.set_sight(true);
+    assert_eq!(bench.call("regarde", json!({})).await.unwrap(), "true");
+}

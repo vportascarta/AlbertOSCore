@@ -11,7 +11,7 @@ use bindings::albertos::module::{
     context, credentials, database, files, http, location, log, media, notifications, tasks,
     websocket,
 };
-use bindings::exports::albertos::module::guest::{Guest, Outcome, Reply};
+use bindings::exports::albertos::module::guest::{self, Guest, Outcome, Reply};
 use serde_json::{Value, json};
 
 thread_local! {
@@ -85,7 +85,7 @@ impl Guest for Essai {
         let tools = [
             "compte", "config", "http", "ws", "boucle", "memoire", "panique", "fichier", "notifie",
             "sql", "lot", "connait", "octets", "attend", "image", "ouvre", "annonce", "permission",
-            "range", "lieu", "demande", "porte", "rend", "tache", "arrete", "fins",
+            "range", "lieu", "demande", "porte", "rend", "tache", "arrete", "fins", "regarde",
         ]
         .map(|name| {
             json!({ "name": name, "description": "Essai", "parameters": { "type": "object" } })
@@ -146,6 +146,21 @@ impl Guest for Essai {
                 let task = args.parse().unwrap_or_default();
                 tasks::stop(task).map_err(|error| format!("{error:?}"))?;
                 String::new()
+            }
+            "regarde" => {
+                let picture = |alt: &str, data: &[u8]| guest::Picture {
+                    alt: alt.to_owned(),
+                    data: data.to_vec(),
+                };
+                return Ok(Reply {
+                    summary: context::supports("vision").to_string(),
+                    widgets: String::new(),
+                    images: vec![
+                        picture("cour", b"\x89PNG...."),
+                        picture("faux", b"<script>"),
+                        picture("lourd", &[0xFF, 0xD8, 0xFF].repeat(1024 * 1024)),
+                    ],
+                });
             }
             "fins" => ENDS.with_borrow(|ends| ends.join("\n")),
             "@mots/save" => return Err("mot refusé".to_owned()),

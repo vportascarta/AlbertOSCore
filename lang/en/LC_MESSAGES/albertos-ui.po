@@ -283,6 +283,9 @@ msgstr "Requires speech synthesis."
 msgid "Demande écrite"
 msgstr "Written request"
 
+msgid "Demander à Albert"
+msgstr "Ask Albert"
+
 msgid "Derniers écoutés"
 msgstr "Recently played"
 
@@ -471,6 +474,9 @@ msgstr "I’m answering"
 
 msgid "Je t’écoute"
 msgstr "I’m listening"
+
+msgid "Joindre un fichier"
+msgstr "Attach a file"
 
 msgid "Jour"
 msgstr "Day"
@@ -777,6 +783,9 @@ msgstr "Resume the music"
 
 msgid "Retirer des favoris"
 msgstr "Remove from favorites"
+
+msgid "Retirer la pièce jointe"
+msgstr "Remove the attachment"
 
 msgid "Retour"
 msgstr "Back"

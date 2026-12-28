@@ -292,6 +292,9 @@ msgstr "Lo que envía y recibe."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "Lo que puede hacer. Puedes cambiar de opinión en cualquier momento."
 
+msgid "Ce qu’il sait lire"
+msgstr "Lo que sabe leer"
+
 msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 msgstr "El de la pantalla, la voz, las respuestas, los módulos y esta página."
 
@@ -478,6 +481,9 @@ msgstr "Petición escrita"
 msgid "Demander à l’écran"
 msgstr "Preguntar en la pantalla"
 
+msgid "Demandé au service"
+msgstr "Preguntar al servicio"
+
 msgid "Dernier essai en échec"
 msgstr "Último intento fallido"
 
@@ -504,6 +510,9 @@ msgstr "Carpeta compartida"
 
 msgid "Durée permise à une tâche, en minutes"
 msgstr "Duración permitida a una tarea, en minutos"
+
+msgid "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
+msgstr "Describe las fotos a un modelo que no las lee. No necesita saber llamar a herramientas."
 
 msgid "Déjà enregistré"
 msgstr "Ya guardada"
@@ -555,6 +564,9 @@ msgstr "Llegan antes y pueden funcionar mal. Para volver a las versiones estable
 
 msgid "Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."
 msgstr "Se añaden, se nombran y se ordenan en la pantalla, en Páginas y widgets."
+
+msgid "En ce moment : {list}."
+msgstr "En este momento: {list}."
 
 msgid "En cours"
 msgstr "En curso"
@@ -616,8 +628,17 @@ msgstr "Error {status} del dispositivo."
 msgid "Essaie un autre mot ou un autre jour."
 msgstr "Prueba otra palabra u otro día."
 
+msgid "Essayer"
+msgstr "Probar"
+
+msgid "Essayer avec des fichiers connus"
+msgstr "Probar con archivos conocidos"
+
 msgid "Exacte"
 msgstr "Exacta"
+
+msgid "Faire décrire les images"
+msgstr "Hacer describir las imágenes"
 
 msgid "Faire défiler les pages"
 msgstr "Pasar las páginas solas"
@@ -865,6 +886,9 @@ msgstr "Lee las respuestas en voz alta."
 msgid "Longitude"
 msgstr "Longitud"
 
+msgid "Lui envoyer les pièces jointes"
+msgstr "Enviarle los archivos adjuntos"
+
 msgid "Luminosité"
 msgstr "Brillo"
 
@@ -972,6 +996,9 @@ msgstr "Modelo de reserva"
 
 msgid "Modèle du mot"
 msgstr "Modelo de la palabra"
+
+msgid "Modèle pour les images"
+msgstr "Modelo para las imágenes"
 
 msgid "Modèle principal"
 msgstr "Modelo principal"
@@ -1143,6 +1170,9 @@ msgstr "Permitirle usar las herramientas"
 
 msgid "Permissions"
 msgstr "Permisos"
+
+msgid "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+msgstr "Las fotos, los documentos y las imágenes de los módulos salen entonces de casa. Apagado, no sale nada, ni siquiera su descripción."
 
 msgid "Pilote"
 msgstr "Controlador"
@@ -1492,11 +1522,20 @@ msgstr "Tus peticiones y las respuestas de los módulos irán a este servicio en
 msgid "Texte compris"
 msgstr "Texto entendido"
 
+msgid "Texte et images"
+msgstr "Texto e imágenes"
+
 msgid "Texte lu"
 msgstr "Texto leído"
 
+msgid "Texte seulement"
+msgstr "Solo texto"
+
 msgid "Texte à afficher"
 msgstr "Texto que se muestra"
+
+msgid "Texte, images et documents"
+msgstr "Texto, imágenes y documentos"
 
 msgid "Thème"
 msgstr "Tema"
@@ -1524,6 +1563,9 @@ msgstr "Todo está al día."
 
 msgid "Tout le reste est bloqué."
 msgstr "Todo lo demás está bloqueado."
+
+msgid "Tout, sons compris"
+msgstr "Todo, incluidos los sonidos"
 
 msgid "Toutes"
 msgstr "Todos"
@@ -1608,6 +1650,9 @@ msgstr "Un servicio en Internet, a menudo de pago."
 
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "Un widget con las que están en curso y luego las próximas."
+
+msgid "Une image et un PDF d’AlbertOS, où un nombre est écrit. Enregistre d’abord tes changements."
+msgstr "Una imagen y un PDF de AlbertOS con un número escrito. Guarda antes tus cambios."
 
 msgid "Une nouvelle version attend ton accord"
 msgstr "Una versión nueva espera tu autorización"
@@ -1705,6 +1750,9 @@ msgstr "ninguna herramienta"
 msgid "aucune adresse fixe"
 msgstr "ninguna dirección fija"
 
+msgid "documents PDF"
+msgstr "documentos PDF"
+
 msgid "du lundi au vendredi"
 msgstr "de lunes a viernes"
 
@@ -1729,6 +1777,9 @@ msgstr "http://servidor:8000/v1"
 msgid "https://exemple.ca/albertos"
 msgstr "https://ejemplo.es/albertos"
 
+msgid "images"
+msgstr "imágenes"
+
 msgid "italien"
 msgstr "italiano"
 
@@ -1743,6 +1794,12 @@ msgstr "servidor:10400"
 
 msgid "serveur:{port}"
 msgstr "servidor:{port}"
+
+msgid "sons"
+msgstr "sonidos"
+
+msgid "texte"
+msgstr "texto"
 
 msgid "tous les jours"
 msgstr "todos los días"

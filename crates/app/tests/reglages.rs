@@ -11,7 +11,7 @@ use std::time::Duration;
 use albertos::control::Control;
 use albertos::menu;
 use albertos::settings;
-use albertos::view::View;
+use albertos::view::{View, glyph};
 use albertos::zoom;
 use albertos_admin::Backend;
 use albertos_core::Event;
@@ -20,13 +20,13 @@ use albertos_core::config::{Consent, LlmKind, Secret};
 use albertos_core::reminder::Repeat;
 use albertos_core::tool::ToolProvider;
 use albertos_core::work::{Outcome, Work};
-use albertos_ui::{FormKind, Logic, MainWindow, Page, Section, State};
+use albertos_ui::{FormKind, Logic, MainWindow, MediaRow, Page, Section, State};
 use jiff::ToSpan;
 use serde_json::{Value, json};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
-    ComponentHandle, LogicalPosition, Model, PhysicalSize, PlatformError, Rgb8Pixel,
+    ComponentHandle, LogicalPosition, Model, ModelRc, PhysicalSize, PlatformError, Rgb8Pixel,
     SharedPixelBuffer,
 };
 use tokio::sync::mpsc;
@@ -220,6 +220,7 @@ fn chaque_page_de_reglages() {
     acces(&bench);
     position(&bench);
     taches(&bench);
+    pieces(&bench, folder.path());
     tailles(&bench);
 }
 
@@ -652,6 +653,61 @@ fn demandes(bench: &Bench, id: &str, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
     bench.draw("identifiants-un");
     bench.act("Supprimer cet identifiant", "", 1);
     assert_eq!(bench.control.credentials().len(), 0);
+}
+
+/// On choisit un fichier du dossier partagé, il se rappelle au-dessus de la saisie, et la
+/// conversation dit où il part.
+fn pieces(bench: &Bench, folder: &Path) {
+    let shared = folder.join("media/fichiers/Factures");
+    std::fs::create_dir_all(&shared).unwrap();
+    std::fs::write(shared.join("Hydro.pdf"), b"%PDF").unwrap();
+    std::fs::write(shared.join("notes.txt"), b"Bonjour").unwrap();
+    std::fs::write(shared.join("virus.exe"), b"MZ").unwrap();
+    let state = bench.ui.global::<State>();
+    let names = |folder: &str| -> Vec<String> {
+        let list = bench.control.pieces().list(folder);
+        let found = tokio::runtime::Handle::current().block_on(list).unwrap();
+        found.into_iter().map(|entry| entry.title).collect()
+    };
+    assert_eq!(names("Factures"), ["Hydro.pdf", "notes.txt"]);
+    let row = |title: &str, folder| MediaRow {
+        title: title.into(),
+        folder,
+        available: true,
+        glyph: glyph(if folder { "folder" } else { "file" }),
+        ..MediaRow::default()
+    };
+    bench.open(Section::Model);
+    bench.draw("modele");
+    state.set_page(Page::Talk);
+    state.set_picking(true);
+    let rows = vec![row("Factures", true), row("bail.pdf", false)];
+    state.set_pieces(ModelRc::from(Rc::new(slint::VecModel::from(rows))));
+    // La page naît au premier dessin, puis apparaît en fondu.
+    bench.draw("piece-choix");
+    bench.draw("piece-choix");
+    state.set_picking(false);
+    state.set_typing(true);
+    state.set_attached("bail.pdf".into());
+    let sent = Event::Attached {
+        names: vec!["cour.jpg".to_owned()],
+        online: Some("openrouter.ai".to_owned()),
+    };
+    for event in [
+        Event::Request {
+            text: "Il y a une auto ?".to_owned(),
+            trace: 1,
+        },
+        Event::Turn,
+        sent,
+        Event::Reply("Oui, une bleue.".to_owned()),
+    ] {
+        bench.view.borrow_mut().apply(&bench.ui, event);
+    }
+    bench.draw("piece-jointe");
+    state.set_attached("".into());
+    state.set_typing(false);
+    state.set_page(Page::Home);
 }
 
 /// Une tâche passe d'« à venir » à « en cours », puis à « terminées », sur la même page.

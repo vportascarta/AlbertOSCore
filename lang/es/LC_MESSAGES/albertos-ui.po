@@ -283,6 +283,9 @@ msgstr "Requiere síntesis de voz."
 msgid "Demande écrite"
 msgstr "Petición escrita"
 
+msgid "Demander à Albert"
+msgstr "Preguntar a Albert"
+
 msgid "Derniers écoutés"
 msgstr "Escuchados recientemente"
 
@@ -471,6 +474,9 @@ msgstr "Estoy respondiendo"
 
 msgid "Je t’écoute"
 msgstr "Te escucho"
+
+msgid "Joindre un fichier"
+msgstr "Adjuntar un archivo"
 
 msgid "Jour"
 msgstr "Día"
@@ -777,6 +783,9 @@ msgstr "Reanudar la música"
 
 msgid "Retirer des favoris"
 msgstr "Quitar de favoritos"
+
+msgid "Retirer la pièce jointe"
+msgstr "Quitar el archivo adjunto"
 
 msgid "Retour"
 msgstr "Volver"

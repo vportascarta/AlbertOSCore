@@ -380,7 +380,7 @@ component QueueView inherits Rectangle {
     Fade { y: parent.height - self.height; toward: 0deg; hidden: root.total + list.content-y - list.height; }
 }
 
-component RowView inherits Rectangle {
+export component RowView inherits Rectangle {
     in property <MediaRow> entry;
     callback activated();
     callback removed();
@@ -606,6 +606,12 @@ export component PictureView inherits Rectangle {
                 }
                 HorizontalLayout {
                     spacing: 16px;
+                    if root.seen: Knob {
+                        bare: true;
+                        glyph: LucideIcons.message-circle-question-mark();
+                        label: @tr("Demander à Albert");
+                        activated => { Logic.ask-about-view(); }
+                    }
                     if root.now.has-sound: Knob {
                         bare: true;
                         glyph: root.now.muted ? LucideIcons.volume-x() : LucideIcons.volume-2();

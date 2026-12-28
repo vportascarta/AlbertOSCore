@@ -1,7 +1,8 @@
 use std::time::Duration;
 
 use albertos_core::Error;
-use albertos_core::config::Secret;
+use albertos_core::attachment::{Attachment, Reads, Sort};
+use albertos_core::config::{Secret, is_local};
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
     Usage,
@@ -9,16 +10,21 @@ use albertos_core::provider::{
 use albertos_core::voice::wav;
 use albertos_i18n::tr;
 use async_trait::async_trait;
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
 use reqwest::multipart::{Form, Part};
 use reqwest::{Client, RequestBuilder, Response};
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
+use tokio::time::timeout;
 use wyoming::AudioFormat;
 
 use crate::sse::Decoder;
 
 /// Attente d'une connexion : au-delà, le serveur est éteint ou injoignable.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+/// Attente de la fiche d'un modèle.
+const CARD_TIMEOUT: Duration = Duration::from_secs(8);
 /// Attente entre deux morceaux : couvre le chargement d'un gros modèle par Ollama.
 const READ_TIMEOUT: Duration = Duration::from_mins(2);
 /// Début d'un message d'erreur du service gardé dans le journal.
@@ -123,12 +129,60 @@ impl OpenAi {
     }
 
     fn post(&self, path: &str) -> RequestBuilder {
-        let request = self.http.post(format!("{}/{path}", self.base));
+        self.signed(self.http.post(format!("{}/{path}", self.base)))
+    }
+
+    /// Ce que le modèle lit, d'après la fiche d'Ollama ou la liste d'OpenRouter ; les autres
+    /// services ne le disent pas.
+    async fn told(&self) -> Result<Reads, Error> {
+        let unreadable =
+            |error| Error::provider(tr!("Réponse illisible du service")).with_source(error);
+        if self.base.starts_with("https://openrouter.ai/") {
+            let list = self.signed(self.http.get(format!("{}/models", self.base)));
+            let list: Value = send(list).await?.json().await.map_err(unreadable)?;
+            let known = list["data"].as_array().into_iter().flatten();
+            let mut known = known.filter(|model| model["id"] == self.model.as_str());
+            let inputs = known
+                .next()
+                .map(|model| model["architecture"]["input_modalities"].clone());
+            return Ok(announced(
+                &inputs.unwrap_or_default(),
+                ["image", "file", "audio"],
+            ));
+        }
+        // Seul Ollama a cette adresse ; ailleurs, elle ne ferait que déranger le service.
+        let Some(root) = self
+            .base
+            .strip_suffix("/v1")
+            .filter(|_| is_local(&self.base))
+        else {
+            return Ok(Reads::default());
+        };
+        let card = self.signed(self.http.post(format!("{root}/api/show")));
+        let card = send(card.json(&json!({ "model": self.model }))).await?;
+        let card: Value = card.json().await.map_err(unreadable)?;
+        Ok(announced(&card["capabilities"], ["vision", "", "audio"]))
+    }
+
+    fn signed(&self, request: RequestBuilder) -> RequestBuilder {
         if self.key.is_empty() {
             request
         } else {
             request.bearer_auth(self.key.reveal())
         }
+    }
+}
+
+/// Capacités trouvées dans `list`, sous les noms de l'image, du document et du son.
+fn announced(list: &Value, [image, document, sound]: [&str; 3]) -> Reads {
+    let has = |name: &str| {
+        let list = list.as_array().into_iter().flatten();
+        !name.is_empty() && list.clone().any(|item| item == name)
+    };
+    Reads {
+        image: has(image),
+        document: has(document),
+        sound: has(sound),
     }
 }
 
@@ -167,6 +221,17 @@ fn network(error: reqwest::Error) -> Error {
 impl LanguageModel for OpenAi {
     fn details(&self) -> Vec<(&'static str, String)> {
         self.engine()
+    }
+
+    async fn reads(&self) -> Reads {
+        match timeout(CARD_TIMEOUT, self.told()).await {
+            Ok(Ok(reads)) => reads,
+            Ok(Err(error)) => {
+                tracing::warn!(%error, "{}", tr!("capacités du modèle inconnues"));
+                Reads::default()
+            }
+            Err(_elapsed) => Reads::default(),
+        }
     }
 
     async fn complete(
@@ -241,13 +306,66 @@ fn encode_all(messages: &[Message], signed: bool) -> Vec<Value> {
             }
         }
     }
+    // Certains modèles refusent deux messages de suite de la personne : les pièces et la
+    // demande n'en font qu'un.
+    for place in (1..messages.len()).rev() {
+        if matches!(messages[place], Message::User(_))
+            && matches!(messages[place - 1], Message::Files { .. })
+        {
+            let asked = encoded.remove(place)["content"].take();
+            let files = &mut encoded[place - 1]["content"];
+            if let Some(parts) = files.as_array_mut() {
+                parts.push(json!({ "type": "text", "text": asked }));
+            } else {
+                let whole = format!(
+                    "{}\n\n{}",
+                    files.as_str().unwrap_or_default(),
+                    asked.as_str().unwrap_or_default()
+                );
+                *files = json!(whole.trim_start());
+            }
+        }
+    }
     encoded
+}
+
+/// Les pièces, puis ce qu'il faut en dire. Sans pièce, un simple texte : des serveurs ne
+/// connaissent que lui.
+fn joined(files: &[Attachment], note: &str) -> Value {
+    if files.is_empty() {
+        return json!(note);
+    }
+    let mut parts: Vec<Value> = files
+        .iter()
+        .map(|file| {
+            let data = BASE64_STANDARD.encode(file.data.as_slice());
+            let url = format!("data:{};base64,{data}", file.mime());
+            match file.sort {
+                Sort::Image => json!({ "type": "image_url", "image_url": { "url": url } }),
+                Sort::Sound => json!({
+                    "type": "input_audio",
+                    "input_audio": { "data": data, "format": "wav" },
+                }),
+                Sort::Document | Sort::Text => json!({
+                    "type": "file",
+                    "file": { "filename": file.name, "file_data": url },
+                }),
+            }
+        })
+        .collect();
+    if !note.is_empty() {
+        parts.push(json!({ "type": "text", "text": note }));
+    }
+    parts.into()
 }
 
 fn encode(message: &Message) -> Value {
     match message {
         Message::System(text) => json!({ "role": "system", "content": text }),
         Message::User(text) => json!({ "role": "user", "content": text }),
+        Message::Files { files, note } => {
+            json!({ "role": "user", "content": joined(files, note) })
+        }
         Message::Assistant { text, calls, state } => {
             let mut value = json!({ "role": "assistant", "content": text });
             if !calls.is_empty() {

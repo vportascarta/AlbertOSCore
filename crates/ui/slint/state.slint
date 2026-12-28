@@ -149,7 +149,7 @@ export struct Channel {
     prompt: string,
 }
 export struct Zone { id: string, name: string }
-export enum EntryKind { request, reply, cards, notice }
+export enum EntryKind { request, reply, cards, notice, joined }
 
 // Élément d'une conversation, dans l'ordre où il arrive.
 export struct Entry {
@@ -214,6 +214,13 @@ export global State {
     // lancé sur un ordinateur.
     in property <bool> os;
     in-out property <bool> typing;
+    // Pièce jointe à la demande que l'on écrit ; vide, il n'y en a pas.
+    in-out property <string> attached;
+    // Choix d'un fichier du dossier partagé, à la place de la conversation.
+    in-out property <bool> picking;
+    in-out property <string> piece-folder;
+    in property <string> piece-message;
+    in property <[MediaRow]> pieces;
     in-out property <WelcomeStep> welcome-step;
     // Vrai si l'on tape au doigt : les champs ouvrent alors le clavier de l'écran.
     in property <bool> keyboard;
@@ -421,6 +428,11 @@ export global Logic {
     callback talk();
     callback stop();
     callback ask(text: string);
+    callback open-pieces(folder: string);
+    callback attach(item: string);
+    callback detach();
+    // Écrire une demande sur l'image ouverte dans la page Média.
+    callback ask-about-view();
     callback leave-talk();
     callback touched();
     // Un doigt sur le visage.

@@ -250,6 +250,7 @@ fn choices(found: &[(Shop, Entry)], start: &str) -> ToolOutput {
             title: tr!("Touche ce que tu veux ouvrir").to_owned(),
             actions: actions.collect(),
         }],
+        images: Vec::new(),
     }
 }
 

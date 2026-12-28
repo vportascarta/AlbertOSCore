@@ -36,6 +36,8 @@ pub type Eraser = Arc<dyn Fn(&str) -> Result<(), Error> + Send + Sync>;
 #[derive(Clone)]
 pub struct Folder {
     root: PathBuf,
+    /// Montre aussi les documents, pour les joindre à une demande.
+    documents: bool,
     eraser: Option<Eraser>,
 }
 
@@ -51,7 +53,49 @@ impl Folder {
     /// Montre `root`, qui peut ne pas encore exister.
     #[must_use]
     pub fn new(root: PathBuf) -> Self {
-        Self { root, eraser: None }
+        Self {
+            root,
+            documents: false,
+            eraser: None,
+        }
+    }
+
+    /// Montre aussi les PDF et les textes.
+    #[must_use]
+    pub fn with_documents(mut self) -> Self {
+        self.documents = true;
+        self
+    }
+
+    /// Tout ce que contient `folder`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le dossier n'est plus là.
+    pub async fn entries(&self, folder: &str) -> Result<Vec<Entry>, Error> {
+        let (own, folder) = (self.clone(), folder.to_owned());
+        blocking(move || own.list(&folder)).await
+    }
+
+    /// Chemin réel de `item`, qui ne sort jamais du dossier.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si ce fichier n'est plus là, ou n'est pas de ceux que l'on montre.
+    pub async fn path(&self, item: &str) -> Result<PathBuf, Error> {
+        let (own, item) = (self.clone(), item.to_owned());
+        blocking(move || {
+            let path = own.place(&item)?;
+            if path.is_file() && own.shows(&item) {
+                return Ok(path);
+            }
+            Err(Error::tool(tr!("ce fichier n’est plus là")))
+        })
+        .await
+    }
+
+    fn shows(&self, name: &str) -> bool {
+        kind_of(name).is_some() || self.documents && (is_text(name) || is_document(name))
     }
 
     /// Supprime par `eraser` : sur un appareil, AlbertOS n'a que le droit de lire.
@@ -126,10 +170,10 @@ impl Folder {
             };
             // Suit un lien, mais seulement s'il reste dans le dossier.
             let Ok(path) = self.place(&id) else { continue };
-            if name.starts_with('.') || (path.is_file() && kind_of(&name).is_none()) {
+            if name.starts_with('.') || (path.is_file() && !self.shows(&name)) {
                 continue;
             }
-            let title = if path.is_dir() {
+            let title = if path.is_dir() || self.documents {
                 name.as_str()
             } else {
                 stem(&name)
@@ -225,6 +269,25 @@ impl Folder {
         }
         Ok(Queue { items, start })
     }
+}
+
+/// Vrai si `name` finit par l'une de ces extensions.
+fn ends(name: &str, wanted: &[&str]) -> bool {
+    let end = name.rsplit_once('.').map_or("", |(_, end)| end);
+    wanted.iter().any(|wanted| end.eq_ignore_ascii_case(wanted))
+}
+
+/// Vrai pour un fichier de texte, d'après son nom.
+#[must_use]
+pub fn is_text(name: &str) -> bool {
+    ends(
+        name,
+        &["txt", "md", "csv", "json", "log", "ics", "vcf", "srt"],
+    )
+}
+
+fn is_document(name: &str) -> bool {
+    ends(name, &["pdf"])
 }
 
 fn kept() -> Error {

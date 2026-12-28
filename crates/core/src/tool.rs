@@ -9,6 +9,7 @@ use async_trait::async_trait;
 use serde_json::{Value, json};
 
 use crate::Error;
+use crate::attachment::Attachment;
 use crate::clock;
 use crate::provider::ToolSpec;
 use crate::widget::{self, Widget};
@@ -22,6 +23,8 @@ pub struct ToolOutput {
     pub summary: String,
     /// Blocs affichés tels quels : les chiffres ne passent pas par le modèle.
     pub widgets: Vec<Widget>,
+    /// Images pour le modèle, s'il sait les lire.
+    pub images: Vec<Attachment>,
 }
 
 /// Source d'outils.
@@ -134,6 +137,7 @@ fn show_card(arguments: &Value) -> Result<ToolOutput, Error> {
         summary: tr!("Carte affichée.").to_owned(),
         // Repasse par la validation commune : le modèle peut se tromper de format.
         widgets: widget::parse(&Value::Array(blocks).to_string())?,
+        images: Vec::new(),
     })
 }
 

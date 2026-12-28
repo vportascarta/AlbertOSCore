@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -229,6 +230,8 @@ struct Inner {
     uses: Uses,
     questions: Questions,
     needs: Needs,
+    /// Vrai si l'assistant peut regarder une image.
+    sight: Arc<AtomicBool>,
     /// Enregistre la réponse à une permission.
     decide: OnceLock<Decide>,
     studio: OnceLock<Studio>,
@@ -277,6 +280,7 @@ impl Modules {
                 uses: Uses::new(journal.database().cloned()),
                 questions: Questions::new(reminders.clone()),
                 needs: Needs::new(reminders.clone()),
+                sight: Arc::default(),
                 decide: OnceLock::new(),
                 folder,
                 runtime: Runtime::new(limits)?,
@@ -1023,6 +1027,7 @@ impl Modules {
             }),
             settings: given(manifest, settings, surroundings).to_string(),
             works: self.inner.reminders.works().clone(),
+            sight: Arc::clone(&self.inner.sight),
             limit: Duration::from_mins(u64::from(settings.minutes.clamp(1, MAX_MINUTES))),
         };
         spawn(program, manifest.clone(), self.inner.events.clone())
@@ -1130,6 +1135,7 @@ impl Modules {
             )
             .to_owned(),
             widgets,
+            images: Vec::new(),
         })
     }
 
@@ -1365,6 +1371,11 @@ impl Modules {
         } else {
             manifest.name.clone()
         }
+    }
+
+    /// Dit si l'assistant peut regarder les images que donnent les modules.
+    pub fn set_sight(&self, sight: bool) {
+        self.inner.sight.store(sight, Ordering::Relaxed);
     }
 
     /// Retire la tuile d'un module arrêté.

@@ -1,11 +1,14 @@
 //! Échanges avec un faux serveur HTTP local.
 
+use std::sync::Arc;
+
 use albertos_core::Error;
+use albertos_core::attachment::{Attachment, Reads, Sort};
 use albertos_core::config::{Llm, LlmKind, Secret};
 use albertos_core::provider::{
     Completion, LanguageModel, Message, SpeechToText, TextToSpeech, ToolSpec, Usage,
 };
-use albertos_llm::{Claude, OpenAi};
+use albertos_llm::{Claude, OpenAi, language_model};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -311,6 +314,7 @@ async fn claude_outils_et_reflexion() {
         url,
         model: "claude-opus-5-6".to_owned(),
         api_key: Secret::new("cle"),
+        ..Llm::default()
     };
     let (reply, heard) = ask(
         albertos_llm::language_model(&config).unwrap().as_ref(),
@@ -358,4 +362,129 @@ async fn claude_refus() {
     let (url, _request) = server("200 OK", events.as_bytes()).await;
     let model = Claude::new(&url, &Secret::new("cle"), "claude-opus-5-6").unwrap();
     assert!(ask(&model, &question()).await.0.unwrap_err().is_provider());
+}
+
+/// Une image et un document partent avec la demande, dans un seul message.
+#[tokio::test]
+async fn les_pieces_partent_avec_la_demande() {
+    let piece = |sort, name: &str, data: &[u8]| Attachment {
+        name: name.to_owned(),
+        sort,
+        data: Arc::new(data.to_vec()),
+        path: None,
+    };
+    let mut messages = question();
+    let files = Message::Files {
+        files: vec![
+            piece(Sort::Image, "cour.png", b"\x89PNG"),
+            piece(Sort::Document, "bail.pdf", b"%PDF"),
+            piece(Sort::Sound, "note.wav", b"RIFF"),
+        ],
+        note: "À lire".to_owned(),
+    };
+    messages.insert(1, files);
+    let done =
+        sse(&[json!({ "choices": [{ "delta": { "content": "Oui" }, "finish_reason": "stop" }] })]);
+    let (url, request) = server("200 OK", done.as_bytes()).await;
+    let model = OpenAi::new(&url, Secret::default()).unwrap().model("m");
+    ask(&model, &messages).await.0.unwrap();
+    let sent = body(&request.await.unwrap());
+    let sent = sent["messages"].as_array().unwrap();
+    assert_eq!(sent.len(), 2);
+    let parts = sent[1]["content"].as_array().unwrap();
+    assert_eq!(
+        parts[0]["image_url"]["url"],
+        "data:image/png;base64,iVBORw=="
+    );
+    assert_eq!(
+        parts[1]["file"]["file_data"],
+        "data:application/pdf;base64,JVBERg=="
+    );
+    assert_eq!(parts[2]["input_audio"]["format"], "wav");
+    assert_eq!(
+        (&parts[3]["text"], &parts[4]["text"]),
+        (&json!("À lire"), &json!("Météo à Québec ?"))
+    );
+
+    // Sans pièce à montrer, un simple texte, que tous les serveurs acceptent.
+    messages[1] = Message::Files {
+        files: Vec::new(),
+        note: "Description".to_owned(),
+    };
+    let (url, request) = server("200 OK", done.as_bytes()).await;
+    let model = OpenAi::new(&url, Secret::default()).unwrap().model("m");
+    ask(&model, &messages).await.0.unwrap();
+    let sent = body(&request.await.unwrap());
+    assert_eq!(
+        sent["messages"][1]["content"],
+        "Description\n\nMétéo à Québec ?"
+    );
+}
+
+#[tokio::test]
+async fn claude_recoit_les_pieces() {
+    let (url, request) = server("400 Bad Request", b"{}").await;
+    let model = Claude::new(&url, &Secret::new("cle"), "claude-x").unwrap();
+    let files = [
+        (Sort::Image, &b"\xFF\xD8\xFF"[..]),
+        (Sort::Document, b"%PDF"),
+    ]
+    .map(|(sort, data)| Attachment {
+        name: "x".to_owned(),
+        sort,
+        data: Arc::new(data.to_vec()),
+        path: None,
+    });
+    let messages = [
+        Message::Files {
+            files: files.to_vec(),
+            note: "À lire".to_owned(),
+        },
+        Message::User("Quoi ?".to_owned()),
+    ];
+    drop(ask(&model, &messages).await);
+    let sent = body(&request.await.unwrap());
+    let blocks = &sent["messages"][0]["content"];
+    assert_eq!(blocks[0]["source"]["media_type"], "image/jpeg");
+    assert_eq!(
+        (&blocks[1]["type"], &blocks[1]["source"]["data"]),
+        (&json!("document"), &json!("JVBERg=="))
+    );
+    assert_eq!(blocks[2]["text"], "À lire");
+}
+
+/// La fiche d'Ollama dit ce que le modèle lit ; le réglage fait à la main l'emporte.
+#[tokio::test]
+async fn ce_que_lit_un_modele_se_demande_ou_se_regle() {
+    let card = json!({ "capabilities": ["completion", "vision", "tools"] }).to_string();
+    let (url, request) = server("200 OK", card.as_bytes()).await;
+    let mut config = Llm {
+        url: format!("{url}/v1"),
+        model: "gemma3".to_owned(),
+        ..Llm::default()
+    };
+    let model = language_model(&config).unwrap();
+    let vision = Reads {
+        image: true,
+        ..Reads::default()
+    };
+    assert_eq!(model.reads().await, vision);
+    // Une seule demande : le faux serveur n'en accepte pas deux.
+    assert_eq!(model.reads().await, vision);
+    assert!(model.takes_files() && model.online().is_none());
+    let request = request.await.unwrap();
+    assert!(request.starts_with(b"POST /api/show "));
+    assert_eq!(body(&request)["model"], "gemma3");
+
+    config.reads = Some(Reads::default());
+    assert_eq!(
+        language_model(&config).unwrap().reads().await,
+        Reads::default()
+    );
+    config.url = "https://api.exemple.com/v1".to_owned();
+    let online = language_model(&config).unwrap();
+    assert!(!online.takes_files());
+    assert_eq!(online.online().unwrap(), "api.exemple.com");
+    config.files = true;
+    assert!(language_model(&config).unwrap().takes_files());
 }

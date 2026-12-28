@@ -1,4 +1,5 @@
 use albertos_core::Error;
+use albertos_core::attachment::{Attachment, Reads, Sort};
 use albertos_core::config::Secret;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, ToolCall, ToolSpec, Usage,
@@ -10,7 +11,9 @@ use anthropic::types::messages::{
 };
 use anthropic::{ApiErrorKind, CallError, Client};
 use async_trait::async_trait;
-use serde_json::Value;
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
+use serde_json::{Value, json};
 
 /// Plafond d'une réponse, réflexion comprise ; les réponses parlées sont courtes.
 const MAX_TOKENS: i64 = 16_000;
@@ -58,6 +61,22 @@ impl LanguageModel for Claude {
             (tr!("Moteur"), tr!("Claude").to_owned()),
             (tr!("Modèle"), self.model.clone()),
         ]
+    }
+
+    async fn reads(&self) -> Reads {
+        let info = match self.client.models().retrieve(&self.model).await {
+            Ok(info) => serde_json::to_value(&info).unwrap_or_default(),
+            Err(error) => {
+                tracing::warn!(%error, "{}", tr!("capacités du modèle inconnues"));
+                return Reads::default();
+            }
+        };
+        let has = |name: &str| info["capabilities"][name]["supported"] == true;
+        Reads {
+            image: has("image_input"),
+            document: has("pdf_input"),
+            sound: false,
+        }
     }
 
     async fn complete(
@@ -157,6 +176,7 @@ fn encode(messages: &[Message]) -> Vec<MessageParam> {
         match message {
             Message::System(_) => {}
             Message::User(text) => encoded.push(MessageParam::user(text.as_str())),
+            Message::Files { files, note } => encoded.push(MessageParam::user(joined(files, note))),
             Message::Assistant { text, calls, state } => {
                 encoded.push(restore(state.as_ref()).unwrap_or_else(|| assistant(text, calls)));
             }
@@ -176,6 +196,28 @@ fn encode(messages: &[Message]) -> Vec<MessageParam> {
         encoded.push(MessageParam::user(results));
     }
     encoded
+}
+
+/// Les pièces, puis ce qu'il faut en dire.
+fn joined(files: &[Attachment], note: &str) -> Vec<ContentBlockParam> {
+    let blocks = files.iter().filter_map(|file| {
+        let kind = match file.sort {
+            Sort::Image => "image",
+            Sort::Document => "document",
+            Sort::Text | Sort::Sound => return None,
+        };
+        let source = json!({
+            "type": "base64",
+            "media_type": file.mime(),
+            "data": BASE64_STANDARD.encode(file.data.as_slice()),
+        });
+        serde_json::from_value(json!({ "type": kind, "source": source })).ok()
+    });
+    let mut blocks: Vec<ContentBlockParam> = blocks.collect();
+    if !note.is_empty() {
+        blocks.push(note.into());
+    }
+    blocks
 }
 
 fn restore(state: Option<&Value>) -> Option<MessageParam> {

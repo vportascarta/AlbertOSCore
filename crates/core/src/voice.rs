@@ -17,6 +17,7 @@ use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::time::{Instant, sleep, sleep_until, timeout};
 use wyoming::AudioFormat;
 
+use crate::attachment::Attachment;
 use crate::config::FollowUp;
 use crate::conversation::{Origin, StepKind, StepTrace, Trace};
 use crate::journal::Journal;
@@ -120,6 +121,8 @@ pub enum Command {
     Talk,
     /// Demande écrite.
     Ask(String),
+    /// Demande écrite, avec ses pièces jointes.
+    AskAbout(String, Vec<Attachment>),
     /// Arrête l'échange en cours.
     Stop,
     /// Écoute quelques secondes, puis rejoue ce qui a été entendu.
@@ -475,7 +478,9 @@ impl Session {
         loop {
             let (command, origin) = match next.take() {
                 Some((command, Some(origin))) => (command, origin),
-                Some((Command::Ask(text), None)) => (Command::Ask(text), Origin::Text),
+                Some((command @ (Command::Ask(_) | Command::AskAbout(..)), None)) => {
+                    (command, Origin::Text)
+                }
                 Some((command, None)) => (command, Origin::Button),
                 None => match self.idle(&mut commands, rested).await {
                     Some(start) => start,
@@ -562,7 +567,7 @@ impl Session {
     ) -> Option<(Command, Origin)> {
         let named = |command: Command| {
             let origin = match command {
-                Command::Ask(_) => Origin::Text,
+                Command::Ask(_) | Command::AskAbout(..) => Origin::Text,
                 Command::Talk | Command::Stop | Command::TestMicrophone => Origin::Button,
             };
             (command, origin)
@@ -736,8 +741,13 @@ impl Session {
         let voice = self.voice();
         // Une demande écrite n'ouvre pas le micro : la personne tape.
         let spoken_to = matches!(command, Command::Talk);
+        let mut files = Vec::new();
         let request = match command {
             Command::Ask(text) => text,
+            Command::AskAbout(text, given) => {
+                files = given;
+                text
+            }
             Command::Talk => {
                 let stt = voice.stt.ok_or_else(|| {
                     Error::config(tr!("Aucun service de transcription n'est configuré"))
@@ -759,7 +769,7 @@ impl Session {
         let Some(tts) = voice.tts else {
             let (end, ended) = oneshot::channel();
             let answer = async {
-                let answer = self.inner.assistant.ask(request, trace, None).await;
+                let answer = self.inner.assistant.ask(request, files, trace, None).await;
                 // Échoue si l'attente est déjà finie : même effet.
                 let _ = end.send(());
                 answer
@@ -773,7 +783,7 @@ impl Session {
         let answer = async move {
             self.inner
                 .assistant
-                .ask(request, trace, Some(&spoken))
+                .ask(request, files, trace, Some(&spoken))
                 .await
             // `spoken` est abandonné ici : la voix sait que la réponse est finie.
         };

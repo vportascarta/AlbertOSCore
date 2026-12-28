@@ -21,6 +21,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
 
+use crate::attachment::Reads;
 use crate::reminder::Kind;
 use crate::{Error, clock};
 
@@ -87,6 +88,44 @@ pub struct Llm {
     pub model: String,
     /// Clé d'API, vide pour un service local.
     pub api_key: Secret,
+    /// Ce que le modèle sait lire en plus du texte ; absent, c'est demandé à son service.
+    pub reads: Option<Reads>,
+    /// Confie les pièces jointes à ce service, même s'il est en ligne. Dans la maison, elles
+    /// lui sont toujours confiées.
+    pub files: bool,
+}
+
+/// Place d'un modèle dans la configuration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Slot {
+    /// Celui qui répond.
+    Main,
+    /// Celui qui prend le relais.
+    Fallback,
+    /// Celui qui décrit les images.
+    Images,
+}
+
+impl Slot {
+    /// Ses réglages, s'il en a.
+    #[must_use]
+    pub fn of(self, config: &Config) -> Option<&Llm> {
+        match self {
+            Self::Main => Some(&config.llm),
+            Self::Fallback => config.llm_fallback.as_ref(),
+            Self::Images => config.llm_images.as_ref(),
+        }
+    }
+
+    /// Ses réglages, à changer.
+    pub fn of_mut(self, config: &mut Config) -> Option<&mut Llm> {
+        match self {
+            Self::Main => Some(&mut config.llm),
+            Self::Fallback => config.llm_fallback.as_mut(),
+            Self::Images => config.llm_images.as_mut(),
+        }
+    }
 }
 
 impl Default for Llm {
@@ -96,6 +135,8 @@ impl Default for Llm {
             url: "http://localhost:11434/v1".to_owned(),
             model: "qwen3:8b".to_owned(),
             api_key: Secret::default(),
+            reads: None,
+            files: false,
         }
     }
 }
@@ -703,6 +744,8 @@ pub struct Config {
     pub llm: Llm,
     /// LLM de repli quand le principal est en panne.
     pub llm_fallback: Option<Llm>,
+    /// Modèle qui décrit les images à ceux qui ne les lisent pas.
+    pub llm_images: Option<Llm>,
     /// Transcription.
     pub stt: Speech,
     /// Synthèse.
@@ -757,6 +800,7 @@ impl Default for Config {
             instructions: String::new(),
             llm: Llm::default(),
             llm_fallback: None,
+            llm_images: None,
             stt: Speech::default(),
             tts: Speech::default(),
             wake: Wake::default(),
@@ -872,9 +916,9 @@ impl Config {
     /// Indique si la voix ou le texte part vers un service en ligne.
     #[must_use]
     pub fn is_online(&self) -> bool {
-        let fallback = self.llm_fallback.as_ref();
+        let others = [&self.llm_fallback, &self.llm_images];
         !is_local(&self.llm.url)
-            || fallback.is_some_and(|llm| !is_local(&llm.url))
+            || others.into_iter().flatten().any(|llm| !is_local(&llm.url))
             || [&self.stt, &self.tts]
                 .iter()
                 .any(|speech| !speech.address.is_empty() && !is_local(&speech.address))
