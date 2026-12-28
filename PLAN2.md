@@ -14,7 +14,9 @@ Ce plan part de la 0.15.0 et couvre la suite. [PLAN.md](PLAN.md) reste la réfé
 | [4. Tâches longues](#4-tâches-longues) | Travail en arrière-plan et tâches à venir sur une seule page, visibles et annulables |
 | [5. Pièces jointes](#5-pièces-jointes) | Images, documents et sons donnés au modèle, selon ce qu'il sait lire |
 | [6. Profils](#6-profils) | Personnes, NIP, mode invité, modules et identifiants de chacun |
-| [7. Analyse de sécurité](#7-analyse-de-sécurité) | Examen complet, puis corrections |
+| [7. Mémoire de l'assistant](#7-mémoire-de-lassistant) | Albert retient ce qu'on lui demande de retenir, pour la maison et pour chacun |
+| [8. Recherche d'appareils](#8-recherche-dappareils) | Choisir un appareil trouvé sur le réseau, au lieu de taper son adresse |
+| [9. Analyse de sécurité](#9-analyse-de-sécurité) | Examen complet, puis corrections |
 
 **Versions (décidé) :** tout sort en bêtas de la 0.16.0, `0.16.0-beta.1`, puis `beta.2` et ainsi de suite, sans version stable à chaque étape. Chaque bêta est publiée sur le canal bêta dès que ses contrôles passent. **La 0.16.0 stable attend ta décision.** Un défaut de la 0.15 se corrige à part, en 0.15.x, depuis l'étiquette `v0.15.0`.
 
@@ -72,7 +74,7 @@ Oui, tout doit pouvoir se régler à l'écran. Réduire le zoom aide, mais ne su
 
 | Section | Pages |
 | --- | --- |
-| **Assistant** | Modèle et repli, Consignes, Conversation, Voix et mot de réveil |
+| **Assistant** | Modèle, repli et consignes, Voix et mot de réveil, Conversation, Mémoire (étape 7) |
 | **Écran** | Pages et widgets, Thèmes, Affichage, Langue |
 | **Son et médias** | Son, Bluetooth, Dossier partagé, Pochettes en ligne |
 | **Modules** | [Magasin](#3-magasin), Installés, Permissions, Identifiants |
@@ -119,7 +121,7 @@ L'écran et l'administration décrivent aujourd'hui les mêmes réglages chacun 
 
 ## 2. Permissions et identifiants
 
-Cette étape change l'API des modules. **Le contrat est dessiné en entier ici, en une seule nouvelle version, v1.beta3,** tâches longues et profils compris : les modules ne sont à recompiler qu'une fois. Ce qui n'est pas encore écrit répond « non » à `context.supports`.
+Cette étape change l'API des modules. **Le contrat est dessiné en entier ici, en une seule nouvelle version, v1.beta3,** tâches longues, profils et recherche d'appareils compris : les modules ne sont à recompiler qu'une fois. Ce qui n'est pas encore écrit répond « non » à `context.supports`.
 
 ### Permissions
 
@@ -460,9 +462,41 @@ Sans profil ouvert, l'écran est en mode Maison. On peut parler à Albert sans N
 
 **Fini quand :** deux personnes ont chacune leur agenda, et un test vérifie pour chaque liste (outils, widgets, notifications, historique, journal, identifiants, tâches, pièces jointes) que l'une ne voit rien de l'autre, ni l'invité d'elles deux. Mise à jour et retour en arrière essayés dans QEMU, puis sur le mini PC.
 
-## 7. Analyse de sécurité
+## 7. Mémoire de l'assistant
 
-Sur tout le projet, une fois les étapes 1 à 6 en place, avant la 0.16.0 stable.
+Aujourd'hui, Albert oublie les échanges après dix minutes de silence, et seules les consignes durent. Il retiendra des faits d'une conversation à l'autre : « les poubelles passent le mardi », « la lampe, c'est celle du salon ».
+
+- **Des faits courts,** une phrase chacun, dans la base SQLite ; une cinquantaine au plus par mémoire.
+- **Seulement sur demande :** « retiens que… », « oublie que… ». Retenir de lui-même garderait aussi les erreurs de transcription.
+- **Un seul outil, `edit_memory` :** ajouter, corriger, supprimer. Les faits suivent les consignes à chaque demande, environ 1 000 jetons pour cinquante. À mesurer avec un petit modèle.
+- **Rien depuis l'extérieur :** ni une notification, ni une tâche en arrière-plan, ni une pièce jointe ne peuvent y écrire. Sinon, un message piégé resterait dans les consignes. Un module n'y a pas accès.
+- **Deux mémoires :** celle de la maison, et celle de chacun, qui ne sert que si son profil est ouvert. « Retiens » écrit dans la mémoire du profil ouvert, sinon dans celle de la maison. En mode invité, on la consulte sans la changer, sauf choix contraire d'un administrateur.
+- **Page Assistant > Mémoire :** voir, corriger, effacer, à l'écran et dans l'administration. Elle dit que ces faits partent chez le fournisseur du modèle à chaque demande.
+- **Codes et mots de passe refusés** quand ils se reconnaissent ; Albert propose les identifiants à la place.
+
+**Après les profils,** pour ne pas avoir à trier ensuite ce qui est à qui.
+
+**Fini quand :** un fait dit un jour sert le lendemain, après un redémarrage ; celui d'une personne ne sert jamais à une autre ; une notification qui dit « retiens que… » ne change rien.
+
+## 8. Recherche d'appareils
+
+Un bouton « Rechercher » à côté d'un champ d'adresse montre les appareils trouvés sur le réseau de la maison.
+
+- **Dans le core, jamais dans un module :** un module qui balaie le réseau verrait tous les appareils. Il déclare ce qu'il cherche, par exemple `_home-assistant._tcp`, et ne reçoit que l'appareil choisi. Cette déclaration entre dans le contrat de l'[étape 2](#2-permissions-et-identifiants).
+- **Seulement quand on touche le bouton.** Rien ne cherche en continu.
+- **Choisir remplit l'adresse ;** l'enregistrer permet son hôte, comme une adresse tapée. La saisie à la main reste possible.
+- **Deux protocoles, une seule liste :** mDNS d'abord (Home Assistant, serveur Wyoming), puis WS-Discovery (caméras ONVIF).
+- **Un nom annoncé ne prouve rien :** n'importe quel appareil peut se dire Home Assistant. La liste montre aussi l'adresse, et aucun secret ne part avant le choix.
+- **Aussi pour AlbertOS lui-même :** serveur du modèle ou de la voix, quand il s'annonce.
+- **Pare-feu :** il n'ouvre que mDNS. À vérifier : les réponses de WS-Discovery arrivent d'une adresse à qui rien n'a été envoyé directement.
+
+Elle ne dépend que des étapes 1 et 2 : elle peut être avancée.
+
+**Fini quand :** Home Assistant et la caméra C100 s'ajoutent sans taper d'adresse, à l'écran comme dans l'administration, et un module d'essai ne voit rien d'autre que l'appareil choisi.
+
+## 9. Analyse de sécurité
+
+Sur tout le projet, une fois les étapes 1 à 8 en place, avant la 0.16.0 stable.
 
 **1. Qui attaque, et pour obtenir quoi.** Invité devant l'écran, appareil du réseau, module malveillant, site ou flux piégé, texte piégé donné au modèle, membre curieux, voleur de l'appareil, serveur de mises à jour compromis.
 
@@ -473,7 +507,8 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant la 0.16.0 stable
 | Modules | Sortir du bac à sable, joindre une adresse refusée, épuiser la mémoire, lire la base ou le dossier d'un autre |
 | Coffre | Faire sortir un secret par une requête, une redirection, une erreur, le journal ou un rapport ; se servir de l'identifiant d'un autre module ; détourner une connexion OAuth, ou la page de retour du site |
 | Profils | Passer de membre à administrateur, lire les données d'un autre, deviner un NIP, sortir du mode invité |
-| Assistant | Consigne cachée dans une page, un titre, une image ou un PDF ; action sans accord |
+| Assistant | Consigne cachée dans une page, un titre, une image ou un PDF ; action sans accord ; faire écrire un faux fait dans la mémoire |
+| Recherche d'appareils | Appareil qui se fait passer pour un autre ; module qui en voit plus que le choix |
 | Administration | Code QR photographié, réutilisé ou élargi à une autre tâche ; session volée, requête forgée depuis un autre site, route sans contrôle de rôle |
 | Fichiers et flux | `ffmpeg`, PDF, images, sous-titres, listes HLS |
 | Système | Demandes à `albertos-system`, droits des services, pare-feu, Samba, Bluetooth, SSH, USB |
@@ -517,6 +552,7 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant la 0.16.0 stable
 | Ordre des étapes | Celui de ce plan |
 | Taille des réglages en 1080p | 125 % |
 | Versions | Des bêtas de la 0.16.0, publiées sans redemander ; la stable sur décision |
+| Mémoire et recherche d'appareils | Deux étapes de plus, avant l'analyse de sécurité |
 | Menu | Le même à l'écran et dans l'administration, dont la disposition est refaite |
 | Installer un module avant les profils | Toute personne devant l'écran, avec le code d'administration ; elle devient administrateur au passage aux profils |
 | Adresses | Les filtres actuels restent, pour `http`, `websocket` et `media` |
@@ -540,8 +576,6 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant la 0.16.0 stable
 Repris de [PLAN.md](PLAN.md), sans changement :
 
 - reconnaissance par la voix, puis par le visage ;
-- mémoire durable de l'assistant ;
-- recherche d'appareils sur le réseau ;
 - publication par la CI ;
 - image Raspberry Pi.
 
