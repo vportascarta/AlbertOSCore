@@ -28,7 +28,7 @@ const pages = {
   complements: { render: settings.online },
   modules: { render: settings.modules, alone: true },
   permissions: { render: settings.permissions },
-  identifiants: { render: credentials },
+  identifiants: { render: (root) => { const stop = credentials(root); settings.accounts(root); return stop; } },
   magasin: { render: settings.store, alone: true },
   notifications: { render: settings.notices },
   taches: { render: tasks },

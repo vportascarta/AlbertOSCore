@@ -226,6 +226,18 @@ msgstr "Autorizza: {title}"
 msgid "Autoriser ce module"
 msgstr "Autorizza questo modulo"
 
+msgid "Autre service : adresse"
+msgstr "Altro servizio: indirizzo"
+
+msgid "Autre service : clé"
+msgstr "Altro servizio: chiave"
+
+msgid "Autre service : nom"
+msgstr "Altro servizio: nome"
+
+msgid "Autre service : numéro d’application"
+msgstr "Altro servizio: numero di applicazione"
+
 msgid "Autre service compatible OpenAI"
 msgstr "Altro servizio compatibile con OpenAI"
 
@@ -316,6 +328,9 @@ msgstr "Questo modulo è appena cambiato: rileggi che cosa chiede"
 msgid "Ce modèle n’est pas proposé"
 msgstr "Questo modello non è proposto"
 
+msgid "Ce n’est pas le même compte : reconnecte {name}"
+msgstr "Non è lo stesso account: ricollega {name}"
+
 msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 msgstr "Che cosa ricordare, breve: «Portare fuori la spazzatura»"
 
@@ -331,6 +346,9 @@ msgstr "Ciò che invia e riceve."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "Cosa può fare. Puoi cambiare idea in qualsiasi momento."
 
+msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
+msgstr "Quello che il modulo chiede. Il servizio segue la norma OpenID Connect."
+
 msgid "Certificat de l'administration indisponible"
 msgstr "Certificato dell'amministrazione non disponibile"
 
@@ -342,6 +360,9 @@ msgstr "Questo dispositivo non si configura da qui"
 
 msgid "Cette confirmation a expiré"
 msgstr "Questa conferma è scaduta"
+
+msgid "Cette connexion n’a pas commencé ici, ou elle a expiré : recommence"
+msgstr "Questo accesso non è iniziato qui, o è scaduto: ricomincia"
 
 msgid "Cette conversation n’est plus gardée"
 msgstr "Questa conversazione non è più conservata"
@@ -730,6 +751,15 @@ msgstr "Capisce le tue richieste e sceglie gli strumenti."
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Deve saper chiamare strumenti ed essere già scaricato in Ollama."
 
+msgid "Il lui manque des droits, ou il est à reconnecter."
+msgstr "Gli mancano dei diritti, o va ricollegato."
+
+msgid "Il manque des droits à ce compte : repasse par la page du service"
+msgstr "A questo account mancano dei diritti: ripassa dalla pagina del servizio"
+
+msgid "Il manque des droits, à accepter sur la page du service : {scopes}"
+msgstr "Mancano dei diritti, da accettare sulla pagina del servizio: {scopes}"
+
 msgid "Il manque encore quelque chose."
 msgstr "Manca ancora qualcosa."
 
@@ -766,8 +796,14 @@ msgstr "Immagine: {path}"
 msgid "Image illisible : {alt}"
 msgstr "Immagine illeggibile: {alt}"
 
+msgid "Indique d’abord le numéro d’application Microsoft, dans Identifiants"
+msgstr "Indica prima il numero di applicazione Microsoft, in Credenziali"
+
 msgid "Indique l’adresse des versions pour voir les modules offerts."
 msgstr "Indica l’indirizzo delle versioni per vedere i moduli disponibili."
+
+msgid "Inscrit dans Microsoft Entra, pour Outlook et les autres."
+msgstr "Registrato in Microsoft Entra, per Outlook e gli altri."
 
 msgid "Installer"
 msgstr "Installa"
@@ -976,8 +1012,14 @@ msgstr "Il servizio ha troncato la risposta"
 msgid "Le service a interrompu la réponse"
 msgstr "Il servizio ha interrotto la risposta"
 
+msgid "Le service a refusé ce compte"
+msgstr "Il servizio ha rifiutato questo account"
+
 msgid "Le service a refusé la demande"
 msgstr "Il servizio ha rifiutato la richiesta"
+
+msgid "Le service du compte ne répond pas"
+msgstr "Il servizio dell’account non risponde"
 
 msgid "Le service envoie une réponse démesurée"
 msgstr "Il servizio invia una risposta smisurata"
@@ -999,6 +1041,9 @@ msgstr "Il servizio rifiuta la chiave API"
 
 msgid "Le service vocal ne répond pas correctement"
 msgstr "Il servizio vocale non risponde correttamente"
+
+msgid "Le service « {name} » n’est pas réglé, dans Identifiants"
+msgstr "Il servizio «{name}» non è impostato, in Credenziali"
 
 msgid "Le téléchargement a échoué."
 msgstr "Il download non è riuscito."
@@ -1092,6 +1137,9 @@ msgstr "Microfono integrato"
 
 msgid "Microcode"
 msgstr "Microcodice"
+
+msgid "Microsoft : numéro d’application"
+msgstr "Microsoft: numero di applicazione"
 
 msgid "Minutes à ajouter, pour extend"
 msgstr "Minuti da aggiungere, per extend"
@@ -1447,8 +1495,17 @@ msgstr "Ricerca in corso…"
 msgid "Reconnaître les morceaux sans titre"
 msgstr "Riconoscere i brani senza titolo"
 
+msgid "Reconnecte {name}"
+msgstr "Ricollega {name}"
+
+msgid "Reconnecter"
+msgstr "Ricollega"
+
 msgid "Refuser"
 msgstr "Rifiuta"
+
+msgid "Relier un compte"
+msgstr "Collega un account"
 
 msgid "Relié"
 msgstr "Collegato"
@@ -1552,6 +1609,9 @@ msgstr "Senza, questo modulo si ferma."
 msgid "Savoir où est la maison, telle que tu l’as indiquée."
 msgstr "Sapere dov’è la casa, come l’hai indicata."
 
+msgid "Se connecter"
+msgstr "Connetti"
+
 msgid "Se lisent de près : ils peuvent être plus petits."
 msgstr "Si leggono da vicino: possono essere più piccole."
 
@@ -1579,6 +1639,9 @@ msgstr "Servizio"
 msgid "Services"
 msgstr "Servizi"
 
+msgid "Services de comptes en ligne"
+msgstr "Servizi di account online"
+
 msgid "Ses réglages, ses jetons et ses données partent avec lui."
 msgstr "Le sue impostazioni, i suoi token e i suoi dati se ne vanno con lui."
 
@@ -1590,6 +1653,9 @@ msgstr "Solo i moduli firmati da AlbertOS, e se la nuova versione non chiede nul
 
 msgid "Seulement si la personne demande une répétition"
 msgstr "Solo se la persona chiede una ripetizione"
+
+msgid "Seulement si le service en demande une."
+msgstr "Solo se il servizio la chiede."
 
 msgid "Shazam entend un autre morceau, sa pochette est ignorée"
 msgstr "Shazam sente un altro brano, la sua copertina è ignorata"
@@ -1728,6 +1794,9 @@ msgstr "Trovato, senza riprodurre nulla: "
 
 msgid "Tu m’as signalé : « {body} » Que peut-on faire ?"
 msgstr "Mi hai segnalato: «{body}» Che cosa si può fare?"
+
+msgid "Tu te connectes sur la page du service. AlbertOS ne voit pas ton mot de passe."
+msgstr "Accedi sulla pagina del servizio. AlbertOS non vede la tua password."
 
 msgid "Tuile"
 msgstr "Riquadro"
@@ -1882,6 +1951,9 @@ msgstr "amministrazione aperta"
 msgid "administration, code, SSH, certificat, empreinte"
 msgstr "amministrazione, codice, SSH, certificato, impronta"
 
+msgid "adresse de service refusée : {address}"
+msgstr "indirizzo del servizio rifiutato: {address}"
+
 msgid "adresse incomplète : {address}"
 msgstr "indirizzo incompleto: {address}"
 
@@ -1942,6 +2014,9 @@ msgstr "nessun contenuto in questa cartella"
 msgid "aucun téléphone n’est relié"
 msgstr "nessun telefono è collegato"
 
+msgid "aucune adresse de site réglée"
+msgstr "nessun indirizzo del sito impostato"
+
 msgid "aucune entrée ligne n’est choisie dans les réglages"
 msgstr "nessun ingresso di linea è scelto nelle impostazioni"
 
@@ -1989,6 +2064,9 @@ msgstr "canale non dichiarato: {channel}"
 
 msgid "carte vide : donne « body » ou « columns » et « rows »"
 msgstr "scheda vuota: dai «body», oppure «columns» e «rows»"
+
+msgid "ce compte ne peut pas servir vers ces adresses"
+msgstr "questo account non può servire verso questi indirizzi"
 
 msgid "ce fichier contient un autre module que {expected}"
 msgstr "questo file contiene un modulo diverso da {expected}"
@@ -2073,6 +2151,18 @@ msgstr "compatibile con OpenAI ({host})"
 
 msgid "compilation du module arrêtée"
 msgstr "compilazione del modulo interrotta"
+
+msgid "compte en ligne : retrait non transmis au service"
+msgstr "account online: rimozione non trasmessa al servizio"
+
+msgid "compte en ligne : échange refusé"
+msgstr "account online: scambio rifiutato"
+
+msgid "compte en ligne : état non noté"
+msgstr "account online: stato non annotato"
+
+msgid "compte perdu non signalé"
+msgstr "account perso non segnalato"
 
 msgid "configuration fautive non mise de côté"
 msgstr "configurazione errata non messa da parte"
@@ -2485,6 +2575,9 @@ msgstr "il modulo si è fermato"
 msgid "le service a fermé la connexion"
 msgstr "il servizio ha chiuso la connessione"
 
+msgid "le service du compte refuse : HTTP {status} {code}"
+msgstr "il servizio dell’account rifiuta: HTTP {status} {code}"
+
 msgid "le téléphone n'a pas obéi"
 msgstr "il telefono non ha obbedito"
 
@@ -2815,6 +2908,9 @@ msgstr "risposta"
 msgid "réponse du module illisible"
 msgstr "risposta del modulo illeggibile"
 
+msgid "réponse illisible du service du compte"
+msgstr "risposta illeggibile del servizio dell’account"
+
 msgid "réponse trop longue : ajoute LIMIT à la requête"
 msgstr "risposta troppo lunga: aggiungi LIMIT alla query"
 
@@ -3103,6 +3199,9 @@ msgstr "{name} è assente"
 msgid "{name} est annulé."
 msgstr "Annullato: {name}."
 
+msgid "{name} est déjà relié : choisis « Compléter » à côté de son nom"
+msgstr "{name} è già collegato: scegli «Completa» accanto al suo nome"
+
 msgid "{name} est en pause, il reste {left}."
 msgstr "{name} è in pausa, restano {left}."
 
@@ -3156,6 +3255,9 @@ msgstr "{rows} righe restituite, {changed} modificate"
 
 msgid "{sent} octets envoyés, {received} reçus, HTTP {status}"
 msgstr "{sent} byte inviati, {received} ricevuti, HTTP {status}"
+
+msgid "{service} ne veut plus de ce compte. Reconnecte-le dans Réglages > Identifiants."
+msgstr "{service} non accetta più questo account. Ricollegalo in Impostazioni > Credenziali."
 
 msgid "{signal} sur 4"
 msgstr "{signal} su 4"

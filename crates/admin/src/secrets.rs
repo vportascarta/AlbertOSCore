@@ -46,6 +46,10 @@ pub(crate) fn restore(
             forget(key);
         }
     }
+    let issuer = |config: &Value| config["accounts"]["server"]["issuer"].clone();
+    if issuer(&value) != issuer(&current) {
+        forget(&mut value["accounts"]["server"]["secret"]);
+    }
     let mut none = Map::new();
     for (id, module) in value["modules"].as_object_mut().unwrap_or(&mut none) {
         let before = &current["modules"][id.as_str()];
@@ -118,6 +122,7 @@ fn visit(value: &mut Value, modules: &[Status], hide: &mut impl FnMut(&mut Value
     }
     hide(&mut value["admin"]["code"]);
     hide(&mut value["share"]["password"]);
+    hide(&mut value["accounts"]["server"]["secret"]);
     let empty = Map::new();
     let configured = value["modules"].as_object_mut();
     for (id, module) in configured.unwrap_or(&mut empty.clone()) {

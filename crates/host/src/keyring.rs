@@ -10,10 +10,11 @@ use albertos_core::Error;
 use albertos_core::config::{Channel, Secret};
 use albertos_core::reach::Reach;
 use albertos_core::reminder::{Button, Post, Reminders, wall};
-use albertos_core::vault::{Content, Kind, Need, Vault};
+use albertos_core::vault::{Content, Credential, Kind, Need, Vault};
 use albertos_i18n::tr;
 use serde::Serialize;
 
+use crate::accounts::Accounts;
 use crate::permission::{HOUSE, Touch};
 
 /// Secret saisi dans les réglages du module, ou prêté le temps d'un appel.
@@ -32,6 +33,8 @@ pub(crate) struct Own {
 pub(crate) struct Found {
     pub(crate) content: Content,
     pub(crate) reach: Reach,
+    /// Compte en ligne : son jeton d'accès reste à demander, avec ces droits.
+    pub(crate) account: Option<Vec<String>>,
 }
 
 /// Ce qu'un identifiant montre au module.
@@ -68,6 +71,7 @@ pub(crate) struct Keyring {
     pub(crate) source: String,
     pub(crate) own: Vec<Own>,
     pub(crate) vault: Option<Vault>,
+    pub(crate) accounts: Option<Accounts>,
     pub(crate) needs: Needs,
 }
 
@@ -88,6 +92,7 @@ impl Keyring {
                     secret: own.secret.clone(),
                 },
                 reach: own.reach.clone(),
+                account: None,
             });
         }
         let vault = self.vault()?;
@@ -98,14 +103,28 @@ impl Keyring {
         if !first.credential.ready {
             return Err(Refusal::Expired);
         }
-        let hosts = loans.flat_map(|loan| loan.need.hosts);
-        let reach = Reach::new(first.need.hosts.iter().cloned().chain(hosts));
+        let (mut hosts, mut scopes) = (first.need.hosts, first.need.scopes);
+        for loan in loans {
+            hosts.extend(loan.need.hosts);
+            scopes.extend(loan.need.scopes);
+        }
         if let Err(error) = vault.touch(id, wall()) {
             tracing::debug!(%error, "{}", tr!("dernier usage non noté"));
         }
+        if first.credential.kind == Kind::Account {
+            return Ok(Found {
+                content: Content {
+                    username: first.content.username,
+                    secret: Secret::default(),
+                },
+                reach: Reach::new(hosts),
+                account: Some(scopes),
+            });
+        }
         Ok(Found {
             content: first.content,
-            reach,
+            reach: Reach::new(hosts),
+            account: None,
         })
     }
 
@@ -153,6 +172,10 @@ impl Keyring {
         why: String,
         gesture: bool,
     ) -> Result<String, Refusal> {
+        if need.kind == Kind::Account && !Accounts::accepts(&need) {
+            let wrong = tr!("ce compte ne peut pas servir vers ces adresses");
+            return Err(Refusal::Failed(wrong.to_owned()));
+        }
         let vault = self.vault()?;
         let loans = vault.loans(&self.module)?;
         let wanted = |known: &Need| {
@@ -206,6 +229,8 @@ pub(crate) enum Choice {
 }
 
 const CHANNEL: &str = "credential";
+/// Début du nom d'une notification de compte perdu.
+const LOST: &str = "perdu/";
 const USE: &str = "host-lend:";
 const OPEN: &str = "host-choose:";
 const REFUSE: &str = "cancel-lend:";
@@ -261,7 +286,9 @@ impl Needs {
         let mut token = [0; 16];
         getrandom::fill(&mut token).map_err(|error| Refusal::Failed(error.to_string()))?;
         let token = crate::modules::digest(&token);
-        let fitting = vault.fitting("", &need)?.into_iter().next();
+        // Un compte à qui il manque un droit repasse d'abord par la page du service.
+        let mut fitting = vault.fitting("", &need)?.into_iter();
+        let fitting = fitting.find(|known| known.covers(&need));
         let id = format!("{module}/{}", need.name);
         let mut buttons = Vec::new();
         if let Some(known) = &fitting {
@@ -356,6 +383,34 @@ impl Needs {
                 .withdraw(HOUSE, CHANNEL, &format!("{module}/{need}")),
         );
         Some(wanting)
+    }
+
+    /// Prévient que le compte `credential` est à reconnecter.
+    pub(crate) fn tell_lost(&self, credential: &Credential) {
+        let post = Post {
+            module: HOUSE.to_owned(),
+            source: "AlbertOS".to_owned(),
+            channel: CHANNEL.to_owned(),
+            topic: String::new(),
+            id: format!("{LOST}{}", credential.id),
+            title: tr!("Reconnecte {name}", name = credential.label),
+            body: tr!(
+                "{service} ne veut plus de ce compte. Reconnecte-le dans Réglages > Identifiants.",
+                service = credential.service
+            ),
+            ..Post::default()
+        };
+        if let Err(error) = self.reminders.post(post, &Channel::default()) {
+            tracing::warn!(%error, "{}", tr!("compte perdu non signalé"));
+        }
+    }
+
+    /// Le compte `id` marche de nouveau : retire la notification.
+    pub(crate) fn found(&self, id: &str) {
+        drop(
+            self.reminders
+                .withdraw(HOUSE, CHANNEL, &format!("{LOST}{id}")),
+        );
     }
 
     /// Oublie tout de `module`.

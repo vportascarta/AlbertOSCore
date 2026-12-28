@@ -13,7 +13,7 @@ use albertos_core::reach::Reach;
 use albertos_core::reminder::{Post, Reminders};
 use albertos_core::theme;
 use albertos_core::tool::{ToolOutput, ToolProvider};
-use albertos_core::vault::Vault;
+use albertos_core::vault::{Kind as Sort, Vault};
 use albertos_core::widget::{Action, CONSENT, Tone, Widget};
 use albertos_core::{Error, Event};
 use albertos_i18n::tr;
@@ -26,6 +26,7 @@ use tokio::sync::{Notify, mpsc, oneshot};
 use url::Url;
 use wasmtime::component::Component;
 
+use crate::accounts::{Accounts, Linked};
 use crate::contract::{Contract, Support};
 use crate::instance::{Limits, MAX_UNKNOWN, Notifier, Runtime, Stage};
 use crate::keyring::{Choice, Keyring, Needs, Own, Wanting};
@@ -221,6 +222,7 @@ struct Inner {
     shelves: Shelves,
     /// Coffre des identifiants, s'il s'est ouvert.
     vault: OnceLock<Vault>,
+    accounts: OnceLock<Accounts>,
     uses: Uses,
     questions: Questions,
     needs: Needs,
@@ -268,6 +270,7 @@ impl Modules {
             inner: Arc::new(Inner {
                 shelves: Shelves::new(&folder),
                 vault: OnceLock::new(),
+                accounts: OnceLock::new(),
                 uses: Uses::new(journal.database().cloned()),
                 questions: Questions::new(reminders.clone()),
                 needs: Needs::new(reminders.clone()),
@@ -301,6 +304,29 @@ impl Modules {
         drop(self.inner.vault.set(vault));
     }
 
+    /// Donne aux modules les comptes en ligne ; à faire avant [`Modules::watch`].
+    pub fn set_accounts(&self, accounts: Accounts) {
+        let needs = self.inner.needs.clone();
+        accounts.on_lost(move |credential| needs.tell_lost(credential));
+        drop(self.inner.accounts.set(accounts));
+    }
+
+    /// Prête un compte tout juste relié au module qui l'attendait, ou prévient ceux qui s'en
+    /// servent déjà qu'il marche de nouveau.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le module n'attend plus rien.
+    pub fn linked(&self, linked: &Linked) -> Result<(), Error> {
+        let (asking, id) = (&linked.asking, &linked.credential);
+        self.inner.needs.found(id);
+        self.alter(id, |_vault| Ok(()))?;
+        if asking.module.is_empty() {
+            return Ok(());
+        }
+        self.lend(&asking.module, &asking.need, id)
+    }
+
     /// Dit comment enregistrer une permission accordée ou refusée sur une notification.
     pub fn on_consent(&self, decide: impl Fn(&str, Permission, Consent) + Send + Sync + 'static) {
         drop(self.inner.decide.set(Box::new(decide)));
@@ -325,6 +351,12 @@ impl Modules {
             .find(|wanting| wanting.module == module && wanting.need.name == need)
             .ok_or_else(gone)?;
         let vault = self.inner.vault.get().ok_or_else(gone)?;
+        let known = vault.read(credential)?.0;
+        if known.kind == Sort::Account && !known.covers(&wanting.need) {
+            return Err(Error::tool(tr!(
+                "Il manque des droits à ce compte : repasse par la page du service"
+            )));
+        }
         vault.lend(credential, module, &wanting.need)?;
         self.inner.needs.settle(module, need);
         self.tell(
@@ -658,6 +690,14 @@ impl Modules {
         // Arrêté, il ne peut plus rien y écrire.
         self.inner.shelves.erase(id)?;
         if let Some(vault) = self.inner.vault.get() {
+            if let Some(accounts) = self.inner.accounts.get() {
+                // Ce que lui seul utilisait part avec lui, chez le service aussi.
+                for known in vault.list("")? {
+                    if known.modules == [id] {
+                        tokio::spawn(accounts.revoke(&known.id));
+                    }
+                }
+            }
             vault.forget(id)?;
         }
         self.inner.changed.notify_one();
@@ -952,6 +992,7 @@ impl Modules {
                 source: source.clone(),
                 own: own_keys(manifest, settings, &reach),
                 vault: self.inner.vault.get().cloned(),
+                accounts: self.inner.accounts.get().cloned(),
                 needs: self.inner.needs.clone(),
             },
             recorder: self.inner.journal.recorder(id, secrets),

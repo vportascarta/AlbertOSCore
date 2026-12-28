@@ -3,11 +3,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use albertos_admin::pass::{Field, Task};
+use albertos_admin::pass::{Connect, Field, Task};
 use albertos_admin::{Backend, Supply};
 use albertos_core::config::{Config, Secret};
 use albertos_core::vault::{Content, Credential, Kind};
-use albertos_host::{SettingKind, Wanting};
+use albertos_host::{Asking, SettingKind, Wanting};
 use albertos_i18n::tr;
 
 use super::{Context, Group, Input, Row, Tone, enter, inside, phone, when};
@@ -87,6 +87,28 @@ fn fields(kind: Kind, named: bool) -> Vec<Row> {
     })
 }
 
+/// Ouvre un compte sur la page de son service, depuis un téléphone : l'écran n'a pas de
+/// navigateur.
+fn connect(service: &str, label: &str, asking: Asking) -> Row {
+    let task = Task {
+        title: service.to_owned(),
+        about: tr!(
+            "Tu te connectes sur la page du service. AlbertOS ne voit pas ton mot de passe."
+        )
+        .to_owned(),
+        connect: Some(Connect {
+            service: service.to_owned(),
+            asking,
+        }),
+        ..Task::default()
+    };
+    Row::button(label, tr!("Avec un téléphone"), move |context| {
+        phone::ask(context, task.clone(), |context, _| {
+            enter(context, Vec::new());
+        });
+    })
+}
+
 /// Les mêmes champs, à remplir tous ensemble sur un téléphone.
 fn by_phone(
     kind: Kind,
@@ -124,6 +146,7 @@ fn by_phone(
         title: title.to_owned(),
         about,
         fields,
+        connect: None,
     };
     let done = Rc::new(done);
     let label = tr!("Plus facile avec un vrai clavier");
@@ -189,6 +212,15 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
     let known = control.fitting(need);
     if !known.is_empty() {
         let rows = known.into_iter().map(|known| {
+            if need.kind == Kind::Account && !known.covers(need) {
+                let asking = Asking {
+                    module: wanting.module.clone(),
+                    need: need.name.clone(),
+                    credential: known.id,
+                };
+                let row = connect(&need.service, &known.label, asking);
+                return row.hint(tr!("Il lui manque des droits, ou il est à reconnecter."));
+            }
             let (module, name, id) = (wanting.module.clone(), need.name.clone(), known.id);
             Row::button(known.label, tr!("Utiliser"), move |context| {
                 let supply = Supply::Known { id: id.clone() };
@@ -203,6 +235,15 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
         groups.push(Group::new(tr!("Déjà enregistrés"), rows.collect()));
     }
     if need.kind == Kind::Account {
+        let asking = Asking {
+            module: wanting.module.clone(),
+            need: need.name.clone(),
+            credential: String::new(),
+        };
+        let rows = vec![connect(&need.service, tr!("Se connecter"), asking)];
+        groups.push(Group::new(tr!("Relier un compte"), rows).about(tr!(
+            "Tu te connectes sur la page du service. AlbertOS ne voit pas ton mot de passe."
+        )));
         return groups;
     }
     let (kind, title) = (need.kind, need.service.clone());
@@ -272,6 +313,14 @@ fn detail(known: &Credential, names: &dyn Fn(&str) -> String) -> Vec<Group> {
             "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
         )),
     );
+    if known.kind == Kind::Account {
+        let asking = Asking {
+            credential: known.id.clone(),
+            ..Asking::default()
+        };
+        let row = connect(&known.service, tr!("Reconnecter"), asking);
+        rows.insert(0, if known.ready { row } else { row.main() });
+    }
     let mut groups = vec![Group::new(known.label.as_str(), rows)];
     if known.kind == Kind::Account {
         return groups;
@@ -294,6 +343,53 @@ fn detail(known: &Credential, names: &dyn Fn(&str) -> String) -> Vec<Group> {
         "Ce qui est enregistré ne se relit pas, mais se remplace pour tous les modules à la fois."
     )));
     groups
+}
+
+/// Services où l'on peut ouvrir un compte.
+fn services(config: &Config) -> Group {
+    let accounts = &config.accounts;
+    let rows = vec![
+        Row::text(
+            tr!("Microsoft : numéro d’application"),
+            accounts.microsoft.as_str(),
+            |config, text| text.clone_into(&mut config.accounts.microsoft),
+        )
+        .hint(tr!(
+            "Inscrit dans Microsoft Entra, pour Outlook et les autres."
+        )),
+        Row::text(
+            tr!("Autre service : nom"),
+            accounts.server.name.as_str(),
+            |config, text| text.clone_into(&mut config.accounts.server.name),
+        )
+        .hint(tr!(
+            "Celui que le module demande. Le service suit la norme OpenID Connect."
+        )),
+        Row::text(
+            tr!("Autre service : adresse"),
+            accounts.server.issuer.as_str(),
+            |config, text| {
+                // La clé ne suit pas vers un autre serveur.
+                if config.accounts.server.issuer != text {
+                    config.accounts.server.secret = Secret::default();
+                }
+                text.clone_into(&mut config.accounts.server.issuer);
+            },
+        )
+        .example("https://comptes.exemple.ca"),
+        Row::text(
+            tr!("Autre service : numéro d’application"),
+            accounts.server.client.as_str(),
+            |config, text| text.clone_into(&mut config.accounts.server.client),
+        ),
+        Row::secret(
+            tr!("Autre service : clé"),
+            &accounts.server.secret,
+            |config, key| config.accounts.server.secret = key,
+        )
+        .hint(tr!("Seulement si le service en demande une.")),
+    ];
+    Group::new(tr!("Services de comptes en ligne"), rows).advanced()
 }
 
 /// Secrets saisis dans les réglages d'un module : ils y restent, et cette page les rappelle.
@@ -408,6 +504,7 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
     groups.push(Group::new(tr!("Gardés par AlbertOS"), rows).about(tr!(
         "Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."
     )));
+    groups.push(services(config));
     let own = elsewhere(control, config);
     if !own.is_empty() {
         groups.push(

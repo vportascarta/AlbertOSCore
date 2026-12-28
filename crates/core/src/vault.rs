@@ -30,7 +30,8 @@ PRAGMA secure_delete = ON;
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS credentials (
     id TEXT PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, service TEXT NOT NULL,
-    label TEXT NOT NULL, sealed BLOB NOT NULL, ready INTEGER NOT NULL, used INTEGER) STRICT;
+    label TEXT NOT NULL, sealed BLOB NOT NULL, ready INTEGER NOT NULL, used INTEGER,
+    scopes TEXT NOT NULL DEFAULT '[]') STRICT;
 CREATE TABLE IF NOT EXISTS loans (
     module TEXT NOT NULL, need TEXT NOT NULL,
     credential TEXT NOT NULL REFERENCES credentials (id) ON DELETE CASCADE,
@@ -111,8 +112,23 @@ pub struct Credential {
     pub ready: bool,
     /// Dernier usage, en millisecondes depuis 1970.
     pub used: Option<u64>,
+    /// Droits accordés par le service, pour un compte en ligne.
+    pub scopes: Vec<String>,
     /// Modules qui s'en servent.
     pub modules: Vec<String>,
+}
+
+impl Credential {
+    /// Vrai s'il peut servir à `need` tel quel : connecté, avec tous les droits voulus.
+    #[must_use]
+    pub fn covers(&self, need: &Need) -> bool {
+        let has = |scope: &String| {
+            self.scopes
+                .iter()
+                .any(|own| own.eq_ignore_ascii_case(scope))
+        };
+        self.ready && (self.kind != Kind::Account || need.scopes.iter().all(has))
+    }
 }
 
 /// Identifiant permis à un module, prêt à servir.
@@ -314,7 +330,7 @@ impl Vault {
         let connection = self.lock();
         let mut query = connection
             .prepare(
-                "SELECT id, owner, kind, service, label, ready, used FROM credentials
+                "SELECT id, owner, kind, service, label, ready, used, scopes FROM credentials
                  WHERE owner = ? ORDER BY service, label, id",
             )
             .map_err(broken)?;
@@ -324,6 +340,42 @@ impl Vault {
             credential.modules = users(&connection, &credential.id)?;
         }
         Ok(found)
+    }
+
+    /// Lit l'identifiant `id` et ce qu'il contient ; ne doit jamais sortir vers un module.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'existe plus ou ne se lit pas.
+    pub fn read(&self, id: &str) -> Result<(Credential, Content), Error> {
+        let connection = self.lock();
+        let found = connection
+            .query_row(
+                "SELECT id, owner, kind, service, label, ready, used, scopes, sealed
+                 FROM credentials WHERE id = ?",
+                [id],
+                |row| Ok((credential(row)?, row.get::<_, Vec<u8>>(8)?)),
+            )
+            .optional()
+            .map_err(broken)?;
+        let (mut credential, sealed) = found.ok_or_else(unknown)?;
+        credential.modules = users(&connection, id)?;
+        Ok((credential, self.unseal(id, &sealed)?))
+    }
+
+    /// Note les droits que le service a accordés à `id`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'existe plus, ou si l'écriture échoue.
+    pub fn set_scopes(&self, id: &str, scopes: &[String]) -> Result<(), Error> {
+        let scopes = serde_json::to_string(scopes)
+            .map_err(|error| Error::config(tr!("identifiant non enregistré")).with_source(error))?;
+        let changed = self.lock().execute(
+            "UPDATE credentials SET scopes = ? WHERE id = ?",
+            params![scopes, id],
+        );
+        known(changed.map_err(broken)?)
     }
 
     /// Ceux d'`owner` qui conviennent à ce que cherche un module, à lui proposer.
@@ -416,8 +468,8 @@ impl Vault {
         let connection = self.lock();
         let mut query = connection
             .prepare(
-                "SELECT id, owner, kind, service, label, ready, used, sealed, need, hosts, scopes
-                 FROM loans JOIN credentials ON id = credential WHERE module = ? ORDER BY need",
+                "SELECT id, owner, kind, service, label, ready, used, credentials.scopes, sealed,
+                 need, hosts, loans.scopes FROM loans JOIN credentials ON id = credential WHERE module = ? ORDER BY need",
             )
             .map_err(broken)?;
         let rows = query
@@ -431,13 +483,13 @@ impl Vault {
                 };
                 let credential = credential(row)?;
                 let need = Need {
-                    name: row.get(8)?,
+                    name: row.get(9)?,
                     kind: credential.kind,
                     service: credential.service.clone(),
-                    hosts: texts(9)?,
-                    scopes: texts(10)?,
+                    hosts: texts(10)?,
+                    scopes: texts(11)?,
                 };
-                let sealed: Vec<u8> = row.get(7)?;
+                let sealed: Vec<u8> = row.get(8)?;
                 Ok((credential, need, sealed))
             })
             .map_err(broken)?;
@@ -549,6 +601,7 @@ fn known(changed: usize) -> Result<(), Error> {
 fn credential(row: &Row<'_>) -> rusqlite::Result<Credential> {
     let kind: String = row.get(2)?;
     let used: Option<i64> = row.get(6)?;
+    let scopes: String = row.get(7)?;
     Ok(Credential {
         id: row.get(0)?,
         owner: row.get(1)?,
@@ -557,6 +610,7 @@ fn credential(row: &Row<'_>) -> rusqlite::Result<Credential> {
         label: row.get(4)?,
         ready: row.get(5)?,
         used: used.and_then(|time| u64::try_from(time).ok()),
+        scopes: serde_json::from_str(&scopes).unwrap_or_default(),
         modules: Vec::new(),
     })
 }

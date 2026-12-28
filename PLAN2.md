@@ -301,7 +301,7 @@ Il ouvre une page précise de l'administration sur le téléphone, sans taper le
 
 ### État au 28 décembre 2026
 
-Fait, dans la 0.16.0-beta.2 à venir : contrat v1.beta3, permissions, position, identifiants, code QR, les six modules, les exemples dans trois langages et leur guide. **Reste : les comptes en ligne.**
+Fait, dans la 0.16.0-beta.2 à venir : contrat v1.beta3, permissions, position, identifiants, code QR, les six modules, les exemples dans trois langages et leur guide, et les comptes en ligne, essayés avec un faux serveur. **Reste : l'essai chez Microsoft, avec une application inscrite, et l'envoi de la page de retour sur le site avec sa règle nginx.**
 
 Choix faits en l'écrivant :
 
@@ -310,6 +310,9 @@ Choix faits en l'écrivant :
 - **`tasks` répond « refusé »** jusqu'à l'étape 4.
 - **Position :** la recherche d'une ville passe par Open-Meteo, seulement quand la personne cherche ; sinon elle saisit les coordonnées.
 - **Code QR, sans code d'administration à l'écran pour l'instant :** l'écran montre déjà ce code et permet déjà de saisir ces champs. Les profils (étape 6) y mettront le NIP. Le champ qui change le code d'administration n'a pas de code QR.
+- **Comptes en ligne : un numéro d'application se saisit dans Identifiants.** Un numéro commun à AlbertOS remplacera le champ vide quand il existera.
+- **Un jeton de Microsoft ne part que chez Microsoft** (`graph.microsoft.com`, `outlook.office.com`, `outlook.office365.com`), quoi que demande le module.
+- **Un compte s'élargit par « Compléter ».** Le relier de nouveau avec moins de droits est refusé : cela couperait les autres modules.
 - **Le téléphone est coupé dès que l'écran quitte la page.** Tant qu'il est relié, l'écran reste donc allumé sur elle, quinze minutes au plus.
 
 **Ordre de travail :** attaques à empêcher, contrat complet, permissions et filtres, position, coffre et partage, les six modules et les exemples, code QR vers l'administration, puis OAuth avec Microsoft.

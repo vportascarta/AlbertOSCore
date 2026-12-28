@@ -599,6 +599,30 @@ pub struct Share {
     pub limit: u32,
 }
 
+/// Services où l'on ouvre un compte sur leur propre page.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Accounts {
+    /// Numéro d'application inscrit chez Microsoft.
+    pub microsoft: String,
+    /// Serveur de comptes de la personne.
+    pub server: OpenId,
+}
+
+/// Serveur `OpenID Connect`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OpenId {
+    /// Nom que les modules lui donnent.
+    pub name: String,
+    /// Son adresse, avant `/.well-known`.
+    pub issuer: String,
+    /// Numéro donné à AlbertOS par ce serveur.
+    pub client: String,
+    /// Clé qui va avec, si le serveur en demande une.
+    pub secret: Secret,
+}
+
 /// Services extérieurs qui complètent la page Média, éteints au départ : ils apprennent ce que
 /// l'on écoute.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -697,6 +721,8 @@ pub struct Config {
     pub share: Share,
     /// Compléments en ligne de la page Média.
     pub online: Online,
+    /// Services des comptes en ligne.
+    pub accounts: Accounts,
     /// Position de la maison, donnée aux modules qui y ont droit.
     pub position: Option<Position>,
     /// Bluetooth allumé ; les appareils associés sont gardés par le système.
@@ -736,6 +762,7 @@ impl Default for Config {
             ssh: Ssh::default(),
             share: Share::default(),
             online: Online::default(),
+            accounts: Accounts::default(),
             position: None,
             bluetooth: false,
             welcomed: false,

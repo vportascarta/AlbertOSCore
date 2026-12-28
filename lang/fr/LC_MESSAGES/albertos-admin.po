@@ -199,6 +199,9 @@ msgstr "Autoriser ce module"
 msgid "Autre service compatible OpenAI"
 msgstr "Autre service compatible OpenAI"
 
+msgid "Autre service de comptes"
+msgstr "Autre service de comptes"
+
 msgid "Autre sortie pour la musique"
 msgstr "Autre sortie pour la musique"
 
@@ -280,6 +283,9 @@ msgstr "Celle de l’écran, de la voix, des réponses, des modules et de cette 
 msgid "Celui du système"
 msgstr "Celui du système"
 
+msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
+msgstr "Celui que le module demande. Le service suit la norme OpenID Connect."
+
 msgid "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."
 msgstr "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."
 
@@ -325,6 +331,9 @@ msgstr "Choisir une ville"
 msgid "Clairière"
 msgstr "Clairière"
 
+msgid "Clé"
+msgstr "Clé"
+
 msgid "Clé d’API"
 msgstr "Clé d’API"
 
@@ -343,6 +352,9 @@ msgstr "Code d’accès"
 msgid "Compléments en ligne"
 msgstr "Compléments en ligne"
 
+msgid "Compléter"
+msgstr "Compléter"
+
 msgid "Comprendre la parole"
 msgstr "Comprendre la parole"
 
@@ -355,6 +367,15 @@ msgstr "Compte en ligne"
 msgid "Compte et mot de passe"
 msgstr "Compte et mot de passe"
 
+msgid "Compte non relié"
+msgstr "Compte non relié"
+
+msgid "Compte relié"
+msgstr "Compte relié"
+
+msgid "Comptes Microsoft"
+msgstr "Comptes Microsoft"
+
 msgid "Consignes"
 msgstr "Consignes"
 
@@ -363,6 +384,9 @@ msgstr "Consignes supplémentaires"
 
 msgid "Contient"
 msgstr "Contient"
+
+msgid "Continuer chez {service}"
+msgstr "Continuer chez {service}"
 
 msgid "Conversation effacée"
 msgstr "Conversation effacée"
@@ -637,6 +661,9 @@ msgstr "Il doit savoir appeler des outils et être déjà téléchargé dans Oll
 msgid "Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."
 msgstr "Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."
 
+msgid "Il lui manque des droits, ou il est à reconnecter."
+msgstr "Il lui manque des droits, ou il est à reconnecter."
+
 msgid "Il manque encore quelque chose."
 msgstr "Il manque encore quelque chose."
 
@@ -663,6 +690,9 @@ msgstr "Il s’en servira sans jamais voir le mot de passe, et seulement vers ce
 
 msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
 msgstr "Ils ne servent qu’à lui, et il ne les voit pas non plus."
+
+msgid "Inscrit dans Microsoft Entra, pour Outlook et les autres."
+msgstr "Inscrit dans Microsoft Entra, pour Outlook et les autres."
 
 msgid "Installation de la version {version}…"
 msgstr "Installation de la version {version}…"
@@ -754,6 +784,9 @@ msgstr "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
 msgid "Le retour à l’usine se demande sur l’écran, pour qu’une session volée ne puisse pas tout effacer."
 msgstr "Le retour à l’usine se demande sur l’écran, pour qu’une session volée ne puisse pas tout effacer."
 
+msgid "Le service n’a rien renvoyé d’utile. Recommence depuis AlbertOS."
+msgstr "Le service n’a rien renvoyé d’utile. Recommence depuis AlbertOS."
+
 msgid "Le texte des réponses lui est envoyé."
 msgstr "Le texte des réponses lui est envoyé."
 
@@ -774,6 +807,9 @@ msgstr "Lecture en cours"
 
 msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
 msgstr "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
+
+msgid "Les modules que tu as choisis peuvent maintenant s’en servir."
+msgstr "Les modules que tu as choisis peuvent maintenant s’en servir."
 
 msgid "Les modules que tu autorises et ce qu’ils demandent apparaîtront ici."
 msgstr "Les modules que tu autorises et ce qu’ils demandent apparaîtront ici."
@@ -973,6 +1009,9 @@ msgstr "Notifications"
 msgid "Numéro"
 msgstr "Numéro"
 
+msgid "Numéro d’application"
+msgstr "Numéro d’application"
+
 msgid "OK Albert"
 msgstr "OK Albert"
 
@@ -1072,6 +1111,9 @@ msgstr "Plein jour"
 msgid "Plus petit, l’écran montre plus de choses à la fois."
 msgstr "Plus petit, l’écran montre plus de choses à la fois."
 
+msgid "Pour Outlook et les autres services de Microsoft."
+msgstr "Pour Outlook et les autres services de Microsoft."
+
 msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
 msgstr "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
 
@@ -1147,6 +1189,9 @@ msgstr "Rechercher une mise à jour"
 msgid "Reconnaître les morceaux sans titre"
 msgstr "Reconnaître les morceaux sans titre"
 
+msgid "Reconnecter"
+msgstr "Reconnecter"
+
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 
@@ -1161,6 +1206,9 @@ msgstr "Redémarrer maintenant"
 
 msgid "Refuser"
 msgstr "Refuser"
+
+msgid "Relier un compte"
+msgstr "Relier un compte"
 
 msgid "Relire"
 msgstr "Relire"
@@ -1188,6 +1236,9 @@ msgstr "Retirer « {name} »"
 
 msgid "Retirer « {name} » ?"
 msgstr "Retirer « {name} » ?"
+
+msgid "Revenir aux identifiants"
+msgstr "Revenir aux identifiants"
 
 msgid "Reviens plus tard, ou installe un fichier .wasm."
 msgstr "Reviens plus tard, ou installe un fichier .wasm."
@@ -1270,6 +1321,9 @@ msgstr "Sans nom"
 msgid "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgstr "Sans photo ni son. Le désactiver efface les conversations gardées."
 
+msgid "Se connecter chez {service}"
+msgstr "Se connecter chez {service}"
+
 msgid "Se déconnecter"
 msgstr "Se déconnecter"
 
@@ -1299,6 +1353,9 @@ msgstr "Seul le bouton ouvre le micro."
 
 msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+
+msgid "Seulement si le service en demande une."
+msgstr "Seulement si le service en demande une."
 
 msgid "Si l’assistant pose une question"
 msgstr "Si l’assistant pose une question"
@@ -1423,6 +1480,9 @@ msgstr "Transcription"
 msgid "Transforme ta parole en texte."
 msgstr "Transforme ta parole en texte."
 
+msgid "Tu as refusé, ou le service l’a fait."
+msgstr "Tu as refusé, ou le service l’a fait."
+
 msgid "Tu en as choisi l’heure toi-même."
 msgstr "Tu en as choisi l’heure toi-même."
 
@@ -1473,6 +1533,9 @@ msgstr "Un module téléchargé attend ton accord avant de démarrer."
 
 msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 msgstr "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
+
+msgid "Un serveur de comptes, à la maison ou sur Internet."
+msgstr "Un serveur de comptes, à la maison ou sur Internet."
 
 msgid "Un service sur Internet, souvent payant."
 msgstr "Un service sur Internet, souvent payant."

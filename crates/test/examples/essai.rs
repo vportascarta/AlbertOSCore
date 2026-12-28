@@ -38,6 +38,20 @@ fn about() -> media::About {
 }
 
 fn needed(host: &str) -> credentials::Need {
+    // « compte|HÔTE|DROIT » : un compte en ligne.
+    if let Some((host, scope)) = host
+        .strip_prefix("compte|")
+        .and_then(|rest| rest.split_once('|'))
+    {
+        return credentials::Need {
+            name: scope.to_owned(),
+            kind: credentials::Kind::Account,
+            service: "maison".to_owned(),
+            hosts: vec![host.to_owned()],
+            scopes: vec![scope.to_owned()],
+            why: "Pour essayer".to_owned(),
+        };
+    }
     credentials::Need {
         name: "compte".to_owned(),
         kind: credentials::Kind::Login,

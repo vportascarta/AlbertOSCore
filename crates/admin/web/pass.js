@@ -11,7 +11,24 @@ function end(title, text) {
 
 const closed = () => end(t("Ce code ne sert plus"), t("Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."));
 
-function draw({ title, about, fields }) {
+/** Un compte s'ouvre sur la page du service, qui ramène ensuite ici. */
+function connect({ about, connect: { service } }) {
+  const error = h("p", { class: "error", role: "alert" });
+  const button = h("wa-button", { variant: "brand", onclick: async () => {
+    button.loading = true;
+    error.textContent = "";
+    try { location.href = (await api("POST", "/api/pass/account", {})).url; } catch (failure) {
+      button.loading = false;
+      if (failure.status === 401) closed();
+      else error.textContent = failure.message;
+    }
+  } }, t("Continuer chez {service}", { service }));
+  box.replaceChildren(h("h1", { class: "wa-heading-l" }, t("Relier un compte")), h("p", { class: "about" }, about), error, button);
+}
+
+function draw(task) {
+  if (task.connect) { connect(task); return; }
+  const { title, about, fields } = task;
   const inputs = fields.map(({ label, hint, secret, optional }) => h("wa-input", {
     label, hint, required: !optional, autocomplete: "off", autocapitalize: "off", spellcheck: "false",
     ...(secret ? { type: "password", "password-toggle": "", autocomplete: "new-password" } : {}),

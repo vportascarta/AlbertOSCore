@@ -226,6 +226,18 @@ msgstr "Autoriser : {title}"
 msgid "Autoriser ce module"
 msgstr "Autoriser ce module"
 
+msgid "Autre service : adresse"
+msgstr "Autre service : adresse"
+
+msgid "Autre service : clé"
+msgstr "Autre service : clé"
+
+msgid "Autre service : nom"
+msgstr "Autre service : nom"
+
+msgid "Autre service : numéro d’application"
+msgstr "Autre service : numéro d’application"
+
 msgid "Autre service compatible OpenAI"
 msgstr "Autre service compatible OpenAI"
 
@@ -316,6 +328,9 @@ msgstr "Ce module vient de changer : relis ce qu’il demande"
 msgid "Ce modèle n’est pas proposé"
 msgstr "Ce modèle n’est pas proposé"
 
+msgid "Ce n’est pas le même compte : reconnecte {name}"
+msgstr "Ce n’est pas le même compte : reconnecte {name}"
+
 msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 msgstr "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 
@@ -331,6 +346,9 @@ msgstr "Ce qu’il envoie et reçoit."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 
+msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
+msgstr "Celui que le module demande. Le service suit la norme OpenID Connect."
+
 msgid "Certificat de l'administration indisponible"
 msgstr "Certificat de l'administration indisponible"
 
@@ -342,6 +360,9 @@ msgstr "Cet appareil ne se règle pas d’ici"
 
 msgid "Cette confirmation a expiré"
 msgstr "Cette confirmation a expiré"
+
+msgid "Cette connexion n’a pas commencé ici, ou elle a expiré : recommence"
+msgstr "Cette connexion n’a pas commencé ici, ou elle a expiré : recommence"
 
 msgid "Cette conversation n’est plus gardée"
 msgstr "Cette conversation n’est plus gardée"
@@ -730,6 +751,15 @@ msgstr "Il comprend tes demandes et choisit les outils."
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 
+msgid "Il lui manque des droits, ou il est à reconnecter."
+msgstr "Il lui manque des droits, ou il est à reconnecter."
+
+msgid "Il manque des droits à ce compte : repasse par la page du service"
+msgstr "Il manque des droits à ce compte : repasse par la page du service"
+
+msgid "Il manque des droits, à accepter sur la page du service : {scopes}"
+msgstr "Il manque des droits, à accepter sur la page du service : {scopes}"
+
 msgid "Il manque encore quelque chose."
 msgstr "Il manque encore quelque chose."
 
@@ -766,8 +796,14 @@ msgstr "Image : {path}"
 msgid "Image illisible : {alt}"
 msgstr "Image illisible : {alt}"
 
+msgid "Indique d’abord le numéro d’application Microsoft, dans Identifiants"
+msgstr "Indique d’abord le numéro d’application Microsoft, dans Identifiants"
+
 msgid "Indique l’adresse des versions pour voir les modules offerts."
 msgstr "Indique l’adresse des versions pour voir les modules offerts."
+
+msgid "Inscrit dans Microsoft Entra, pour Outlook et les autres."
+msgstr "Inscrit dans Microsoft Entra, pour Outlook et les autres."
 
 msgid "Installer"
 msgstr "Installer"
@@ -976,8 +1012,14 @@ msgstr "Le service a coupé la réponse"
 msgid "Le service a interrompu la réponse"
 msgstr "Le service a interrompu la réponse"
 
+msgid "Le service a refusé ce compte"
+msgstr "Le service a refusé ce compte"
+
 msgid "Le service a refusé la demande"
 msgstr "Le service a refusé la demande"
+
+msgid "Le service du compte ne répond pas"
+msgstr "Le service du compte ne répond pas"
 
 msgid "Le service envoie une réponse démesurée"
 msgstr "Le service envoie une réponse démesurée"
@@ -999,6 +1041,9 @@ msgstr "Le service refuse la clé d'API"
 
 msgid "Le service vocal ne répond pas correctement"
 msgstr "Le service vocal ne répond pas correctement"
+
+msgid "Le service « {name} » n’est pas réglé, dans Identifiants"
+msgstr "Le service « {name} » n’est pas réglé, dans Identifiants"
 
 msgid "Le téléchargement a échoué."
 msgstr "Le téléchargement a échoué."
@@ -1092,6 +1137,9 @@ msgstr "Micro intégré"
 
 msgid "Microcode"
 msgstr "Microcode"
+
+msgid "Microsoft : numéro d’application"
+msgstr "Microsoft : numéro d’application"
 
 msgid "Minutes à ajouter, pour extend"
 msgstr "Minutes à ajouter, pour extend"
@@ -1447,8 +1495,17 @@ msgstr "Recherche en cours…"
 msgid "Reconnaître les morceaux sans titre"
 msgstr "Reconnaître les morceaux sans titre"
 
+msgid "Reconnecte {name}"
+msgstr "Reconnecte {name}"
+
+msgid "Reconnecter"
+msgstr "Reconnecter"
+
 msgid "Refuser"
 msgstr "Refuser"
+
+msgid "Relier un compte"
+msgstr "Relier un compte"
 
 msgid "Relié"
 msgstr "Relié"
@@ -1552,6 +1609,9 @@ msgstr "Sans elle, ce module s’arrête."
 msgid "Savoir où est la maison, telle que tu l’as indiquée."
 msgstr "Savoir où est la maison, telle que tu l’as indiquée."
 
+msgid "Se connecter"
+msgstr "Se connecter"
+
 msgid "Se lisent de près : ils peuvent être plus petits."
 msgstr "Se lisent de près : ils peuvent être plus petits."
 
@@ -1579,6 +1639,9 @@ msgstr "Service"
 msgid "Services"
 msgstr "Services"
 
+msgid "Services de comptes en ligne"
+msgstr "Services de comptes en ligne"
+
 msgid "Ses réglages, ses jetons et ses données partent avec lui."
 msgstr "Ses réglages, ses jetons et ses données partent avec lui."
 
@@ -1590,6 +1653,9 @@ msgstr "Seulement les modules signés par AlbertOS, et si la nouvelle version ne
 
 msgid "Seulement si la personne demande une répétition"
 msgstr "Seulement si la personne demande une répétition"
+
+msgid "Seulement si le service en demande une."
+msgstr "Seulement si le service en demande une."
 
 msgid "Shazam entend un autre morceau, sa pochette est ignorée"
 msgstr "Shazam entend un autre morceau, sa pochette est ignorée"
@@ -1728,6 +1794,9 @@ msgstr "Trouvé, sans rien jouer : "
 
 msgid "Tu m’as signalé : « {body} » Que peut-on faire ?"
 msgstr "Tu m’as signalé : « {body} » Que peut-on faire ?"
+
+msgid "Tu te connectes sur la page du service. AlbertOS ne voit pas ton mot de passe."
+msgstr "Tu te connectes sur la page du service. AlbertOS ne voit pas ton mot de passe."
 
 msgid "Tuile"
 msgstr "Tuile"
@@ -1882,6 +1951,9 @@ msgstr "administration ouverte"
 msgid "administration, code, SSH, certificat, empreinte"
 msgstr "administration, code, SSH, certificat, empreinte"
 
+msgid "adresse de service refusée : {address}"
+msgstr "adresse de service refusée : {address}"
+
 msgid "adresse incomplète : {address}"
 msgstr "adresse incomplète : {address}"
 
@@ -1942,6 +2014,9 @@ msgstr "aucun média dans ce dossier"
 msgid "aucun téléphone n’est relié"
 msgstr "aucun téléphone n’est relié"
 
+msgid "aucune adresse de site réglée"
+msgstr "aucune adresse de site réglée"
+
 msgid "aucune entrée ligne n’est choisie dans les réglages"
 msgstr "aucune entrée ligne n’est choisie dans les réglages"
 
@@ -1989,6 +2064,9 @@ msgstr "canal non déclaré : {channel}"
 
 msgid "carte vide : donne « body » ou « columns » et « rows »"
 msgstr "carte vide : donne « body » ou « columns » et « rows »"
+
+msgid "ce compte ne peut pas servir vers ces adresses"
+msgstr "ce compte ne peut pas servir vers ces adresses"
 
 msgid "ce fichier contient un autre module que {expected}"
 msgstr "ce fichier contient un autre module que {expected}"
@@ -2073,6 +2151,18 @@ msgstr "compatible OpenAI ({host})"
 
 msgid "compilation du module arrêtée"
 msgstr "compilation du module arrêtée"
+
+msgid "compte en ligne : retrait non transmis au service"
+msgstr "compte en ligne : retrait non transmis au service"
+
+msgid "compte en ligne : échange refusé"
+msgstr "compte en ligne : échange refusé"
+
+msgid "compte en ligne : état non noté"
+msgstr "compte en ligne : état non noté"
+
+msgid "compte perdu non signalé"
+msgstr "compte perdu non signalé"
 
 msgid "configuration fautive non mise de côté"
 msgstr "configuration fautive non mise de côté"
@@ -2485,6 +2575,9 @@ msgstr "le module s'est arrêté"
 msgid "le service a fermé la connexion"
 msgstr "le service a fermé la connexion"
 
+msgid "le service du compte refuse : HTTP {status} {code}"
+msgstr "le service du compte refuse : HTTP {status} {code}"
+
 msgid "le téléphone n'a pas obéi"
 msgstr "le téléphone n'a pas obéi"
 
@@ -2815,6 +2908,9 @@ msgstr "réponse"
 msgid "réponse du module illisible"
 msgstr "réponse du module illisible"
 
+msgid "réponse illisible du service du compte"
+msgstr "réponse illisible du service du compte"
+
 msgid "réponse trop longue : ajoute LIMIT à la requête"
 msgstr "réponse trop longue : ajoute LIMIT à la requête"
 
@@ -3103,6 +3199,9 @@ msgstr "{name} est absent"
 msgid "{name} est annulé."
 msgstr "{name} est annulé."
 
+msgid "{name} est déjà relié : choisis « Compléter » à côté de son nom"
+msgstr "{name} est déjà relié : choisis « Compléter » à côté de son nom"
+
 msgid "{name} est en pause, il reste {left}."
 msgstr "{name} est en pause, il reste {left}."
 
@@ -3156,6 +3255,9 @@ msgstr "{rows} lignes rendues, {changed} changées"
 
 msgid "{sent} octets envoyés, {received} reçus, HTTP {status}"
 msgstr "{sent} octets envoyés, {received} reçus, HTTP {status}"
+
+msgid "{service} ne veut plus de ce compte. Reconnecte-le dans Réglages > Identifiants."
+msgstr "{service} ne veut plus de ce compte. Reconnecte-le dans Réglages > Identifiants."
 
 msgid "{signal} sur 4"
 msgstr "{signal} sur 4"

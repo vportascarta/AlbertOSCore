@@ -9,6 +9,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use albertos_core::config::Secret;
+use albertos_host::Asking;
 use serde::Serialize;
 use tokio::time::Instant;
 
@@ -32,6 +33,18 @@ pub struct Task {
     pub about: String,
     /// Champs à remplir.
     pub fields: Vec<Field>,
+    /// Compte à ouvrir chez un service, au lieu de champs à remplir.
+    pub connect: Option<Connect>,
+}
+
+/// Compte à ouvrir sur la page de son service.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Connect {
+    /// Nom du service, montré sur le bouton.
+    pub service: String,
+    /// Ce que la connexion doit donner ; le téléphone n'a pas à le choisir.
+    #[serde(skip)]
+    pub asking: Asking,
 }
 
 /// Champ d'une tâche.
@@ -170,6 +183,18 @@ impl Passes {
         let pass = kept.as_ref()?;
         matches!(&pass.state, State::Linked { cookie } if cookie == given)
             .then(|| pass.task.clone())
+    }
+
+    /// Termine une tâche sans réponse : le compte vient d'être relié.
+    pub(crate) fn complete(&self, given: &str) {
+        let mut kept = self.lock();
+        if let Some(pass) = kept.as_mut()
+            && matches!(&pass.state, State::Linked { cookie } if cookie == given)
+        {
+            pass.state = State::Done {
+                answers: Vec::new(),
+            };
+        }
     }
 
     /// Garde les réponses de ce téléphone jusqu'à ce que l'écran les prenne.

@@ -24,7 +24,9 @@ use albertos_core::voice::{Session, Voice};
 use albertos_core::volume::{Change, Target, Volumes};
 use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
-use albertos_host::{Gesture, Installed, Limits, Modules, Permission, Status, Wanting};
+use albertos_host::{
+    Accounts, Asking, Gesture, Installed, Limits, Modules, Permission, Status, Wanting,
+};
 use albertos_i18n::{Language, mark, set_language, tr, translate};
 use albertos_local::{Engines, Entry, Library};
 use albertos_media::catalog::Catalog;
@@ -68,6 +70,8 @@ struct Inner {
     passes: Passes,
     /// Coffre des identifiants, s'il s'est ouvert.
     vault: Option<Vault>,
+    /// Comptes en ligne, gardés dans le coffre.
+    accounts: Option<Accounts>,
     database: Database,
     history: History,
     reminders: Reminders,
@@ -151,6 +155,12 @@ impl Control {
         if let Some(vault) = &vault {
             modules.set_vault(vault.clone());
         }
+        let accounts = vault.as_ref();
+        let accounts = accounts.map(|vault| Accounts::new(vault.clone(), &config));
+        let accounts = accounts.transpose()?;
+        if let Some(accounts) = &accounts {
+            modules.set_accounts(accounts.clone());
+        }
         let audio = Alsa::new(config.audio.clone(), recorder);
         let studio = studio(folder, database.clone(), &audio, &modules);
         let mut tools: Vec<Arc<dyn ToolProvider>> = vec![
@@ -191,6 +201,7 @@ impl Control {
                 passes: Passes::default(),
                 history: History::new(database.clone()),
                 vault,
+                accounts,
                 database,
                 reminders,
                 widgets: Mutex::default(),
@@ -307,7 +318,15 @@ impl Control {
         self.inner.audio.set_config(config.audio.clone());
         self.inner.session.set_voice(voice);
         self.inner.modules.set_config(config);
+        if let Some(accounts) = &self.inner.accounts {
+            accounts.set_config(config);
+        }
         Ok(())
+    }
+
+    fn accounts(&self) -> Result<&Accounts, Error> {
+        let missing = || Error::config(tr!("le coffre des identifiants ne répond pas"));
+        self.inner.accounts.as_ref().ok_or_else(missing)
     }
 
     /// Adresse de l'administration vue du réseau, et son code d'accès.
@@ -949,12 +968,37 @@ impl Backend for Control {
         self.inner.modules.refuse(module, need)
     }
 
+    async fn begin_account(
+        &self,
+        asking: Asking,
+        base: &str,
+        owner: &str,
+    ) -> Result<String, Error> {
+        let mut all = self.wanting().into_iter();
+        let wanting = all.find(|one| one.module == asking.module && one.need.name == asking.need);
+        if wanting.is_none() && !asking.module.is_empty() {
+            return Err(Error::tool(tr!("ce module n’attend plus cet identifiant")));
+        }
+        let need = wanting.map(|wanting| wanting.need);
+        self.accounts()?
+            .begin(asking, need.as_ref(), base, owner)
+            .await
+    }
+
+    async fn finish_account(&self, state: &str, code: &str, owner: &str) -> Result<(), Error> {
+        let linked = self.accounts()?.finish(state, code, owner).await?;
+        self.inner.modules.linked(&linked)
+    }
+
     fn replace_credential(&self, id: &str, content: &Content) -> Result<(), Error> {
         let modules = &self.inner.modules;
         modules.alter(id, |vault| vault.replace(id, content))
     }
 
     fn remove_credential(&self, id: &str) -> Result<(), Error> {
+        if let Some(accounts) = &self.inner.accounts {
+            tokio::spawn(accounts.revoke(id));
+        }
         self.inner.modules.alter(id, |vault| vault.remove(id))
     }
 

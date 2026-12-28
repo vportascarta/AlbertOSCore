@@ -11,7 +11,7 @@ use albertos_core::journal::Journal;
 use albertos_core::menu::MENU;
 use albertos_core::reminder::Action;
 use albertos_core::vault::Content;
-use albertos_host::{Gesture, Permission};
+use albertos_host::{Asking, Gesture, Permission};
 use albertos_i18n::{Language, tr};
 use albertos_local::WORD_MOST;
 use axum::body::Bytes;
@@ -51,9 +51,15 @@ const COOKIE: &str = "albertos";
 const PASS: &str = "albertos-pass";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 17] = [
+const FILES: [(&str, &str, &str); 19] = [
     ("/", "text/html", include_str!("../web/index.html")),
     ("/pass", "text/html", include_str!("../web/pass.html")),
+    ("/compte", "text/html", include_str!("../web/account.html")),
+    (
+        "/account.js",
+        "text/javascript",
+        include_str!("../web/account.js"),
+    ),
     (
         "/pass.js",
         "text/javascript",
@@ -227,6 +233,7 @@ pub async fn serve(
             "/api/credentials/{module}/{need}",
             post(supply).delete(refuse),
         )
+        .route("/api/accounts", post(begin))
         .route("/api/places", post(places))
         .route("/api/voice", get(voices))
         .route("/api/voice/{id}", post(install_voice).delete(remove_voice))
@@ -242,11 +249,14 @@ pub async fn serve(
         .route("/api/conversations/{id}", get(conversation))
         .route("/api/conversations/{id}/sound", get(sound))
         .layer(from_fn_with_state(Arc::clone(&admin), check));
-    // Le téléphone relié par un code QR n'a que ces deux adresses.
+    // Le téléphone relié par un code QR n'a que ces adresses, et `/api/account` au retour d'un
+    // service, qui lit aussi la session d'un navigateur entré avec le code.
     let mut app = Router::new()
         .route("/api/login", post(login))
         .route("/api/pass", post(redeem).get(task))
-        .route("/api/pass/answer", post(fill));
+        .route("/api/pass/answer", post(fill))
+        .route("/api/pass/account", post(begin_by_phone))
+        .route("/api/account", post(finish));
     for (path, kind, content) in FILES {
         app = app.route(path, get(move || file(kind, content)));
     }
@@ -394,20 +404,20 @@ fn refused(error: &Error) -> Response {
     failure(StatusCode::BAD_REQUEST, error.message())
 }
 
+/// Session ouverte de ce navigateur, s'il en a une.
+fn session<'a>(admin: &Admin, headers: &'a HeaderMap) -> Option<&'a str> {
+    let token = cookie(headers, COOKIE)?;
+    let code = admin.backend.config().admin.code;
+    let mut sessions = admin.sessions();
+    let mut sessions = sessions.iter_mut();
+    let session = sessions.find(|session| session.token == token && session.code == code)?;
+    session.seen = Instant::now();
+    Some(token)
+}
+
 /// `SameSite=Strict` empêche un autre site d'agir avec ce cookie.
 async fn check(State(admin): Shared, headers: HeaderMap, request: Request, next: Next) -> Response {
-    let known = cookie(&headers, COOKIE).is_some_and(|token| {
-        let code = admin.backend.config().admin.code;
-        let mut sessions = admin.sessions();
-        let session = sessions.iter_mut().find(|session| session.token == token);
-        session
-            .filter(|session| session.code == code)
-            .is_some_and(|session| {
-                session.seen = Instant::now();
-                true
-            })
-    });
-    if known {
+    if session(&admin, &headers).is_some() {
         next.run(request).await
     } else {
         failure(
@@ -512,6 +522,73 @@ async fn fill(State(admin): Shared, headers: HeaderMap, Json(given): Json<Answer
             tr!("Il manque quelque chose, ou un texte est trop long"),
         ),
     }
+}
+
+/// Adresse de l'appareil telle que ce navigateur l'a ouverte : il y reviendra.
+fn base(headers: &HeaderMap) -> Option<String> {
+    let host = headers.get(header::HOST)?.to_str().ok()?;
+    let plain = |letter: char| letter.is_ascii_alphanumeric() || ".-:[]".contains(letter);
+    (!host.is_empty() && host.chars().all(plain)).then(|| format!("https://{host}"))
+}
+
+async fn open_account(admin: &Admin, headers: &HeaderMap, asking: Asking, owner: &str) -> Response {
+    let Some(base) = base(headers) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    match admin.backend.begin_account(asking, &base, owner).await {
+        Ok(url) => Json(json!({ "url": url })).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn begin(State(admin): Shared, headers: HeaderMap, Json(asking): Json<Asking>) -> Response {
+    let owner = cookie(&headers, COOKIE).unwrap_or_default();
+    open_account(&admin, &headers, asking, owner).await
+}
+
+/// Le téléphone n'ouvre que le compte pour lequel l'écran a montré un code.
+async fn begin_by_phone(State(admin): Shared, headers: HeaderMap) -> Response {
+    let found = cookie(&headers, PASS).and_then(|cookie| {
+        let task = admin.backend.passes().task(cookie)?;
+        Some((cookie, task.connect?.asking))
+    });
+    match found {
+        Some((owner, asking)) => open_account(&admin, &headers, asking, owner).await,
+        None => closed(),
+    }
+}
+
+#[derive(Deserialize)]
+struct Returned {
+    state: String,
+    code: String,
+}
+
+/// Retour du service, au navigateur qui a commencé.
+async fn finish(
+    State(admin): Shared,
+    headers: HeaderMap,
+    Json(returned): Json<Returned>,
+) -> Response {
+    let (state, code) = (&returned.state, &returned.code);
+    let passes = admin.backend.passes();
+    let phone = cookie(&headers, PASS).filter(|cookie| passes.task(cookie).is_some());
+    let session = session(&admin, &headers);
+    let mut last = None;
+    // Un même navigateur peut avoir les deux : la connexion dit lequel l'a commencée.
+    for (owner, by_phone) in [(phone, true), (session, false)] {
+        let Some(owner) = owner else { continue };
+        match admin.backend.finish_account(state, code, owner).await {
+            Ok(()) => {
+                if by_phone {
+                    passes.complete(owner);
+                }
+                return Json(json!({ "phone": by_phone })).into_response();
+            }
+            Err(error) => last = Some(error),
+        }
+    }
+    last.map_or_else(closed, |error| refused(&error))
 }
 
 async fn logout(State(admin): Shared, headers: HeaderMap) -> Response {

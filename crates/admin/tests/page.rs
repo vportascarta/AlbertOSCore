@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
-use albertos_admin::pass::{Field, Passes, Stage, Task};
+use albertos_admin::pass::{Connect, Field, Passes, Stage, Task};
 use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity, Place, Supply, new_code, serve};
 use albertos_core::Error;
@@ -12,7 +12,7 @@ use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
-use albertos_host::{Contract, Gesture, Installed, Status, Wanting};
+use albertos_host::{Asking, Contract, Gesture, Installed, Status, Wanting};
 use albertos_local::{Entry, Library};
 use async_trait::async_trait;
 use reqwest::{Client, StatusCode};
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use wyoming::AudioFormat;
 
-struct Fake(Mutex<Config>, Journal, Passes);
+struct Fake(Mutex<Config>, Journal, Passes, Mutex<String>);
 
 #[async_trait]
 impl Backend for Fake {
@@ -161,6 +161,23 @@ impl Backend for Fake {
         Ok(())
     }
 
+    async fn begin_account(
+        &self,
+        asking: Asking,
+        base: &str,
+        owner: &str,
+    ) -> Result<String, Error> {
+        owner.clone_into(&mut self.3.lock().unwrap());
+        Ok(format!("{base}/{}", asking.need))
+    }
+
+    async fn finish_account(&self, _: &str, code: &str, owner: &str) -> Result<(), Error> {
+        if code == "bon" && *self.3.lock().unwrap() == owner {
+            return Ok(());
+        }
+        Err(Error::tool("connexion inconnue"))
+    }
+
     fn replace_credential(&self, id: &str, content: &Content) -> Result<(), Error> {
         Err(Error::tool(format!("{id} {}", content.username)))
     }
@@ -226,6 +243,7 @@ async fn trop_d_essais_font_patienter() {
         Mutex::new(config),
         Journal::default(),
         Passes::default(),
+        Mutex::default(),
     ));
     let (http, base) = open(&backend).await;
     let login = async |code: &str| {
@@ -253,6 +271,7 @@ async fn un_code_qr_n_ouvre_que_sa_tache() {
         Mutex::new(config),
         Journal::default(),
         Passes::default(),
+        Mutex::default(),
     ));
     let (http, base) = open(&backend).await;
     let task = Task {
@@ -299,6 +318,56 @@ async fn un_code_qr_n_ouvre_que_sa_tache() {
 }
 
 #[tokio::test]
+async fn un_telephone_ouvre_le_compte_demande_et_lui_seul() {
+    let mut config = Config::default();
+    config.admin.code = Secret::new("ABCD2345");
+    let backend = Arc::new(Fake(
+        Mutex::new(config),
+        Journal::default(),
+        Passes::default(),
+        Mutex::default(),
+    ));
+    let (http, base) = open(&backend).await;
+    let asking = Asking {
+        need: "mail".to_owned(),
+        ..Asking::default()
+    };
+    let ticket = backend.passes().issue(Task {
+        connect: Some(Connect {
+            service: "Microsoft".to_owned(),
+            asking,
+        }),
+        ..Task::default()
+    });
+    let post = async |path: &str, cookie: &str, body: Value| {
+        let request = http.post(format!("{base}{path}"));
+        let request = request.header("cookie", cookie).json(&body);
+        request.send().await.unwrap()
+    };
+    let nothing = post("/api/pass/account", "", json!({})).await;
+    assert_eq!(nothing.status(), StatusCode::UNAUTHORIZED);
+    let reply = post("/api/pass", "", json!({ "ticket": ticket })).await;
+    let cookie = reply.headers()["set-cookie"].to_str().unwrap().to_owned();
+    let cookie = cookie.split(';').next().unwrap();
+    // Ce qu'il demanderait lui-même ne compte pas.
+    let other = json!({ "need": "autre", "credential": "x" });
+    let reply = post("/api/pass/account", cookie, other.clone()).await;
+    let opened: Value = reply.json().await.unwrap();
+    assert_eq!(opened["url"], format!("{base}/mail"));
+    let refused = post("/api/accounts", cookie, other).await;
+    assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
+    let back = |code: &str| json!({ "state": "x", "code": code });
+    let stranger = post("/api/account", "albertos-pass=autre", back("bon")).await;
+    assert_eq!(stranger.status(), StatusCode::UNAUTHORIZED);
+    let wrong = post("/api/account", cookie, back("mauvais")).await;
+    assert_eq!(wrong.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(backend.passes().look(), Stage::Linked);
+    let done = post("/api/account", cookie, back("bon")).await;
+    assert_eq!(done.status(), StatusCode::OK);
+    assert_eq!(backend.passes().look(), Stage::Done(vec![]));
+}
+
+#[tokio::test]
 #[expect(clippy::too_many_lines, reason = "un seul parcours, du début à la fin")]
 async fn entree_lecture_et_enregistrement() {
     let mut config = Config::default();
@@ -308,6 +377,7 @@ async fn entree_lecture_et_enregistrement() {
         Mutex::new(config),
         Journal::default(),
         Passes::default(),
+        Mutex::default(),
     ));
     let (http, base) = open(&backend).await;
     // Sans chiffrement, on est renvoyé vers la bonne adresse.

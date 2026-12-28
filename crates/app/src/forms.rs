@@ -577,6 +577,7 @@ fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
         title: field.label.clone(),
         about: String::new(),
         fields: vec![field],
+        connect: None,
     };
     phone::ask(context, task, move |context, answers| {
         if let Some(answer) = answers.first() {

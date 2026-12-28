@@ -199,6 +199,9 @@ msgstr "Autorizar este módulo"
 msgid "Autre service compatible OpenAI"
 msgstr "Outro serviço compatível com OpenAI"
 
+msgid "Autre service de comptes"
+msgstr "Outro serviço de contas"
+
 msgid "Autre sortie pour la musique"
 msgstr "Outra saída para a música"
 
@@ -280,6 +283,9 @@ msgstr "O da tela, da voz, das respostas, dos módulos e desta página."
 msgid "Celui du système"
 msgstr "O do sistema"
 
+msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
+msgstr "O que o módulo pede. O serviço segue o padrão OpenID Connect."
+
 msgid "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."
 msgstr "O que se digita para abrir esta página. Alterá-lo desconecta todos os navegadores."
 
@@ -325,6 +331,9 @@ msgstr "Escolher uma cidade"
 msgid "Clairière"
 msgstr "Clareira"
 
+msgid "Clé"
+msgstr "Chave"
+
 msgid "Clé d’API"
 msgstr "Chave de API"
 
@@ -343,6 +352,9 @@ msgstr "Código de acesso"
 msgid "Compléments en ligne"
 msgstr "Complementos online"
 
+msgid "Compléter"
+msgstr "Completar"
+
 msgid "Comprendre la parole"
 msgstr "Entender a fala"
 
@@ -355,6 +367,15 @@ msgstr "Conta on-line"
 msgid "Compte et mot de passe"
 msgstr "Conta e senha"
 
+msgid "Compte non relié"
+msgstr "Conta não vinculada"
+
+msgid "Compte relié"
+msgstr "Conta vinculada"
+
+msgid "Comptes Microsoft"
+msgstr "Contas da Microsoft"
+
 msgid "Consignes"
 msgstr "Instruções"
 
@@ -363,6 +384,9 @@ msgstr "Instruções adicionais"
 
 msgid "Contient"
 msgstr "Contém"
+
+msgid "Continuer chez {service}"
+msgstr "Continuar em {service}"
 
 msgid "Conversation effacée"
 msgstr "Conversa apagada"
@@ -637,6 +661,9 @@ msgstr "Ele deve saber chamar ferramentas e já estar baixado no Ollama."
 msgid "Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."
 msgstr "Dá seu endereço na rede: “Cozinha” responde a cozinha.local. Dois dispositivos não podem ter o mesmo."
 
+msgid "Il lui manque des droits, ou il est à reconnecter."
+msgstr "Faltam direitos a ela, ou é preciso reconectá-la."
+
 msgid "Il manque encore quelque chose."
 msgstr "Ainda falta alguma coisa."
 
@@ -663,6 +690,9 @@ msgstr "Ele a usará sem nunca ver a senha, e só para estes endereços."
 
 msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
 msgstr "Só servem a ele, e ele também não as vê."
+
+msgid "Inscrit dans Microsoft Entra, pour Outlook et les autres."
+msgstr "Registrado no Microsoft Entra, para o Outlook e os outros."
 
 msgid "Installation de la version {version}…"
 msgstr "Instalando a versão {version}…"
@@ -754,6 +784,9 @@ msgstr "O nome digitado vai para o Open-Meteo, só quando você busca."
 msgid "Le retour à l’usine se demande sur l’écran, pour qu’une session volée ne puisse pas tout effacer."
 msgstr "A redefinição de fábrica é pedida na tela, para que uma sessão roubada não possa apagar tudo."
 
+msgid "Le service n’a rien renvoyé d’utile. Recommence depuis AlbertOS."
+msgstr "O serviço não devolveu nada de útil. Recomece pelo AlbertOS."
+
 msgid "Le texte des réponses lui est envoyé."
 msgstr "O texto das respostas é enviado a ele."
 
@@ -774,6 +807,9 @@ msgstr "Lendo"
 
 msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
 msgstr "Os últimos 500 pedidos, com as suas palavras, guardados só no dispositivo. A gravação do microfone nunca é guardada."
+
+msgid "Les modules que tu as choisis peuvent maintenant s’en servir."
+msgstr "Os módulos que você escolheu já podem usá-la."
 
 msgid "Les modules que tu autorises et ce qu’ils demandent apparaîtront ici."
 msgstr "Os módulos que você autorizar e o que eles pedem aparecerão aqui."
@@ -973,6 +1009,9 @@ msgstr "Notificações"
 msgid "Numéro"
 msgstr "Número"
 
+msgid "Numéro d’application"
+msgstr "Número do aplicativo"
+
 msgid "OK Albert"
 msgstr "OK Albert"
 
@@ -1072,6 +1111,9 @@ msgstr "Dia claro"
 msgid "Plus petit, l’écran montre plus de choses à la fois."
 msgstr "Menor, a tela mostra mais coisas de uma vez."
 
+msgid "Pour Outlook et les autres services de Microsoft."
+msgstr "Para o Outlook e os outros serviços da Microsoft."
+
 msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
 msgstr "Para consertar o dispositivo pela linha de comando, como root. Deixe fechado no resto do tempo."
 
@@ -1147,6 +1189,9 @@ msgstr "Buscar atualizações"
 msgid "Reconnaître les morceaux sans titre"
 msgstr "Reconhecer músicas sem título"
 
+msgid "Reconnecter"
+msgstr "Reconectar"
+
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Reinicie para usá-la. Se ela falhar, o dispositivo volta sozinho à versão atual."
 
@@ -1161,6 +1206,9 @@ msgstr "Reiniciar agora"
 
 msgid "Refuser"
 msgstr "Recusar"
+
+msgid "Relier un compte"
+msgstr "Vincular uma conta"
 
 msgid "Relire"
 msgstr "Reler"
@@ -1188,6 +1236,9 @@ msgstr "Remover “{name}”"
 
 msgid "Retirer « {name} » ?"
 msgstr "Remover “{name}”?"
+
+msgid "Revenir aux identifiants"
+msgstr "Voltar às credenciais"
 
 msgid "Reviens plus tard, ou installe un fichier .wasm."
 msgstr "Volte mais tarde ou instale um arquivo .wasm."
@@ -1270,6 +1321,9 @@ msgstr "Sem nome"
 msgid "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgstr "Sem fotos nem som. Desativar apaga as conversas guardadas."
 
+msgid "Se connecter chez {service}"
+msgstr "Entrar em {service}"
+
 msgid "Se déconnecter"
 msgstr "Sair"
 
@@ -1299,6 +1353,9 @@ msgstr "Só o botão abre o microfone."
 
 msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Apenas os módulos assinados pelo AlbertOS, e se a nova versão não pedir nada a mais. Os outros aguardam sua autorização."
+
+msgid "Seulement si le service en demande une."
+msgstr "Só se o serviço pedir uma."
 
 msgid "Si l’assistant pose une question"
 msgstr "Se o assistente fizer uma pergunta"
@@ -1423,6 +1480,9 @@ msgstr "Transcrição"
 msgid "Transforme ta parole en texte."
 msgstr "Transforma o que você diz em texto."
 
+msgid "Tu as refusé, ou le service l’a fait."
+msgstr "Você recusou, ou o serviço recusou."
+
 msgid "Tu en as choisi l’heure toi-même."
 msgstr "Foi você quem escolheu o horário."
 
@@ -1473,6 +1533,9 @@ msgstr "Um módulo baixado espera a sua autorização antes de iniciar."
 
 msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 msgstr "Um computador da casa faz o trabalho. Nada sai da sua casa."
+
+msgid "Un serveur de comptes, à la maison ou sur Internet."
+msgstr "Um servidor de contas, em casa ou na Internet."
 
 msgid "Un service sur Internet, souvent payant."
 msgstr "Um serviço na Internet, muitas vezes pago."

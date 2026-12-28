@@ -16,7 +16,7 @@ use albertos_core::config::{Config, Position, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
-use albertos_host::{Gesture, Installed, Status, Wanting};
+use albertos_host::{Asking, Gesture, Installed, Status, Wanting};
 use albertos_local::Entry;
 use async_trait::async_trait;
 
@@ -172,6 +172,23 @@ pub trait Backend: Send + Sync {
     ///
     /// Échoue si le refus ne s'enregistre pas.
     fn refuse(&self, module: &str, need: &str) -> Result<(), Error>;
+
+    /// Commence la connexion d'un compte en ligne, depuis la page `base` de l'appareil, et rend
+    /// l'adresse du service à ouvrir. `owner` désigne le navigateur, seul à pouvoir finir.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le service n'est pas réglé ou ne répond pas.
+    async fn begin_account(&self, asking: Asking, base: &str, owner: &str)
+    -> Result<String, Error>;
+
+    /// Termine cette connexion avec ce que le service a renvoyé, et prête le compte au module
+    /// qui l'attendait.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si ce navigateur ne l'a pas commencée, ou si le service refuse.
+    async fn finish_account(&self, state: &str, code: &str, owner: &str) -> Result<(), Error>;
 
     /// Remplace ce que contient l'identifiant `id`.
     ///

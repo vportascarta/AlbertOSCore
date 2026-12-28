@@ -471,6 +471,20 @@ export function online(root) {
     toggle(["online", "recognize"], t("Reconnaître les morceaux sans titre"), t("Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."))));
 }
 
+/** Services où l'on ouvre un compte sur leur propre page. */
+export function accounts(root) {
+  const at = (key) => ["accounts", "server", key], box = rows();
+  const server = live(box, (draw) => [
+    field(at("name"), t("Nom"), { hint: t("Celui que le module demande. Le service suit la norme OpenID Connect."), autocomplete: "off" }),
+    field(at("issuer"), t("Adresse"), { placeholder: "https://comptes.exemple.ca", ...moved(at("issuer"), get(at("issuer")), [at("secret")], draw) }),
+    field(at("client"), t("Numéro d’application"), { autocomplete: "off" }),
+    secret(at("secret"), t("Clé"), t("Seulement si le service en demande une.")),
+  ]);
+  root.append(advanced(
+    group(t("Comptes Microsoft"), t("Pour Outlook et les autres services de Microsoft."), field(["accounts", "microsoft"], t("Numéro d’application"), { hint: t("Inscrit dans Microsoft Entra, pour Outlook et les autres."), autocomplete: "off" })),
+    group(t("Autre service de comptes"), t("Un serveur de comptes, à la maison ou sur Internet."), server)));
+}
+
 const STATES = {
   loading: ["neutral", t("Lecture en cours")],
   waiting: ["warning", t("À autoriser")],

@@ -12,6 +12,7 @@
 //! - Un fichier remplacé est rechargé à chaud ; si la nouvelle version échoue,
 //!   l'ancienne continue.
 
+mod accounts;
 mod bindings;
 mod contract;
 mod files;
@@ -26,6 +27,8 @@ mod sources;
 mod storage;
 mod worker;
 
+#[doc(inline)]
+pub use accounts::{Accounts, Asking, Linked};
 #[doc(inline)]
 pub use contract::{Contract, Support};
 #[doc(inline)]

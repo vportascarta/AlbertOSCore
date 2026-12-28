@@ -1,7 +1,9 @@
+use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
+use albertos_core::config::Secret;
 use albertos_core::journal::{Kind, Recorder};
 use albertos_core::media::{Picture, State};
 use albertos_core::reach::{Means, Reach, Rule};
@@ -20,6 +22,7 @@ use wasmtime::component::{Component, HasSelf, Linker, ResourceTable};
 use wasmtime::{Config, Engine, ResourceLimiter, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
+use crate::accounts::Lapse;
 use crate::bindings::Module;
 use crate::bindings::albertos::module::{
     context, credentials, database, files, http, location, log, media, notifications, tasks,
@@ -136,6 +139,8 @@ struct Host {
     /// Ce qu'il a le droit de faire ; absent pendant `describe`.
     rights: Option<Rights>,
     keyring: Option<Keyring>,
+    /// Comptes en ligne dont un jeton a été placé.
+    accounts: BTreeSet<String>,
     /// Secrets prêtés le temps d'un appel.
     lent: Vec<Own>,
     seals: Seals,
@@ -287,7 +292,12 @@ impl http::Host for Host {
                 let result = self.network.request(&method, &url, headers, body).await;
                 match result {
                     Ok(text) => Ok(self.seals.hide(text)),
-                    Err(error) => Err(self.seals.hide(error)),
+                    Err(error) => {
+                        if error.starts_with("HTTP 401") {
+                            self.distrust();
+                        }
+                        Err(self.seals.hide(error))
+                    }
                 }
             }
             Err(refused) => Err(refused),
@@ -324,6 +334,9 @@ impl http::Host for Host {
         let result = match ready {
             Ok((url, headers, body)) => {
                 let answer = self.network.fetch(&method, &url, headers, body).await;
+                if answer.as_ref().is_ok_and(|answer| answer.status == 401) {
+                    self.distrust();
+                }
                 self.hide(answer)
             }
             Err(refused) => Err(refused),
@@ -822,6 +835,31 @@ impl Host {
             .map_err(Into::into)
     }
 
+    /// Jeton d'accès du compte en ligne `id`.
+    async fn access(&mut self, id: &str, scopes: &[String]) -> Result<Secret, credentials::Error> {
+        let accounts = self.keyring.as_ref().and_then(|ring| ring.accounts.clone());
+        let accounts = accounts.ok_or(credentials::Error::Unknown)?;
+        self.accounts.insert(id.to_owned());
+        accounts
+            .token(id, scopes)
+            .await
+            .map_err(|lapse| match lapse {
+                Lapse::Expired => credentials::Error::Expired,
+                Lapse::Failed(reason) => credentials::Error::Failed(reason),
+            })
+    }
+
+    /// Un serveur a répondu « non autorisé » : les jetons déjà placés sont peut-être périmés.
+    fn distrust(&self) {
+        let accounts = self
+            .keyring
+            .as_ref()
+            .and_then(|ring| ring.accounts.as_ref());
+        if let Some(accounts) = accounts {
+            self.accounts.iter().for_each(|id| accounts.distrust(id));
+        }
+    }
+
     /// Fait une marque avec l'identifiant `id`. Ceux des réglages du module sont à lui ; ceux
     /// du coffre demandent la permission.
     async fn mark(
@@ -836,7 +874,13 @@ impl Host {
                 .map_err(|_denied| credentials::Error::Denied)?;
         }
         let shown = id.clone();
-        let found = self.ask_keys(move |ring| ring.find(&id, &lent)).await;
+        let key = id.clone();
+        let mut found = self.ask_keys(move |ring| ring.find(&key, &lent)).await;
+        if let Ok(found) = &mut found
+            && let Some(scopes) = &found.account
+        {
+            found.content.secret = self.access(&id, scopes).await?;
+        }
         let result = found.and_then(|found| {
             make(&mut self.seals, &found)
                 .map_err(|error| credentials::Error::Failed(error.message().to_owned()))
@@ -1323,6 +1367,7 @@ impl Runtime {
             folder: None,
             rights: None,
             keyring: None,
+            accounts: BTreeSet::new(),
             lent: Vec::new(),
             seals: Seals::default(),
             sockets: HashMap::new(),

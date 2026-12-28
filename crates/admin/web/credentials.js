@@ -2,6 +2,14 @@
 // dans un brouillon.
 import { api, empty, every, group, h, line, say, start, t, when } from "/ui.js";
 
+/** Ouvre la page du service ; elle ramène ensuite à AlbertOS. */
+const connect = (asking) => async (event) => {
+  const button = event.currentTarget;
+  button.loading = true;
+  try { location.href = (await api("POST", "/api/accounts", asking)).url; } catch (error) { say(error.message, true); button.loading = false; }
+};
+const has = (scopes, need) => need.scopes.every((scope) => scopes.some((own) => own.toLowerCase() === scope.toLowerCase()));
+
 const KINDS = { token: t("Clé ou jeton"), login: t("Compte et mot de passe"), account: t("Compte en ligne") };
 const path = (...parts) => `/api/credentials/${parts.map(encodeURIComponent).join("/")}`;
 
@@ -39,9 +47,12 @@ export function credentials(root) {
     return group(t("{source} demande un identifiant", { source }), t("Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."),
       line(need.service, why),
       line(t("Il servira vers"), need.hosts.join(", ")),
-      fitting.map(({ id, label }) => line(label, t("Déjà enregistré"), h("wa-button", { size: "s", variant: "brand", "aria-label": `${t("Utiliser")} : ${label}`, onclick: act(() => api("POST", at, { id }), t("Le module peut maintenant s’en servir.")) }, t("Utiliser")))),
+      fitting.map(({ id, label, ready, scopes = [] }) => (need.kind === "account" && !(ready && has(scopes, need))
+        ? line(label, t("Il lui manque des droits, ou il est à reconnecter."), h("wa-button", { size: "s", variant: "brand", onclick: connect({ module, need: need.name, credential: id }) }, t("Compléter")))
+        : line(label, t("Déjà enregistré"), h("wa-button", { size: "s", variant: "brand", "aria-label": `${t("Utiliser")} : ${label}`, onclick: act(() => api("POST", at, { id }), t("Le module peut maintenant s’en servir.")) }, t("Utiliser"))))),
       editing === key ? form(need.kind, true, t("Enregistrer et utiliser"), (given) => api("POST", at, given), t("Le module peut maintenant s’en servir."))
-        : h("div", { class: "line" }, need.kind !== "account" && h("wa-button", { appearance: "outlined", onclick: () => edit(key) }, t("Ajouter un identifiant")),
+        : h("div", { class: "line" }, need.kind === "account" ? h("wa-button", { variant: "brand", onclick: connect({ module, need: need.name }) }, t("Se connecter chez {service}", { service: need.service }))
+          : h("wa-button", { appearance: "outlined", onclick: () => edit(key) }, t("Ajouter un identifiant")),
           h("wa-button", { appearance: "outlined", variant: "danger", onclick: act(() => api("DELETE", at), t("C’est refusé.")) }, start("ban"), t("Refuser"))));
   }
 
@@ -51,7 +62,8 @@ export function credentials(root) {
     const users = modules.map((module) => names[module] ?? module).join(", ");
     return [line([label, !ready && h("span", { class: "state danger" }, t("À refaire"))],
       [h("div", {}, `${service} · ${KINDS[kind]}`), h("div", {}, users || t("Aucun module")), h("div", {}, used ? t("Dernier usage : {time}", { time: when(used) }) : t("Jamais utilisé"))],
-      kind !== "account" && h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Remplacer")} : ${label}`, onclick: () => edit(id) }, t("Remplacer")),
+      kind === "account" ? h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Reconnecter")} : ${label}`, onclick: connect({ credential: id }) }, t("Reconnecter"))
+        : h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Remplacer")} : ${label}`, onclick: () => edit(id) }, t("Remplacer")),
       h("wa-button", { size: "s", appearance: "outlined", variant: "danger", "aria-label": `${t("Supprimer")} : ${label}`, onclick: remove }, start("trash"), t("Supprimer"))),
     editing === id && form(kind, false, t("Remplacer"), ({ username, secret }) => api("PUT", at, { username, secret }), t("Identifiant remplacé."))].flat().filter(Boolean);
   }
