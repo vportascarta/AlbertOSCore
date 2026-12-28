@@ -247,6 +247,14 @@ fn la_page_media_se_lit_a_chaque_etat() {
         ("Jazz Radio", "France, MP3 128 kbit/s", false, "disc-3"),
     ]));
     bench.draw("dossier");
+    // Une radio n'a pas de suite : les favoris prennent la place.
+    let mut station = now(Kind::Sound);
+    (station.live, station.length) = (true, None);
+    station.queue = station.queue.iter().take(1).cloned().collect();
+    playing.sound = Some(station);
+    playing.view = None;
+    show(&ui, &playing, [None, None], true);
+    bench.draw("station");
     assert!(orders.borrow().is_empty(), "dessiner ne commande rien");
 
     // Au doigt : le gros bouton du lecteur.

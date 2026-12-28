@@ -867,6 +867,7 @@ interface media {
 
 #### 18.7 Vidéo
 
+- **Chapitres (demandé le 27 décembre 2026) :** sans liste de lecture, ils prennent sa place sous la carte ; toucher un chapitre y va, et des repères le montrent sur l'avancement. Ceux d'un fichier (MP3, M4B, MP4, MKV) sont lus par `ffmpeg`, dans le core. Ceux d'un balado (`<podcast:chapters>`, un JSON à part) sont lus par son module, qui les donne dans `resolve`, champ `chapters`. « Passe au chapitre suivant » marche à la voix.
 - **Images :** réduites par `ffmpeg` à la taille affichée, puis passées par mémoire partagée. À 720p et 30 images par seconde, c'est plus de 100 Mo par seconde, trop pour une socket.
 - **Son et image ensemble :** le mélangeur connaît l'heure de sortie de chaque bloc. L'image suit le son, et saute plutôt que de prendre du retard.
 - **Direct :** l'écart avec la réalité compte plus que la fluidité ; pas de longue réserve.

@@ -253,8 +253,7 @@ impl Desk {
         let searchable = shops
             .iter()
             .any(|shop| shop.search && source.as_ref().is_none_or(|id| *id == shop.id));
-        let favorites = self.kept(self.catalog().shelf().favorites());
-        let recent = self.kept(self.catalog().shelf().recent());
+        self.show_kept();
         self.show(move |window| {
             let state = window.global::<State>();
             state.set_media_searchable(searchable);
@@ -262,10 +261,18 @@ impl Desk {
             state.set_media_place(title.into());
             state.set_media_search("".into());
             state.set_media_sources(model(shops.iter().map(source_tile)));
+        });
+        self.load(false, Duration::ZERO);
+    }
+
+    fn show_kept(&self) {
+        let favorites = self.kept(self.catalog().shelf().favorites());
+        let recent = self.kept(self.catalog().shelf().recent());
+        self.show(move |window| {
+            let state = window.global::<State>();
             state.set_media_favorites(model(favorites.iter().map(kept_row)));
             state.set_media_recent(model(recent.iter().map(kept_row)));
         });
-        self.load(false, Duration::ZERO);
     }
 
     /// Médias gardés, et si leur source est encore là.
@@ -430,6 +437,7 @@ fn follow(desk: &Desk) {
     tokio::spawn(async move {
         let mut decoded: [Option<(Picture, Pixels)>; 2] = [None, None];
         let mut front = None;
+        let mut noted = None;
         loop {
             let playing = watch.borrow_and_update().clone();
             let both = [playing.sound.as_ref(), playing.view.as_ref()];
@@ -446,6 +454,15 @@ fn follow(desk: &Desk) {
                 };
             }
             let pixels = decoded.clone().map(|known| known.map(|(_, pixels)| pixels));
+            // Un média ouvert ou un cœur touché change ce qui est gardé.
+            let mark = playing.sound.as_ref().map(|now| {
+                let opening = now.state == Progress::Opening;
+                (now.id, now.place, now.favorite, opening)
+            });
+            if mark != noted {
+                noted = mark;
+                desk.show_kept();
+            }
             let id = playing.front().map(|now| now.id);
             let new = id.is_some() && id != front;
             front = id;

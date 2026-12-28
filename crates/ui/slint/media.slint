@@ -315,6 +315,81 @@ component QueueView inherits Rectangle {
     Fade { y: parent.height - self.height; toward: 0deg; hidden: root.total + list.content-y - list.height; }
 }
 
+component RowView inherits Rectangle {
+    in property <MediaRow> entry;
+    callback activated();
+    min-height: 68px;
+    border-radius: 16px;
+    opacity: root.entry.available ? 1 : 0.45;
+    background: touch.pressed ? KitThemeContext.current.pressed : KitThemeContext.current.surface;
+    border-width: 1px;
+    border-color: KitThemeContext.current.border-subtle;
+    accessible-role: button;
+    accessible-label: root.entry.title;
+    accessible-description: root.entry.subtitle;
+    accessible-enabled: root.entry.available;
+    accessible-action-default => { root.activated(); }
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: 20px;
+        VerticalLayout {
+            alignment: center;
+            KitIcon { control-size: ControlSize.comfortable; glyph: root.entry.glyph; ink: KitThemeContext.current.accent-ink; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 4px;
+            Text { text: root.entry.title; color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 500; overflow: elide; }
+            if root.entry.subtitle != "": Text { text: root.entry.subtitle; color: KitThemeContext.current.text-secondary; font-size: 14px; overflow: elide; }
+        }
+        if root.entry.folder: VerticalLayout {
+            alignment: center;
+            KitIcon { glyph: LucideIcons.chevron-right(); ink: KitThemeContext.current.text-secondary; }
+        }
+    }
+    Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
+    touch := TouchArea { enabled: root.entry.available; clicked => { Logic.touched(); root.activated(); } }
+}
+
+component Heading inherits Text {
+    color: KitThemeContext.current.accent-ink;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+// Sous une radio, qui n'a pas de suite : de quoi changer de station d'un toucher.
+component KeptView inherits VerticalLayout {
+    private property <bool> liked: State.media-favorites.length > 0;
+    private property <[MediaRow]> rows: root.liked ? State.media-favorites : State.media-recent;
+    private property <length> step: 80px;
+    spacing: 12px;
+    Heading { text: root.liked ? @tr("Favoris") : @tr("Derniers écoutés"); }
+    Rectangle {
+        vertical-stretch: 1;
+        list := ListView {
+            x: 0px;
+            width: parent.width + Look.margin;
+            height: parent.height;
+            for row in root.rows: Rectangle {
+                height: root.step;
+                RowView {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width - Look.margin;
+                    height: root.step - 12px;
+                    entry: row;
+                    activated => { Logic.play-media(row.source, row.item); }
+                }
+            }
+        }
+        Fade { y: 0px; toward: 180deg; hidden: -list.content-y; }
+        Fade { y: parent.height - self.height; toward: 0deg; hidden: root.rows.length * root.step + list.content-y - list.height; }
+    }
+}
+
 // Musique et radio : une carte teintée par la pochette, et la liste de lecture dessous.
 component SoundView inherits VerticalLayout {
     in property <MediaNow> now;
@@ -322,8 +397,9 @@ component SoundView inherits VerticalLayout {
     private property <length> side: Look.compact ? 84px : 208px;
     private property <color> glow: root.now.pictured ? root.now.glow : KitThemeContext.current.surface;
     private property <bool> listed: State.media-queue.length > 1;
-    // Seule, la carte tient au centre ; avec sa liste, elle est en haut.
-    alignment: root.listed ? stretch : center;
+    private property <bool> kept: !root.listed && State.media-favorites.length + State.media-recent.length > 1;
+    // Seule, la carte tient au centre ; avec une liste, elle est en haut.
+    alignment: root.listed || root.kept ? stretch : center;
     spacing: Look.compact ? 12px : 24px;
     Rectangle {
         border-radius: Look.compact ? 24px : 32px;
@@ -362,6 +438,7 @@ component SoundView inherits VerticalLayout {
         }
     }
     if root.listed: QueueView { place: root.now.place; vertical-stretch: 1; }
+    if root.kept: KeptView { vertical-stretch: 1; }
 }
 
 // Photo ou vidéo : l'image prend toute la place, les commandes se posent dessus.
@@ -442,45 +519,6 @@ export component PictureView inherits Rectangle {
     }
 }
 
-component RowView inherits Rectangle {
-    in property <MediaRow> entry;
-    callback activated();
-    min-height: 68px;
-    border-radius: 16px;
-    opacity: root.entry.available ? 1 : 0.45;
-    background: touch.pressed ? KitThemeContext.current.pressed : KitThemeContext.current.surface;
-    border-width: 1px;
-    border-color: KitThemeContext.current.border-subtle;
-    accessible-role: button;
-    accessible-label: root.entry.title;
-    accessible-description: root.entry.subtitle;
-    accessible-enabled: root.entry.available;
-    accessible-action-default => { root.activated(); }
-    HorizontalLayout {
-        padding-left: 20px;
-        padding-right: 20px;
-        spacing: 20px;
-        VerticalLayout {
-            alignment: center;
-            KitIcon { control-size: ControlSize.comfortable; glyph: root.entry.glyph; ink: KitThemeContext.current.accent-ink; }
-        }
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 1;
-            min-width: 0px;
-            spacing: 4px;
-            Text { text: root.entry.title; color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 500; overflow: elide; }
-            if root.entry.subtitle != "": Text { text: root.entry.subtitle; color: KitThemeContext.current.text-secondary; font-size: 14px; overflow: elide; }
-        }
-        if root.entry.folder: VerticalLayout {
-            alignment: center;
-            KitIcon { glyph: LucideIcons.chevron-right(); ink: KitThemeContext.current.text-secondary; }
-        }
-    }
-    Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
-    touch := TouchArea { enabled: root.entry.available; clicked => { Logic.touched(); root.activated(); } }
-}
-
 component SourceTile inherits Rectangle {
     in property <MediaSource> source;
     height: Look.compact ? 92px : 108px;
@@ -503,12 +541,6 @@ component SourceTile inherits Rectangle {
     }
     Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
     touch := TouchArea { clicked => { Logic.touched(); Logic.enter-source(root.source.id); } }
-}
-
-component Heading inherits Text {
-    color: KitThemeContext.current.accent-ink;
-    font-size: 15px;
-    font-weight: 600;
 }
 
 // Sources, favoris et derniers écoutés ; puis un dossier, ou ce que l'on a cherché.
