@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 albertos-i18n = { workspace = true }
 async-trait = { workspace = true }
+if-addrs = { workspace = true }
 jiff = { workspace = true }
 rusqlite = { workspace = true }
 serde = { workspace = true }

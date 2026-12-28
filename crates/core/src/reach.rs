@@ -1,0 +1,379 @@
+//! Adresses qu'un module peut joindre, et par quel moyen de l'API.
+//!
+//! Une règle s'écrit comme la personne la lit : `api.exemple.ca`, `192.168.1.49:* http media`
+//! ou `https://* media`. Sans moyen, elle vaut pour `http` et `websocket`. L'étoile désigne
+//! tout Internet, ou tous les ports d'un appareil ; elle ne couvre jamais la maison.
+
+use std::collections::BTreeSet;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+use serde::{Deserialize, Serialize};
+use url::Url;
+
+/// Interface de l'API par laquelle un module joint une adresse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Means {
+    /// Requêtes libres : le module envoie et lit ce qu'il veut.
+    Http,
+    /// Connexions gardées ouvertes.
+    Websocket,
+    /// Médias : le module n'en reçoit qu'une image et des informations.
+    Media,
+}
+
+impl Means {
+    /// Nom écrit dans une règle.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Http => "http",
+            Self::Websocket => "websocket",
+            Self::Media => "media",
+        }
+    }
+
+    /// Moyens d'une règle qui n'en nomme aucun.
+    #[must_use]
+    pub fn usual() -> BTreeSet<Self> {
+        BTreeSet::from([Self::Http, Self::Websocket])
+    }
+}
+
+/// Ports d'un appareil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Port {
+    /// Celui du protocole.
+    Usual,
+    One(u16),
+    All,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Place {
+    Host {
+        name: String,
+        port: Port,
+    },
+    /// Toute adresse publique, chiffrée ou non.
+    Internet {
+        secure: bool,
+    },
+}
+
+/// Largeur d'une règle, pour avertir la personne.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Width {
+    /// Un hôte et un port.
+    Narrow,
+    /// Tous les ports d'un appareil.
+    Device,
+    /// Toute adresse publique chiffrée.
+    Secure,
+    /// Toute adresse publique non chiffrée.
+    Clear,
+}
+
+/// Une adresse et les moyens de la joindre.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rule {
+    place: Place,
+    means: BTreeSet<Means>,
+}
+
+impl Rule {
+    /// Lit une règle ; rien si elle est mal écrite, ou trop large pour exister.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        let mut words = text.split_whitespace();
+        let place = Place::parse(words.next()?)?;
+        let mut means = BTreeSet::new();
+        for word in words {
+            means.insert(match word {
+                "http" => Means::Http,
+                "websocket" => Means::Websocket,
+                "media" => Means::Media,
+                _ => return None,
+            });
+        }
+        if means.is_empty() {
+            means = Means::usual();
+        }
+        Some(Self { place, means })
+    }
+
+    /// Écrit une règle : l'adresse, puis ses moyens s'ils ne sont pas les moyens habituels.
+    #[must_use]
+    pub fn write(host: &str, means: &BTreeSet<Means>) -> String {
+        let host = host.trim();
+        if means.is_empty() || *means == Means::usual() {
+            return host.to_owned();
+        }
+        let means = means.iter().map(|means| means.name());
+        std::iter::once(host)
+            .chain(means)
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Largeur de la règle.
+    #[must_use]
+    pub fn width(&self) -> Width {
+        match &self.place {
+            Place::Host {
+                port: Port::All, ..
+            } => Width::Device,
+            Place::Host { .. } => Width::Narrow,
+            Place::Internet { secure: true } => Width::Secure,
+            Place::Internet { secure: false } => Width::Clear,
+        }
+    }
+
+    /// Moyens permis.
+    #[must_use]
+    pub fn means(&self) -> &BTreeSet<Means> {
+        &self.means
+    }
+}
+
+impl Place {
+    fn parse(text: &str) -> Option<Self> {
+        match text {
+            "https://*" => return Some(Self::Internet { secure: true }),
+            "http://*" => return Some(Self::Internet { secure: false }),
+            _ => {}
+        }
+        // Le dernier « : » d'une adresse IPv6 entre crochets n'est pas suivi de « ] ».
+        let (name, port) = match text.rsplit_once(':') {
+            Some((name, port)) if !port.ends_with(']') => (name, Some(port)),
+            _ => (text, None),
+        };
+        let port = match port {
+            None => Port::Usual,
+            Some("*") => Port::All,
+            Some(port) => Port::One(port.parse().ok()?),
+        };
+        let bare = name.trim_matches(['[', ']']);
+        if bare.is_empty() || name.contains(['*', '/', '@', '?', '#']) {
+            return None;
+        }
+        let name = bare.to_ascii_lowercase();
+        Some(Self::Host { name, port })
+    }
+}
+
+/// Ce que la règle trouvée permet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Permit {
+    /// L'adresse est nommée : elle peut être dans la maison.
+    Named,
+    /// Couverte par une étoile : seulement si elle est publique, voir [`is_public`].
+    Public,
+}
+
+/// Règles accordées.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Reach(Vec<Rule>);
+
+impl Reach {
+    /// Lit des règles ; celles qui sont mal écrites ne permettent rien.
+    pub fn new<T: AsRef<str>>(rules: impl IntoIterator<Item = T>) -> Self {
+        let rules = rules.into_iter();
+        Self(
+            rules
+                .filter_map(|rule| Rule::parse(rule.as_ref()))
+                .collect(),
+        )
+    }
+
+    /// Cherche une règle pour joindre `url` par `means`.
+    #[must_use]
+    pub fn permits(&self, means: Means, url: &Url) -> Option<Permit> {
+        let secure = matches!(url.scheme(), "https" | "wss" | "rtsps");
+        let port = url.port().or_else(|| usual_port(url.scheme()))?;
+        self.reaches(means, secure, url.host_str()?, port)
+    }
+
+    /// Cherche une règle pour joindre ce port de `host` par `means`.
+    #[must_use]
+    pub fn reaches(&self, means: Means, secure: bool, host: &str, port: u16) -> Option<Permit> {
+        let host = host.trim_matches(['[', ']']);
+        let mut public = false;
+        for rule in self.0.iter().filter(|rule| rule.means.contains(&means)) {
+            match &rule.place {
+                Place::Host {
+                    name,
+                    port: allowed,
+                } if name.eq_ignore_ascii_case(host) => {
+                    let right = match allowed {
+                        Port::All => true,
+                        Port::One(allowed) => *allowed == port,
+                        Port::Usual if secure => matches!(port, 443 | 322),
+                        Port::Usual => matches!(port, 80 | 554),
+                    };
+                    if right {
+                        return Some(Permit::Named);
+                    }
+                }
+                Place::Internet { secure: wanted } if *wanted == secure => public = true,
+                Place::Host { .. } | Place::Internet { .. } => {}
+            }
+        }
+        // Une adresse écrite en chiffres ne passera par aucune recherche de nom.
+        let literal: Option<IpAddr> = host.parse().ok();
+        (public && literal.is_none_or(is_public)).then_some(Permit::Public)
+    }
+}
+
+/// Port habituel d'un protocole, de ceux que `url` ne connaît pas aussi.
+#[must_use]
+pub fn usual_port(scheme: &str) -> Option<u16> {
+    match scheme {
+        "http" | "ws" => Some(80),
+        "https" | "wss" => Some(443),
+        "rtsp" => Some(554),
+        "rtsps" => Some(322),
+        _ => None,
+    }
+}
+
+/// Vrai si une adresse est sur Internet : ni la maison, ni l'appareil, ni un usage réservé.
+#[must_use]
+pub fn is_public(address: IpAddr) -> bool {
+    match address {
+        IpAddr::V4(address) => is_public_v4(address),
+        IpAddr::V6(address) => match address.to_ipv4_mapped() {
+            Some(address) => is_public_v4(address),
+            None => is_public_v6(address) && !is_neighbour(address),
+        },
+    }
+}
+
+fn is_public_v4(address: Ipv4Addr) -> bool {
+    let [first, second, third, _] = address.octets();
+    let reserved = matches!(first, 0 | 10 | 127 | 224..)
+        || matches!(
+            (first, second, third),
+            (100, 64..=127, _)
+                | (169, 254, _)
+                | (172, 16..=31, _)
+                | (192, 0, 0 | 2)
+                | (192, 88, 99)
+                | (192, 168, _)
+                | (198, 18 | 19, _)
+                | (198, 51, 100)
+                | (203, 0, 113)
+        );
+    !reserved
+}
+
+fn is_public_v6(address: Ipv6Addr) -> bool {
+    let [first, second, ..] = address.segments();
+    // 2000::/3 est Internet ; 2002 et 2001:0 peuvent cacher une adresse IPv4 de la maison.
+    (0x2000..=0x3FFF).contains(&first)
+        && first != 0x2002
+        && !(first == 0x2001 && matches!(second, 0 | 0x0DB8))
+}
+
+/// Vrai si une adresse IPv6 est dans le même réseau que l'appareil : à la maison, chaque
+/// objet a souvent une adresse d'Internet.
+fn is_neighbour(address: Ipv6Addr) -> bool {
+    let near = |ours: Ipv6Addr| ours.segments()[..4] == address.segments()[..4];
+    let interfaces = if_addrs::get_if_addrs().unwrap_or_default();
+    interfaces.iter().any(|interface| match interface.ip() {
+        IpAddr::V6(ours) => near(ours),
+        IpAddr::V4(_) => false,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn permits(rules: &[&str], means: Means, url: &str) -> Option<Permit> {
+        Reach::new(rules).permits(means, &Url::parse(url).unwrap())
+    }
+
+    #[test]
+    fn une_adresse_vaut_pour_son_port_et_ses_moyens() {
+        let rules = [
+            "a.ca",
+            "ha:8123",
+            "192.168.1.49:* http media",
+            "[fd00::1]:81",
+        ];
+        for (means, url, expected) in [
+            (Means::Http, "https://a.ca/x", true),
+            (Means::Http, "http://A.CA", true),
+            (Means::Websocket, "wss://a.ca", true),
+            (Means::Media, "https://a.ca", false),
+            (Means::Http, "https://a.ca:8443", false),
+            (Means::Http, "https://b.a.ca", false),
+            (Means::Http, "http://ha:8123/api", true),
+            (Means::Http, "http://ha", false),
+            (Means::Http, "http://192.168.1.49:2020/onvif", true),
+            (Means::Media, "rtsp://192.168.1.49:554/stream1", true),
+            (Means::Websocket, "ws://192.168.1.49:2020", false),
+            (Means::Http, "http://[fd00::1]:81/", true),
+        ] {
+            let found = permits(&rules, means, url);
+            assert_eq!(found, expected.then_some(Permit::Named), "{means:?} {url}");
+        }
+    }
+
+    #[test]
+    fn l_etoile_ne_couvre_pas_la_maison() {
+        let rules = ["https://* media", "http://* media"];
+        for (url, expected) in [
+            ("https://radio.exemple/flux", true),
+            ("http://1.1.1.1/flux", true),
+            ("http://192.168.1.1/", false),
+            ("http://127.0.0.1:8080/", false),
+            ("http://[::1]/", false),
+            ("http://[::ffff:192.168.1.1]/", false),
+            ("http://169.254.169.254/", false),
+            ("http://100.100.0.1/", false),
+        ] {
+            let found = permits(&rules, Means::Media, url);
+            assert_eq!(found, expected.then_some(Permit::Public), "{url}");
+        }
+        assert_eq!(permits(&rules, Means::Http, "https://a.ca"), None);
+        // Seulement chiffré : une adresse en clair reste refusée.
+        assert_eq!(permits(&rules[..1], Means::Media, "http://a.ca"), None);
+    }
+
+    #[test]
+    fn refuse_une_regle_mal_ecrite_ou_trop_large() {
+        for wrong in [
+            "",
+            "*",
+            "*:*",
+            "192.168.1.*",
+            "*.ca",
+            "a.ca:x",
+            "a.ca ftp",
+            "https://a.ca",
+            "http://*:80",
+            ":80",
+        ] {
+            assert_eq!(Rule::parse(wrong), None, "{wrong}");
+        }
+    }
+
+    #[test]
+    fn se_relit_telle_qu_ecrite() {
+        let media = BTreeSet::from([Means::Media]);
+        assert_eq!(Rule::write("https://*", &media), "https://* media");
+        assert_eq!(Rule::write(" a.ca ", &Means::usual()), "a.ca");
+        assert_eq!(Rule::write("a.ca", &BTreeSet::new()), "a.ca");
+        for (rule, width) in [
+            ("a.ca:80", Width::Narrow),
+            ("a.ca:* media", Width::Device),
+            ("https://* media", Width::Secure),
+            ("http://*", Width::Clear),
+        ] {
+            assert_eq!(Rule::parse(rule).unwrap().width(), width);
+        }
+    }
+}

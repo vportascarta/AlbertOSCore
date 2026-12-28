@@ -448,6 +448,9 @@ msgstr "Idioma"
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "El código debe tener al menos 6 letras o cifras, sin acentos"
 
+msgid "Le décodeur ne démarre pas"
+msgstr "El decodificador no arranca"
+
 msgid "Le fichier du magasin est trop gros"
 msgstr "El archivo de la tienda es demasiado grande"
 
@@ -507,6 +510,9 @@ msgstr "El modelo no se descarga: comprueba la conexión"
 
 msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
 msgstr "El modelo recibido no es el esperado: se ha eliminado"
+
+msgid "Le média ne répond pas"
+msgstr "El contenido multimedia no responde"
 
 msgid "Le rappel « {title} »"
 msgstr "El recordatorio «{title}»"
@@ -618,6 +624,9 @@ msgstr "Muestra una página de widgets en la pantalla, si la persona la pide."
 
 msgid "Moteur"
 msgstr "Motor"
+
+msgid "Média illisible"
+msgstr "Contenido multimedia ilegible"
 
 msgid "Mémoire"
 msgstr "Memoria"
@@ -919,6 +928,9 @@ msgstr "administración abierta"
 msgid "adresse invalide : {error}"
 msgstr "dirección no válida: {error}"
 
+msgid "adresse non permise pour un média : {host}"
+msgstr "dirección no permitida para multimedia: {host}"
+
 msgid "affichage indisponible"
 msgstr "pantalla no disponible"
 
@@ -1042,6 +1054,9 @@ msgstr "configuración no guardada"
 msgid "connexion Wyoming : {error}"
 msgstr "conexión Wyoming: {error}"
 
+msgid "connexion d'un média terminée"
+msgstr "conexión multimedia terminada"
+
 msgid "connexion fermée ou saturée"
 msgstr "conexión cerrada o saturada"
 
@@ -1120,6 +1135,9 @@ msgstr "de lunes a viernes"
 msgid "décembre"
 msgstr "diciembre"
 
+msgid "décodeur interrompu"
+msgstr "decodificador interrumpido"
+
 msgid "déjà {max} minuteurs et rappels : il faut en retirer"
 msgstr "ya hay {max} temporizadores y recordatorios: hay que quitar alguno"
 
@@ -1131,6 +1149,9 @@ msgstr "plazo demasiado largo"
 
 msgid "démarrage"
 msgstr "arranque"
+
+msgid "empreintes des caméras non enregistrées"
+msgstr "huellas de las cámaras no guardadas"
 
 msgid "en pause, reste {left}"
 msgstr "en pausa, quedan {left}"

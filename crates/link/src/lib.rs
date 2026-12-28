@@ -5,6 +5,8 @@
 //! est fait de deux longueurs, d'un en-tête JSON et d'octets de son. Chaque travail a son
 //! numéro : écouter le mot de réveil n'empêche pas de parler.
 
+pub mod media;
+
 use std::collections::BTreeMap;
 use std::io::{Error, ErrorKind, Read, Result, Write};
 use std::path::PathBuf;

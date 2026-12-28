@@ -246,6 +246,7 @@ version = "0.15.0-beta.1"
 dependencies = [
  "albertos-i18n",
  "async-trait",
+ "if-addrs",
  "jiff",
  "rusqlite",
  "serde",
@@ -256,6 +257,19 @@ dependencies = [
  "tracing",
  "url",
  "wyoming",
+]
+
+[[package]]
+name = "albertos-decoder"
+version = "0.15.0-beta.1"
+dependencies = [
+ "albertos-core",
+ "albertos-link",
+ "albertos-media",
+ "rcgen",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
 ]
 
 [[package]]
@@ -352,6 +366,24 @@ dependencies = [
  "tokio",
  "tracing",
  "wyoming",
+]
+
+[[package]]
+name = "albertos-media"
+version = "0.15.0-beta.1"
+dependencies = [
+ "albertos-core",
+ "albertos-i18n",
+ "albertos-link",
+ "rustls-native-certs",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+ "url",
 ]
 
 [[package]]

@@ -1,0 +1,42 @@
+[Unit]
+Description=Décodeur de médias
+CollectMode=inactive-or-failed
+
+[Service]
+User=albertos
+ExecStart=/usr/bin/albertos-decoder
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+MemoryMax=1G
+OOMScoreAdjust=800
+# La voix passe avant : elle a 50 aussi, mais répond à quelqu'un.
+CPUWeight=40
+
+# ffmpeg lit ce qui vient d'Internet. Il ne voit que les médias : ni réglages, ni
+# conversations, ni réseau. Sa boucle locale est à lui seul, et mène à AlbertOS.
+TemporaryFileSystem=/data:ro
+BindReadOnlyPaths=-/data/media
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+# Pas de MemoryDenyWriteExecute : ffmpeg écrit lui-même une partie de ses calculs d’images.
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077

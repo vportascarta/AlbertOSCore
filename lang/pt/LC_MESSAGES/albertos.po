@@ -448,6 +448,9 @@ msgstr "Idioma"
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "O código deve ter pelo menos 6 letras ou números, sem acentos"
 
+msgid "Le décodeur ne démarre pas"
+msgstr "O decodificador não inicia"
+
 msgid "Le fichier du magasin est trop gros"
 msgstr "O arquivo da loja é grande demais"
 
@@ -507,6 +510,9 @@ msgstr "O modelo não é baixado: verifique a conexão"
 
 msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
 msgstr "O modelo recebido não é o esperado: foi apagado"
+
+msgid "Le média ne répond pas"
+msgstr "A mídia não responde"
 
 msgid "Le rappel « {title} »"
 msgstr "O lembrete “{title}”"
@@ -618,6 +624,9 @@ msgstr "Mostra uma página de widgets na tela, se a pessoa pedir."
 
 msgid "Moteur"
 msgstr "Motor"
+
+msgid "Média illisible"
+msgstr "Mídia ilegível"
 
 msgid "Mémoire"
 msgstr "Memória"
@@ -919,6 +928,9 @@ msgstr "administração aberta"
 msgid "adresse invalide : {error}"
 msgstr "endereço inválido: {error}"
 
+msgid "adresse non permise pour un média : {host}"
+msgstr "endereço não permitido para mídia: {host}"
+
 msgid "affichage indisponible"
 msgstr "tela indisponível"
 
@@ -1042,6 +1054,9 @@ msgstr "configuração não salva"
 msgid "connexion Wyoming : {error}"
 msgstr "conexão Wyoming: {error}"
 
+msgid "connexion d'un média terminée"
+msgstr "conexão de mídia encerrada"
+
 msgid "connexion fermée ou saturée"
 msgstr "conexão fechada ou saturada"
 
@@ -1120,6 +1135,9 @@ msgstr "de segunda a sexta"
 msgid "décembre"
 msgstr "dezembro"
 
+msgid "décodeur interrompu"
+msgstr "decodificador interrompido"
+
 msgid "déjà {max} minuteurs et rappels : il faut en retirer"
 msgstr "já há {max} temporizadores e lembretes: é preciso remover algum"
 
@@ -1131,6 +1149,9 @@ msgstr "prazo longo demais"
 
 msgid "démarrage"
 msgstr "inicialização"
+
+msgid "empreintes des caméras non enregistrées"
+msgstr "impressões digitais das câmeras não salvas"
 
 msgid "en pause, reste {left}"
 msgstr "em pausa, restam {left}"

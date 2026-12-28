@@ -24,17 +24,23 @@ ALBERTOS_CARGO = \
 define ALBERTOS_BUILD_CMDS
 	$(ALBERTOS_CARGO) fetch --locked
 	$(ALBERTOS_CARGO) build --release --offline --locked \
-		-p albertos --no-default-features --features device
+		-p albertos -p albertos-decoder --no-default-features --features albertos/device
 endef
 
 define ALBERTOS_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(@D)/target/$(RUSTC_TARGET_NAME)/release/albertos \
 		$(TARGET_DIR)/usr/bin/albertos
+	$(INSTALL) -D -m 0755 $(@D)/target/$(RUSTC_TARGET_NAME)/release/albertos-decoder \
+		$(TARGET_DIR)/usr/bin/albertos-decoder
 endef
 
 define ALBERTOS_INSTALL_INIT_SYSTEMD
 	$(INSTALL) -D -m 0644 $(ALBERTOS_PKGDIR)/albertos.service \
 		$(TARGET_DIR)/usr/lib/systemd/system/albertos.service
+	$(INSTALL) -D -m 0644 $(ALBERTOS_PKGDIR)/albertos-decoder.socket \
+		$(TARGET_DIR)/usr/lib/systemd/system/albertos-decoder.socket
+	$(INSTALL) -D -m 0644 $(ALBERTOS_PKGDIR)/albertos-decoder@.service \
+		$(TARGET_DIR)/usr/lib/systemd/system/albertos-decoder@.service
 endef
 
 define ALBERTOS_USERS

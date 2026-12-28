@@ -448,6 +448,9 @@ msgstr "Langue"
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 
+msgid "Le décodeur ne démarre pas"
+msgstr "Le décodeur ne démarre pas"
+
 msgid "Le fichier du magasin est trop gros"
 msgstr "Le fichier du magasin est trop gros"
 
@@ -507,6 +510,9 @@ msgstr "Le modèle ne se télécharge pas : vérifie la connexion"
 
 msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
 msgstr "Le modèle reçu n’est pas celui attendu : il a été effacé"
+
+msgid "Le média ne répond pas"
+msgstr "Le média ne répond pas"
 
 msgid "Le rappel « {title} »"
 msgstr "Le rappel « {title} »"
@@ -618,6 +624,9 @@ msgstr "Montre une page de widgets à l'écran, si la personne la demande."
 
 msgid "Moteur"
 msgstr "Moteur"
+
+msgid "Média illisible"
+msgstr "Média illisible"
 
 msgid "Mémoire"
 msgstr "Mémoire"
@@ -919,6 +928,9 @@ msgstr "administration ouverte"
 msgid "adresse invalide : {error}"
 msgstr "adresse invalide : {error}"
 
+msgid "adresse non permise pour un média : {host}"
+msgstr "adresse non permise pour un média : {host}"
+
 msgid "affichage indisponible"
 msgstr "affichage indisponible"
 
@@ -1042,6 +1054,9 @@ msgstr "configuration non enregistrée"
 msgid "connexion Wyoming : {error}"
 msgstr "connexion Wyoming : {error}"
 
+msgid "connexion d'un média terminée"
+msgstr "connexion d'un média terminée"
+
 msgid "connexion fermée ou saturée"
 msgstr "connexion fermée ou saturée"
 
@@ -1120,6 +1135,9 @@ msgstr "du lundi au vendredi"
 msgid "décembre"
 msgstr "décembre"
 
+msgid "décodeur interrompu"
+msgstr "décodeur interrompu"
+
 msgid "déjà {max} minuteurs et rappels : il faut en retirer"
 msgstr "déjà {max} minuteurs et rappels : il faut en retirer"
 
@@ -1131,6 +1149,9 @@ msgstr "délai trop long"
 
 msgid "démarrage"
 msgstr "démarrage"
+
+msgid "empreintes des caméras non enregistrées"
+msgstr "empreintes des caméras non enregistrées"
 
 msgid "en pause, reste {left}"
 msgstr "en pause, reste {left}"

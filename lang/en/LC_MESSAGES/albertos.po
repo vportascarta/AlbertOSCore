@@ -448,6 +448,9 @@ msgstr "Language"
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "The code must have at least 6 letters or digits, without accents"
 
+msgid "Le décodeur ne démarre pas"
+msgstr "The decoder does not start"
+
 msgid "Le fichier du magasin est trop gros"
 msgstr "The store’s file is too large"
 
@@ -507,6 +510,9 @@ msgstr "The model does not download: check the connection"
 
 msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
 msgstr "The model received is not the expected one: it was deleted"
+
+msgid "Le média ne répond pas"
+msgstr "The media does not respond"
 
 msgid "Le rappel « {title} »"
 msgstr "The reminder “{title}”"
@@ -618,6 +624,9 @@ msgstr "Shows a page of widgets on the screen, if the person asks for it."
 
 msgid "Moteur"
 msgstr "Engine"
+
+msgid "Média illisible"
+msgstr "Unreadable media"
 
 msgid "Mémoire"
 msgstr "Memory"
@@ -919,6 +928,9 @@ msgstr "administration open"
 msgid "adresse invalide : {error}"
 msgstr "invalid address: {error}"
 
+msgid "adresse non permise pour un média : {host}"
+msgstr "address not allowed for media: {host}"
+
 msgid "affichage indisponible"
 msgstr "display unavailable"
 
@@ -1042,6 +1054,9 @@ msgstr "configuration not saved"
 msgid "connexion Wyoming : {error}"
 msgstr "Wyoming connection: {error}"
 
+msgid "connexion d'un média terminée"
+msgstr "media connection ended"
+
 msgid "connexion fermée ou saturée"
 msgstr "connection closed or saturated"
 
@@ -1120,6 +1135,9 @@ msgstr "Monday to Friday"
 msgid "décembre"
 msgstr "December"
 
+msgid "décodeur interrompu"
+msgstr "decoder interrupted"
+
 msgid "déjà {max} minuteurs et rappels : il faut en retirer"
 msgstr "already {max} timers and reminders: some must be removed"
 
@@ -1131,6 +1149,9 @@ msgstr "delay too long"
 
 msgid "démarrage"
 msgstr "startup"
+
+msgid "empreintes des caméras non enregistrées"
+msgstr "camera fingerprints not saved"
 
 msgid "en pause, reste {left}"
 msgstr "paused, {left} left"

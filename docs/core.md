@@ -41,7 +41,9 @@ Lis aussi [AGENTS.md](../AGENTS.md) (règles du projet) et [PLAN.md](../PLAN.md)
 | --- | --- |
 | `crates/core` | Assistant, voix, outils, configuration, journal, base SQLite. Ne connaît ni écran, ni fournisseur, ni domotique |
 | `crates/audio` | Mélangeur : une seule sortie ALSA, par `cpal`, où les sons s'additionnent chacun à son volume |
-| `crates/link` | Messages échangés avec `engines/` |
+| `crates/link` | Messages échangés avec `engines/` et `crates/decoder` |
+| `crates/media` | Médias : sources, relais du réseau et liaison avec `crates/decoder` |
+| `crates/decoder` | Programme à part, qui fait lire un média à `ffmpeg` sans réseau |
 | `crates/local` | Voix dans l'appareil : modèles à télécharger, et liaison avec `engines/` |
 | `engines/` | Moteurs vocaux de l'appareil, dans leur propre espace de travail Cargo |
 | `crates/llm` | Adaptateurs Claude et compatible OpenAI |
@@ -65,6 +67,8 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 **Le son :** chaque son part sur une voie, `Lane` (`core/voice.rs`) : voix, notification, minuteur, musique ou essai. `Mixer` (`crates/audio`) convertit tout en 48 kHz stéréo, additionne et baisse la musique pendant un échange. Il ouvre la carte au premier son et la referme après cinq secondes de silence. L'outil `set_volume` est dans `core/volume.rs`. Pour essayer un vrai haut-parleur, qui doit laisser entendre trois notes superposées pendant dix secondes : `cargo run -p albertos-audio --example superposer -- plughw:CARD=USB,DEV=0`.
 
 **La voix dans l'appareil :** `engines/` est un programme à part, qui garde environ 1 Go de modèles en mémoire et repose sur du C++. `crates/local` lui parle en direct, avec les messages de `crates/link` ; Wyoming ne sert que pour un serveur externe. Dans l'image, systemd garde `/run/albertos-engines.sock` ouverte et démarre un `albertos-engines@.service` à la connexion, donc seulement si un modèle est choisi ; ailleurs, AlbertOS lance le programme trouvé à côté de lui ou dans le `PATH`. S'il tombe, l'écran continue et AlbertOS se reconnecte. Les modèles, avec adresse figée, taille et empreinte, sont dans `local/catalogue.rs` ; ils vont dans `/data/albertos/voice`.
+
+**Les médias :** `albertos-decoder` lance `ffmpeg` et choisit seul ses options. Un programme par média : abandonner la `Session` l'arrête. Dans l'image, il n'a aucun réseau (`PrivateNetwork=yes`) : `ffmpeg` se connecte à sa boucle locale, et chaque connexion passe par la socket jusqu'à `crates/media/src/relay.rs`, qui contrôle l'adresse IP trouvée d'après les règles de `core/reach.rs`. Ailleurs, AlbertOS lance le programme lui-même, à côté du sien ou celui d'`ALBERTOS_DECODER`, avec le `ffmpeg` de l'ordinateur. Les essais sur de vrais médias : `cargo test -p albertos-decoder -- --ignored`.
 
 Compiler `engines/` demande g++ et l'archive `linux-x64-static-lib` de sherpa-onnx, téléchargée d'elle-même ou donnée par `SHERPA_ONNX_LIB_DIR` ; `ORT_LIB_PATH` désigne le même dossier, pour que tout partage un seul ONNX Runtime. Un changement de version se fait aussi dans `br2-external/package/sherpa-onnx`. Les essais sur de vrais modèles sont décrits en tête d'`engines/tests/moteurs.rs` et de `crates/local/tests/moteurs.rs`.
 

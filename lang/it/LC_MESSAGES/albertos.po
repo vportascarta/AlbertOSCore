@@ -448,6 +448,9 @@ msgstr "Lingua"
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "Il codice deve avere almeno 6 lettere o cifre, senza accenti"
 
+msgid "Le décodeur ne démarre pas"
+msgstr "Il decodificatore non si avvia"
+
 msgid "Le fichier du magasin est trop gros"
 msgstr "Il file del negozio è troppo grande"
 
@@ -507,6 +510,9 @@ msgstr "Il modello non si scarica: controlla la connessione"
 
 msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
 msgstr "Il modello ricevuto non è quello atteso: è stato eliminato"
+
+msgid "Le média ne répond pas"
+msgstr "Il contenuto multimediale non risponde"
 
 msgid "Le rappel « {title} »"
 msgstr "Il promemoria «{title}»"
@@ -618,6 +624,9 @@ msgstr "Mostra una pagina di widget sullo schermo, se la persona la chiede."
 
 msgid "Moteur"
 msgstr "Motore"
+
+msgid "Média illisible"
+msgstr "Contenuto multimediale illeggibile"
 
 msgid "Mémoire"
 msgstr "Memoria"
@@ -919,6 +928,9 @@ msgstr "amministrazione aperta"
 msgid "adresse invalide : {error}"
 msgstr "indirizzo non valido: {error}"
 
+msgid "adresse non permise pour un média : {host}"
+msgstr "indirizzo non consentito per i contenuti multimediali: {host}"
+
 msgid "affichage indisponible"
 msgstr "schermo non disponibile"
 
@@ -1042,6 +1054,9 @@ msgstr "configurazione non salvata"
 msgid "connexion Wyoming : {error}"
 msgstr "connessione Wyoming: {error}"
 
+msgid "connexion d'un média terminée"
+msgstr "connessione multimediale terminata"
+
 msgid "connexion fermée ou saturée"
 msgstr "connessione chiusa o satura"
 
@@ -1120,6 +1135,9 @@ msgstr "dal lunedì al venerdì"
 msgid "décembre"
 msgstr "dicembre"
 
+msgid "décodeur interrompu"
+msgstr "decodificatore interrotto"
+
 msgid "déjà {max} minuteurs et rappels : il faut en retirer"
 msgstr "già {max} timer e promemoria: bisogna toglierne"
 
@@ -1131,6 +1149,9 @@ msgstr "ritardo troppo lungo"
 
 msgid "démarrage"
 msgstr "avvio"
+
+msgid "empreintes des caméras non enregistrées"
+msgstr "impronte delle telecamere non salvate"
 
 msgid "en pause, reste {left}"
 msgstr "in pausa, restano {left}"

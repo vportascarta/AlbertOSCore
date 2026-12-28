@@ -623,7 +623,7 @@ flowchart LR
   mods[Modules : Radio Browser, caméra] -- adresse, titre, couverture --> media
   local[Core : dossier, entrée ligne, Bluetooth] --> media[crates/media : file, état, favoris]
   outils[Voix, écran, administration] -- commandes --> media
-  media <-- socket --> prog[albertos-media : ffmpeg, sans réseau]
+  media <-- socket --> prog[albertos-decoder : ffmpeg, sans réseau]
   media -- relais, adresses permises --> net[Internet et caméras]
   media -- voie musique --> mix[Mélangeur]
   media -- photos et vidéo --> page[Page Média]
@@ -655,11 +655,13 @@ flowchart LR
 
 **Déjà fait :** FFmpeg 9.0.3 est dans l'image depuis la 0.15.0-beta.1, sans ses parties GPL, qui interdiraient OpenSSL. `scripts/essayer-ffmpeg.py` réussit sur HTTP, HTTPS, RTSP et RTSPS. `scripts/essayer-camera.py` essaie une vraie caméra, à lancer à la main : il demande le mot de passe sans le garder. La mise à jour grossit de 5,1 Mo, à 240,7 Mo. Cette image, non publiée, est essayée dans QEMU : appareil neuf, mise à jour depuis la 0.14.1 et coupure de courant (27 décembre 2026). Rien ne s'en sert encore.
 
-- **Programme `albertos-media` :** construit sur le modèle d'`albertos-engines`, avec une socket systemd, une connexion par travail, et les messages dans `crates/link`. Il lance `ffmpeg`, seul à lire ce qui vient du dehors, et ne voit ni réglages, ni conversations. Sur un PC, sans l'image, AlbertOS le lance lui-même avec le `ffmpeg` du poste.
+**Fait le 27 décembre 2026 :** `crates/decoder`, `crates/media` et `crates/core/src/reach.rs`. Essayé avec le `ffmpeg` du poste sur une radio et son titre, du HLS, une redirection interdite, un film, et une caméra imitée en RTSP et RTSPS. **Reste :** l'essai dans l'image, et la C100.
+
+- **Programme `albertos-decoder` :** construit sur le modèle d'`albertos-engines`, avec une socket systemd, un programme par média, et les messages dans `crates/link`. Il lance `ffmpeg`, seul à lire ce qui vient du dehors, et ne voit ni réglages, ni conversations. Sur un PC, sans l'image, AlbertOS le lance lui-même avec le `ffmpeg` du poste.
 - **Quatre travaux :** examiner un flux, en tirer une image JPEG, le jouer en PCM 48 kHz stéréo, le jouer en images et en son. Aucune option de `ffmpeg` ne vient d'un module, d'un réglage ou du modèle.
 - **Aucun accès au réseau (`PrivateNetwork=yes`) :** le programme n'a que sa propre boucle locale. Il y ouvre un port, qui passe par la socket jusqu'au relais du core.
   - **HTTP, HTTPS et HLS :** le relais est un proxy. Chaque connexion est contrôlée, y compris les redirections et les morceaux d'un flux HLS. Le chiffrement reste vérifié par `ffmpeg`.
-  - **RTSP et RTSPS :** en TCP seulement. Le relais mène à la caméra permise, et le core fait lui-même le TLS. Un certificat autosigné est montré une fois, puis son empreinte est retenue ; jamais tout accepté.
+  - **RTSP et RTSPS :** en TCP seulement. Le relais mène à la caméra permise, et le core fait lui-même le TLS. À la maison, le premier certificat vu est retenu, et un autre est refusé ensuite ; sur Internet, une autorité doit le signer.
   - **À vérifier tôt :** la C100 doit accepter l'authentification quand `ffmpeg` croit parler à la boucle locale. Sinon, le relais réécrit l'adresse.
 - **Adresses :** un module joint ce que ses règles permettent (18.2). Le contrôle porte sur l'adresse IP trouvée, à chaque connexion : un nom d'Internet qui mène à la maison est refusé.
 - **Limites :** mémoire, processeur et durée par travail ; une photo ou une vidéo trop grande est réduite ou refusée. La voix passe avant.
@@ -670,8 +672,8 @@ flowchart LR
 | --- | --- |
 | Relais | protocole `httpproxy` |
 | Fichiers personnels | conteneur AVI ; MPEG-4, AC-3, E-AC-3, MP2 et WMA |
-| Photos | WebP ; orientation des photos de téléphone respectée |
-| Bluetooth | SBC, si BlueALSA n'est pas retenu |
+| Photos | WebP ; orientation des photos de téléphone |
+| Bluetooth, plus tard | SBC, si BlueALSA n'est pas retenu |
 | À étudier | HEIC des iPhone, AV1 (`dav1d`) |
 
 #### 18.2 API v1.beta2
@@ -884,7 +886,7 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 - **Associer :** l'appareil n'est visible que deux minutes, depuis Réglages, et un code se confirme à l'écran. Les téléphones connus se voient et se retirent dans l'administration.
 - **Lancer la musique du téléphone** ouvre la source ; c'est un geste de la personne, comme un toucher.
 - **Pochette :** elle dépend du téléphone (AVRCP 1.6), et BlueZ la reçoit par une fonction encore expérimentale. Sinon, l'ordre des couvertures de la 18.4 s'applique.
-- **Son :** il passe par la voie musique du mélangeur. Deux chemins à comparer : BlueALSA, déjà dans Buildroot, ou le flux SBC de BlueZ décodé par `albertos-media`.
+- **Son :** il passe par la voie musique du mélangeur. Deux chemins à comparer : BlueALSA, déjà dans Buildroot, ou le flux SBC de BlueZ décodé par `albertos-decoder`.
 - **PC réel :** puce Intel 9460/9560 (USB `8087:0aaa`), vue mais sans pilote. À ajouter à l'image : `CONFIG_BT` et `CONFIG_BT_HCIBTUSB`, `BR2_PACKAGE_LINUX_FIRMWARE_IBT`, et BlueZ avec OBEX pour les pochettes.
 - **Enceintes Bluetooth :** ensuite, comme une sortie de plus dans la 18.8.
 - **À essayer :** la puce, les pochettes d'un téléphone Android et d'un iPhone, et le son quand le Wi-Fi, sur la même puce, travaille beaucoup.
@@ -892,6 +894,12 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 #### 18.11 Pochettes en ligne
 
 **Décidé le 27 décembre 2026 :** une option, éteinte par défaut, cherche la pochette par artiste et titre, par exemple dans MusicBrainz et Cover Art Archive. Le réglage dit qu'un service externe apprend ainsi ce qu'on écoute. Dans le doute sur l'album, pas de pochette plutôt qu'une fausse. Les images trouvées sont gardées sur l'appareil, dans une place limitée.
+
+**Reconnaître un morceau sans titre** (idée du 27 décembre 2026, à approuver) : une autre option, éteinte par défaut, car une empreinte ou un extrait du son part vers un service.
+
+- **Fichiers :** AcoustID, libre et gratuit, avec une clé d'application. Chromaprint calcule l'empreinte dans l'appareil. Il compare des morceaux depuis leur début : il ne convient ni à une radio, ni à l'entrée ligne.
+- **Radio, entrée ligne, « c'est quoi, cette chanson ? » :** un service comme AudD ou ACRCloud, payant, avec la clé de la personne, et seulement quand elle le demande. Prix et conditions à vérifier. Shazam n'a pas d'API officielle pour Linux, à notre connaissance.
+- **Jamais le micro :** l'extrait vient du lecteur ou de l'entrée choisie.
 
 #### 18.12 Médias pour le modèle
 

@@ -1,0 +1,15 @@
+[Unit]
+Description=Décodeur de médias, démarré au besoin
+
+[Socket]
+ListenStream=/run/albertos-decoder.sock
+# AlbertOS seulement.
+SocketUser=albertos
+SocketMode=0600
+# Un programme par média : il démarre quand AlbertOS appelle et s'arrête quand il raccroche.
+Accept=yes
+MaxConnections=8
+TriggerLimitIntervalSec=0
+
+[Install]
+WantedBy=sockets.target
