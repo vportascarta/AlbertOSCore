@@ -20,6 +20,7 @@ use albertos_media::print::{RATE, print};
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use reqwest::StatusCode;
+use reqwest::header::{HeaderMap, RETRY_AFTER};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::time::{Instant, sleep};
@@ -332,15 +333,17 @@ impl Covers {
             "https://musicbrainz.org/ws/2/recording",
             [("query", query.as_str()), ("fmt", "json"), ("limit", "100")],
         )?;
-        // Ce service libre est souvent débordé, et le dit : attendre un peu suffit.
-        let mut pause = Duration::from_secs(2);
+        // Ce service libre est souvent débordé. Sa limite est commune à tous ses visiteurs :
+        // l'attente qu'il demande, une seconde, est un minimum qui ne suffit pas toujours.
+        let mut pause = Duration::from_secs(1);
         let answer = loop {
             let answer = self.client.get(url.clone()).send().await?;
             let busy = answer.status() == StatusCode::SERVICE_UNAVAILABLE;
-            if !busy || pause > PATIENCE {
+            let wait = pause.max(asked_wait(answer.headers()));
+            if !busy || wait > PATIENCE {
                 break answer.error_for_status()?;
             }
-            sleep(pause).await;
+            sleep(wait).await;
             pause *= 2;
         };
         Ok(album(&answer.json().await?, title, artist))
@@ -361,6 +364,15 @@ impl Covers {
         }
         Ok(())
     }
+}
+
+/// Attente demandée par un service débordé, dans `Retry-After`.
+fn asked_wait(headers: &HeaderMap) -> Duration {
+    let seconds = headers
+        .get(RETRY_AFTER)
+        .and_then(|value| value.to_str().ok());
+    let seconds = seconds.and_then(|text| text.trim().parse().ok());
+    seconds.map_or(Duration::ZERO, Duration::from_secs)
 }
 
 /// Album d'un morceau, si le titre et l'artiste sont bien les mêmes : pas de pochette vaut
@@ -441,6 +453,17 @@ mod tests {
         all.push(recording("Miles Davis", &[kind_of_blue]));
         assert_eq!(choose(&all).as_deref(), Some("d"));
         assert_eq!(album(&json!({}), "a", "b"), None);
+    }
+
+    #[test]
+    fn respecte_l_attente_demandee() {
+        let asked = |value: &'static str| {
+            let value = reqwest::header::HeaderValue::from_static(value);
+            asked_wait(&HeaderMap::from_iter([(RETRY_AFTER, value)]))
+        };
+        assert_eq!(asked("7"), Duration::from_secs(7));
+        assert_eq!(asked("bientôt"), Duration::ZERO);
+        assert_eq!(asked_wait(&HeaderMap::new()), Duration::ZERO);
     }
 
     #[test]

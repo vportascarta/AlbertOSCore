@@ -338,7 +338,7 @@ async fn un_telephone_s_associe_et_joue_ici() {
             .paired_changed(handset.signal_emitter())
             .await
             .unwrap();
-    }
+    };
     let view = seen(&mut views, |view| !view.devices.is_empty()).await;
     assert!(view.devices[0].connected && view.devices[0].sends);
     assert_eq!(bluetooth.shops()[0].title, "Pixel");
@@ -370,7 +370,7 @@ async fn un_telephone_s_associe_et_joue_ici() {
         let mut music = song.get_mut().await;
         "Blue in Green".clone_into(&mut music.title);
         music.track_changed(song.signal_emitter()).await.unwrap();
-    }
+    };
     heard(&mut playing, |playing| {
         playing
             .sound
@@ -411,7 +411,7 @@ async fn un_telephone_s_associe_et_joue_ici() {
             .connected_changed(handset.signal_emitter())
             .await
             .unwrap();
-    }
+    };
     heard(&mut playing, |playing| playing.sound.is_none()).await;
     assert!(bluetooth.shops().is_empty());
 }
