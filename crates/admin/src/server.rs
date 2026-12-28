@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::fmt::Write;
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -27,8 +26,9 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use tokio::time::{Instant, sleep};
 
+use crate::pass::{Refusal, token as new_token};
 use crate::secure::{Identity, Peer, SecureListener};
-use crate::{Backend, Supply, device, random, secrets};
+use crate::{Backend, Supply, device, secrets};
 
 /// Durée d'une tentative d'entrée : rend les essais en série inutiles.
 const LOGIN_DELAY: Duration = Duration::from_secs(1);
@@ -47,10 +47,18 @@ const MAX_SESSIONS: usize = 8;
 /// Taille maximale d'un module envoyé.
 const MAX_MODULE: usize = 64 * 1024 * 1024;
 const COOKIE: &str = "albertos";
+/// Cookie du téléphone relié par un code QR : il n'ouvre pas l'administration.
+const PASS: &str = "albertos-pass";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 15] = [
+const FILES: [(&str, &str, &str); 17] = [
     ("/", "text/html", include_str!("../web/index.html")),
+    ("/pass", "text/html", include_str!("../web/pass.html")),
+    (
+        "/pass.js",
+        "text/javascript",
+        include_str!("../web/pass.js"),
+    ),
     ("/style.css", "text/css", include_str!("../web/style.css")),
     (
         "/theme.js",
@@ -234,7 +242,11 @@ pub async fn serve(
         .route("/api/conversations/{id}", get(conversation))
         .route("/api/conversations/{id}/sound", get(sound))
         .layer(from_fn_with_state(Arc::clone(&admin), check));
-    let mut app = Router::new().route("/api/login", post(login));
+    // Le téléphone relié par un code QR n'a que ces deux adresses.
+    let mut app = Router::new()
+        .route("/api/login", post(login))
+        .route("/api/pass", post(redeem).get(task))
+        .route("/api/pass/answer", post(fill));
     for (path, kind, content) in FILES {
         app = app.route(path, get(move || file(kind, content)));
     }
@@ -384,7 +396,7 @@ fn refused(error: &Error) -> Response {
 
 /// `SameSite=Strict` empêche un autre site d'agir avec ce cookie.
 async fn check(State(admin): Shared, headers: HeaderMap, request: Request, next: Next) -> Response {
-    let known = token(&headers).is_some_and(|token| {
+    let known = cookie(&headers, COOKIE).is_some_and(|token| {
         let code = admin.backend.config().admin.code;
         let mut sessions = admin.sessions();
         let session = sessions.iter_mut().find(|session| session.token == token);
@@ -405,11 +417,11 @@ async fn check(State(admin): Shared, headers: HeaderMap, request: Request, next:
     }
 }
 
-fn token(headers: &HeaderMap) -> Option<&str> {
+fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     let cookies = headers.get(header::COOKIE)?.to_str().ok()?;
     cookies
         .split(';')
-        .find_map(|cookie| cookie.trim().strip_prefix(COOKIE)?.strip_prefix('='))
+        .find_map(|cookie| cookie.trim().strip_prefix(name)?.strip_prefix('='))
 }
 
 #[derive(Deserialize)]
@@ -441,10 +453,7 @@ async fn login(
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .remove(&peer);
-    let mut token = String::new();
-    for byte in random::<32>() {
-        write!(token, "{byte:02x}").expect("écrire dans une chaîne n'échoue pas");
-    }
+    let token = new_token::<32>();
     let cookie = format!("{COOKIE}={token}; HttpOnly; Secure; SameSite=Strict; Path=/");
     let mut sessions = admin.sessions();
     if sessions.len() >= MAX_SESSIONS {
@@ -459,8 +468,54 @@ async fn login(
     ([(header::SET_COOKIE, cookie)], Json(json!({}))).into_response()
 }
 
+#[derive(Deserialize)]
+struct Ticket {
+    ticket: String,
+}
+
+/// Le code QR a trop servi, trop vieilli, ou l'écran l'a retiré.
+fn closed() -> Response {
+    failure(StatusCode::UNAUTHORIZED, tr!("Ce code ne sert plus"))
+}
+
+async fn redeem(State(admin): Shared, Json(given): Json<Ticket>) -> Response {
+    let passes = admin.backend.passes();
+    let opened = passes
+        .redeem(&given.ticket)
+        .and_then(|cookie| Some((passes.task(&cookie)?, cookie)));
+    let Some((task, cookie)) = opened else {
+        return closed();
+    };
+    let cookie = format!("{PASS}={cookie}; HttpOnly; Secure; SameSite=Strict; Path=/api/pass");
+    ([(header::SET_COOKIE, cookie)], Json(task)).into_response()
+}
+
+async fn task(State(admin): Shared, headers: HeaderMap) -> Response {
+    let task = cookie(&headers, PASS).and_then(|cookie| admin.backend.passes().task(cookie));
+    task.map_or_else(closed, |task| Json(task).into_response())
+}
+
+#[derive(Deserialize)]
+struct Answers {
+    answers: Vec<Secret>,
+}
+
+async fn fill(State(admin): Shared, headers: HeaderMap, Json(given): Json<Answers>) -> Response {
+    let Some(cookie) = cookie(&headers, PASS) else {
+        return closed();
+    };
+    match admin.backend.passes().finish(cookie, &given.answers) {
+        Ok(()) => Json(json!({})).into_response(),
+        Err(Refusal::Closed) => closed(),
+        Err(Refusal::Incomplete) => failure(
+            StatusCode::BAD_REQUEST,
+            tr!("Il manque quelque chose, ou un texte est trop long"),
+        ),
+    }
+}
+
 async fn logout(State(admin): Shared, headers: HeaderMap) -> Response {
-    if let Some(token) = token(&headers) {
+    if let Some(token) = cookie(&headers, COOKIE) {
         admin.sessions().retain(|session| session.token != token);
     }
     Json(json!({})).into_response()

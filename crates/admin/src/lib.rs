@@ -5,6 +5,7 @@
 //! La page est chiffrée, avec un certificat que l'appareil se fait lui-même.
 
 pub mod device;
+pub mod pass;
 mod secrets;
 mod secure;
 mod server;
@@ -20,6 +21,7 @@ use albertos_local::Entry;
 use async_trait::async_trait;
 
 use device::{Device, Hardware, Load, Request};
+use pass::Passes;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use store::Offered;
@@ -147,6 +149,9 @@ pub trait Backend: Send + Sync {
     ///
     /// Échoue si le fichier n'est pas celui qui est annoncé, ou s'il est refusé.
     async fn install_from_store(&self, id: &str) -> Result<Installed, Error>;
+
+    /// Accès ouvert à un téléphone par un code QR à l'écran.
+    fn passes(&self) -> &Passes;
 
     /// Identifiants gardés dans le coffre, sans ce qu'ils contiennent.
     fn credentials(&self) -> Vec<Credential>;

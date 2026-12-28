@@ -226,6 +226,9 @@ msgstr "Código QR da administração"
 msgid "Code QR vers {}"
 msgstr "Código QR para {}"
 
+msgid "Code QR à photographier"
+msgstr "Código QR para escanear"
+
 msgid "Code d’accès"
 msgstr "Código de acesso"
 
@@ -798,6 +801,9 @@ msgstr "Redefinir o dispositivo"
 
 msgid "Résume, et dis-moi si je dois agir"
 msgstr "Resuma e diga se preciso agir"
+
+msgid "Saisir avec un téléphone : {}"
+msgstr "Digitar com um telefone: {}"
 
 msgid "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Escaneie este código com um telefone da mesma rede e escolha o modelo de linguagem, a voz e os seus módulos."

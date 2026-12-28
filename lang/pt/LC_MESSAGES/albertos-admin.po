@@ -44,7 +44,7 @@ msgid "Adresse"
 msgstr "Endereço"
 
 msgid "Adresse de courriel ou nom d’utilisateur."
-msgstr "E-mail ou nome de utilizador."
+msgstr "E-mail ou nome de usuário."
 
 msgid "Adresse des versions"
 msgstr "Endereço das versões"
@@ -232,6 +232,9 @@ msgstr "Barramento"
 msgid "Cartes affichées à l’écran"
 msgstr "Cartões mostrados na tela"
 
+msgid "Ce code ne sert plus"
+msgstr "Este código não serve mais"
+
 msgid "Ce module demande"
 msgstr "Este módulo pede"
 
@@ -269,7 +272,7 @@ msgid "Ce qu’il envoie et reçoit."
 msgstr "O que ele envia e recebe."
 
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
-msgstr "O que pode fazer. Podes mudar de ideias a qualquer momento."
+msgstr "O que ele pode fazer. Você pode mudar de ideia a qualquer momento."
 
 msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 msgstr "O da tela, da voz, das respostas, dos módulos e desta página."
@@ -347,10 +350,10 @@ msgid "Compte"
 msgstr "Conta"
 
 msgid "Compte en ligne"
-msgstr "Conta online"
+msgstr "Conta on-line"
 
 msgid "Compte et mot de passe"
-msgstr "Conta e palavra-passe"
+msgstr "Conta e senha"
 
 msgid "Consignes"
 msgstr "Instruções"
@@ -391,6 +394,9 @@ msgstr "Cores"
 msgid "Cœur {n}"
 msgstr "Núcleo {n}"
 
+msgid "C’est envoyé"
+msgstr "Enviado"
+
 msgid "C’est refusé."
 msgstr "Recusado."
 
@@ -401,7 +407,7 @@ msgid "Dans cet appareil"
 msgstr "Neste dispositivo"
 
 msgid "Dans les réglages d’un module"
-msgstr "Nas definições de um módulo"
+msgstr "Nas configurações de um módulo"
 
 msgid "De"
 msgstr "Das"
@@ -437,7 +443,7 @@ msgid "Dernier message reçu"
 msgstr "Última mensagem recebida"
 
 msgid "Dernier usage : {time}"
-msgstr "Última utilização: {time}"
+msgstr "Último uso: {time}"
 
 msgid "Données"
 msgstr "Dados"
@@ -455,7 +461,7 @@ msgid "Dossier partagé"
 msgstr "Pasta compartilhada"
 
 msgid "Déjà enregistré"
-msgstr "Já guardada"
+msgstr "Já salva"
 
 msgid "Déjà enregistré ; laisse vide pour le garder"
 msgstr "Já salva; deixe em branco para manter"
@@ -542,7 +548,7 @@ msgid "Enregistrer"
 msgstr "Salvar"
 
 msgid "Enregistrer et utiliser"
-msgstr "Guardar e utilizar"
+msgstr "Salvar e usar"
 
 msgid "Entraîné ailleurs, pour openWakeWord."
 msgstr "Treinado em outro lugar, para openWakeWord."
@@ -555,6 +561,9 @@ msgstr "Entrada"
 
 msgid "Entrée ligne"
 msgstr "Entrada de linha"
+
+msgid "Envoyer à l’écran"
+msgstr "Enviar para a tela"
 
 msgid "Erreur {status} de l’appareil."
 msgstr "Erro {status} do dispositivo."
@@ -617,7 +626,7 @@ msgid "Identifiant remplacé."
 msgstr "Credencial substituída."
 
 msgid "Identifiant supprimé."
-msgstr "Credencial eliminada."
+msgstr "Credencial excluída."
 
 msgid "Il comprend tes demandes et choisit les outils."
 msgstr "Ele entende seus pedidos e escolhe as ferramentas."
@@ -650,10 +659,10 @@ msgid "Il servira vers"
 msgstr "Servirá para"
 
 msgid "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
-msgstr "Vai usá-la sem nunca ver a palavra-passe, e só para estes endereços."
+msgstr "Ele a usará sem nunca ver a senha, e só para estes endereços."
 
 msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
-msgstr "Só servem a esse módulo, e ele também não as vê."
+msgstr "Só servem a ele, e ele também não as vê."
 
 msgid "Installation de la version {version}…"
 msgstr "Instalando a versão {version}…"
@@ -684,6 +693,9 @@ msgstr "Dia"
 
 msgid "La mise à jour a échoué."
 msgstr "A atualização falhou."
+
+msgid "La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page."
+msgstr "A continuação está na tela do AlbertOS. Você pode fechar esta página."
 
 msgid "La voix et les notifications restent sur le haut-parleur principal."
 msgstr "A voz e as notificações continuam no alto-falante principal."
@@ -728,7 +740,7 @@ msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "O módulo não diz para que serve este endereço."
 
 msgid "Le module peut maintenant s’en servir."
-msgstr "O módulo já a pode usar."
+msgstr "O módulo já pode usá-la."
 
 msgid "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
 msgstr "O módulo poderá acessar este endereço. Alterá-lo apaga o token salvo."
@@ -737,7 +749,7 @@ msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "O navegador recusou a cópia: o relatório foi baixado."
 
 msgid "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
-msgstr "O nome escrito vai para o Open-Meteo, só quando procuras."
+msgstr "O nome digitado vai para o Open-Meteo, só quando você busca."
 
 msgid "Le retour à l’usine se demande sur l’écran, pour qu’une session volée ne puisse pas tout effacer."
 msgstr "A redefinição de fábrica é pedida na tela, para que uma sessão roubada não possa apagar tudo."
@@ -764,7 +776,7 @@ msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil 
 msgstr "Os últimos 500 pedidos, com as suas palavras, guardados só no dispositivo. A gravação do microfone nunca é guardada."
 
 msgid "Les modules que tu autorises et ce qu’ils demandent apparaîtront ici."
-msgstr "Os módulos que autorizares e o que pedem aparecerão aqui."
+msgstr "Os módulos que você autorizar e o que eles pedem aparecerão aqui."
 
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "As notificações esperam no painel: sem aviso, sem som, sem leitura em voz alta."
@@ -896,7 +908,7 @@ msgid "Moment"
 msgstr "Momento"
 
 msgid "Mon compte"
-msgstr "A minha conta"
+msgstr "Minha conta"
 
 msgid "Montréal"
 msgstr "Montreal"
@@ -941,7 +953,7 @@ msgid "Nom de l’entrée ligne"
 msgstr "Nome da entrada de linha"
 
 msgid "Nom du lieu"
-msgstr "Nome do local"
+msgstr "Nome do lugar"
 
 msgid "Non"
 msgstr "Não"
@@ -998,7 +1010,7 @@ msgid "Ouvrir les modules"
 msgstr "Abrir os módulos"
 
 msgid "Ouvrir ses réglages"
-msgstr "Abrir as suas definições"
+msgstr "Abrir as configurações dele"
 
 msgid "Où est la maison"
 msgstr "Onde fica a casa"
@@ -1022,10 +1034,10 @@ msgid "Part du volume général, en pourcentage."
 msgstr "Parte do volume geral, em porcentagem."
 
 msgid "Pas encore décidé : il te la demandera au premier besoin."
-msgstr "Ainda por decidir: vai pedir-ta quando precisar pela primeira vez."
+msgstr "Ainda não decidido: ele pedirá quando precisar pela primeira vez."
 
 msgid "Pas encore indiquée. Les modules qui en ont besoin te demanderont une ville."
-msgstr "Ainda por indicar. Os módulos que precisem dela vão pedir-te uma cidade."
+msgstr "Ainda não indicada. Os módulos que precisarem dela pedirão uma cidade."
 
 msgid "Pays, en deux lettres"
 msgstr "País, em duas letras"
@@ -1073,7 +1085,7 @@ msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "Para ligá-lo de novo, aperte o botão dele."
 
 msgid "Pour le reconnaître, comme « Compte de Léa »."
-msgstr "Para a reconhecer, como «Conta da Léa»."
+msgstr "Para reconhecê-la, como “Conta da Léa”."
 
 msgid "Pour les essayer, ouvre la même page sur l’écran."
 msgstr "Para testá-los, abra a mesma página na tela."
@@ -1193,7 +1205,7 @@ msgid "Rien pour l’instant."
 msgstr "Nada por enquanto."
 
 msgid "Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."
-msgstr "Nada por agora. Um módulo que precise de uma conta vai pedir-ta."
+msgstr "Nada por enquanto. Um módulo que precise de uma conta a pedirá."
 
 msgid "Réduire les animations"
 msgstr "Reduzir as animações"
@@ -1244,10 +1256,10 @@ msgid "Rôle"
 msgstr "Função"
 
 msgid "Saisir les coordonnées"
-msgstr "Escrever as coordenadas"
+msgstr "Digitar as coordenadas"
 
 msgid "Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."
-msgstr "Escritas uma vez, servem os módulos que escolheres. Nenhum módulo vê uma palavra-passe."
+msgstr "Digitadas uma vez, servem aos módulos que você escolher. Nenhum módulo vê uma senha."
 
 msgid "Sans elle, ce module s’arrête."
 msgstr "Sem ela, este módulo para."
@@ -1313,7 +1325,10 @@ msgid "Supprimer"
 msgstr "Excluir"
 
 msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
-msgstr "Eliminar esta credencial? Os módulos que a usam deixarão de ter acesso."
+msgstr "Excluir esta credencial? Os módulos que a usam perderão o acesso."
+
+msgid "Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."
+msgstr "Na tela do AlbertOS, mostre um novo código e escaneie-o."
 
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »."
 msgstr "Na tela do AlbertOS, toque em “Configurações” e depois em “Acesso”."
@@ -1451,7 +1466,7 @@ msgid "Un module ajoute des outils à l’assistant et des widgets à l’écran
 msgstr "Um módulo adiciona ferramentas ao assistente e widgets à tela."
 
 msgid "Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."
-msgstr "Um módulo só a conhece se o permitires, com dez quilómetros de margem ou exatamente. Ver Módulos > Permissões."
+msgstr "Um módulo só a conhece se você permitir, com margem de dez quilômetros ou exatamente. Veja Módulos > Permissões."
 
 msgid "Un module téléchargé attend ton accord avant de démarrer."
 msgstr "Um módulo baixado espera a sua autorização antes de iniciar."
@@ -1656,7 +1671,7 @@ msgid "À"
 msgstr "Às"
 
 msgid "À 10 km près"
-msgstr "A menos de 10 km"
+msgstr "Com margem de 10 km"
 
 msgid "À autoriser"
 msgstr "A autorizar"
@@ -1665,7 +1680,7 @@ msgid "À choisir sur l’écran de l’appareil, au même endroit du menu."
 msgstr "Escolha na tela do dispositivo, no mesmo lugar do menu."
 
 msgid "À décider"
-msgstr "Por decidir"
+msgstr "A decidir"
 
 msgid "À enregistrer"
 msgstr "A salvar"

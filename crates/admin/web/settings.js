@@ -502,7 +502,7 @@ function permission({ id, uses }, wish, label, about) {
   const put = (value) => set(at, { ...get(at), [wish.name]: value });
   const hint = [wish.why, about,
     answer === null ? t("Pas encore décidé : il te la demandera au premier besoin.") : !wish.optional && t("Sans elle, ce module s’arrête."),
-    uses[wish.name] && t("Dernier usage : {time}", { time: when(uses[wish.name]) })].filter(Boolean).join(" ");
+    uses[wish.name] && t("Dernier usage : {time}", { time: when(uses[wish.name]) })].filter(Boolean).map((text) => (/[.!?]$/.test(text) ? text : `${text}.`)).join(" ");
   if (wish.name === "location") {
     const exact = wish.level === "exact";
     return choice(label, answer === "granted" && !exact ? "approximate" : answer ?? "",

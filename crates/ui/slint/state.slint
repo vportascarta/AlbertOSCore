@@ -49,7 +49,7 @@ export struct MenuPage { section: Section, title: string, glyph: IconGlyph }
 export struct MenuGroup { id: string, title: string, glyph: IconGlyph, pages: [MenuPage] }
 
 // Ce qu'une ligne décrite par le programme permet de faire.
-export enum FormKind { text, secret, choice, toggle, value, state, open, button, progress, note }
+export enum FormKind { text, secret, choice, toggle, value, state, open, button, progress, note, code }
 export enum FormTone { neutral, good, warning, danger }
 export struct FormRow {
     kind: FormKind,
@@ -71,6 +71,8 @@ export struct FormRow {
     // Part faite, entre 0 et 1.
     part: float,
     tone: FormTone,
+    // Vrai si un téléphone peut remplir ce champ.
+    phone: bool,
 }
 export struct FormGroup { title: string, about: string, advanced: bool, rows: [FormRow] }
 // Un module installé, dans la liste à côté de sa page.
@@ -197,6 +199,8 @@ export global State {
     // Page décrite par le programme. `form-advanced` : noms des groupes repliés.
     in property <[FormGroup]> form;
     in property <string> form-advanced;
+    // Code QR qui ouvre un champ sur un téléphone.
+    in property <image> form-code;
     in property <string> form-message;
     // Ce qui est ouvert dans la page, comme un module ; vide, la page elle-même.
     in property <string> form-inside;

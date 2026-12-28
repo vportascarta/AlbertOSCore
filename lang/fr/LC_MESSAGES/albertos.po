@@ -232,6 +232,9 @@ msgstr "Autre service compatible OpenAI"
 msgid "Autres hôtes permis"
 msgstr "Autres hôtes permis"
 
+msgid "Avec un téléphone"
+msgstr "Avec un téléphone"
+
 msgid "BIOS"
 msgstr "BIOS"
 
@@ -285,6 +288,12 @@ msgstr "Ce code est trop facile à deviner"
 
 msgid "Ce code n'est pas le bon"
 msgstr "Ce code n'est pas le bon"
+
+msgid "Ce code ne sert plus"
+msgstr "Ce code ne sert plus"
+
+msgid "Ce code ne sert plus."
+msgstr "Ce code ne sert plus."
 
 msgid "Ce fichier n’est pas un modèle de mot de réveil au format ONNX"
 msgstr "Ce fichier n’est pas un modèle de mot de réveil au format ONNX"
@@ -478,6 +487,9 @@ msgstr "Conversation non enregistrée"
 msgid "Conversations"
 msgstr "Conversations"
 
+msgid "Couper"
+msgstr "Couper"
+
 msgid "Câble"
 msgstr "Câble"
 
@@ -595,6 +607,9 @@ msgstr "Effacer ses données"
 msgid "Emplacement"
 msgstr "Emplacement"
 
+msgid "En attente"
+msgstr "En attente"
+
 msgid "En marche"
 msgstr "En marche"
 
@@ -642,6 +657,9 @@ msgstr "Exacte"
 
 msgid "Fabricant"
 msgstr "Fabricant"
+
+msgid "Fermer"
+msgstr "Fermer"
 
 msgid "Fin de la parole détectée"
 msgstr "Fin de la parole détectée"
@@ -715,6 +733,9 @@ msgstr "Il doit savoir appeler des outils et être déjà téléchargé dans Oll
 msgid "Il manque encore quelque chose."
 msgstr "Il manque encore quelque chose."
 
+msgid "Il manque quelque chose, ou un texte est trop long"
+msgstr "Il manque quelque chose, ou un texte est trop long"
+
 msgid "Il n’y a pas de magasin à cette adresse"
 msgstr "Il n’y a pas de magasin à cette adresse"
 
@@ -726,6 +747,9 @@ msgstr "Il sert quand aucun modèle de l’appareil n’est choisi."
 
 msgid "Il servira vers"
 msgstr "Il servira vers"
+
+msgid "Il servira vers : {hosts}"
+msgstr "Il servira vers : {hosts}"
 
 msgid "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
 msgstr "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
@@ -798,6 +822,9 @@ msgstr "La mise à jour de la clé USB n’est pas signée pour cet appareil."
 
 msgid "La notification « {title} »"
 msgstr "La notification « {title} »"
+
+msgid "La page d’administration est désactivée : le téléphone ne peut pas l’ouvrir."
+msgstr "La page d’administration est désactivée : le téléphone ne peut pas l’ouvrir."
 
 msgid "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
 msgstr "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
@@ -975,6 +1002,9 @@ msgstr "Le service vocal ne répond pas correctement"
 
 msgid "Le téléchargement a échoué."
 msgstr "Le téléchargement a échoué."
+
+msgid "Le téléphone avertit que le certificat n’est pas reconnu : l’appareil l’a fait lui-même. Son empreinte : {fingerprint}"
+msgstr "Le téléphone avertit que le certificat n’est pas reconnu : l’appareil l’a fait lui-même. Son empreinte : {fingerprint}"
 
 msgid "Lecture du matériel…"
 msgstr "Lecture du matériel…"
@@ -1315,6 +1345,9 @@ msgstr "Permissions"
 msgid "Photo illisible"
 msgstr "Photo illisible"
 
+msgid "Photographie ce code avec un téléphone branché au même réseau. Il ne sert qu’une fois, pendant deux minutes, et seulement pour ceci."
+msgstr "Photographie ce code avec un téléphone branché au même réseau. Il ne sert qu’une fois, pendant deux minutes, et seulement pour ceci."
+
 msgid "Pilote"
 msgstr "Pilote"
 
@@ -1329,6 +1362,9 @@ msgstr "Place, en gigaoctets"
 
 msgid "Plein jour"
 msgstr "Plein jour"
+
+msgid "Plus facile avec un vrai clavier"
+msgstr "Plus facile avec un vrai clavier"
 
 msgid "Plusieurs médias correspondent, aucun n'est joué. Demande lequel, ou laisse la personne toucher la liste. "
 msgstr "Plusieurs médias correspondent, aucun n'est joué. Demande lequel, ou laisse la personne toucher la liste. "
@@ -1414,6 +1450,9 @@ msgstr "Reconnaître les morceaux sans titre"
 msgid "Refuser"
 msgstr "Refuser"
 
+msgid "Relié"
+msgstr "Relié"
+
 msgid "Relié à la puce audio Intel (DMIC)"
 msgstr "Relié à la puce audio Intel (DMIC)"
 
@@ -1422,6 +1461,9 @@ msgstr "Relié à la puce de la carte son"
 
 msgid "Remplacer"
 msgstr "Remplacer"
+
+msgid "Remplis la page qui s’y est ouverte."
+msgstr "Remplis la page qui s’y est ouverte."
 
 msgid "Retirer"
 msgstr "Retirer"
@@ -1716,6 +1758,9 @@ msgstr "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
 
 msgid "Téléchargement…"
 msgstr "Téléchargement…"
+
+msgid "Téléphone"
+msgstr "Téléphone"
 
 msgid "Un compte en ligne se relie depuis la page du service"
 msgstr "Un compte en ligne se relie depuis la page du service"

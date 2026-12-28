@@ -11,12 +11,14 @@ mod device;
 mod lists;
 mod modules;
 mod permissions;
+mod phone;
 mod place;
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use albertos_admin::Backend;
+use albertos_admin::pass::{Field, Task};
 use albertos_core::clock;
 use albertos_core::config::{Config, Secret};
 use albertos_i18n::tr;
@@ -36,6 +38,8 @@ pub(crate) enum Input {
     Number(i32),
     /// Secret effacé.
     Clear,
+    /// À saisir sur un téléphone.
+    Phone,
 }
 
 /// De quoi agir depuis une ligne.
@@ -49,6 +53,10 @@ type Act = Rc<dyn Fn(&Context, Input)>;
 type Edit = Rc<dyn Fn(&mut Config)>;
 
 /// Contenu d'une ligne, comparable d'une lecture à l'autre.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "chacun est un détail sans rapport avec les autres"
+)]
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Shown {
     kind: Kind,
@@ -65,6 +73,7 @@ struct Shown {
     confirm: String,
     part: f32,
     tone: Tone,
+    phone: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -80,6 +89,7 @@ enum Kind {
     Button,
     Progress,
     Note,
+    Code,
 }
 
 /// Couleur d'un état.
@@ -136,6 +146,19 @@ impl Row {
         row
     }
 
+    /// Le code QR préparé par [`phone::ask`], et ce qu'il permet.
+    fn code(link: String, about: impl Into<String>) -> Self {
+        let mut row = Self::new(Kind::Code, about);
+        row.shown.value = link;
+        row
+    }
+
+    /// Retire le bouton qui ouvre ce champ sur un téléphone.
+    pub(crate) fn here(mut self) -> Self {
+        self.shown.phone = false;
+        self
+    }
+
     /// Avancement, entre 0 et 1.
     pub(crate) fn progress(label: impl Into<String>, part: f32) -> Self {
         let mut row = Self::new(Kind::Progress, label);
@@ -168,6 +191,7 @@ impl Row {
         edit: impl Fn(&mut Config, Secret) + 'static,
     ) -> Self {
         let mut row = Self::new(Kind::Secret, label);
+        row.shown.phone = true;
         row.shown.on = !kept.is_empty();
         if row.shown.on {
             row.shown.placeholder = tr!("Valeur enregistrée").into();
@@ -323,6 +347,7 @@ impl Shown {
                 Kind::Button => FormKind::Button,
                 Kind::Progress => FormKind::Progress,
                 Kind::Note => FormKind::Note,
+                Kind::Code => FormKind::Code,
             },
             label: self.label.as_str().into(),
             hint: self.hint.as_str().into(),
@@ -337,6 +362,7 @@ impl Shown {
             confirm: self.confirm.as_str().into(),
             part: self.part,
             tone: tone(self.tone),
+            phone: self.phone,
         }
     }
 
@@ -403,6 +429,8 @@ struct Open {
     drawn: Vec<Drawn>,
     /// Vrai si un champ vient d'être validé : il doit se relire.
     stale: bool,
+    /// Champ attendu d'un téléphone : son code QR prend la place de la page.
+    phone: Option<phone::Phone>,
 }
 
 thread_local! {
@@ -497,10 +525,17 @@ pub fn connect(window: &MainWindow, control: &Control) {
             });
             let input = match (typed, value) {
                 (Some(true), -1) => Input::Clear,
+                (Some(true), -2) => Input::Phone,
                 (Some(true), _) => Input::Text(text.into()),
                 _ => Input::Number(value),
             };
-            if let Some(act) = act {
+            let Some(act) = act else { return };
+            if matches!(input, Input::Phone) {
+                let place = (usize::try_from(group), usize::try_from(row));
+                if let (Ok(group), Ok(row)) = place {
+                    by_phone(&context, group, row, act);
+                }
+            } else {
                 act(&context, input);
             }
         }
@@ -514,6 +549,9 @@ pub fn connect(window: &MainWindow, control: &Control) {
         }
     });
     logic.on_leave_form(move || {
+        if phone::close(&context.control) {
+            return context.redraw();
+        }
         let mut path = inside();
         // D'un élément de liste, on revient à son module ; sinon, à la page.
         let kept = usize::from(path.len() > 1);
@@ -523,8 +561,33 @@ pub fn connect(window: &MainWindow, control: &Control) {
     });
 }
 
+/// Fait remplir un champ depuis un téléphone ; `act` reçoit le texte comme s'il était tapé ici.
+fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
+    let field = OPEN.with_borrow(|open| {
+        let shown = open.drawn.get(group)?.3.get(row)?;
+        Some(Field {
+            label: shown.label.clone(),
+            hint: shown.hint.clone(),
+            secret: shown.kind == Kind::Secret,
+            optional: false,
+        })
+    });
+    let Some(field) = field else { return };
+    let task = Task {
+        title: field.label.clone(),
+        about: String::new(),
+        fields: vec![field],
+    };
+    phone::ask(context, task, move |context, answers| {
+        if let Some(answer) = answers.first() {
+            act(context, Input::Text(answer.reveal().to_owned()));
+        }
+    });
+}
+
 /// Ouvre une page de réglages.
 pub fn open(window: &MainWindow, control: &Control, section: Section) {
+    phone::close(control);
     OPEN.with_borrow_mut(|open| {
         *open = Open {
             section: Some(section),
@@ -547,6 +610,9 @@ pub fn refresh(window: &MainWindow, control: &Control) {
 
 /// Lignes de la page `section`, et le nom de ce qui y est ouvert.
 fn build(window: &MainWindow, control: &Control, section: Section) -> (Vec<Group>, String) {
+    if let Some(page) = phone::page(control) {
+        return page;
+    }
     let config = draft(control);
     let os = window.global::<State>().get_os();
     match section {
@@ -570,6 +636,9 @@ fn build(window: &MainWindow, control: &Control, section: Section) -> (Vec<Group
 }
 
 fn show(window: &MainWindow, control: &Control) {
+    if phone::follow(window, control) {
+        return;
+    }
     let Some(section) = OPEN.with_borrow(|open| open.section) else {
         return;
     };

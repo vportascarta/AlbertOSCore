@@ -11,7 +11,7 @@ p, dl, dd, ol, li { margin: 0; padding: 0; }
 .time, .when, .long, .lane-time, .talk-meta { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Entrée */
-.login { min-height: 100dvh; display: grid; place-items: center; padding: var(--wa-space-l); }
+.login { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: var(--wa-space-l); }
 .login wa-card { width: min(24rem, 100%); }
 
 /* Ossature : le menu à gauche, la page à droite. */

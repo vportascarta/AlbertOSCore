@@ -232,6 +232,9 @@ msgstr "Bus"
 msgid "Cartes affichées à l’écran"
 msgstr "Cartes affichées à l’écran"
 
+msgid "Ce code ne sert plus"
+msgstr "Ce code ne sert plus"
+
 msgid "Ce module demande"
 msgstr "Ce module demande"
 
@@ -390,6 +393,9 @@ msgstr "Couleurs"
 
 msgid "Cœur {n}"
 msgstr "Cœur {n}"
+
+msgid "C’est envoyé"
+msgstr "C’est envoyé"
 
 msgid "C’est refusé."
 msgstr "C’est refusé."
@@ -556,6 +562,9 @@ msgstr "Entrée"
 msgid "Entrée ligne"
 msgstr "Entrée ligne"
 
+msgid "Envoyer à l’écran"
+msgstr "Envoyer à l’écran"
+
 msgid "Erreur {status} de l’appareil."
 msgstr "Erreur {status} de l’appareil."
 
@@ -684,6 +693,9 @@ msgstr "Jour"
 
 msgid "La mise à jour a échoué."
 msgstr "La mise à jour a échoué."
+
+msgid "La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page."
+msgstr "La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page."
 
 msgid "La voix et les notifications restent sur le haut-parleur principal."
 msgstr "La voix et les notifications restent sur le haut-parleur principal."
@@ -1314,6 +1326,9 @@ msgstr "Supprimer"
 
 msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
 msgstr "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
+
+msgid "Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."
+msgstr "Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."
 
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »."
 msgstr "Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »."

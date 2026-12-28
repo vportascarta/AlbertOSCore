@@ -402,8 +402,8 @@ interface guest {
   /// période de rafraîchissement. Appelé avant toute approbation : rien n'est permis.
   describe: func() -> string;
 
-  /// Reçoit les réglages : un objet JSON de textes, plus `language`. C'est aussi le
-  /// moment de préparer ses tables.
+  /// Reçoit les réglages : un objet JSON de textes, plus `language`. D'un secret, seulement
+  /// l'`id` à donner à `credentials.marker`. C'est aussi le moment de préparer ses tables.
   configure: func(config: string) -> result<_, string>;
 
   /// Exécute un outil demandé par le modèle ; `args` est un objet JSON.

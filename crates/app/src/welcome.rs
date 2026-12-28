@@ -404,7 +404,8 @@ pub fn show_address(window: &MainWindow, control: &Control) {
     state.set_admin_fingerprint(control.fingerprint().into());
 }
 
-fn qr(text: &str) -> Option<Image> {
+/// Dessine `text` en code QR.
+pub(crate) fn qr(text: &str) -> Option<Image> {
     let code = QrCode::encode_text(text, QrCodeEcc::Medium).ok()?;
     let side = code.size() + 2 * QUIET;
     let mut pixels =

@@ -232,6 +232,9 @@ msgstr "Altro servizio compatibile con OpenAI"
 msgid "Autres hôtes permis"
 msgstr "Altri host consentiti"
 
+msgid "Avec un téléphone"
+msgstr "Con un telefono"
+
 msgid "BIOS"
 msgstr "BIOS"
 
@@ -285,6 +288,12 @@ msgstr "Questo codice è troppo facile da indovinare"
 
 msgid "Ce code n'est pas le bon"
 msgstr "Questo codice non è corretto"
+
+msgid "Ce code ne sert plus"
+msgstr "Questo codice non serve più"
+
+msgid "Ce code ne sert plus."
+msgstr "Questo codice non serve più."
 
 msgid "Ce fichier n’est pas un modèle de mot de réveil au format ONNX"
 msgstr "Questo file non è un modello di parola di attivazione in formato ONNX"
@@ -478,6 +487,9 @@ msgstr "Conversazione non salvata"
 msgid "Conversations"
 msgstr "Conversazioni"
 
+msgid "Couper"
+msgstr "Scollega"
+
 msgid "Câble"
 msgstr "Cavo"
 
@@ -595,6 +607,9 @@ msgstr "Cancella i suoi dati"
 msgid "Emplacement"
 msgstr "Slot"
 
+msgid "En attente"
+msgstr "In attesa"
+
 msgid "En marche"
 msgstr "In funzione"
 
@@ -642,6 +657,9 @@ msgstr "Esatta"
 
 msgid "Fabricant"
 msgstr "Produttore"
+
+msgid "Fermer"
+msgstr "Chiudi"
 
 msgid "Fin de la parole détectée"
 msgstr "Fine del parlato rilevata"
@@ -715,6 +733,9 @@ msgstr "Deve saper chiamare strumenti ed essere già scaricato in Ollama."
 msgid "Il manque encore quelque chose."
 msgstr "Manca ancora qualcosa."
 
+msgid "Il manque quelque chose, ou un texte est trop long"
+msgstr "Manca qualcosa, o un testo è troppo lungo"
+
 msgid "Il n’y a pas de magasin à cette adresse"
 msgstr "Non c’è alcun negozio a questo indirizzo"
 
@@ -726,6 +747,9 @@ msgstr "Si usa quando non è scelto alcun modello del dispositivo."
 
 msgid "Il servira vers"
 msgstr "Servirà verso"
+
+msgid "Il servira vers : {hosts}"
+msgstr "Servirà verso: {hosts}"
 
 msgid "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
 msgstr "La userà senza mai vedere la password, e solo verso questi indirizzi."
@@ -798,6 +822,9 @@ msgstr "L’aggiornamento sulla chiavetta USB non è firmato per questo disposit
 
 msgid "La notification « {title} »"
 msgstr "La notifica «{title}»"
+
+msgid "La page d’administration est désactivée : le téléphone ne peut pas l’ouvrir."
+msgstr "La pagina di amministrazione è disattivata: il telefono non può aprirla."
 
 msgid "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
 msgstr "Lo spazio della cartella non si può limitare su questo dispositivo: resta chiusa."
@@ -975,6 +1002,9 @@ msgstr "Il servizio vocale non risponde correttamente"
 
 msgid "Le téléchargement a échoué."
 msgstr "Il download non è riuscito."
+
+msgid "Le téléphone avertit que le certificat n’est pas reconnu : l’appareil l’a fait lui-même. Son empreinte : {fingerprint}"
+msgstr "Il telefono avverte che il certificato non è riconosciuto: l’apparecchio l’ha creato da sé. La sua impronta: {fingerprint}"
 
 msgid "Lecture du matériel…"
 msgstr "Lettura dell’hardware…"
@@ -1315,6 +1345,9 @@ msgstr "Permessi"
 msgid "Photo illisible"
 msgstr "Foto illeggibile"
 
+msgid "Photographie ce code avec un téléphone branché au même réseau. Il ne sert qu’une fois, pendant deux minutes, et seulement pour ceci."
+msgstr "Inquadra questo codice con un telefono collegato alla stessa rete. Serve una sola volta, per due minuti, e solo per questo."
+
 msgid "Pilote"
 msgstr "Driver"
 
@@ -1329,6 +1362,9 @@ msgstr "Spazio, in gigabyte"
 
 msgid "Plein jour"
 msgstr "Pieno giorno"
+
+msgid "Plus facile avec un vrai clavier"
+msgstr "Più facile con una vera tastiera"
 
 msgid "Plusieurs médias correspondent, aucun n'est joué. Demande lequel, ou laisse la personne toucher la liste. "
 msgstr "Diversi contenuti corrispondono, nessuno è in riproduzione. Chiedi quale, o lascia che la persona tocchi l'elenco. "
@@ -1414,6 +1450,9 @@ msgstr "Riconoscere i brani senza titolo"
 msgid "Refuser"
 msgstr "Rifiuta"
 
+msgid "Relié"
+msgstr "Collegato"
+
 msgid "Relié à la puce audio Intel (DMIC)"
 msgstr "Collegato al chip audio Intel (DMIC)"
 
@@ -1422,6 +1461,9 @@ msgstr "Collegato al chip della scheda audio"
 
 msgid "Remplacer"
 msgstr "Sostituisci"
+
+msgid "Remplis la page qui s’y est ouverte."
+msgstr "Compila la pagina che si è aperta lì."
 
 msgid "Retirer"
 msgstr "Rimuovi"
@@ -1716,6 +1758,9 @@ msgstr "Download: {percent}% di {size}. Puoi lasciare questa pagina."
 
 msgid "Téléchargement…"
 msgstr "Download in corso…"
+
+msgid "Téléphone"
+msgstr "Telefono"
 
 msgid "Un compte en ligne se relie depuis la page du service"
 msgstr "Un account online si collega dalla pagina del servizio"

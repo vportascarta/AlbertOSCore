@@ -213,7 +213,7 @@ fn field(field: &Field, edit: &Edit, again: bool) -> Vec<Row> {
         let text = match input {
             Input::Text(text) => text.trim().to_owned(),
             Input::Clear => String::new(),
-            Input::Number(_) => return,
+            Input::Number(_) | Input::Phone => return,
         };
         change(context, &key, json!(text), again);
     };

@@ -185,7 +185,9 @@ pub(super) fn access(config: &Config, os: bool) -> Vec<Group> {
     })
     .hint(tr!(
         "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
-    ));
+    ))
+    // Un téléphone relié par un code QR ne doit pas pouvoir s'ouvrir l'administration.
+    .here();
     let mut groups = vec![
         Group::new(tr!("Code d’accès"), vec![code])
             .about(tr!("Le changer déconnecte tous les navigateurs.")),

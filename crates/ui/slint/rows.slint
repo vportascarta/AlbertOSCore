@@ -236,6 +236,13 @@ component FormLine inherits VerticalLayout {
                 accessible-name: @tr("Enregistrer : {}", root.item.label);
                 activated => { root.tell(entry.text, 0); }
             }
+            if root.item.phone && entry.text == root.item.value: KitIconButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.secondary;
+                glyph: LucideIcons.smartphone();
+                accessible-name: @tr("Saisir avec un téléphone : {}", root.item.label);
+                activated => { root.tell("", -2); }
+            }
             if root.kind == FormKind.secret && root.item.on: KitIconButton {
                 control-size: ControlSize.comfortable;
                 intent: ButtonIntent.destructive;
@@ -317,6 +324,27 @@ component FormLine inherits VerticalLayout {
     if root.kind == FormKind.progress: Full {
         if root.item.label != "": Note { text: root.item.label; }
         KitProgress { value: root.item.part; }
+    }
+    if root.kind == FormKind.code: Full {
+        HorizontalLayout {
+            spacing: 20px;
+            VerticalLayout {
+                alignment: start;
+                horizontal-stretch: 0;
+                Rectangle {
+                    width: 216px;
+                    height: 216px;
+                    border-radius: 10px;
+                    background: #ffffff;
+                    Image { width: 205px; height: 205px; source: State.form-code; image-rendering: pixelated; accessible-role: image; accessible-label: @tr("Code QR à photographier"); accessible-description: root.item.value; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text { text: root.item.label; color: KitThemeContext.current.text-primary; font-size: 17px; wrap: word-wrap; }
+            }
+        }
     }
     if root.kind == FormKind.note: Full {
         Text {

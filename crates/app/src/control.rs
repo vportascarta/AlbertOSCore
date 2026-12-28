@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, Share, WidgetName};
+use albertos_admin::pass::Passes;
 use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity, Place, Supply};
 use albertos_core::clock;
@@ -63,6 +64,8 @@ struct Inner {
     bluetooth: Bluetooth,
     journal: Journal,
     identity: Identity,
+    /// Accès ouvert à un téléphone par un code QR.
+    passes: Passes,
     /// Coffre des identifiants, s'il s'est ouvert.
     vault: Option<Vault>,
     database: Database,
@@ -185,6 +188,7 @@ impl Control {
                 studio,
                 journal,
                 identity: Identity::open(folder)?,
+                passes: Passes::default(),
                 history: History::new(database.clone()),
                 vault,
                 database,
@@ -795,6 +799,10 @@ impl Backend for Control {
 
     fn modules(&self) -> Vec<Status> {
         self.inner.modules.status()
+    }
+
+    fn passes(&self) -> &Passes {
+        &self.inner.passes
     }
 
     fn journal(&self) -> &Journal {

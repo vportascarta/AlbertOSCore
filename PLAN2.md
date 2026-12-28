@@ -299,6 +299,19 @@ Il ouvre une page précise de l'administration sur le téléphone, sans taper le
 
 **Retour à la version précédente :** elle ne connaît pas le coffre. Les secrets sont donc copiés, puis effacés des anciens fichiers seulement une version stable plus tard. L'écart est annoncé dans les nouveautés.
 
+### État au 28 décembre 2026
+
+Fait, dans la 0.16.0-beta.2 à venir : contrat v1.beta3, permissions, position, identifiants, code QR, les six modules, les exemples dans trois langages et leur guide. **Reste : les comptes en ligne.**
+
+Choix faits en l'écrivant :
+
+- **Les secrets des réglages et des listes d'un module restent dans sa configuration.** Il n'en reçoit que l'identifiant. Le coffre ne garde que les comptes demandés par `credentials.request`, à partager. La page Identifiants montre les deux.
+- **Un accord d'avant reste entier :** une adresse déjà permise couvre les nouveaux moyens, jusqu'à la prochaine version acceptée du module.
+- **`tasks` répond « refusé »** jusqu'à l'étape 4.
+- **Position :** la recherche d'une ville passe par Open-Meteo, seulement quand la personne cherche ; sinon elle saisit les coordonnées.
+- **Code QR, sans code d'administration à l'écran pour l'instant :** l'écran montre déjà ce code et permet déjà de saisir ces champs. Les profils (étape 6) y mettront le NIP. Le champ qui change le code d'administration n'a pas de code QR.
+- **Le téléphone est coupé dès que l'écran quitte la page.** Tant qu'il est relié, l'écran reste donc allumé sur elle, quinze minutes au plus.
+
 **Ordre de travail :** attaques à empêcher, contrat complet, permissions et filtres, position, coffre et partage, les six modules et les exemples, code QR vers l'administration, puis OAuth avec Microsoft.
 
 **Fini quand :** les six modules marchent en v1.beta3 ; un module d'essai malveillant n'obtient ni secret, ni position, ni adresse refusés ; deux modules d'essai se servent d'un même compte Microsoft, chacun avec ses droits, et retirer l'un laisse l'autre connecté ; un code QR déjà utilisé, périmé ou tourné vers une autre page est refusé ; la mise à jour du mini PC garde ses modules connectés, et le retour en arrière aussi.

@@ -232,6 +232,9 @@ msgstr "Bus"
 msgid "Cartes affichées à l’écran"
 msgstr "Cards shown on the screen"
 
+msgid "Ce code ne sert plus"
+msgstr "This code no longer works"
+
 msgid "Ce module demande"
 msgstr "This module asks"
 
@@ -390,6 +393,9 @@ msgstr "Colors"
 
 msgid "Cœur {n}"
 msgstr "Core {n}"
+
+msgid "C’est envoyé"
+msgstr "Sent"
 
 msgid "C’est refusé."
 msgstr "Refused."
@@ -556,6 +562,9 @@ msgstr "Input"
 msgid "Entrée ligne"
 msgstr "Line input"
 
+msgid "Envoyer à l’écran"
+msgstr "Send to the screen"
+
 msgid "Erreur {status} de l’appareil."
 msgstr "Device error {status}."
 
@@ -684,6 +693,9 @@ msgstr "Day"
 
 msgid "La mise à jour a échoué."
 msgstr "The update failed."
+
+msgid "La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page."
+msgstr "The rest is on the AlbertOS screen. You can close this page."
 
 msgid "La voix et les notifications restent sur le haut-parleur principal."
 msgstr "The voice and notifications stay on the main speaker."
@@ -1314,6 +1326,9 @@ msgstr "Delete"
 
 msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
 msgstr "Delete this credential? The modules using it will lose access."
+
+msgid "Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."
+msgstr "On the AlbertOS screen, show a new code, then scan it."
 
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »."
 msgstr "On the AlbertOS screen, tap “Settings”, then “Access”."

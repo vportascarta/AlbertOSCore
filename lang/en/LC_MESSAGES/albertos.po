@@ -232,6 +232,9 @@ msgstr "Other OpenAI-compatible service"
 msgid "Autres hôtes permis"
 msgstr "Other allowed hosts"
 
+msgid "Avec un téléphone"
+msgstr "With a phone"
+
 msgid "BIOS"
 msgstr "BIOS"
 
@@ -285,6 +288,12 @@ msgstr "This code is too easy to guess"
 
 msgid "Ce code n'est pas le bon"
 msgstr "This isn't the right code"
+
+msgid "Ce code ne sert plus"
+msgstr "This code no longer works"
+
+msgid "Ce code ne sert plus."
+msgstr "This code no longer works."
 
 msgid "Ce fichier n’est pas un modèle de mot de réveil au format ONNX"
 msgstr "This file is not a wake word model in ONNX format"
@@ -478,6 +487,9 @@ msgstr "Conversation not saved"
 msgid "Conversations"
 msgstr "Conversations"
 
+msgid "Couper"
+msgstr "Disconnect"
+
 msgid "Câble"
 msgstr "Cable"
 
@@ -595,6 +607,9 @@ msgstr "Erase its data"
 msgid "Emplacement"
 msgstr "Slot"
 
+msgid "En attente"
+msgstr "Waiting"
+
 msgid "En marche"
 msgstr "Running"
 
@@ -642,6 +657,9 @@ msgstr "Exact"
 
 msgid "Fabricant"
 msgstr "Manufacturer"
+
+msgid "Fermer"
+msgstr "Close"
 
 msgid "Fin de la parole détectée"
 msgstr "End of speech detected"
@@ -715,6 +733,9 @@ msgstr "It must be able to call tools and already be downloaded in Ollama."
 msgid "Il manque encore quelque chose."
 msgstr "Something is still missing."
 
+msgid "Il manque quelque chose, ou un texte est trop long"
+msgstr "Something is missing, or a text is too long"
+
 msgid "Il n’y a pas de magasin à cette adresse"
 msgstr "There is no store at this address"
 
@@ -726,6 +747,9 @@ msgstr "Used when no on-device model is chosen."
 
 msgid "Il servira vers"
 msgstr "It will be used for"
+
+msgid "Il servira vers : {hosts}"
+msgstr "It will be used for: {hosts}"
 
 msgid "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
 msgstr "It will use it without ever seeing the password, and only for these addresses."
@@ -798,6 +822,9 @@ msgstr "The update on the USB drive isn’t signed for this device."
 
 msgid "La notification « {title} »"
 msgstr "The notification “{title}”"
+
+msgid "La page d’administration est désactivée : le téléphone ne peut pas l’ouvrir."
+msgstr "The administration page is turned off: the phone cannot open it."
 
 msgid "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
 msgstr "The folder's space cannot be limited on this device: it stays closed."
@@ -975,6 +1002,9 @@ msgstr "The voice service isn't responding properly"
 
 msgid "Le téléchargement a échoué."
 msgstr "The download failed."
+
+msgid "Le téléphone avertit que le certificat n’est pas reconnu : l’appareil l’a fait lui-même. Son empreinte : {fingerprint}"
+msgstr "The phone warns that the certificate is not recognized: the device made it itself. Its fingerprint: {fingerprint}"
 
 msgid "Lecture du matériel…"
 msgstr "Reading the hardware…"
@@ -1315,6 +1345,9 @@ msgstr "Permissions"
 msgid "Photo illisible"
 msgstr "Unreadable photo"
 
+msgid "Photographie ce code avec un téléphone branché au même réseau. Il ne sert qu’une fois, pendant deux minutes, et seulement pour ceci."
+msgstr "Scan this code with a phone on the same network. It works only once, for two minutes, and only for this."
+
 msgid "Pilote"
 msgstr "Driver"
 
@@ -1329,6 +1362,9 @@ msgstr "Space, in gigabytes"
 
 msgid "Plein jour"
 msgstr "Daylight"
+
+msgid "Plus facile avec un vrai clavier"
+msgstr "Easier with a real keyboard"
 
 msgid "Plusieurs médias correspondent, aucun n'est joué. Demande lequel, ou laisse la personne toucher la liste. "
 msgstr "Several media match, none is playing. Ask which one, or let the person tap the list. "
@@ -1414,6 +1450,9 @@ msgstr "Recognize songs without a title"
 msgid "Refuser"
 msgstr "Decline"
 
+msgid "Relié"
+msgstr "Connected"
+
 msgid "Relié à la puce audio Intel (DMIC)"
 msgstr "Connected to the Intel audio chip (DMIC)"
 
@@ -1422,6 +1461,9 @@ msgstr "Connected to the sound card’s chip"
 
 msgid "Remplacer"
 msgstr "Replace"
+
+msgid "Remplis la page qui s’y est ouverte."
+msgstr "Fill in the page that opened on it."
 
 msgid "Retirer"
 msgstr "Remove"
@@ -1716,6 +1758,9 @@ msgstr "Downloading: {percent}% of {size}. You can leave this page."
 
 msgid "Téléchargement…"
 msgstr "Downloading…"
+
+msgid "Téléphone"
+msgstr "Phone"
 
 msgid "Un compte en ligne se relie depuis la page du service"
 msgstr "An online account is linked from the service’s own page"

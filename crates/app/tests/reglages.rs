@@ -211,6 +211,7 @@ fn chaque_page_de_reglages() {
         }
     }
     modele(&bench);
+    telephone(&bench);
     acces(&bench);
     position(&bench);
     tailles(&bench);
@@ -286,6 +287,76 @@ fn modele(bench: &Bench) {
     bench.act("Chercher les pochettes manquantes", "", 1);
     assert!(bench.control.config().online.covers);
     assert_eq!(llm().kind, LlmKind::Claude);
+}
+
+/// Une clé saisie sur un téléphone, par le code QR de l'écran, puis un code abandonné.
+fn telephone(bench: &Bench) {
+    // Un port libre, le temps de l'essai.
+    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listen = free.local_addr().unwrap().to_string();
+    drop(free);
+    let changed = bench.control.change(|config| config.admin.listen = listen);
+    changed.unwrap();
+    let served = bench.control.clone();
+    let running = tokio::spawn(async move { served.serve_admin().await });
+    let http = reqwest::Client::builder()
+        .tls_danger_accept_invalid_certs(true)
+        .build()
+        .unwrap();
+    let send = |url: String, cookie: &str, body: Value| {
+        let request = http
+            .post(url)
+            .header("cookie", cookie)
+            .header("content-type", "application/json")
+            .body(body.to_string());
+        let reply = async {
+            for _ in 0..50 {
+                match request.try_clone().unwrap().send().await {
+                    Err(error) if error.is_connect() => {
+                        tokio::time::sleep(Duration::from_millis(20)).await;
+                    }
+                    reply => return reply.unwrap(),
+                }
+            }
+            panic!("l'administration ne répond pas");
+        };
+        tokio::runtime::Handle::current().block_on(reply)
+    };
+    // Ce que porte le code : l'adresse de l'appareil, puis un ticket.
+    let code = || {
+        let form = bench.ui.global::<State>().get_form();
+        let mut rows = form
+            .iter()
+            .flat_map(|group| group.rows.iter().collect::<Vec<_>>());
+        let row = rows.find(|row| row.kind == FormKind::Code).unwrap();
+        let (base, ticket) = row.value.split_once("/pass#").unwrap();
+        (base.to_owned(), ticket.to_owned())
+    };
+    let look = || settings::refresh(&bench.ui, &bench.control);
+
+    bench.open(Section::Model);
+    bench.act("Clé d’API", "", -2);
+    bench.draw("telephone-code");
+    let (base, ticket) = code();
+    let open = |ticket: &str| send(format!("{base}/api/pass"), "", json!({ "ticket": ticket }));
+    let reply = open(&ticket);
+    assert_eq!(reply.status(), 200);
+    let cookie = reply.headers()["set-cookie"].to_str().unwrap().to_owned();
+    look();
+    bench.draw("telephone-relie");
+    let answer = json!({ "answers": ["sk-ant-telephone"] });
+    let reply = send(format!("{base}/api/pass/answer"), &cookie, answer.clone());
+    assert_eq!(reply.status(), 200);
+    look();
+    let kept = bench.control.config().llm.api_key;
+    assert_eq!(kept, Secret::new("sk-ant-telephone"));
+    // La page d'avant est revenue ; un code abandonné ne sert plus.
+    bench.act("Clé d’API", "", -2);
+    let (_, ticket) = code();
+    bench.ui.global::<Logic>().invoke_leave_form();
+    bench.find("Clé d’API");
+    assert_eq!(open(&ticket).status(), 401);
+    running.abort();
 }
 
 /// Un code trop faible est refusé, et effacer le champ garde celui qui sert.

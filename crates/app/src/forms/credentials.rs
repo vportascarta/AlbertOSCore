@@ -1,14 +1,16 @@
 //! Page Identifiants : ce que des modules attendent, puis ce que garde le coffre.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
+use albertos_admin::pass::{Field, Task};
 use albertos_admin::{Backend, Supply};
 use albertos_core::config::{Config, Secret};
 use albertos_core::vault::{Content, Credential, Kind};
 use albertos_host::{SettingKind, Wanting};
 use albertos_i18n::tr;
 
-use super::{Context, Group, Input, Row, Tone, enter, inside, when};
+use super::{Context, Group, Input, Row, Tone, enter, inside, phone, when};
 use crate::control::Control;
 
 /// Début du chemin d'une demande, qui n'est pas un numéro d'identifiant.
@@ -45,7 +47,7 @@ fn field(row: Row, put: impl Fn(&mut Typed, String) + 'static) -> Row {
         let text = match input {
             Input::Text(text) => text.trim().to_owned(),
             Input::Clear => String::new(),
-            Input::Number(_) => return,
+            Input::Number(_) | Input::Phone => return,
         };
         TYPED.with_borrow_mut(|typed| {
             put(typed, text);
@@ -76,12 +78,72 @@ fn fields(kind: Kind, named: bool) -> Vec<Row> {
         } else {
             tr!("Clé ou jeton")
         };
-        let row = Row::secret(label, &typed.secret, |_, _| {});
+        let row = Row::secret(label, &typed.secret, |_, _| {}).here();
         rows.push(field(row, |typed, text| typed.secret = Secret::new(text)));
         if !typed.message.is_empty() {
             rows.push(Row::note(typed.message.as_str(), Tone::Danger));
         }
         rows
+    })
+}
+
+/// Les mêmes champs, à remplir tous ensemble sur un téléphone.
+fn by_phone(
+    kind: Kind,
+    title: &str,
+    about: String,
+    named: bool,
+    done: impl Fn(&Context) + 'static,
+) -> Row {
+    let login = kind == Kind::Login;
+    let field = |label: &str, hint: &str, secret| Field {
+        label: label.to_owned(),
+        hint: hint.to_owned(),
+        secret,
+        optional: false,
+    };
+    let mut fields = Vec::new();
+    if named {
+        let hint = tr!("Pour le reconnaître, comme « Compte de Léa ».");
+        fields.push(Field {
+            optional: true,
+            ..field(tr!("Nom"), hint, false)
+        });
+    }
+    if login {
+        let hint = tr!("Adresse de courriel ou nom d’utilisateur.");
+        fields.push(field(tr!("Compte"), hint, false));
+    }
+    let secret = if login {
+        tr!("Mot de passe")
+    } else {
+        tr!("Clé ou jeton")
+    };
+    fields.push(field(secret, "", true));
+    let task = Task {
+        title: title.to_owned(),
+        about,
+        fields,
+    };
+    let done = Rc::new(done);
+    let label = tr!("Plus facile avec un vrai clavier");
+    Row::button(label, tr!("Avec un téléphone"), move |context| {
+        let done = Rc::clone(&done);
+        phone::ask(context, task.clone(), move |context, answers| {
+            let mut answers = answers.into_iter();
+            let mut next = || answers.next().unwrap_or_default();
+            TYPED.with_borrow_mut(|typed| {
+                if named {
+                    next().reveal().clone_into(&mut typed.label);
+                }
+                if login {
+                    next().reveal().clone_into(&mut typed.username);
+                }
+                typed.secret = next();
+                typed.message.clear();
+            });
+            done(context);
+        });
     })
 }
 
@@ -143,28 +205,29 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
     if need.kind == Kind::Account {
         return groups;
     }
-    let mut rows = fields(need.kind, true);
+    let (kind, title) = (need.kind, need.service.clone());
+    let about = tr!("Il servira vers : {hosts}", hosts = need.hosts.join(", "));
+    let mut rows = fields(kind, true);
     let wanting = wanting.clone();
-    rows.push(
-        Row::button("", tr!("Enregistrer et utiliser"), move |context| {
-            let Some((label, content)) = complete(wanting.need.kind) else {
-                return context.redraw();
-            };
-            let supply = Supply::New { label, content };
-            let (module, need) = (&wanting.module, &wanting.need.name);
-            match context.control.supply(module, need, supply) {
-                Ok(()) => {
-                    forget();
-                    enter(context, Vec::new());
-                }
-                Err(error) => {
-                    TYPED.with_borrow_mut(|typed| error.message().clone_into(&mut typed.message));
-                    context.redraw();
-                }
+    let send = move |context: &Context| {
+        let Some((label, content)) = complete(wanting.need.kind) else {
+            return context.redraw();
+        };
+        let supply = Supply::New { label, content };
+        let (module, need) = (&wanting.module, &wanting.need.name);
+        match context.control.supply(module, need, supply) {
+            Ok(()) => {
+                forget();
+                enter(context, Vec::new());
             }
-        })
-        .main(),
-    );
+            Err(error) => {
+                TYPED.with_borrow_mut(|typed| error.message().clone_into(&mut typed.message));
+                context.redraw();
+            }
+        }
+    };
+    rows.push(Row::button("", tr!("Enregistrer et utiliser"), send.clone()).main());
+    rows.push(by_phone(kind, &title, about, true, send));
     groups.push(Group::new(tr!("Ajouter un identifiant"), rows));
     groups
 }
@@ -215,19 +278,18 @@ fn detail(known: &Credential, names: &dyn Fn(&str) -> String) -> Vec<Group> {
     }
     let mut rows = fields(known.kind, false);
     let (id, kind) = (known.id.clone(), known.kind);
-    rows.push(
-        Row::button("", tr!("Remplacer"), move |context| {
-            let Some((_, content)) = complete(kind) else {
-                return context.redraw();
-            };
-            let result = context.control.replace_credential(&id, &content);
-            if result.is_ok() {
-                forget();
-            }
-            context.report(result);
-        })
-        .main(),
-    );
+    let send = move |context: &Context| {
+        let Some((_, content)) = complete(kind) else {
+            return context.redraw();
+        };
+        let result = context.control.replace_credential(&id, &content);
+        if result.is_ok() {
+            forget();
+        }
+        context.report(result);
+    };
+    rows.push(Row::button("", tr!("Remplacer"), send.clone()).main());
+    rows.push(by_phone(kind, &known.label, String::new(), false, send));
     groups.push(Group::new(tr!("Remplacer"), rows).about(tr!(
         "Ce qui est enregistré ne se relit pas, mais se remplace pour tous les modules à la fois."
     )));

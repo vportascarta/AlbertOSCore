@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
+use albertos_admin::pass::{Field, Passes, Stage, Task};
 use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity, Place, Supply, new_code, serve};
 use albertos_core::Error;
@@ -19,7 +20,7 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use wyoming::AudioFormat;
 
-struct Fake(Mutex<Config>, Journal);
+struct Fake(Mutex<Config>, Journal, Passes);
 
 #[async_trait]
 impl Backend for Fake {
@@ -41,6 +42,10 @@ impl Backend for Fake {
 
     fn journal(&self) -> &Journal {
         &self.1
+    }
+
+    fn passes(&self) -> &Passes {
+        &self.2
     }
 
     fn device(&self) -> Device {
@@ -217,7 +222,11 @@ async fn open(backend: &Arc<Fake>) -> (Client, String) {
 async fn trop_d_essais_font_patienter() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
-    let backend = Arc::new(Fake(Mutex::new(config), Journal::default()));
+    let backend = Arc::new(Fake(
+        Mutex::new(config),
+        Journal::default(),
+        Passes::default(),
+    ));
     let (http, base) = open(&backend).await;
     let login = async |code: &str| {
         let request = http.post(format!("{base}/api/login"));
@@ -237,12 +246,69 @@ async fn trop_d_essais_font_patienter() {
 }
 
 #[tokio::test]
+async fn un_code_qr_n_ouvre_que_sa_tache() {
+    let mut config = Config::default();
+    config.admin.code = Secret::new("ABCD2345");
+    let backend = Arc::new(Fake(
+        Mutex::new(config),
+        Journal::default(),
+        Passes::default(),
+    ));
+    let (http, base) = open(&backend).await;
+    let task = Task {
+        title: "Clé d'API".to_owned(),
+        fields: vec![Field::default()],
+        ..Task::default()
+    };
+    let ticket = backend.passes().issue(task);
+    let redeem = async || {
+        let request = http.post(format!("{base}/api/pass"));
+        let request = request.json(&json!({ "ticket": ticket }));
+        request.send().await.unwrap()
+    };
+    let reply = redeem().await;
+    assert_eq!(reply.status(), StatusCode::OK);
+    let cookie = reply.headers()["set-cookie"].to_str().unwrap().to_owned();
+    assert!(cookie.contains("HttpOnly") && cookie.contains("Path=/api/pass"));
+    let cookie = cookie.split(';').next().unwrap();
+    let opened: Value = reply.json().await.unwrap();
+    assert_eq!(opened["title"], "Clé d'API");
+    // Un second téléphone arrive trop tard.
+    assert_eq!(redeem().await.status(), StatusCode::UNAUTHORIZED);
+    // Ni ce cookie, ni sa valeur sous l'autre nom, n'ouvrent l'administration.
+    let value = cookie.split_once('=').unwrap().1;
+    for cookie in [cookie.to_owned(), format!("albertos={value}")] {
+        for path in ["/api/config", "/api/credentials", "/api/modules"] {
+            let request = http.get(format!("{base}{path}")).header("cookie", &cookie);
+            let status = request.send().await.unwrap().status();
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{path} {cookie}");
+        }
+    }
+    let answer = async |cookie: &str, text: &str| {
+        let request = http.post(format!("{base}/api/pass/answer"));
+        let request = request.header("cookie", cookie);
+        let request = request.json(&json!({ "answers": [text] }));
+        request.send().await.unwrap().status()
+    };
+    assert_eq!(answer("", "cle").await, StatusCode::UNAUTHORIZED);
+    assert_eq!(answer(cookie, "").await, StatusCode::BAD_REQUEST);
+    assert_eq!(answer(cookie, "cle").await, StatusCode::OK);
+    assert_eq!(answer(cookie, "autre").await, StatusCode::UNAUTHORIZED);
+    let stage = backend.passes().look();
+    assert_eq!(stage, Stage::Done(vec![Secret::new("cle")]));
+}
+
+#[tokio::test]
 #[expect(clippy::too_many_lines, reason = "un seul parcours, du début à la fin")]
 async fn entree_lecture_et_enregistrement() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
     config.llm.api_key = Secret::new("cle-1234");
-    let backend = Arc::new(Fake(Mutex::new(config), Journal::default()));
+    let backend = Arc::new(Fake(
+        Mutex::new(config),
+        Journal::default(),
+        Passes::default(),
+    ));
     let (http, base) = open(&backend).await;
     // Sans chiffrement, on est renvoyé vers la bonne adresse.
     let plain = http

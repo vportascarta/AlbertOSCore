@@ -88,6 +88,12 @@ Compiler `engines/` demande g++ et l'archive `linux-x64-static-lib` de sherpa-on
 
 **Modules :** l'hôte garde pour chacun `modules/ID/settings.toml`, ses réglages, et `modules/ID/data.db`, sa base privée (`host/storage.rs`, qui filtre chaque instruction et limite la place, le temps et les écritures). `host/contract.rs` lit l'API inscrite dans le fichier et dit si elle est prise en charge. `app/shelf.rs` montre les versions du magasin et les accords ; `Control::update_modules` installe la nuit celles qui sont signées et ne demandent rien de plus.
 
+**Permissions :** `host/permission.rs` les énumère, `modules/ID/settings.toml` garde les réponses, et `Reach` (`core/reach.rs`) les adresses, chacune avec ses moyens. Tout est relu à chaque appel : un retrait vaut aussitôt, sans relancer le module. Une permission facultative se demande à l'écran au premier besoin, une seule fois sans geste de la personne.
+
+**Secrets :** un module n'en voit aucun. Il reçoit un identifiant et place une marque, que `host/seal.rs` remplace au moment d'envoyer, vers les seules adresses liées à ce secret, puis retire des réponses. Ceux d'un réglage ou d'une liste restent dans la configuration ; ceux que des modules partagent sont dans le coffre chiffré, `core/vault.rs`.
+
+**Code QR vers l'administration :** `admin/pass.rs` ouvre à un téléphone un seul formulaire, sans le code d'accès. Le ticket est dans l'adresse après `#`, sert une fois, deux minutes, et s'échange contre un cookie de quinze minutes qui n'ouvre que `/api/pass`. L'écran relit l'accès chaque seconde (`app/forms/phone.rs`) ; dix secondes sans nouvelles de lui le ferment.
+
 **Réglages :** `core/menu.rs` décrit le seul menu, sections, noms, icônes et mots de la recherche ; l'écran le lit par `app/menu.rs`, la page web par `/api/menu`. À l'écran, `app/forms/` décrit une page simple en groupes de lignes, chacune avec ce qu'elle fait, et `ui/slint/rows.slint` les dessine toutes pareil. Le Wi-Fi, le Bluetooth, le son, les widgets, les thèmes et les modèles vocaux ont leur propre dessin dans `settings.slint`. Une ligne s'enregistre dès qu'elle change ; si l'ensemble ne tient pas encore, la page dit ce qui manque et n'écrit rien. Les réglages ont leur taille, `display.settings_scale`, plus petite que celle de la page de repos sur un grand écran. Pour revoir chaque page en trois tailles : `ALBERTOS_APERCUS=/tmp/vues cargo test -p albertos --test reglages`.
 
 **Droits :** le programme tourne sans privilège. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
@@ -102,7 +108,7 @@ Compiler `engines/` demande g++ et l'archive `linux-x64-static-lib` de sherpa-on
 | Un fournisseur de modèle | `llm/`, derrière `LanguageModel` ; puis les listes `PROVIDERS` de `settings.js` et d'`app/forms/assistant.rs` |
 | Un type de widget | `core/widget.rs`, `ui/slint/cards.slint`, `app/view.rs`, `crates/test/examples/demo`, et `docs/modules.md` d'`AlbertOSModules`. Icônes : `scripts/icones.py` |
 | Une capacité pour les modules | `wit/` et `host/`. Une version publiée ne change plus : copie-la sous son nouveau numéro, `wit/versions/module-X.Y.Z.wit`, déplace le lien (`ln -sfn versions/module-X.Y.Z.wit wit/module.wit`) et change `CURRENT` dans `host/contract.rs`. Puis copie le dossier dans `AlbertOSModules` : `cp -a wit/. ../AlbertOSModules/wit/` |
-| Une permission de module | `host/manifest.rs` : ajoute-la aussi à `asks_no_more_than`, sinon une mise à jour de la nuit l'obtiendrait sans accord |
+| Une permission de module | `host/permission.rs`, puis `host/manifest.rs` : ajoute-la aussi à `asks_no_more_than`, sinon une mise à jour de la nuit l'obtiendrait sans accord |
 | Une action système | `albertos-system`, la liste des demandes de `post-build.sh`, `app` |
 
 ## Traduire

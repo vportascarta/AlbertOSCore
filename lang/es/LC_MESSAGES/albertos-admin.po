@@ -232,6 +232,9 @@ msgstr "Bus"
 msgid "Cartes affichées à l’écran"
 msgstr "Tarjetas mostradas en la pantalla"
 
+msgid "Ce code ne sert plus"
+msgstr "Este código ya no sirve"
+
 msgid "Ce module demande"
 msgstr "Este módulo pide"
 
@@ -390,6 +393,9 @@ msgstr "Colores"
 
 msgid "Cœur {n}"
 msgstr "Núcleo {n}"
+
+msgid "C’est envoyé"
+msgstr "Enviado"
 
 msgid "C’est refusé."
 msgstr "Denegado."
@@ -556,6 +562,9 @@ msgstr "Entrada"
 msgid "Entrée ligne"
 msgstr "Entrada de línea"
 
+msgid "Envoyer à l’écran"
+msgstr "Enviar a la pantalla"
+
 msgid "Erreur {status} de l’appareil."
 msgstr "Error {status} del dispositivo."
 
@@ -684,6 +693,9 @@ msgstr "Día"
 
 msgid "La mise à jour a échoué."
 msgstr "La actualización ha fallado."
+
+msgid "La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page."
+msgstr "El resto está en la pantalla de AlbertOS. Puedes cerrar esta página."
 
 msgid "La voix et les notifications restent sur le haut-parleur principal."
 msgstr "La voz y las notificaciones siguen en el altavoz principal."
@@ -1314,6 +1326,9 @@ msgstr "Eliminar"
 
 msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
 msgstr "¿Eliminar esta credencial? Los módulos que la usan perderán el acceso."
+
+msgid "Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."
+msgstr "En la pantalla de AlbertOS, muestra un código nuevo y escanéalo."
 
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »."
 msgstr "En la pantalla de AlbertOS, toca «Ajustes» y luego «Acceso»."
