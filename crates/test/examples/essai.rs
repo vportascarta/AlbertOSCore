@@ -133,6 +133,7 @@ impl Guest for Essai {
                 { "key": "cle", "label": "Clé", "kind": "secret" },
             ],
             "theme": true,
+            "zone": true,
             "lists": [
                 { "name": "mots", "title": "Mots", "fields": [{ "key": "mot", "label": "Mot" }] },
                 { "name": "lieux", "title": "Lieux", "fields": [

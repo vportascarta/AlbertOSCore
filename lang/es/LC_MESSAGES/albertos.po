@@ -40,6 +40,9 @@ msgstr "== Herramienta {tool} {arguments}"
 msgid "== {title} : {widgets}"
 msgstr "== {title}: {widgets}"
 
+msgid "== Élément de {list}"
+msgstr "== Elemento de {list}"
+
 msgid "API audio compatible OpenAI"
 msgstr "API de audio compatible con OpenAI"
 
@@ -2367,8 +2370,8 @@ msgstr "pantalla interrumpida"
 msgid "ajouté par toi"
 msgstr "añadida por ti"
 
-msgid "albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --theme NOM            thème de couleurs, comme clair ; sinon ocean\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
-msgstr "albertos module contrat     escribe la API de los módulos, module.wit, para copiarla en tu proyecto\nalbertos module ARCHIVO.wasm [opciones] [herramienta '{\"argument\":1}']\n\n  --reglage CLAVE=VALOR  valor de un ajuste del módulo (repetible)\n  --hote HOST            host permitido además de los que declara el módulo (repetible)\n  --geste ID             toca un botón después de la herramienta (repetible)\n  --attendre SEGUNDOS    deja vivir el módulo antes de concluir\n  --langue CÓDIGO        idioma del módulo, como en; si no, el del sistema\n  --theme NOMBRE         tema de colores, como clair; si no, ocean\n  --image ARCHIVO.png    dibuja los widgets como en la pantalla, en 1280 × 720\n  --petit                dibuja en 800 × 480"
+msgid "albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --element LISTE={}     ajoute un élément à une liste : {\"url\":\"…\"} (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --theme NOM            thème de couleurs, comme clair ; sinon ocean\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
+msgstr "albertos module contrat     escribe la API de los módulos, module.wit, para copiarla en tu proyecto\nalbertos module ARCHIVO.wasm [opciones] [herramienta '{\"argument\":1}']\n\n  --reglage CLAVE=VALOR  valor de un ajuste del módulo (repetible)\n  --element LISTA={}     añade un elemento a una lista: {\"url\":\"…\"} (repetible)\n  --hote HOST            host permitido además de los que declara el módulo (repetible)\n  --geste ID             toca un botón después de la herramienta (repetible)\n  --attendre SEGUNDOS    deja vivir el módulo antes de concluir\n  --langue CÓDIGO        idioma del módulo, como en; si no, el del sistema\n  --theme NOMBRE         tema de colores, como clair; si no, ocean\n  --image ARCHIVO.png    dibuja los widgets como en la pantalla, en 1280 × 720\n  --petit                dibuja en 800 × 480"
 
 msgid "aléa indisponible"
 msgstr "aleatoriedad no disponible"
@@ -2963,6 +2966,9 @@ msgstr "junio"
 
 msgid "l'outil a échoué : {message}"
 msgstr "la herramienta ha fallado: {message}"
+
+msgid "l'élément est refusé : {message}"
+msgstr "el elemento es rechazado: {message}"
 
 msgid "la nouvelle version du module attend un accord"
 msgstr "la nueva versión del módulo espera una autorización"
@@ -3913,6 +3919,9 @@ msgstr "intercambio interrumpido"
 
 msgid "écouter de nouveau, historique, micro"
 msgstr "volver a escuchar, historial, micrófono"
+
+msgid "écris --element liste={json}"
+msgstr "escribe --element lista={json}"
 
 msgid "écris --reglage clé=valeur"
 msgstr "escribe --reglage clave=valor"

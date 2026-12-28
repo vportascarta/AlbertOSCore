@@ -192,6 +192,8 @@ async fn approbation_et_reglages() {
     let mut seen: Value = serde_json::from_str(&seen).unwrap();
     let theme = seen.as_object_mut().unwrap().remove("theme").unwrap();
     assert_eq!(theme, find("ocean").colors());
+    let zone = seen.as_object_mut().unwrap().remove("zone").unwrap();
+    assert_eq!(zone, albertos_core::clock::zone_name());
     assert_eq!(
         seen,
         json!({ "language": "fr", "lists": {}, "mot": "défaut", "source": "", "cle": "" })

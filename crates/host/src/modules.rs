@@ -17,7 +17,7 @@ use albertos_core::theme;
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::vault::{Kind as Sort, Vault};
 use albertos_core::widget::{Action, CONSENT, Tone, Widget};
-use albertos_core::{Error, Event};
+use albertos_core::{Error, Event, clock};
 use albertos_i18n::tr;
 use albertos_media::studio::Studio;
 use async_trait::async_trait;
@@ -196,6 +196,8 @@ struct Slot {
 pub(crate) struct Surroundings {
     language: String,
     theme: String,
+    /// Fuseau en vigueur, comme `America/Toronto`.
+    zone: String,
     /// Où est la maison ; relu à chaque demande.
     pub(crate) position: Option<Position>,
 }
@@ -205,6 +207,7 @@ impl Surroundings {
         Self {
             language: config.language.clone(),
             theme: config.display.theme.clone(),
+            zone: clock::zone_name(),
             position: config.position.clone(),
         }
     }
@@ -905,6 +908,7 @@ impl Modules {
             let new_file = slot.stamp != Some(stamp);
             let manifest = slot.loaded.as_ref().map(|loaded| &loaded.manifest);
             let themed = manifest.is_some_and(|manifest| manifest.theme);
+            let timed = manifest.is_some_and(|manifest| manifest.zone);
             // Un changement de thème ne relance que les modules qui s'en servent, et une
             // permission dont il se passe s'accorde en marche.
             let same = slot.settings.as_ref().is_some_and(|(known, around)| {
@@ -918,6 +922,7 @@ impl Modules {
                     && refused(known) == refused(&settings.0)
                     && around.language == settings.1.language
                     && (!themed || around.theme == settings.1.theme)
+                    && (!timed || around.zone == settings.1.zone)
             });
             if !new_file && same {
                 slot.settings = Some(settings);
@@ -1732,6 +1737,9 @@ fn given(manifest: &Manifest, settings: &Settings, around: &Surroundings) -> Val
     if manifest.theme {
         let colors = theme::find(&around.theme).colors();
         values.insert("theme".to_owned(), colors);
+    }
+    if manifest.zone {
+        values.insert("zone".to_owned(), json!(around.zone));
     }
     Value::Object(values)
 }

@@ -9,15 +9,15 @@ use albertos_core::Event;
 use albertos_core::config::{Config, Consent, Display, Module, Secret, ToolMode};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
-use albertos_core::people::Who;
+use albertos_core::people::{Who, copy_for};
 use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
-use albertos_host::{Limits, Manifest, Modules, State, Status};
+use albertos_host::{Gesture, Limits, Manifest, Modules, State, Status};
 use albertos_i18n::tr;
 use albertos_ui::{Logic, MainWindow};
 use anyhow::{Context, bail, ensure};
-use serde_json::Value;
+use serde_json::{Value, json};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
 use slint::{ComponentHandle, PhysicalSize, PlatformError, Rgb8Pixel, SharedPixelBuffer};
@@ -34,6 +34,7 @@ albertos module contrat     écrit l’API des modules, module.wit, à copier da
 albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
 
   --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)
+  --element LISTE={}     ajoute un élément à une liste : {\"url\":\"…\"} (répétable)
   --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)
   --geste ID             touche un bouton après l'outil (répétable)
   --attendre SECONDES    laisse vivre le module avant de conclure
@@ -45,6 +46,8 @@ albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
 
 /// Contrat entre AlbertOS et un module, embarqué pour qui n'a pas ce dépôt.
 const CONTRACT: &str = include_str!("../../../wit/module.wit");
+/// Personne imaginaire à qui sert un module personnel.
+const SOMEONE: &str = "essai";
 /// Temps laissé au module pour se décrire, démarrer et donner sa première tuile.
 const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -53,6 +56,8 @@ const PATIENCE: Duration = Duration::from_secs(20);
 struct Request {
     file: PathBuf,
     settings: Vec<(String, String)>,
+    /// Éléments à ajouter : le nom de la liste et ses champs.
+    items: Vec<(String, Value)>,
     hosts: Vec<String>,
     gestures: Vec<String>,
     wait: u64,
@@ -86,6 +91,15 @@ impl Request {
                         .split_once('=')
                         .context(tr!("écris --reglage clé=valeur"))?;
                     request.settings.push((key.to_owned(), value.to_owned()));
+                }
+                "--element" => {
+                    let pair = value()?;
+                    let read = |(list, fields): (&str, &str)| {
+                        Some((list.to_owned(), serde_json::from_str(fields).ok()?))
+                    };
+                    let item = pair.split_once('=').and_then(read);
+                    let item = item.context(tr!("écris --element liste={json}", json = "{…}"))?;
+                    request.items.push(item);
                 }
                 "--hote" => request.hosts.push(value()?),
                 "--geste" => request.gestures.push(value()?),
@@ -151,7 +165,10 @@ async fn run(arguments: impl Iterator<Item = String>) -> anyhow::Result<Option<S
         .context(tr!("nom de fichier illisible"))?
         .to_owned();
     let folder = tempfile::tempdir()?;
-    std::fs::copy(&request.file, folder.path().join(format!("{id}.wasm")))
+    // À côté des modules se rangent les données de chacun, à effacer aussi.
+    let place = folder.path().join("modules");
+    std::fs::create_dir(&place)?;
+    std::fs::copy(&request.file, place.join(format!("{id}.wasm")))
         .with_context(|| tr!("module introuvable : {file}", file = request.file.display()))?;
 
     let journal = Journal::default();
@@ -159,7 +176,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> anyhow::Result<Option<S
     let database = Database::open(&folder.path().join("history.db"))?;
     let reminders = Reminders::open(database, sender.clone())?;
     let modules = Modules::new(
-        folder.path(),
+        &place,
         &Config {
             language: request.language.clone(),
             display: Display {
@@ -206,6 +223,57 @@ async fn run(arguments: impl Iterator<Item = String>) -> anyhow::Result<Option<S
     }))
 }
 
+/// Tout permettre, outils compris, comme le ferait la personne dans l'administration. Rend
+/// aussi qui s'en sert, et l'exemplaire qui lui sert.
+fn allow(
+    request: &Request,
+    id: &str,
+    manifest: &Manifest,
+    digest: String,
+) -> (Who, String, Config) {
+    let declared = manifest.hosts.iter().map(|access| access.host.clone());
+    let module = Module {
+        enabled: true,
+        hosts: declared.chain(request.hosts.iter().cloned()).collect(),
+        permissions: manifest
+            .permissions
+            .iter()
+            .map(|wish| (wish.name.name().to_owned(), Consent::Granted))
+            .collect(),
+        settings: request
+            .settings
+            .iter()
+            .map(|(key, value)| (key.clone(), Secret::new(value.clone())))
+            .collect(),
+        approved: digest,
+        tools: manifest
+            .tools()
+            .map(|tool| (tool.to_owned(), ToolMode::Free))
+            .collect(),
+        ..Module::default()
+    };
+    // Un module personnel ne marche que pour quelqu'un.
+    let (who, own) = if manifest.serves_house() {
+        (Who::Anyone, id.to_owned())
+    } else {
+        let someone = Who::Person {
+            id: SOMEONE.to_owned(),
+            admin: true,
+        };
+        (someone, copy_for(id, SOMEONE))
+    };
+    let config = Config {
+        modules: [(id.to_owned(), module.clone()), (own.clone(), module)].into(),
+        language: request.language.clone(),
+        display: Display {
+            theme: request.theme.clone(),
+            ..Display::default()
+        },
+        ..Config::default()
+    };
+    (who, own, config)
+}
+
 async fn play(
     request: &Request,
     id: &str,
@@ -227,39 +295,11 @@ async fn play(
         );
     }
 
-    // Ce que ferait la personne dans l'administration : tout permettre, outils compris.
-    let declared = manifest.hosts.iter().map(|access| access.host.clone());
-    let module = Module {
-        enabled: true,
-        hosts: declared.chain(request.hosts.iter().cloned()).collect(),
-        permissions: manifest
-            .permissions
-            .iter()
-            .map(|wish| (wish.name.name().to_owned(), Consent::Granted))
-            .collect(),
-        settings: request
-            .settings
-            .iter()
-            .map(|(key, value)| (key.clone(), Secret::new(value.clone())))
-            .collect(),
-        approved: status.digest,
-        tools: manifest
-            .tools()
-            .map(|tool| (tool.to_owned(), ToolMode::Free))
-            .collect(),
-        ..Module::default()
-    };
-    modules.set_config(&Config {
-        modules: [(id.to_owned(), module)].into(),
-        language: request.language.clone(),
-        display: Display {
-            theme: request.theme.clone(),
-            ..Display::default()
-        },
-        ..Config::default()
-    });
+    let (who, own, mut config) = allow(request, id, &manifest, status.digest);
+    modules.set_config(&config);
     until(modules, State::Running).await?;
     println!("\n{}", tr!("Le module a démarré."));
+    fill(request, modules, &own, &mut config).await?;
 
     let pause = Duration::from_secs(if request.tool.is_some() { 3 } else { 8 });
     if let Ok(tile) = timeout(pause, first_tile(events)).await
@@ -277,10 +317,10 @@ async fn play(
     if let Some((tool, arguments)) = &request.tool {
         println!("\n{}", tr!("== Outil {tool} {arguments}", tool, arguments));
         if let Some(question) = tool.strip_prefix("@media/") {
-            return ask_source(modules, id, question, arguments).await;
+            return ask_source(modules, &own, question, arguments).await;
         }
         let output = modules
-            .call(&Who::Anyone, &format!("{id}__{tool}"), arguments)
+            .call(&who, &format!("{id}__{tool}"), arguments)
             .await
             .map_err(|error| {
                 anyhow::anyhow!(
@@ -311,6 +351,37 @@ async fn play(
         sleep(Duration::from_secs(request.wait)).await;
     }
     refreshed(events, shown)
+}
+
+/// Ajoute les éléments demandés, contrôlés d'abord, comme depuis la page du module.
+async fn fill(
+    request: &Request,
+    modules: &Modules,
+    own: &str,
+    config: &mut Config,
+) -> anyhow::Result<()> {
+    for (list, values) in &request.items {
+        println!("\n{}", tr!("== Élément de {list}", list));
+        let failed = |error: albertos_core::Error| {
+            let message = error.message();
+            anyhow::anyhow!("{}", tr!("l'élément est refusé : {message}", message))
+        };
+        let given = json!({ "values": values });
+        let checked = modules.edit(own, list, Gesture::Check, &given).await;
+        let checked = checked.map_err(failed)?.answer;
+        println!("{}", checked["note"].as_str().unwrap_or_default());
+        let given = json!({ "values": checked["values"] });
+        let saved = modules.edit(own, list, Gesture::Save, &given).await;
+        if let Some((key, Some(grant))) = saved.map_err(failed)?.grant {
+            let module = config.modules.entry(own.to_owned()).or_default();
+            module.grants.insert(key, grant);
+            modules.set_config(config);
+            // Le module est relancé avec l'adresse et les secrets de l'élément.
+            sleep(Duration::from_millis(500)).await;
+            until(modules, State::Running).await?;
+        }
+    }
+    Ok(())
 }
 
 /// Tuiles arrivées depuis la première ; chacune remplace la précédente.
@@ -393,11 +464,11 @@ async fn press(
     Ok(())
 }
 
-/// Attend que le seul module du dossier soit dans l'état voulu.
+/// Attend que le module du dossier, ou l'exemplaire de quelqu'un, soit dans l'état voulu.
 async fn until(modules: &Modules, wanted: State) -> anyhow::Result<Status> {
     let wait = async {
         loop {
-            if let Some(status) = modules.status().into_iter().next() {
+            for status in modules.status() {
                 if status.state == State::Failed {
                     bail!(
                         "{}",
@@ -611,8 +682,19 @@ mod tests {
             [("ville".to_owned(), "Québec=1".to_owned())]
         );
         assert_eq!(request.gestures, ["x"]);
+        let listed = read("a.wasm --element arrets={\"nom\":\"a=b\"}").unwrap();
+        assert_eq!(
+            listed.items,
+            [("arrets".to_owned(), json!({ "nom": "a=b" }))]
+        );
         assert_eq!(request.tool.unwrap().1["a"], 1);
-        for wrong in ["", "a.wasm --reglage", "a.wasm --autre", "a.wasm outil {"] {
+        for wrong in [
+            "",
+            "a.wasm --reglage",
+            "a.wasm --autre",
+            "a.wasm --element a",
+            "a.wasm outil {",
+        ] {
             assert!(read(wrong).is_err() || wrong.is_empty(), "{wrong}");
         }
     }

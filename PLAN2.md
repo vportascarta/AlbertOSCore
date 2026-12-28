@@ -499,6 +499,8 @@ Fait à l'écran et dans l'administration, pour la 0.16.0-beta.2. Reste l'essai 
 - **Le NIP se tape dans une fenêtre à part,** par-dessus l'écran. Le rond l'ouvre, comme une page réservée.
 - **Pages de réglages :** sans profil, Affichage, Son et Bluetooth ; un membre a en plus ses pages, ses modules, leurs permissions, ses identifiants, ses notifications, ses tâches, ses conversations et son profil ; le reste est à un administrateur. De loin, un membre n'a pas les trois premières : elles se règlent devant l'écran.
 - **Le journal est réservé aux administrateurs.** Celui d'un module de la maison leur montre ce que chacun lui a demandé ; celui d'un module personnel n'est montré qu'à sa personne.
+- **Agenda, premier module personnel,** lit les agendas par leur adresse iCal, répétitions et fuseaux compris, sans jamais y écrire. L'adresse, qui vaut un mot de passe, est dans la base privée de la personne, et non dans le coffre : une adresse entière ne peut pas encore être un secret que le module ne voit pas.
+- **Un module peut demander le fuseau horaire** (`zone`), et `albertos module` essaie un module personnel et une liste (`--element`).
 - **Un module nouveau est fermé aux invités et permis à tous les membres,** jusqu'à ce qu'un administrateur en décide.
 
 **Fini quand :** deux personnes ont chacune leur agenda, et un test vérifie pour chaque liste (outils, widgets, notifications, historique, journal, identifiants, tâches, pièces jointes) que l'une ne voit rien de l'autre, ni l'invité d'elles deux. Mise à jour et retour en arrière essayés dans QEMU, puis sur le mini PC.

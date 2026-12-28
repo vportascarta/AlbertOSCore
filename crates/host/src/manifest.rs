@@ -415,6 +415,9 @@ pub struct Manifest {
     /// Vrai si le module veut les couleurs du thème ; il est alors relancé quand il change.
     #[serde(default)]
     pub theme: bool,
+    /// Vrai s'il veut le fuseau horaire ; il est alors relancé quand il change.
+    #[serde(default)]
+    pub zone: bool,
     /// Sortes de notifications que le module peut envoyer.
     #[serde(default)]
     pub channels: Vec<Topic>,
