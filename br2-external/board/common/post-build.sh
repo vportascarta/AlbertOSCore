@@ -73,6 +73,7 @@ ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/systemd-report-sign-tpm2.socket
 for unite in smb nmb winbind samba samba-bgqd ctdb; do
     rm -f "$TARGET_DIR/usr/lib/systemd/system/$unite.service" "$TARGET_DIR"/etc/systemd/system/*.wants/$unite.service
 done
+chmod 0555 "$TARGET_DIR/etc/bluetooth"
 # BlueALSA jouerait lui-même le téléphone ; ici, c'est le mélangeur qui le fait.
 ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/bluealsa-aplay.service"
 rm -f "$TARGET_DIR"/usr/sbin/nmbd "$TARGET_DIR"/usr/sbin/winbindd "$TARGET_DIR"/usr/lib/tmpfiles.d/samba.conf

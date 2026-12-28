@@ -408,15 +408,19 @@ regler_ssh() {
 # Projet ext4 qui compte la place prise par /data/media.
 projet=445
 montrer_partage() { # message
-    # Dans un dossier à quota, df donne la limite et ce qu'elle laisse.
-    # shellcheck disable=SC2046
-    set -- "${1:-}" $(df -k -P /data/media 2>/dev/null | tail -n 1)
     ouvert=no
     systemctl is-active -q albertos-partage && ouvert=yes
-    printf 'open=%s\nlimit=%s\nused=%s\nmessage=%s\n' "$ouvert" "${3:-0}" "${4:-0}" "$1" | publier share
+    # « #445 -- pris souple dur … », en kilo-octets.
+    {
+        printf 'open=%s\nmessage=%s\n' "$ouvert" "${1:-}"
+        repquota -P /data 2>/dev/null |
+            awk -v projet="#$projet" '$1 == projet { printf "used=%s\nlimit=%s\n", $3, $5 }'
+    } | publier share
 }
 limiter() { # gigaoctets ; vide ou 0, la moitié du disque libre
     chattr +P -p "$projet" /data/media || return
+    # Montée sans quotas, la partition compterait la place sans l'arrêter.
+    grep -q '^[^ ]* /data ext4 [^ ]*prjquota' /proc/mounts || return
     limite=$1
     if [ "${limite:-0}" -eq 0 ]; then
         # Choisie une fois : elle ne doit pas rétrécir à mesure que le dossier se remplit.
@@ -429,7 +433,8 @@ limiter() { # gigaoctets ; vide ou 0, la moitié du disque libre
                 ;;
         esac
     fi
-    setquota -P "$projet" 0 $((limite * 1048576)) 0 0 /data
+    # Il se plaint des fichiers montés seuls, comme /etc/machine-id, sans que rien n'échoue.
+    setquota -P "$projet" 0 $((limite * 1048576)) 0 0 /data 2>/dev/null
 }
 partager() {
     if [ "$(un enabled)" != yes ]; then

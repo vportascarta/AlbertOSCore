@@ -44,10 +44,13 @@ ouvrir() {
     [ $? -lt 4 ] || return
     # La limite de place du dossier partagé est un quota de projet. Un appareil déjà en
     # service le reçoit ici, une fois ; sans lui, tout marche, et le partage reste fermé.
-    if ! tune2fs -l "$volume" 2>/dev/null | grep -q '^Filesystem features:.* project'; then
-        tune2fs -O project,quota -Q prjquota "$volume" || echo "quotas non activés" >&2
-    fi
-    mount -t ext4 -o noatime,nodev,nosuid "$volume" /data || return
+    projets() { tune2fs -l "$volume" 2>/dev/null | grep -q '^Filesystem features:.* project'; }
+    projets || tune2fs -O project,quota -Q prjquota "$volume" || echo "quotas non activés" >&2
+    # Sans cette option, le quota compte la place sans rien limiter.
+    limite=
+    ! projets || limite=,prjquota
+    mount -t ext4 -o "noatime,nodev,nosuid$limite" "$volume" /data ||
+        mount -t ext4 -o noatime,nodev,nosuid "$volume" /data || return
     # Lu par la page « À propos ».
     echo "$etat" > /run/albertos-data
 }

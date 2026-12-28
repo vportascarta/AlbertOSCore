@@ -7,6 +7,7 @@ After=network.target albertos-firewall.service systemd-resolved.service
 [Service]
 Type=notify
 RuntimeDirectory=samba
+LogsDirectory=samba
 # Le port et l'annonce n'existent que pendant que le dossier est ouvert.
 ExecStartPre=+/usr/bin/albertos-partage ouvrir
 ExecStart=/usr/sbin/smbd --foreground --no-process-group --debug-stdout

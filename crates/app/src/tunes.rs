@@ -19,6 +19,7 @@ use albertos_media::player::{About, Player};
 use albertos_media::print::{RATE, print};
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
+use reqwest::StatusCode;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::time::{Instant, sleep};
@@ -331,7 +332,17 @@ impl Covers {
             "https://musicbrainz.org/ws/2/recording",
             [("query", query.as_str()), ("fmt", "json"), ("limit", "100")],
         )?;
-        let answer = self.client.get(url).send().await?.error_for_status()?;
+        // Ce service libre est souvent débordé, et le dit : attendre un peu suffit.
+        let mut pause = Duration::from_secs(2);
+        let answer = loop {
+            let answer = self.client.get(url.clone()).send().await?;
+            let busy = answer.status() == StatusCode::SERVICE_UNAVAILABLE;
+            if !busy || pause > PATIENCE {
+                break answer.error_for_status()?;
+            }
+            sleep(pause).await;
+            pause *= 2;
+        };
         Ok(album(&answer.json().await?, title, artist))
     }
 

@@ -27,11 +27,17 @@ modele = importlib.util.spec_from_file_location("image", ICI / "essayer-image.py
 image = importlib.util.module_from_spec(modele)
 modele.loader.exec_module(image)
 SECRET = "essai-partage-42"
-ENSEMBLE = f"230.0.0.1:{20000 + os.getpid() % 20000}"
+CABLE = image.port_libre()
 
 
 class Appareil(image.Appareil):
-    """Avec une seconde carte, reliée à celle de l'autre appareil, et le port 445."""
+    """Avec une seconde carte pour le port 445, et une troisième reliée à l'autre appareil.
+
+    Un vrai câble, et non un réseau partagé de QEMU : celui-ci rend à chacun ses propres
+    annonces, et l'appareil se croirait en double.
+    """
+
+    bout = "listen"
 
     def lancer(self):
         if not hasattr(self, "partage"):
@@ -40,8 +46,8 @@ class Appareil(image.Appareil):
         self.materiel = (
             "-netdev", f"user,id=smb,net=10.9.0.0/24,hostfwd=tcp:127.0.0.1:{self.partage}-:445",
             "-device", "virtio-net-pci,netdev=smb",
-            "-netdev", f"socket,id=ensemble,mcast={ENSEMBLE}",
-            "-device", f"virtio-net-pci,netdev=ensemble,mac=52:54:00:44:55:{octet:02x}",
+            "-netdev", f"socket,id=cable,{self.bout}=127.0.0.1:{CABLE}",
+            "-device", f"virtio-net-pci,netdev=cable,mac=52:54:00:44:55:{octet:02x}",
         )
         super().lancer()
 
@@ -69,6 +75,10 @@ class Appareil(image.Appareil):
         return True
 
 
+class Voisin(Appareil):
+    bout = "connect"
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="essai-", dir=image.RACINE / "output") as dossier:
         dossiers = [pathlib.Path(dossier) / nom for nom in ("a", "b")]
@@ -77,9 +87,13 @@ def main():
         neuve = image.IMAGES / "albertos-x86_64.img"
         with Appareil(neuve, dossiers[0]) as un:
             image.dire(f"Appareil neuf en {un.demarrer()['version']}")
-            image.attendre("le nom n'est pas annoncé", lambda: un.etat()["host"] == "albertos", 30)
-            with Appareil(neuve, dossiers[1]) as autre:
+            # « albertos » peut être pris par un vrai appareil de la maison : QEMU le laisse répondre.
+            nom = f"essai-{os.getpid()}"
+            un.regler("name", nom)
+            image.attendre("le nom n'est pas annoncé", lambda: un.etat()["host"] == nom, 30)
+            with Voisin(neuve, dossiers[1]) as autre:
                 autre.demarrer()
+                autre.regler("name", nom)
                 noms = image.attendre("aucun des deux n'a changé de nom", lambda: (
                     lambda paire: len(set(paire)) == 2 and paire)([un.etat()["host"], autre.etat()["host"]]), 60)
                 image.dire(f"Deux appareils du même nom répondent à : {noms[0]}.local et {noms[1]}.local")

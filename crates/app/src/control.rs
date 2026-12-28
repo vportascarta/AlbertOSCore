@@ -1043,6 +1043,10 @@ fn start_bluetooth(catalog: &Catalog) -> Bluetooth {
         catalog.add(Arc::new(bluetooth.clone()));
         let (bluetooth, catalog) = (bluetooth.clone(), catalog.clone());
         tokio::spawn(async move {
+            // Sans puce, appeler BlueZ le ferait démarrer pour rien. Une clé USB peut venir plus tard.
+            while !Path::new("/sys/class/bluetooth").exists() {
+                tokio::time::sleep(PORT_RETRY).await;
+            }
             match zbus::Connection::system().await {
                 Ok(bus) => bluetooth.run(bus, catalog).await,
                 Err(error) => tracing::warn!(%error, "{}", tr!("Bluetooth indisponible")),

@@ -7,6 +7,7 @@ case ${1:-} in
     ouvrir)
         nft add element inet albertos ouverts '{ 445 }' || exit 1
         mkdir -p "${annonce%/*}"
+        chmod 755 "${annonce%/*}"
         printf '[Service]\nName=%%H\nType=_smb._tcp\nPort=445\n' > "$annonce"
         chmod 644 "$annonce"
         ;;
