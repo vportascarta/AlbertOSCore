@@ -319,7 +319,7 @@ interface credentials {
     basic,
   }
 
-  enum algorithm { md5, sha1, sha256, hmac-sha1, hmac-sha256 }
+  enum algorithm { sha1, sha256, hmac-sha1, hmac-sha256 }
 
   enum encoding { hex, base64 }
 

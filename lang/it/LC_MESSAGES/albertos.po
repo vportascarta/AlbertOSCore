@@ -1723,6 +1723,9 @@ msgstr "questo contenuto non può essere un preferito"
 msgid "ce média n’est plus ouvert"
 msgstr "questo contenuto non è più aperto"
 
+msgid "cet identifiant ne sert pas vers {host}"
+msgstr "questa credenziale non serve per {host}"
+
 msgid "cette heure est déjà passée"
 msgstr "quest'ora è già passata"
 
@@ -1974,6 +1977,9 @@ msgstr "identificatore di modulo non valido: {id} (atteso: autore.modulo, in min
 
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "identificatore della notifica: da 1 a {max} byte"
+
+msgid "identifiant inconnu : redemande sa marque"
+msgstr "credenziale sconosciuta: richiedi di nuovo il suo segnaposto"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "manca che cosa ricordare"
@@ -2550,6 +2556,9 @@ msgstr "un timer dura da un secondo a 24 ore; oltre, imposta un promemoria"
 
 msgid "un média ne s’ouvre que si la personne le demande"
 msgstr "un contenuto si apre solo se la persona lo chiede"
+
+msgid "une marque ne se place que dans du texte"
+msgstr "un segnaposto si mette solo in un testo"
 
 msgid "une notification a un titre"
 msgstr "una notifica ha un titolo"

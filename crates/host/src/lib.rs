@@ -18,6 +18,8 @@ mod instance;
 mod manifest;
 mod modules;
 mod network;
+#[cfg_attr(not(test), expect(dead_code, reason = "branché avec la v1.beta3"))]
+mod seal;
 mod sources;
 mod storage;
 mod worker;

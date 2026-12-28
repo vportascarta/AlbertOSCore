@@ -315,6 +315,8 @@ dependencies = [
  "albertos-media",
  "albertos-test",
  "async-trait",
+ "aws-lc-rs",
+ "base64",
  "futures-util",
  "getrandom 0.4.4",
  "reqwest",

@@ -1723,6 +1723,9 @@ msgstr "this media cannot be a favorite"
 msgid "ce média n’est plus ouvert"
 msgstr "this media is no longer open"
 
+msgid "cet identifiant ne sert pas vers {host}"
+msgstr "this credential is not used for {host}"
+
 msgid "cette heure est déjà passée"
 msgstr "this time has already passed"
 
@@ -1974,6 +1977,9 @@ msgstr "invalid module identifier: {id} (expected: author.module, in lowercase l
 
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "notification identifier: 1 to {max} bytes"
+
+msgid "identifiant inconnu : redemande sa marque"
+msgstr "unknown credential: ask for its marker again"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "what to remind is missing"
@@ -2550,6 +2556,9 @@ msgstr "a timer lasts from one second to 24 hours; beyond that, set a reminder"
 
 msgid "un média ne s’ouvre que si la personne le demande"
 msgstr "media only opens when the person asks"
+
+msgid "une marque ne se place que dans du texte"
+msgstr "a marker can only be placed in text"
 
 msgid "une notification a un titre"
 msgstr "a notification has a title"

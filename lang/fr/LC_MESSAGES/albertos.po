@@ -1723,6 +1723,9 @@ msgstr "ce média ne peut pas être un favori"
 msgid "ce média n’est plus ouvert"
 msgstr "ce média n’est plus ouvert"
 
+msgid "cet identifiant ne sert pas vers {host}"
+msgstr "cet identifiant ne sert pas vers {host}"
+
 msgid "cette heure est déjà passée"
 msgstr "cette heure est déjà passée"
 
@@ -1974,6 +1977,9 @@ msgstr "identifiant de module invalide : {id} (attendu : auteur.module, en minus
 
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "identifiant de notification : 1 à {max} octets"
+
+msgid "identifiant inconnu : redemande sa marque"
+msgstr "identifiant inconnu : redemande sa marque"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "il manque ce qu'il faut rappeler"
@@ -2550,6 +2556,9 @@ msgstr "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 
 msgid "un média ne s’ouvre que si la personne le demande"
 msgstr "un média ne s’ouvre que si la personne le demande"
+
+msgid "une marque ne se place que dans du texte"
+msgstr "une marque ne se place que dans du texte"
 
 msgid "une notification a un titre"
 msgstr "une notification a un titre"

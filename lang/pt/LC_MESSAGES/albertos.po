@@ -1723,6 +1723,9 @@ msgstr "esta mídia não pode ser favorita"
 msgid "ce média n’est plus ouvert"
 msgstr "esta mídia não está mais aberta"
 
+msgid "cet identifiant ne sert pas vers {host}"
+msgstr "esta credencial não serve para {host}"
+
 msgid "cette heure est déjà passée"
 msgstr "esse horário já passou"
 
@@ -1974,6 +1977,9 @@ msgstr "identificador de módulo inválido: {id} (esperado: autor.modulo, em min
 
 msgid "identifiant de notification : 1 à {max} octets"
 msgstr "identificador de notificação: de 1 a {max} bytes"
+
+msgid "identifiant inconnu : redemande sa marque"
+msgstr "credencial desconhecida: peça a marca dela de novo"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "falta o que lembrar"
@@ -2550,6 +2556,9 @@ msgstr "um temporizador dura de um segundo a 24 horas; além disso, crie um lemb
 
 msgid "un média ne s’ouvre que si la personne le demande"
 msgstr "uma mídia só abre se a pessoa pedir"
+
+msgid "une marque ne se place que dans du texte"
+msgstr "uma marca só pode ser colocada em um texto"
 
 msgid "une notification a un titre"
 msgstr "uma notificação tem um título"

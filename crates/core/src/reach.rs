@@ -10,6 +10,8 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+use crate::config::is_local;
+
 /// Interface de l'API par laquelle un module joint une adresse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -206,6 +208,22 @@ impl Reach {
             )),
             Place::Internet { .. } => None,
         })
+    }
+
+    /// Vrai si un secret lié à ces règles peut partir vers `url`, quel que soit le moyen.
+    ///
+    /// Une étoile ne nomme personne : elle ne suffit pas. Sans chiffrement, il faut un appareil
+    /// de la maison, ou un port écrit exprès : le secret se lirait sinon en chemin.
+    #[must_use]
+    pub fn trusts(&self, url: &Url) -> bool {
+        let secure = matches!(url.scheme(), "https" | "wss" | "rtsps");
+        let host = url.host_str().unwrap_or_default();
+        if !secure && url.port().is_none() && !is_local(host) {
+            return false;
+        }
+        [Means::Http, Means::Websocket, Means::Media]
+            .into_iter()
+            .any(|means| self.permits(means, url) == Some(Permit::Named))
     }
 
     /// Cherche une règle pour joindre `url` par `means`.
