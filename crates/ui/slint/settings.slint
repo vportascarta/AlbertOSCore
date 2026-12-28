@@ -4,6 +4,7 @@ import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Stepper, ZonePicker } from "clock.slint";
 import { WifiPicker } from "wifi.slint";
+import { BluetoothPicker } from "bluetooth.slint";
 import { Dropdown } from "dropdown.slint";
 import { EntryField } from "entry.slint";
 import { TintSlider } from "controls.slint";
@@ -960,7 +961,7 @@ component AboutPage inherits VerticalLayout {
         title: @tr("Réinitialisation");
         if !root.resetting: Note { text: @tr("Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."); }
         if root.resetting: Text {
-            text: @tr("Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver.");
+            text: @tr("Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver.");
             color: KitThemeContext.current.text-primary;
             font-size: 17px;
             wrap: word-wrap;
@@ -1026,6 +1027,7 @@ export component SettingsPage inherits HorizontalLayout {
                 NavItem { section: Section.screen; glyph: LucideIcons.monitor(); title: @tr("Affichage"); about: State.os ? @tr("Luminosité et taille") : @tr("Taille"); }
                 NavItem { section: Section.language; glyph: LucideIcons.globe(); title: @tr("Langue"); about: @tr("Écran, voix et réponses"); }
                 if State.os: NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: @tr("Réseau"); about: @tr("Connexion et adresses"); }
+                if State.os: NavItem { section: Section.bluetooth; glyph: LucideIcons.bluetooth(); title: @tr("Bluetooth"); about: @tr("Téléphones et enceintes"); }
                 NavItem { section: Section.time; glyph: LucideIcons.clock(); title: State.os ? @tr("Date et heure") : @tr("Fuseau horaire"); about: State.zone-name; }
                 NavItem { section: Section.modules; glyph: LucideIcons.blocks(); title: @tr("Modules"); about: @tr("Versions et accords"); }
                 if State.os: NavItem { section: Section.update; glyph: LucideIcons.download(); title: @tr("Mise à jour"); about: @tr("Version {}", State.update.current); }
@@ -1055,6 +1057,7 @@ export component SettingsPage inherits HorizontalLayout {
                         : section == Section.screen ? @tr("Affichage")
                         : section == Section.language ? @tr("Langue")
                         : section == Section.network ? @tr("Réseau")
+                        : section == Section.bluetooth ? @tr("Bluetooth")
                         : section == Section.time ? (State.os ? @tr("Date et heure") : @tr("Fuseau horaire"))
                         : section == Section.modules ? @tr("Modules")
                     : section == Section.update ? @tr("Mise à jour") : @tr("À propos");
@@ -1068,6 +1071,7 @@ export component SettingsPage inherits HorizontalLayout {
                 if section == Section.screen: ScreenPage { }
                 if section == Section.language: LanguagePage { }
                 if section == Section.network: NetworkPage { }
+                if section == Section.bluetooth: Group { BluetoothPicker { } }
                 if section == Section.time: TimePage { }
                 if section == Section.modules: ModulesPage { }
             if section == Section.update: UpdatePage { }

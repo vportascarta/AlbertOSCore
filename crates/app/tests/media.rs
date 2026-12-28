@@ -109,6 +109,7 @@ fn now(kind: Kind) -> Now {
         source: "Mes fichiers".to_owned(),
         picture: None,
         live: false,
+        titled: false,
         state: Progress::Playing,
         position: 125.0,
         length: Some(545.0),

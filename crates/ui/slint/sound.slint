@@ -1,8 +1,8 @@
-import { ButtonIntent, ControlSize, KitButton, KitProgress, KitThemeContext } from "@kit";
+import { ButtonIntent, ChoiceLabelPosition, ControlSize, ControlWidth, KitButton, KitProgress, KitSwitch, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { TintSlider } from "controls.slint";
 import { Dropdown } from "dropdown.slint";
-import { Logic, SoundLevel, SoundStep, State } from "state.slint";
+import { Logic, SoundLevel, SoundPort, SoundStep, State } from "state.slint";
 
 // Un volume ; relâché, il se fait entendre.
 export component VolumeSlider inherits VerticalLayout {
@@ -34,12 +34,39 @@ export component SoundPicker inherits VerticalLayout {
         label: @tr("Haut-parleur");
         options: State.sound-outputs;
         current: State.sound-output;
-        chosen(index) => { Logic.choose-sound(false, index); }
+        chosen(index) => { Logic.choose-sound(SoundPort.speaker, index); }
     }
     VolumeSlider { label: root.detailed ? @tr("Volume général") : @tr("Volume"); }
     if root.detailed: VolumeSlider { level: SoundLevel.voice; label: @tr("Voix d’Albert"); value: State.sound-voice-volume; minimum: 0; }
     if root.detailed: VolumeSlider { level: SoundLevel.notices; label: @tr("Notifications"); value: State.sound-notice-volume; minimum: 0; }
     if root.detailed: VolumeSlider { level: SoundLevel.music; label: @tr("Musique"); value: State.sound-music-volume; minimum: 0; }
+    if root.detailed: KitSwitch {
+        control-size: ControlSize.comfortable;
+        control-width: ControlWidth.fill;
+        label-position: ChoiceLabelPosition.start;
+        padding-inline: 0px;
+        checked: State.sound-apart;
+        label: @tr("Autre sortie pour la musique");
+        description: @tr("La voix et les notifications restent sur le haut-parleur principal.");
+        activated => { Logic.music-apart(!State.sound-apart); }
+    }
+    if root.detailed && State.sound-apart: Dropdown {
+        label: @tr("Haut-parleur de la musique");
+        options: State.sound-outputs;
+        current: State.sound-music-output;
+        chosen(index) => { Logic.choose-sound(SoundPort.music, index); }
+    }
+    if root.detailed && State.sound-apart: HorizontalLayout {
+        alignment: start;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            disabled: root.busy;
+            leading-icon: LucideIcons.volume-2();
+            text: @tr("Essayer cette sortie");
+            activated => { Logic.test-speaker(SoundLevel.music); }
+        }
+    }
     if root.detailed: Text {
         text: @tr("Un minuteur s’entend toujours, même si les notifications sont à zéro.");
         color: KitThemeContext.current.text-secondary;
@@ -50,7 +77,7 @@ export component SoundPicker inherits VerticalLayout {
         label: @tr("Micro");
         options: State.sound-inputs;
         current: State.sound-input;
-        chosen(index) => { Logic.choose-sound(true, index); }
+        chosen(index) => { Logic.choose-sound(SoundPort.microphone, index); }
     }
     TintSlider {
         item: { label: @tr("Sensibilité du micro"), value: State.sound-input-volume, minimum: 0, maximum: 100, step: 5, unit: "%" };
@@ -86,6 +113,22 @@ export component SoundPicker inherits VerticalLayout {
             : State.sound-step == SoundStep.silent ? @tr("Je n’ai rien entendu. Monte la sensibilité, ou choisis un autre micro.")
             : @tr("{}. Choisis un autre périphérique.", State.sound-message);
         color: State.sound-step == SoundStep.silent || State.sound-step == SoundStep.failed ? KitThemeContext.current.danger : KitThemeContext.current.text-secondary;
+        font-size: 15px;
+        wrap: word-wrap;
+    }
+    if root.detailed: Dropdown {
+        label: @tr("Entrée ligne");
+        options: State.sound-lines;
+        current: State.sound-line;
+        chosen(index) => { Logic.choose-sound(SoundPort.line, index); }
+    }
+    if root.detailed && State.sound-line > 0: TintSlider {
+        item: { label: @tr("Force de l’entrée ligne"), value: State.sound-line-volume, minimum: 0, maximum: 100, step: 5, unit: "%" };
+        chosen(value) => { Logic.choose-volume(SoundLevel.line, value); }
+    }
+    if root.detailed: Text {
+        text: @tr("Une platine ou un téléviseur branché ici se choisit dans la page Média.");
+        color: KitThemeContext.current.text-secondary;
         font-size: 15px;
         wrap: word-wrap;
     }

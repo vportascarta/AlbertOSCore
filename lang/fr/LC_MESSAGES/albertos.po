@@ -145,6 +145,9 @@ msgstr "Autoriser : {title}"
 msgid "BIOS"
 msgstr "BIOS"
 
+msgid "Bluetooth indisponible"
+msgstr "Bluetooth indisponible"
+
 msgid "Bonjour, voici ma voix."
 msgstr "Bonjour, voici ma voix."
 
@@ -204,6 +207,9 @@ msgstr "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 
 msgid "Certificat de l'administration indisponible"
 msgstr "Certificat de l'administration indisponible"
+
+msgid "Cet appareil ne répond pas. Est-il allumé et tout près ?"
+msgstr "Cet appareil ne répond pas. Est-il allumé et tout près ?"
 
 msgid "Cet appareil ne se règle pas d’ici"
 msgstr "Cet appareil ne se règle pas d’ici"
@@ -367,6 +373,9 @@ msgstr "Enregistrement trop long"
 msgid "Entre le code affiché à l'écran"
 msgstr "Entre le code affiché à l'écran"
 
+msgid "Entrée ligne"
+msgstr "Entrée ligne"
+
 msgid "Entrées"
 msgstr "Entrées"
 
@@ -466,6 +475,9 @@ msgstr "La mise à jour de la clé USB n’est pas signée pour cet appareil."
 msgid "La notification « {title} »"
 msgstr "La notification « {title} »"
 
+msgid "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
+msgstr "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
+
 msgid "La tâche n’a pas abouti : {message}"
 msgstr "La tâche n’a pas abouti : {message}"
 
@@ -481,8 +493,17 @@ msgstr "Lance un minuteur, affiché avec son compte à rebours. Pour une durée 
 msgid "Langue"
 msgstr "Langue"
 
+msgid "Le Bluetooth a refusé la demande"
+msgstr "Le Bluetooth a refusé la demande"
+
+msgid "Le Bluetooth est éteint ou absent"
+msgstr "Le Bluetooth est éteint ou absent"
+
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
+
+msgid "Le dossier ne s’est pas ouvert."
+msgstr "Le dossier ne s’est pas ouvert."
 
 msgid "Le décodeur ne démarre pas"
 msgstr "Le décodeur ne démarre pas"
@@ -547,6 +568,15 @@ msgstr "Le modèle ne se télécharge pas : vérifie la connexion"
 msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
 msgstr "Le modèle reçu n’est pas celui attendu : il a été effacé"
 
+msgid "Le mot de passe du dossier partagé doit avoir au moins 8 signes"
+msgstr "Le mot de passe du dossier partagé doit avoir au moins 8 signes"
+
+msgid "Le mot de passe est trop court."
+msgstr "Le mot de passe est trop court."
+
+msgid "Le mot de passe n’a pas été enregistré."
+msgstr "Le mot de passe n’a pas été enregistré."
+
 msgid "Le média ne répond pas"
 msgstr "Le média ne répond pas"
 
@@ -609,6 +639,9 @@ msgstr "Logiciel"
 
 msgid "L’adresse des mises à jour doit commencer par http:// ou https://"
 msgstr "L’adresse des mises à jour doit commencer par http:// ou https://"
+
+msgid "L’association a été refusée"
+msgstr "L’association a été refusée"
 
 msgid "Magasin de modules injoignable"
 msgstr "Magasin de modules injoignable"
@@ -1054,6 +1087,12 @@ msgstr "aucun minuteur ni rappel numéro {id}"
 msgid "aucun média dans ce dossier"
 msgstr "aucun média dans ce dossier"
 
+msgid "aucun téléphone n’est relié"
+msgstr "aucun téléphone n’est relié"
+
+msgid "aucune entrée ligne n’est choisie dans les réglages"
+msgstr "aucune entrée ligne n’est choisie dans les réglages"
+
 msgid "aucune source où chercher"
 msgstr "aucune source où chercher"
 
@@ -1471,6 +1510,9 @@ msgstr "le module s'est arrêté"
 msgid "le service a fermé la connexion"
 msgstr "le service a fermé la connexion"
 
+msgid "le téléphone n'a pas obéi"
+msgstr "le téléphone n'a pas obéi"
+
 msgid "lecture interrompue"
 msgstr "lecture interrompue"
 
@@ -1639,6 +1681,12 @@ msgstr "page inconnue. Les pages sont : {names}"
 msgid "par défaut"
 msgstr "par défaut"
 
+msgid "pochette non gardée"
+msgstr "pochette non gardée"
+
+msgid "pochettes en ligne indisponibles"
+msgstr "pochettes en ligne indisponibles"
+
 msgid "port de l'administration pris, nouvel essai"
 msgstr "port de l'administration pris, nouvel essai"
 
@@ -1674,6 +1722,9 @@ msgstr "recherche de médias en échec"
 
 msgid "recherche impossible dans le journal"
 msgstr "recherche impossible dans le journal"
+
+msgid "reconnaissance des titres refusée"
+msgstr "reconnaissance des titres refusée"
 
 msgid "relance impossible"
 msgstr "relance impossible"
@@ -1752,6 +1803,9 @@ msgstr "se reconnecte"
 
 msgid "septembre"
 msgstr "septembre"
+
+msgid "service Bluetooth demandé"
+msgstr "service Bluetooth demandé"
 
 msgid "seul un minuteur ou un rappel se repousse"
 msgstr "seul un minuteur ou un rappel se repousse"

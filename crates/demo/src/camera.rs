@@ -283,6 +283,7 @@ fn pretend(ui: &MainWindow, section: Section) {
         | Section::Themes
         | Section::Screen
         | Section::Time
+        | Section::Bluetooth
         | Section::Language => {}
         Section::Voice => {
             state.set_local_words(models(&[

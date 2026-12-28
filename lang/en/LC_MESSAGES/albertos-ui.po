@@ -67,8 +67,23 @@ msgstr "After a reply, listen again"
 msgid "Arrêter"
 msgstr "Stop"
 
+msgid "Arrêter le diaporama"
+msgstr "Stop the slideshow"
+
 msgid "Arrêter le téléchargement de {}"
 msgstr "Stop downloading {}"
+
+msgid "Associer"
+msgstr "Pair"
+
+msgid "Associer un téléphone"
+msgstr "Pair a phone"
+
+msgid "Associer « {} » ?"
+msgstr "Pair with “{}”?"
+
+msgid "Associé"
+msgstr "Paired"
 
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "At least 6 letters or digits. It protects the administration page, where everything else is set up."
@@ -112,11 +127,17 @@ msgstr "Increase: {}"
 msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
 msgstr "Allow a module on the administration page, or choose widgets in Settings."
 
+msgid "Autre sortie pour la musique"
+msgstr "Separate output for music"
+
 msgid "Avancement"
 msgstr "Progress"
 
 msgid "Avancer de 30 secondes"
 msgstr "Forward 30 seconds"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
 
 msgid "Bonjour, je suis Albert."
 msgstr "Hello, I’m Albert."
@@ -133,11 +154,17 @@ msgstr "This device reads API {}. A new version keeps the module’s settings an
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "This device doesn’t update itself."
 
+msgid "Cet appareil n’a pas de Bluetooth, ou son service ne répond pas."
+msgstr "This device has no Bluetooth, or its service is not responding."
+
 msgid "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
 msgstr "This device has no Wi-Fi that can be set up here."
 
 msgid "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
 msgstr "This device has no Wi-Fi, and no network cable is plugged in or responding. Plug in an Ethernet cable connected to your router: the next step will appear by itself."
+
+msgid "Cet appareil n’affiche pas de code. Accepte seulement si c’est le tien."
+msgstr "This device does not show a code. Accept only if it is yours."
 
 msgid "Cet écran est trop petit pour une autre taille d’affichage."
 msgstr "This screen is too small for another display size."
@@ -165,6 +192,9 @@ msgstr "Search for networks"
 
 msgid "Chercher un média"
 msgstr "Search media"
+
+msgid "Chercher une enceinte"
+msgstr "Find a speaker"
 
 msgid "Chiffres et symboles"
 msgstr "Numbers and symbols"
@@ -232,6 +262,9 @@ msgstr "Conversations, notifications and errors. Without sound, everything still
 msgid "Couleurs et animations"
 msgstr "Colors and animations"
 
+msgid "Couper"
+msgstr "Disconnect"
+
 msgid "Couper le son"
 msgstr "Mute"
 
@@ -264,6 +297,9 @@ msgstr "Recently played"
 
 msgid "Descendre {}"
 msgstr "Move {} down"
+
+msgid "Diaporama"
+msgstr "Slideshow"
 
 msgid "Diminuer : {}"
 msgstr "Decrease: {}"
@@ -307,8 +343,14 @@ msgstr "Save"
 msgid "Enregistré"
 msgstr "Saved"
 
+msgid "Entrée ligne"
+msgstr "Line input"
+
 msgid "Envoyer"
 msgstr "Send"
+
+msgid "Essayer cette sortie"
+msgstr "Try this output"
 
 msgid "Essayer la voix"
 msgstr "Try the voice"
@@ -334,6 +376,9 @@ msgstr "Close"
 msgid "Fermer sans changer"
 msgstr "Close without changing"
 
+msgid "Force de l’entrée ligne"
+msgstr "Line input level"
+
 msgid "Fuseau horaire"
 msgstr "Time zone"
 
@@ -357,6 +402,9 @@ msgstr "Drag the widgets to move them"
 
 msgid "Haut-parleur"
 msgstr "Speaker"
+
+msgid "Haut-parleur de la musique"
+msgstr "Music speaker"
 
 msgid "Heure"
 msgstr "Hour"
@@ -409,11 +457,17 @@ msgstr "The date and time come from the computer."
 msgid "La mise à jour a échoué"
 msgstr "The update failed"
 
+msgid "La voix et les notifications restent sur le haut-parleur principal."
+msgstr "The voice and notifications stay on the main speaker."
+
 msgid "Laisser sonner minuteurs et rappels"
 msgstr "Let timers and reminders ring"
 
 msgid "Langue"
 msgstr "Language"
+
+msgid "Le même code doit s’afficher sur l’autre appareil."
+msgstr "The same code must show on the other device."
 
 msgid "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."
 msgstr "The browser will warn that the certificate isn’t recognized: this is normal, the device made it itself. Choose “Advanced”, then “Continue”."
@@ -553,6 +607,9 @@ msgstr "Notifications to read: {}"
 msgid "Ou branche un câble Ethernet : la suite s’affichera toute seule."
 msgstr "Or plug in an Ethernet cable: the next step will appear by itself."
 
+msgid "Oublier {}"
+msgstr "Forget {}"
+
 msgid "Ouvert"
 msgstr "Open"
 
@@ -619,11 +676,17 @@ msgstr "Talk"
 msgid "Pause"
 msgstr "Pause"
 
+msgid "Pendant deux minutes, « {} » apparaît dans les réglages Bluetooth du téléphone. Choisis-le là-bas, puis confirme le code ici."
+msgstr "For two minutes, “{}” shows in the phone's Bluetooth settings. Choose it there, then confirm the code here."
+
 msgid "Plein écran"
 msgstr "Full screen"
 
 msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 msgstr "When smaller, the screen shows more columns of widgets. Each number of columns keeps its own layout."
+
+msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
+msgstr "To play a phone's music here, or this device's music on a speaker."
 
 msgid "Problème"
 msgstr "Problem"
@@ -649,6 +712,9 @@ msgstr "Searching…"
 msgid "Rechercher une mise à jour"
 msgstr "Check for updates"
 
+msgid "Recherche…"
+msgstr "Searching…"
+
 msgid "Reconnexion"
 msgstr "Reconnecting"
 
@@ -666,6 +732,15 @@ msgstr "Restart the device? It comes back in less than a minute."
 
 msgid "Redémarrer maintenant"
 msgstr "Restart now"
+
+msgid "Refuser"
+msgstr "Decline"
+
+msgid "Relier"
+msgstr "Connect"
+
+msgid "Relié"
+msgstr "Connected"
 
 msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
 msgstr "Returns the device to its factory state. The system version stays the same."
@@ -778,8 +853,8 @@ msgstr "Always, until there is silence"
 msgid "Tout effacer"
 msgstr "Delete everything"
 
-msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
-msgstr "Delete everything? Settings, conversations, tokens, added modules, Wi-Fi networks and SSH keys will be lost. Nothing can bring them back."
+msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
+msgstr "Delete everything? Settings, conversations, tokens, added modules, files in the shared folder, Wi-Fi networks and SSH keys will be lost. Nothing can bring them back."
 
 msgid "Tout effacer et redémarrer"
 msgstr "Delete everything and restart"
@@ -823,6 +898,9 @@ msgstr "Downloading version {}"
 msgid "Téléchargement…"
 msgstr "Downloading…"
 
+msgid "Téléphones et enceintes"
+msgstr "Phones and speakers"
+
 msgid "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
 msgstr "Another device already has this name: this one answers to {}. Choose another."
 
@@ -844,6 +922,9 @@ msgstr "Half an hour later"
 msgid "Une demi-heure plus tôt"
 msgstr "Half an hour earlier"
 
+msgid "Une platine ou un téléviseur branché ici se choisit dans la page Média."
+msgstr "A turntable or TV plugged in here can be chosen in the Media page."
+
 msgid "Valider"
 msgstr "Confirm"
 
@@ -864,6 +945,9 @@ msgstr "Version {} installed"
 
 msgid "Versions et accords"
 msgstr "Versions and approvals"
+
+msgid "Visible…"
+msgstr "Visible…"
 
 msgid "Voici ce que j’ai entendu."
 msgstr "Here is what I heard."
@@ -909,6 +993,9 @@ msgstr "{}. Choose another device."
 
 msgid "À"
 msgstr "To"
+
+msgid "À portée"
+msgstr "In range"
 
 msgid "À propos"
 msgstr "About"

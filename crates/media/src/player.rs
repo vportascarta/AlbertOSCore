@@ -6,7 +6,7 @@
 use std::fmt;
 use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Duration;
 
 use albertos_core::Error;
@@ -21,7 +21,10 @@ use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep};
 use wyoming::AudioFormat;
 
-use crate::decoder::{Decoder, Info, Output};
+use crate::capture::{Capture, Input, Pace, ROOM};
+use crate::decoder::{Decoder, Info, Output, Session};
+use crate::print::Excerpt;
+use crate::reel::{Clock, Frame, Shape};
 use crate::shelf::Shelf;
 use crate::source::Source;
 
@@ -29,6 +32,10 @@ use crate::source::Source;
 const SECOND: usize = RATE as usize * 4;
 /// Morceaux de son gardés d'avance, d'un vingtième de seconde : huit secondes.
 const AHEAD: usize = 160;
+/// Images gardées d'avance : à 720p, une trentaine de mégaoctets.
+const FRAMES: usize = 12;
+/// Son gardé d'un direct, en morceaux : au-delà, il prendrait du retard.
+const LIVE: usize = 10;
 /// Morceaux attendus avant de jouer ce qui vient du réseau : deux secondes.
 const RESERVE: usize = 40;
 /// Première attente avant de rouvrir un flux coupé ; elle double ensuite.
@@ -51,6 +58,22 @@ const COVER: (u32, u32) = (720, 720);
 /// Taille d'une photo affichée, au plus.
 const PHOTO: (u32, u32) = (1_920, 1_920);
 
+/// Commande celui qui envoie le son, comme un téléphone.
+#[derive(Clone)]
+pub struct Remote(pub Arc<dyn Fn(Order) + Send + Sync>);
+
+impl fmt::Debug for Remote {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Remote")
+    }
+}
+
+impl PartialEq for Remote {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
 /// Un média à ouvrir.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
@@ -72,6 +95,8 @@ pub struct Item {
     pub genre: Option<Genre>,
     /// Chapitres donnés par la source ; vide, ceux du fichier servent.
     pub chapters: Vec<Chapter>,
+    /// Reçoit pause, reprise, suivant et précédent.
+    pub remote: Option<Remote>,
     /// Pour le retrouver plus tard.
     pub origin: Option<Origin>,
 }
@@ -100,6 +125,8 @@ enum Command {
     },
     Update(u32, About),
     Close(u32),
+    /// Image trouvée ailleurs pour ce média, à ce rang de sa file.
+    Picture(u32, usize, Picture),
     Order(Order),
     OrderSound(Order),
     /// Nouvelles d'un média en cours, avec son numéro.
@@ -125,7 +152,13 @@ pub struct Player {
     /// Qui a ouvert quoi, pour qu'un module ne touche qu'à ce qui est à lui.
     owners: Owners,
     next: Arc<AtomicU32>,
+    frames: watch::Receiver<Option<Frame>>,
+    screen: Arc<Mutex<(u32, u32)>>,
+    excerpt: Ear,
 }
+
+/// Dernières secondes de son ; absent si personne n'en a besoin.
+type Ear = Arc<Mutex<Option<Excerpt>>>;
 
 impl fmt::Debug for Player {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -140,6 +173,9 @@ impl Player {
         let (commands, queue) = mpsc::unbounded_channel();
         let (publish, playing) = watch::channel(Playing::default());
         let owners = Arc::default();
+        let (film, frames) = watch::channel(None);
+        let screen = Arc::new(Mutex::new((1_280, 720)));
+        let excerpt = Ear::default();
         let desk = Desk {
             decoder,
             speaker,
@@ -148,6 +184,9 @@ impl Player {
             owners: Arc::clone(&owners),
             commands: commands.downgrade(),
             decks: [None, None],
+            film: Arc::new(film),
+            screen: Arc::clone(&screen),
+            excerpt: Arc::clone(&excerpt),
         };
         tokio::spawn(desk.run(queue));
         Self {
@@ -155,6 +194,9 @@ impl Player {
             playing,
             owners,
             next: Arc::new(AtomicU32::new(1)),
+            frames,
+            screen,
+            excerpt,
         }
     }
 
@@ -252,6 +294,49 @@ impl Player {
         self.playing.borrow().clone()
     }
 
+    /// Garde, ou non, les dernières secondes de son pour [`Player::excerpt`].
+    pub fn set_listening(&self, listening: bool) {
+        let mut excerpt = self.excerpt.lock().unwrap_or_else(PoisonError::into_inner);
+        if excerpt.is_some() != listening {
+            *excerpt = listening.then(Excerpt::default);
+        }
+    }
+
+    /// Huit dernières secondes entendues, en mono à 16 kHz.
+    #[must_use]
+    pub fn excerpt(&self) -> Option<Vec<i16>> {
+        let excerpt = self.excerpt.lock().unwrap_or_else(PoisonError::into_inner);
+        excerpt.as_ref()?.take()
+    }
+
+    /// Donne une image au média `id`, s'il en est toujours au rang `place` de sa file.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si ce média n'est plus ouvert, ou l'est par un autre.
+    pub fn set_picture(
+        &self,
+        owner: &str,
+        id: u32,
+        place: usize,
+        picture: Picture,
+    ) -> Result<(), Error> {
+        self.check(owner, id)?;
+        self.send(Command::Picture(id, place, picture));
+        Ok(())
+    }
+
+    /// Suit les images de la vidéo ouverte.
+    #[must_use]
+    pub fn frames(&self) -> watch::Receiver<Option<Frame>> {
+        self.frames.clone()
+    }
+
+    /// Taille de l'écran : une vidéo n'est pas décodée plus grande.
+    pub fn set_screen(&self, width: u32, height: u32) {
+        *self.screen.lock().unwrap_or_else(PoisonError::into_inner) = (width, height);
+    }
+
     /// Suit ce qui est ouvert.
     #[must_use]
     pub fn watch(&self) -> watch::Receiver<Playing> {
@@ -308,6 +393,9 @@ struct Desk {
     owners: Owners,
     commands: mpsc::WeakUnboundedSender<Command>,
     decks: [Option<Deck>; 2],
+    film: Arc<watch::Sender<Option<Frame>>>,
+    screen: Arc<Mutex<(u32, u32)>>,
+    excerpt: Ear,
 }
 
 impl Desk {
@@ -325,6 +413,12 @@ impl Desk {
                 Command::Close(id) => {
                     if let Some(place) = self.place(id) {
                         self.close(place);
+                    }
+                }
+                Command::Picture(id, rank, picture) => {
+                    let deck = self.place(id).and_then(|place| self.decks[place].as_mut());
+                    if let Some(deck) = deck.filter(|deck| deck.place == rank) {
+                        deck.now.picture = Some(picture);
                     }
                 }
                 Command::Order(order) => {
@@ -401,11 +495,12 @@ impl Desk {
             source: name.clone(),
             picture: None,
             live: item.live,
+            titled: false,
             state: State::Opening,
             position: 0.0,
             length: None,
-            has_next: start + 1 < items.len(),
-            has_previous: start > 0,
+            has_next: start + 1 < items.len() || item.remote.is_some(),
+            has_previous: start > 0 || item.remote.is_some(),
             has_sound: false,
             muted: item.live && place == VIEW,
             favorite: item
@@ -424,6 +519,14 @@ impl Desk {
         );
         let news = self.news(id);
         let task = tokio::spawn(async move {
+            if let Source::Input(_) = source {
+                // Une prise n'a rien à examiner, et l'ouvrir deux fois échouerait.
+                let info = Info {
+                    sound: true,
+                    ..Info::default()
+                };
+                return news.tell(News::Known(Box::new(info)));
+            }
             match decoder.probe(&source).await {
                 Ok(info) => {
                     let shown = info.cover.then_some(&source).or(cover.as_ref());
@@ -493,7 +596,7 @@ impl Desk {
         {
             self.shelf.set_position(origin, None);
         }
-        if deck.now.has_next {
+        if deck.place + 1 < deck.items.len() {
             let to = deck.place + 1;
             self.turn(place, to);
         } else {
@@ -506,6 +609,9 @@ impl Desk {
         self.save(place);
         self.decks[place] = None;
         self.own(place, None);
+        if place == VIEW {
+            self.film.send_replace(None);
+        }
         if place == VIEW
             && let Some(deck) = &mut self.decks[SOUND]
             && std::mem::take(&mut deck.yielded)
@@ -547,10 +653,23 @@ impl Desk {
         }
         deck.stop();
         deck.now.state = State::Opening;
-        if place == VIEW {
-            return;
+        // Un extrait à cheval sur deux morceaux n'en reconnaîtrait aucun.
+        if let Some(excerpt) = &mut *self.excerpt.lock().unwrap_or_else(PoisonError::into_inner) {
+            excerpt.clear();
         }
+        let screen = *self.screen.lock().unwrap_or_else(PoisonError::into_inner);
+        let film = deck
+            .info
+            .picture
+            .filter(|_| place == VIEW)
+            .map(|picture| Film {
+                shape: Shape::fit(picture, deck.info.rate, screen),
+                sound: deck.info.sound && !deck.now.muted,
+                screen: Arc::clone(&self.film),
+            });
         let track = Track {
+            film,
+            excerpt: Arc::clone(&self.excerpt),
             decoder: self.decoder.clone(),
             speaker: Arc::clone(&self.speaker),
             source: deck.item().source.clone(),
@@ -594,6 +713,16 @@ impl Desk {
             return;
         };
         let stopped = matches!(deck.now.state, State::Paused | State::Failed(_));
+        if let Some(Remote(send)) = &deck.item().remote {
+            match order {
+                // Le téléphone a la file : la suite viendra de lui.
+                Order::Next | Order::Previous => return send(order),
+                Order::Pause | Order::Stop => send(Order::Pause),
+                Order::Resume => send(Order::Resume),
+                Order::Toggle => send(if stopped { Order::Resume } else { Order::Pause }),
+                _ => {}
+            }
+        }
         match order {
             Order::Toggle | Order::Resume if stopped => self.play(place),
             Order::Pause | Order::Toggle => {
@@ -698,6 +827,7 @@ impl Desk {
             News::Title(title) => {
                 // La station garde son nom, le morceau prend le titre.
                 let station = deck.item().title.clone();
+                deck.now.titled = !title.is_empty();
                 (deck.now.title, deck.now.subtitle) = if title.is_empty() {
                     (station, deck.item().subtitle.clone())
                 } else {
@@ -859,6 +989,7 @@ fn looks_seen(source: &Source) -> bool {
         Source::Address { url, .. } if url.scheme().starts_with("rtsp") => return true,
         Source::Address { url, .. } => url.path().to_owned(),
         Source::File(path) => path.to_string_lossy().into_owned(),
+        Source::Input(_) => return false,
     };
     let end = name
         .rsplit('.')
@@ -869,6 +1000,31 @@ fn looks_seen(source: &Source) -> bool {
         "jpg", "jpeg", "png", "webp", "mp4", "mkv", "mov", "avi", "webm", "m4v", "ts",
     ];
     seen.contains(&end.as_str())
+}
+
+/// Sépare les images et le son d'une vidéo. En direct, ce qui ne se montre pas tout de suite se
+/// perd ; sinon, `ffmpeg` attend.
+async fn sort(
+    mut session: Session,
+    images: mpsc::Sender<Vec<u8>>,
+    sound: mpsc::Sender<Vec<u8>>,
+    live: bool,
+) -> Result<(), String> {
+    loop {
+        let (to, bytes) = match session.next().await {
+            Some(Output::Frame(pixels)) => (&images, pixels),
+            Some(Output::Sound(bytes)) => (&sound, bytes),
+            Some(Output::Title(_)) => continue,
+            Some(Output::Done) => return Ok(()),
+            Some(Output::Failed(detail)) => return Err(detail),
+            None => return Err(String::new()),
+        };
+        if live {
+            drop(to.try_send(bytes));
+        } else if to.send(bytes).await.is_err() {
+            return Ok(());
+        }
+    }
 }
 
 /// Donne des nouvelles au lecteur, s'il vit encore.
@@ -886,7 +1042,7 @@ impl Teller {
     }
 }
 
-/// Lecture d'un son.
+/// Lecture d'un son ou d'une vidéo.
 struct Track {
     decoder: Decoder,
     speaker: Arc<dyn Speaker>,
@@ -895,16 +1051,39 @@ struct Track {
     /// Vrai pour un fichier de l'appareil, qui n'a pas besoin de réserve.
     near: bool,
     news: Teller,
+    /// Images à montrer ; absent pour un son.
+    film: Option<Film>,
+    excerpt: Ear,
+}
+
+/// Ce qu'une vidéo demande de plus.
+struct Film {
+    shape: Shape,
+    /// Faux si le son est coupé : il n'est alors même pas décodé.
+    sound: bool,
+    screen: Arc<watch::Sender<Option<Frame>>>,
 }
 
 impl Track {
+    /// Retient ce son, si quelqu'un veut le reconnaître.
+    fn note(&self, bytes: &[u8]) {
+        let mut excerpt = self.excerpt.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(excerpt) = &mut *excerpt {
+            excerpt.push(bytes);
+        }
+    }
+
     /// Joue à partir de `position`, et rouvre un flux coupé.
     async fn run(self, mut position: f64) {
         let mut pause = RETRY;
         let mut failures = 0;
         loop {
             let start = Instant::now();
-            let ended = self.once(&mut position).await;
+            let ended = match &self.film {
+                None if let Source::Input(input) = &self.source => self.listen(input).await,
+                Some(film) => self.show(film, &mut position).await,
+                None => self.once(&mut position).await,
+            };
             let why = match ended {
                 Ok(()) if !self.live => return self.news.tell(News::Ended(None)),
                 Ok(()) => String::new(),
@@ -966,6 +1145,7 @@ impl Track {
                     width: 2,
                     channels: 2,
                 };
+                self.note(&bytes);
                 if sound.send((format, bytes)).await.is_err() {
                     break;
                 }
@@ -987,6 +1167,136 @@ impl Track {
             played.map_err(|error| error.to_string())
         };
         let (read, (), spoken) = tokio::join!(read, feed, speak);
+        spoken.and(read)
+    }
+
+    /// Fait entendre une entrée de l'appareil, jusqu'à ce qu'elle s'arrête.
+    async fn listen(&self, input: &Input) -> Result<(), String> {
+        let mut capture = Capture::open(input).map_err(|error| error.to_string())?;
+        let (sound, mut heard) = mpsc::channel(ROOM);
+        let (out, played) = mpsc::channel(1);
+        let read = async move {
+            loop {
+                let frames = capture.next().await?;
+                // Trop en retard, l'entrée saute plutôt que de traîner.
+                if let Err(mpsc::error::TrySendError::Closed(_)) = sound.try_send(frames) {
+                    return Ok(());
+                }
+            }
+        };
+        let pace = async move {
+            let mut pace = Pace::new();
+            let mut told = false;
+            while let Some(frames) = heard.recv().await {
+                let bytes = pace.stretch(&frames, heard.len());
+                self.note(&bytes);
+                let format = AudioFormat {
+                    rate: RATE,
+                    width: 2,
+                    channels: 2,
+                };
+                if out.send((format, bytes)).await.is_err() {
+                    break;
+                }
+                if !std::mem::replace(&mut told, true) {
+                    self.news.tell(News::Playing);
+                }
+            }
+        };
+        let speak = async {
+            let played = self.speaker.play(Lane::Music, played).await;
+            played.map_err(|error| error.to_string())
+        };
+        let (read, (), spoken) = tokio::join!(read, pace, speak);
+        spoken.and(read)
+    }
+
+    /// Joue une vidéo à partir de `position`, une fois.
+    async fn show(&self, film: &Film, position: &mut f64) -> Result<(), String> {
+        let Shape {
+            width,
+            height,
+            rate,
+        } = film.shape;
+        let work = Work::Film {
+            start: *position,
+            width,
+            height,
+            rate,
+            sound: film.sound,
+            live: self.live,
+        };
+        let session = self.decoder.play(&self.source, work).await;
+        let session = session.map_err(|error| error.to_string())?;
+        let (images, mut shown) = mpsc::channel(if self.live { 2 } else { FRAMES });
+        let (ahead, mut ready) = mpsc::channel::<Vec<u8>>(if self.live { LIVE } else { AHEAD });
+        let live = self.live;
+        let read = sort(session, images, ahead, self.live);
+        let start = *position;
+        let clock = Clock::new(start);
+        let (sound, heard) = mpsc::channel(1);
+        // Le son et l'image partent ensemble, une fois quelques images prêtes.
+        let (go, mut gone) = watch::channel(false);
+        let feed = async {
+            drop(gone.wait_for(|gone| *gone).await);
+            let mut at = start;
+            while let Some(bytes) = ready.recv().await {
+                #[expect(clippy::cast_precision_loss, reason = "un morceau est court")]
+                let seconds = bytes.len() as f64 / SECOND as f64;
+                let format = AudioFormat {
+                    rate: RATE,
+                    width: 2,
+                    channels: 2,
+                };
+                if sound.send((format, bytes)).await.is_err() {
+                    break;
+                }
+                at += seconds;
+                clock.hear(at);
+            }
+            drop(sound);
+        };
+        let paint = async {
+            while !live && !self.near && shown.len() < FRAMES && !shown.is_closed() {
+                sleep(Duration::from_millis(20)).await;
+            }
+            let (mut count, mut told) = (0_u32, None);
+            while let Some(pixels) = shown.recv().await {
+                if count == 0 {
+                    clock.start(start);
+                    go.send_replace(true);
+                    self.news.tell(News::Playing);
+                }
+                let at = start + f64::from(count) / f64::from(rate);
+                count = count.saturating_add(1);
+                // La dernière image d'un retard se montre quand même : l'écran ne se fige pas.
+                if !live && !clock.wait(at).await && !shown.is_empty() {
+                    continue;
+                }
+                film.screen.send_replace(Some(Frame {
+                    width,
+                    height,
+                    pixels: Arc::new(pixels),
+                }));
+                *position = at;
+                #[expect(clippy::cast_possible_truncation, reason = "des secondes entières")]
+                let whole = at as i64;
+                if told != Some(whole) {
+                    told = Some(whole);
+                    self.news.tell(News::Position(at));
+                }
+            }
+            // Sans une seule image, le son attendrait pour toujours.
+            go.send_replace(true);
+        };
+        let speak = async {
+            if !film.sound {
+                return Ok(());
+            }
+            let played = self.speaker.play(Lane::Music, heard).await;
+            played.map_err(|error| error.to_string())
+        };
+        let (read, (), (), spoken) = tokio::join!(read, feed, paint, speak);
         spoken.and(read)
     }
 }

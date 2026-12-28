@@ -12,6 +12,7 @@ albertos-core = { workspace = true }
 albertos-i18n = { workspace = true }
 albertos-link = { workspace = true }
 async-trait = { workspace = true }
+crc32fast = { workspace = true }
 rustls-native-certs = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

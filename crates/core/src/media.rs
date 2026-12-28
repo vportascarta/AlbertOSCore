@@ -138,6 +138,8 @@ pub struct Now {
     pub picture: Option<Picture>,
     /// Vrai pour un direct.
     pub live: bool,
+    /// Vrai si le flux donne lui-même le titre en cours.
+    pub titled: bool,
     /// Avancement.
     pub state: State,
     /// Moment atteint, en secondes.

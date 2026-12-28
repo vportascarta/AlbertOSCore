@@ -182,6 +182,7 @@ dependencies = [
  "anyhow",
  "async-trait",
  "base64",
+ "futures-util",
  "getrandom 0.4.4",
  "i-slint-backend-linuxkms",
  "if-addrs",
@@ -201,6 +202,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "wyoming",
+ "zbus",
 ]
 
 [[package]]
@@ -383,6 +385,7 @@ dependencies = [
  "albertos-i18n",
  "albertos-link",
  "async-trait",
+ "crc32fast",
  "rustls-native-certs",
  "serde",
  "serde_json",

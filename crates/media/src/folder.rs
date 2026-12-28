@@ -168,6 +168,7 @@ impl Folder {
                 live: false,
                 genre: None,
                 chapters: Vec::new(),
+                remote: None,
                 origin: Some(Origin {
                     source: ID.to_owned(),
                     item: entry.id,

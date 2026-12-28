@@ -8,6 +8,8 @@ use albertos_core::reach::{Means, Reach, usual_port};
 use albertos_i18n::tr;
 use url::Url;
 
+use crate::capture::Input;
+
 /// Où prendre un média, et ce qu'il a le droit de joindre.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Source {
@@ -22,6 +24,8 @@ pub enum Source {
     },
     /// Fichier de l'appareil, déjà contrôlé.
     File(PathBuf),
+    /// Prise de ligne ou téléphone, par ALSA.
+    Input(Input),
 }
 
 impl fmt::Debug for Source {
@@ -34,6 +38,7 @@ impl fmt::Debug for Source {
                 .field("host", &url.host_str())
                 .finish_non_exhaustive(),
             Self::File(path) => f.debug_tuple("File").field(path).finish(),
+            Self::Input(input) => f.debug_tuple("Input").field(input).finish(),
         }
     }
 }

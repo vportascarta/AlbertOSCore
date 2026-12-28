@@ -117,6 +117,7 @@ fn visit(value: &mut Value, modules: &[Status], hide: &mut impl FnMut(&mut Value
         }
     }
     hide(&mut value["admin"]["code"]);
+    hide(&mut value["share"]["password"]);
     let empty = Map::new();
     let configured = value["modules"].as_object_mut();
     for (id, module) in configured.unwrap_or(&mut empty.clone()) {

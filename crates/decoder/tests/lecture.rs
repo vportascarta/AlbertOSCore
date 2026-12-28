@@ -366,6 +366,7 @@ fn item(source: Source, title: &str) -> Item {
         live: false,
         genre: None,
         chapters: Vec::new(),
+        remote: None,
         origin: Some(Origin {
             source: "essai".to_owned(),
             item: title.to_owned(),
@@ -584,4 +585,98 @@ async fn un_livre_se_parcourt_par_chapitres() {
         let position = again.sound.unwrap().position;
         assert!((from..from + 3.0).contains(&position), "{at} : {position}");
     }
+}
+
+/// Prend le son à sa vitesse, comme une vraie carte.
+struct Card;
+
+#[async_trait::async_trait]
+impl Speaker for Card {
+    async fn play(
+        &self,
+        _: Lane,
+        mut audio: tokio::sync::mpsc::Receiver<(AudioFormat, Vec<u8>)>,
+    ) -> Result<(), Error> {
+        let start = tokio::time::Instant::now();
+        let mut length = 0.0;
+        while let Some((_, bytes)) = audio.recv().await {
+            length += f64::from(u32::try_from(bytes.len()).unwrap()) / 192_000.0;
+            tokio::time::sleep_until(start + Duration::from_secs_f64(length)).await;
+        }
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande ffmpeg"]
+async fn une_video_suit_son_son() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = |name: &str| folder.path().join(name);
+    make(
+        &file("film.mp4"),
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=duration=6:size=640x360:rate=25",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=duration=6",
+            "-c:v",
+            "mpeg4",
+            "-c:a",
+            "aac",
+        ],
+    );
+    let player = Player::new(
+        decoder(folder.path()),
+        Arc::new(Card),
+        Shelf::new(Database::open(&file("history.db")).unwrap()),
+    );
+    player.set_screen(320, 240);
+    let (mut frames, mut watch) = (player.frames(), player.watch());
+    let film = item(Source::File(file("film.mp4")), "Film");
+    player.open("a", "Essai", vec![film], 0).unwrap();
+    let limit = Duration::from_secs(10);
+    let first = tokio::time::timeout(limit, frames.wait_for(Option::is_some)).await;
+    let first = first.expect("une image").unwrap().clone().unwrap();
+    // Réduite à l'écran, sans déformer.
+    assert_eq!((first.width, first.height), (320, 180));
+    assert_eq!(first.pixels.len(), 320 * 180 * 3);
+    let (start, mut seen, mut last) = (tokio::time::Instant::now(), 1, first);
+    while start.elapsed() < Duration::from_secs(3) {
+        tokio::time::timeout(limit, frames.changed())
+            .await
+            .expect("la suite")
+            .unwrap();
+        let frame = frames.borrow_and_update().clone().unwrap();
+        assert_ne!(frame, last, "chaque image est nouvelle");
+        (seen, last) = (seen + 1, frame);
+    }
+    let now = player.now().view.unwrap();
+    assert_eq!((now.kind, now.genre), (Kind::Film, Genre::Film));
+    println!("{seen} images en 3 s, à {} s", now.position);
+    assert!((65..=80).contains(&seen), "{seen}");
+    assert!((2.0..3.6).contains(&now.position), "{}", now.position);
+    // Coupé, le film continue sans son ; en pause, l'image reste.
+    player.order(Order::Mute(true));
+    let muted = |playing: &Playing| {
+        let view = playing.view.as_ref();
+        view.is_some_and(|now| now.muted && now.state == State::Playing)
+    };
+    tokio::time::timeout(limit, watch.wait_for(muted))
+        .await
+        .unwrap()
+        .unwrap();
+    player.order(Order::Pause);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(frames.borrow_and_update().is_some());
+    assert!(!frames.has_changed().unwrap());
+    // Fermé, l'écran n'en garde rien, et le film reprendra là.
+    player.order(Order::Stop);
+    tokio::time::timeout(limit, frames.wait_for(Option::is_none))
+        .await
+        .unwrap()
+        .unwrap();
 }

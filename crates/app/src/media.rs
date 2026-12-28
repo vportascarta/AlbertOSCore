@@ -15,8 +15,10 @@ use albertos_ui::{
 use slint::{
     Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel, Weak,
 };
+use tokio::sync::oneshot;
 
 use crate::control::Control;
+use crate::tunes;
 use crate::view::{decode_pixels, glyph};
 
 /// Attente après la dernière lettre avant de chercher.
@@ -57,10 +59,21 @@ pub fn connect(window: &MainWindow, control: &Control) {
         browser: Arc::default(),
     };
     follow(&desk);
+    project(&desk);
+    let covers = control.folder().join("media/pochettes");
+    tokio::spawn(tunes::run(control.clone(), covers));
     let logic = window.global::<Logic>();
     logic.on_media({
         let desk = desk.clone();
         move |order, value| desk.order(order, value)
+    });
+    logic.on_media_screen({
+        let desk = desk.clone();
+        move |width, height| {
+            if let (Ok(width), Ok(height)) = (u32::try_from(width), u32::try_from(height)) {
+                desk.player().set_screen(width.max(320), height.max(240));
+            }
+        }
     });
     logic.on_open_media({
         let desk = desk.clone();
@@ -88,6 +101,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
             if let Some(window) = desk.window.upgrade() {
                 let state = window.global::<State>();
                 state.set_media_full(false);
+                state.set_media_slides(false);
                 state.set_media_browsing(false);
                 state.set_page(Page::Home);
                 // Une image quitte l'écran avec sa page ; le son continue.
@@ -476,6 +490,33 @@ fn follow(desk: &Desk) {
     });
 }
 
+/// Montre les images de la vidéo. L'écran en retard en saute, sans que rien ne s'accumule.
+fn project(desk: &Desk) {
+    let (mut frames, desk) = (desk.player().frames(), desk.clone());
+    tokio::spawn(async move {
+        while frames.changed().await.is_ok() {
+            let frame = frames.borrow_and_update().clone();
+            let (drawn, done) = oneshot::channel();
+            desk.show(move |window| {
+                let state = window.global::<State>();
+                state.set_media_framed(frame.is_some());
+                state.set_media_frame(frame.as_ref().map_or_else(Image::default, |frame| {
+                    Image::from_rgb8(SharedPixelBuffer::clone_from_slice(
+                        &frame.pixels,
+                        frame.width,
+                        frame.height,
+                    ))
+                }));
+                // Une image de plus peut venir.
+                drawn.send(()).unwrap_or_default();
+            });
+            if done.await.is_err() {
+                return;
+            }
+        }
+    });
+}
+
 async fn decode(picture: Picture) -> Option<(Picture, Pixels)> {
     let done = tokio::task::spawn_blocking(move || {
         let pixels = decode_pixels(&picture.0);
@@ -508,11 +549,22 @@ pub fn show(window: &MainWindow, playing: &Playing, pixels: [Option<Pixels>; 2],
         (None, None) => None,
     };
     state.set_media_open(front.is_some());
-    match front {
-        Some(front) => state.set_media(front),
-        None => state.set_media_full(false),
+    if let Some(front) = front {
+        state.set_media(front);
+    } else {
+        state.set_media_full(false);
+        state.set_media_slides(false);
     }
     // À l'accueil de l'appareil, rien ne passe devant son code ou son Wi-Fi.
+    if new {
+        // Une vidéo n'est pas décodée plus grande que l'écran.
+        let size = window.window().size();
+        state.set_media_slides(false);
+        window.global::<Logic>().invoke_media_screen(
+            i32::try_from(size.width).unwrap_or(0),
+            i32::try_from(size.height).unwrap_or(0),
+        );
+    }
     if new && !matches!(state.get_page(), Page::Welcome | Page::Settings) {
         state.set_media_browsing(false);
         state.set_page(Page::Media);

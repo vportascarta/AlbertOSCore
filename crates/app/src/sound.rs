@@ -1,11 +1,12 @@
 //! Choix et essai du micro et du haut-parleur.
 
 use albertos_admin::Backend;
+use albertos_core::config::Audio;
 use albertos_core::voice::{Command, Lane};
 use albertos_core::volume::{Change, Target};
 use albertos_core::{Event, MicrophoneTest};
 use albertos_i18n::tr;
-use albertos_ui::{Logic, MainWindow, SoundLevel, SoundStep, State};
+use albertos_ui::{Logic, MainWindow, SoundLevel, SoundPort, SoundStep, State};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tokio::sync::mpsc;
 
@@ -20,36 +21,20 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
         let (window, control) = (window.as_weak(), control.clone());
         move || list(&window, &control)
     });
-    logic.on_choose_sound({
+    connect_choices(&logic, window, control);
+    logic.on_music_apart({
         let (window, control) = (window.as_weak(), control.clone());
-        move |input, index| {
-            let Some(window) = window.upgrade() else {
-                return;
-            };
-            let state = window.global::<State>();
-            let ids = if input {
-                state.get_sound_input_ids()
-            } else {
-                state.get_sound_output_ids()
-            };
-            let id = usize::try_from(index)
-                .ok()
-                .and_then(|row| ids.row_data(row));
-            let Some(id) = id else {
-                return;
-            };
+        move |apart| {
             let mut audio = control.config().audio;
-            if input {
-                audio.input = id.into();
-                state.set_sound_input(index);
-            } else {
-                audio.output = id.into();
-                state.set_sound_output(index);
+            audio.music_apart = apart;
+            // Le premier choix est celui qui est montré.
+            if audio.music_output.is_empty() {
+                "default".clone_into(&mut audio.music_output);
             }
-            state.set_sound_step(SoundStep::Idle);
             if let Err(error) = control.choose_audio(audio) {
                 control.report(&error);
             }
+            list(&window, &control);
         }
     });
     logic.on_choose_volume({
@@ -60,7 +45,11 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
                 control.set_volume(target, Change::To(value)).map(drop)
             } else {
                 let mut audio = control.config().audio;
-                audio.input_volume = value;
+                if level == SoundLevel::Line {
+                    audio.line_volume = value;
+                } else {
+                    audio.input_volume = value;
+                }
                 control.choose_audio(audio)
             };
             if let Err(error) = result {
@@ -95,6 +84,53 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
             step(&window, SoundStep::Listening, "");
             // Pleine, la file contient déjà de quoi occuper le micro.
             drop(commands.try_send(Command::TestMicrophone));
+        }
+    });
+}
+
+/// Choix du micro, des haut-parleurs et de l'entrée ligne.
+fn connect_choices(logic: &Logic<'_>, window: &MainWindow, control: &Control) {
+    logic.on_choose_sound({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |port, index| {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            let state = window.global::<State>();
+            let ids = match port {
+                SoundPort::Microphone => state.get_sound_input_ids(),
+                SoundPort::Line => state.get_sound_line_ids(),
+                SoundPort::Speaker | SoundPort::Music => state.get_sound_output_ids(),
+            };
+            let id = usize::try_from(index)
+                .ok()
+                .and_then(|row| ids.row_data(row));
+            let Some(id) = id else {
+                return;
+            };
+            let mut audio = control.config().audio;
+            match port {
+                SoundPort::Microphone => {
+                    audio.input = id.into();
+                    state.set_sound_input(index);
+                }
+                SoundPort::Speaker => {
+                    audio.output = id.into();
+                    state.set_sound_output(index);
+                }
+                SoundPort::Music => {
+                    audio.music_output = id.into();
+                    state.set_sound_music_output(index);
+                }
+                SoundPort::Line => {
+                    audio.line_input = id.into();
+                    state.set_sound_line(index);
+                }
+            }
+            state.set_sound_step(SoundStep::Idle);
+            if let Err(error) = control.choose_audio(audio) {
+                control.report(&error);
+            }
         }
     });
 }
@@ -140,7 +176,7 @@ fn lane(level: SoundLevel) -> Option<(Target, Lane)> {
         SoundLevel::Voice => Some((Target::Voice, Lane::Voice)),
         SoundLevel::Notices => Some((Target::Notices, Lane::Notice)),
         SoundLevel::Music => Some((Target::Music, Lane::Music)),
-        SoundLevel::Microphone => None,
+        SoundLevel::Microphone | SoundLevel::Line => None,
     }
 }
 
@@ -153,6 +189,8 @@ pub fn show_volumes(window: &MainWindow, control: &Control) {
     state.set_sound_voice_volume(audio.voice_volume.into());
     state.set_sound_notice_volume(audio.notice_volume.into());
     state.set_sound_music_volume(audio.music_volume.into());
+    state.set_sound_line_volume(audio.line_volume.into());
+    state.set_sound_apart(audio.music_apart);
 }
 
 /// Relit les périphériques sur un autre fil : interroger ALSA prend du temps.
@@ -162,21 +200,54 @@ fn list(window: &slint::Weak<MainWindow>, control: &Control) {
     }
     let (window, audio) = (window.clone(), control.config().audio);
     std::thread::spawn(move || {
-        let inputs = offered(devices(Direction::Input), &audio.input);
-        let outputs = offered(devices(Direction::Output), &audio.output);
+        let known = devices(Direction::Input);
+        let lines = lines(&known, &audio);
+        let inputs = offered(known, &audio.input);
+        let outputs = devices(Direction::Output);
+        let music = offered(outputs.clone(), &audio.music_output);
+        let outputs = offered(outputs, &audio.output);
         drop(window.upgrade_in_event_loop(move |window| {
             let state = window.global::<State>();
             let (ids, names, chosen) = inputs;
             state.set_sound_input_ids(model(ids));
             state.set_sound_inputs(model(names));
             state.set_sound_input(chosen);
-            let (ids, names, chosen) = outputs;
+            // La liste est la même pour les deux ; un choix débranché n'est que dans la sienne.
+            let (mut ids, mut names, chosen) = outputs;
+            let (others, labels, music) = music;
+            let wanted = usize::try_from(music)
+                .ok()
+                .and_then(|rank| others.get(rank));
+            let place = ids.iter().position(|id| Some(id) == wanted);
+            let place = place.unwrap_or_else(|| {
+                ids.extend(others.last().cloned());
+                names.extend(labels.last().cloned());
+                ids.len() - 1
+            });
             state.set_sound_output_ids(model(ids));
             state.set_sound_outputs(model(names));
             state.set_sound_output(chosen);
+            state.set_sound_music_output(i32::try_from(place).unwrap_or(0));
+            let (ids, names, chosen) = lines;
+            state.set_sound_line_ids(model(ids));
+            state.set_sound_lines(model(names));
+            state.set_sound_line(chosen);
             state.set_sound_step(SoundStep::Idle);
         }));
     });
+}
+
+/// Prises proposées comme entrée ligne : aucune, puis celles dont Albert ne se sert pas. Une
+/// carte n'accepte qu'un programme, et le choix du système peut être le micro.
+fn lines(known: &[(String, String)], audio: &Audio) -> (Vec<String>, Vec<String>, i32) {
+    let mut free: Vec<(String, String)> = known.to_vec();
+    free.retain(|(id, _)| *id != "default" && *id != audio.input);
+    free.insert(0, (String::new(), tr!("Aucune").to_owned()));
+    if !audio.line_input.is_empty() {
+        return offered(free, &audio.line_input);
+    }
+    let (ids, names) = free.into_iter().unzip();
+    (ids, names, 0)
 }
 
 /// Identifiants, noms et rang du choix actuel, qui reste proposé même débranché.

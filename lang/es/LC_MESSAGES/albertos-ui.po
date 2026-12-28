@@ -67,8 +67,23 @@ msgstr "Tras una respuesta, volver a escuchar"
 msgid "Arrêter"
 msgstr "Detener"
 
+msgid "Arrêter le diaporama"
+msgstr "Detener la presentación"
+
 msgid "Arrêter le téléchargement de {}"
 msgstr "Detener la descarga de {}"
+
+msgid "Associer"
+msgstr "Vincular"
+
+msgid "Associer un téléphone"
+msgstr "Vincular un teléfono"
+
+msgid "Associer « {} » ?"
+msgstr "¿Vincular «{}»?"
+
+msgid "Associé"
+msgstr "Vinculado"
 
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "Al menos 6 letras o cifras. Protege la página de administración, desde donde se configura todo lo demás."
@@ -112,11 +127,17 @@ msgstr "Aumentar: {}"
 msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
 msgstr "Autoriza un módulo en la página de administración, o elige widgets en Ajustes."
 
+msgid "Autre sortie pour la musique"
+msgstr "Otra salida para la música"
+
 msgid "Avancement"
 msgstr "Progreso"
 
 msgid "Avancer de 30 secondes"
 msgstr "Avanzar 30 segundos"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
 
 msgid "Bonjour, je suis Albert."
 msgstr "Hola, soy Albert."
@@ -133,11 +154,17 @@ msgstr "Este dispositivo lee la API {}. Una nueva versión conserva los ajustes 
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Este dispositivo no se actualiza por sí mismo."
 
+msgid "Cet appareil n’a pas de Bluetooth, ou son service ne répond pas."
+msgstr "Este dispositivo no tiene Bluetooth, o su servicio no responde."
+
 msgid "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
 msgstr "Este dispositivo no tiene ninguna Wi-Fi que se pueda configurar aquí."
 
 msgid "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
 msgstr "Este dispositivo no tiene Wi-Fi, y no hay ningún cable de red conectado o que responda. Conecta un cable Ethernet a tu router: el siguiente paso aparecerá solo."
+
+msgid "Cet appareil n’affiche pas de code. Accepte seulement si c’est le tien."
+msgstr "Este dispositivo no muestra ningún código. Acepta solo si es tuyo."
 
 msgid "Cet écran est trop petit pour une autre taille d’affichage."
 msgstr "Esta pantalla es demasiado pequeña para otro tamaño."
@@ -165,6 +192,9 @@ msgstr "Buscar redes"
 
 msgid "Chercher un média"
 msgstr "Buscar contenido"
+
+msgid "Chercher une enceinte"
+msgstr "Buscar un altavoz"
 
 msgid "Chiffres et symboles"
 msgstr "Números y símbolos"
@@ -232,6 +262,9 @@ msgstr "Conversaciones, notificaciones y errores. Sin sonido, todo se muestra ig
 msgid "Couleurs et animations"
 msgstr "Colores y animaciones"
 
+msgid "Couper"
+msgstr "Desconectar"
+
 msgid "Couper le son"
 msgstr "Silenciar"
 
@@ -264,6 +297,9 @@ msgstr "Escuchados recientemente"
 
 msgid "Descendre {}"
 msgstr "Bajar {}"
+
+msgid "Diaporama"
+msgstr "Presentación"
 
 msgid "Diminuer : {}"
 msgstr "Disminuir: {}"
@@ -307,8 +343,14 @@ msgstr "Guardar"
 msgid "Enregistré"
 msgstr "Guardada"
 
+msgid "Entrée ligne"
+msgstr "Entrada de línea"
+
 msgid "Envoyer"
 msgstr "Enviar"
+
+msgid "Essayer cette sortie"
+msgstr "Probar esta salida"
 
 msgid "Essayer la voix"
 msgstr "Probar la voz"
@@ -334,6 +376,9 @@ msgstr "Cerrar"
 msgid "Fermer sans changer"
 msgstr "Cerrar sin cambiar"
 
+msgid "Force de l’entrée ligne"
+msgstr "Nivel de la entrada de línea"
+
 msgid "Fuseau horaire"
 msgstr "Zona horaria"
 
@@ -357,6 +402,9 @@ msgstr "Arrastra los widgets para moverlos"
 
 msgid "Haut-parleur"
 msgstr "Altavoz"
+
+msgid "Haut-parleur de la musique"
+msgstr "Altavoz de la música"
 
 msgid "Heure"
 msgstr "Hora"
@@ -409,11 +457,17 @@ msgstr "La fecha y la hora son las del ordenador."
 msgid "La mise à jour a échoué"
 msgstr "La actualización ha fallado"
 
+msgid "La voix et les notifications restent sur le haut-parleur principal."
+msgstr "La voz y las notificaciones siguen en el altavoz principal."
+
 msgid "Laisser sonner minuteurs et rappels"
 msgstr "Dejar sonar temporizadores y recordatorios"
 
 msgid "Langue"
 msgstr "Idioma"
+
+msgid "Le même code doit s’afficher sur l’autre appareil."
+msgstr "El mismo código debe aparecer en el otro dispositivo."
 
 msgid "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."
 msgstr "El navegador avisará de que el certificado no es reconocido: es normal, lo ha creado el propio dispositivo. Elige «Avanzado» y luego «Continuar»."
@@ -553,6 +607,9 @@ msgstr "Notificaciones por leer: {}"
 msgid "Ou branche un câble Ethernet : la suite s’affichera toute seule."
 msgstr "O conecta un cable Ethernet: el siguiente paso aparecerá solo."
 
+msgid "Oublier {}"
+msgstr "Olvidar {}"
+
 msgid "Ouvert"
 msgstr "Abierta"
 
@@ -619,11 +676,17 @@ msgstr "Hablar"
 msgid "Pause"
 msgstr "Pausa"
 
+msgid "Pendant deux minutes, « {} » apparaît dans les réglages Bluetooth du téléphone. Choisis-le là-bas, puis confirme le code ici."
+msgstr "Durante dos minutos, «{}» aparece en los ajustes de Bluetooth del teléfono. Elígelo allí y confirma el código aquí."
+
 msgid "Plein écran"
 msgstr "Pantalla completa"
 
 msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 msgstr "Más pequeño, la pantalla muestra más columnas de widgets. Cada número de columnas conserva su disposición."
+
+msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
+msgstr "Para reproducir aquí la música de un teléfono, o la de aquí en un altavoz."
 
 msgid "Problème"
 msgstr "Problema"
@@ -649,6 +712,9 @@ msgstr "Buscando…"
 msgid "Rechercher une mise à jour"
 msgstr "Buscar actualizaciones"
 
+msgid "Recherche…"
+msgstr "Buscando…"
+
 msgid "Reconnexion"
 msgstr "Reconectando"
 
@@ -666,6 +732,15 @@ msgstr "¿Reiniciar el dispositivo? Vuelve en menos de un minuto."
 
 msgid "Redémarrer maintenant"
 msgstr "Reiniciar ahora"
+
+msgid "Refuser"
+msgstr "Rechazar"
+
+msgid "Relier"
+msgstr "Conectar"
+
+msgid "Relié"
+msgstr "Conectado"
 
 msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
 msgstr "Deja el dispositivo como salió de fábrica. La versión del sistema no cambia."
@@ -778,8 +853,8 @@ msgstr "Siempre, hasta un silencio"
 msgid "Tout effacer"
 msgstr "Borrar todo"
 
-msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
-msgstr "¿Borrar todo? Se perderán los ajustes, conversaciones, tokens, módulos añadidos, redes Wi-Fi y claves SSH. No hay forma de recuperarlos."
+msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
+msgstr "¿Borrar todo? Se perderán los ajustes, conversaciones, tokens, módulos añadidos, archivos de la carpeta compartida, redes Wi-Fi y claves SSH. No hay forma de recuperarlos."
 
 msgid "Tout effacer et redémarrer"
 msgstr "Borrar todo y reiniciar"
@@ -823,6 +898,9 @@ msgstr "Descargando la versión {}"
 msgid "Téléchargement…"
 msgstr "Descargando…"
 
+msgid "Téléphones et enceintes"
+msgstr "Teléfonos y altavoces"
+
 msgid "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
 msgstr "Otro dispositivo ya tiene este nombre: este responde a {}. Elige otro."
 
@@ -844,6 +922,9 @@ msgstr "Media hora más tarde"
 msgid "Une demi-heure plus tôt"
 msgstr "Media hora antes"
 
+msgid "Une platine ou un téléviseur branché ici se choisit dans la page Média."
+msgstr "Un tocadiscos o un televisor conectado aquí se elige en la página Multimedia."
+
 msgid "Valider"
 msgstr "Confirmar"
 
@@ -864,6 +945,9 @@ msgstr "Versión {} instalada"
 
 msgid "Versions et accords"
 msgstr "Versiones y autorizaciones"
+
+msgid "Visible…"
+msgstr "Visible…"
 
 msgid "Voici ce que j’ai entendu."
 msgstr "Esto es lo que he oído."
@@ -909,6 +993,9 @@ msgstr "{}. Elige otro dispositivo."
 
 msgid "À"
 msgstr "A"
+
+msgid "À portée"
+msgstr "Al alcance"
 
 msgid "À propos"
 msgstr "Acerca de"

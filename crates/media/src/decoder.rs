@@ -35,6 +35,8 @@ const AT_ONCE: usize = 2;
 const ANSWER: Duration = Duration::from_secs(20);
 /// Messages en attente ; au-delà, `ffmpeg` patiente.
 const QUEUE: usize = 16;
+/// Pour une vidéo, dont chaque image pèse des mégaoctets.
+const FRAMES: usize = 4;
 
 /// Ce que rend un travail qui dure.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -171,6 +173,11 @@ impl Decoder {
             .await
             .map_err(missing)?;
         let (input, route) = split(source);
+        // Une image de vidéo pèse des mégaoctets : elles attendent dans `ffmpeg`, pas ici.
+        let room = match work {
+            Work::Film { .. } => FRAMES,
+            _ => QUEUE,
+        };
         let (read, mut write) = stream.into_split();
         let (orders, mut queue) = mpsc::channel::<Message<ToDecoder>>(QUEUE);
         let open = Message {
@@ -180,7 +187,7 @@ impl Decoder {
         };
         let open = open.encode().map_err(missing)?;
         write.write_all(&open).await.map_err(missing)?;
-        let (replies, received) = mpsc::channel(QUEUE);
+        let (replies, received) = mpsc::channel(room);
         let mut tasks = JoinSet::new();
         tasks.spawn(async move {
             while let Some(message) = queue.recv().await {
@@ -245,6 +252,11 @@ impl Session {
 /// Sépare ce que le programme doit savoir de ce que le relais contrôle.
 fn split(source: &Source) -> (Input, Route) {
     match source {
+        // Le lecteur l'écoute lui-même ; ici, elle n'existe pas.
+        Source::Input(_) => {
+            let path = String::new();
+            (Input::File { path }, Route::Proxy(Reach::default()))
+        }
         Source::File(path) => {
             let path = path.to_string_lossy().into_owned();
             (Input::File { path }, Route::Proxy(Reach::default()))

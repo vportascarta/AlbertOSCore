@@ -73,15 +73,17 @@ impl Alsa {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let moved = (&current.input, &current.output) != (&config.input, &config.output);
-        *current = config.clone();
+        self.mixer.set_config(&config);
+        *current = config;
         drop(current);
-        self.mixer.set_config(config);
         if moved {
             open_mixers();
         }
     }
 
-    fn config(&self) -> Audio {
+    /// Réglages du moment.
+    #[must_use]
+    pub fn config(&self) -> Audio {
         self.config
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -232,10 +234,20 @@ fn scale(sample: &mut [u8], gain: f32) {
 #[must_use]
 pub fn devices(direction: Direction) -> Vec<(String, String)> {
     let read = |path: &str| std::fs::read_to_string(path).unwrap_or_default();
-    parse(&read("/proc/asound/pcm"), direction, |card| {
+    let mut devices = parse(&read("/proc/asound/pcm"), direction, |card| {
         let name = read(&format!("/proc/asound/card{card}/id"));
         name.trim().to_owned()
-    })
+    });
+    let wireless = WIRELESS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if direction == Direction::Output
+        && let Some(name) = &*wireless
+    {
+        // Défini dans /etc/asound.conf.
+        devices.push(("enceinte".to_owned(), format!("{name} (Bluetooth)")));
+    }
+    devices
 }
 
 /// Sens d'un périphérique.
@@ -278,6 +290,16 @@ fn parse(
         Some((format!("plughw:CARD={name},DEV={device}"), label))
     }));
     devices
+}
+
+/// Enceinte Bluetooth reliée, par le nom qu'elle se donne.
+static WIRELESS: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Propose, ou retire, l'enceinte Bluetooth parmi les haut-parleurs.
+pub fn set_wireless(name: Option<String>) {
+    *WIRELESS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = name;
 }
 
 fn arguments(device: &str, format: AudioFormat) -> Result<Vec<String>, Error> {

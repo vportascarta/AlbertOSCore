@@ -49,6 +49,8 @@ tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "proce
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 wyoming = { workspace = true }
+zbus = { workspace = true }
+futures-util = { workspace = true }
 
 [dev-dependencies]
 albertos-test = { workspace = true }

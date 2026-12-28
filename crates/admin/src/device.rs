@@ -97,6 +97,21 @@ pub struct Offer {
     pub widgets: Vec<WidgetName>,
 }
 
+/// Dossier partagé, tel que le système l'a ouvert.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Share {
+    /// Vrai s'il répond.
+    pub open: bool,
+    /// Place donnée, en kilo-octets.
+    pub limit: u64,
+    /// Place prise.
+    pub used: u64,
+    /// Raison d'un échec.
+    pub message: String,
+    /// Nom de l'appareil sur le réseau, sans `.local`.
+    pub host: String,
+}
+
 /// Situation de l'appareil.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Device {
@@ -116,6 +131,8 @@ pub struct Device {
     pub brightness: Option<u8>,
     /// Mise à jour en cours.
     pub update: Update,
+    /// Dossier partagé.
+    pub share: Share,
     /// Façon dont AlbertOS tourne ; elle décide des réglages offerts.
     pub mode: Mode,
 }

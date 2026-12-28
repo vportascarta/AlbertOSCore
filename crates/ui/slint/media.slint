@@ -15,6 +15,9 @@ global Air {
     out property <length> around: Look.compact ? 8px : 24px;
 }
 
+// Compte les gestes faits sur les commandes.
+global Stir { in-out property <int> count; }
+
 // Bouton rond du lecteur. Le principal est plein ; les autres n'ont pas de fond.
 component Knob inherits Rectangle {
     in property <IconGlyph> glyph;
@@ -45,7 +48,7 @@ component Knob inherits Rectangle {
             : root.bare ? #ffffff : KitThemeContext.current.text-primary;
     }
     Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
-    touch := TouchArea { enabled: root.enabled; clicked => { Logic.touched(); root.activated(); } }
+    touch := TouchArea { enabled: root.enabled; clicked => { Stir.count += 1; Logic.touched(); root.activated(); } }
 }
 
 component Heart inherits Knob {
@@ -136,7 +139,7 @@ component Track inherits Rectangle {
         background: root.fill;
     }
     grab := TouchArea {
-        changed pressed => { if !self.pressed { root.chosen(root.held); } }
+        changed pressed => { Stir.count += 1; if !self.pressed { root.chosen(root.held); } }
         moved => { Logic.touched(); root.moved(root.held); }
     }
 }
@@ -492,22 +495,42 @@ component SoundView inherits VerticalLayout {
 export component PictureView inherits Rectangle {
     in property <MediaNow> now;
     private property <bool> tools: true;
+    private property <bool> film: root.now.kind == MediaKind.film;
+    private property <bool> seen: root.film ? State.media-framed : root.now.pictured;
+    private property <bool> moving: (root.film && root.now.step == MediaStep.playing) || State.media-slides;
     background: #000000;
     border-radius: State.media-full ? 0px : 20px;
     // Un filet détache une photo sombre du fond.
     border-width: State.media-full ? 0px : 1px;
     border-color: #ffffff1a;
     clip: true;
-    if root.now.pictured: Image {
+    if root.seen: Image {
         width: 100%;
         height: 100%;
-        source: root.now.picture;
+        source: root.film ? State.media-frame : root.now.picture;
         image-fit: contain;
         accessible-role: image;
         accessible-label: root.now.title;
     }
     TouchArea { clicked => { root.tools = !root.tools; Logic.touched(); } }
-    if root.tools || !root.now.pictured: Rectangle {
+    // Les commandes s'effacent seules devant ce qui bouge ; chaque geste recommence l'attente.
+    for gesture in [Stir.count]: Rectangle {
+        width: 0px;
+        height: 0px;
+        Timer {
+            interval: 5s;
+            running: root.tools && root.moving && root.seen;
+            triggered => { root.tools = false; }
+        }
+    }
+    Timer {
+        interval: 8s;
+        running: State.media-slides && root.now.kind == MediaKind.photo && root.now.step == MediaStep.playing;
+        triggered => {
+            if root.now.has-next { Logic.media(MediaOrder.next, 0); } else { State.media-slides = false; root.tools = true; }
+        }
+    }
+    if root.tools || !root.seen: Rectangle {
         y: parent.height - self.height;
         height: bar.preferred-height;
         background: @linear-gradient(0deg, #000000d0 0%, #00000000 100%);
@@ -530,7 +553,7 @@ export component PictureView inherits Rectangle {
                 if root.now.live: Text { text: @tr("En direct"); color: #ffffff; font-size: 15px; vertical-alignment: center; }
             }
             if root.now.step == MediaStep.opening || root.now.step == MediaStep.reconnecting || root.now.step == MediaStep.failed: Trouble { now: root.now; bare: true; }
-            if root.now.kind == MediaKind.film && !root.now.live: Progress { now: root.now; bare: true; }
+            if root.film && !root.now.live: Progress { now: root.now; bare: true; }
             HorizontalLayout {
                 alignment: space-between;
                 HorizontalLayout {
@@ -542,6 +565,14 @@ export component PictureView inherits Rectangle {
                         glyph: self.stopped ? LucideIcons.play() : LucideIcons.pause();
                         label: self.stopped ? @tr("Reprendre") : @tr("Pause");
                         activated => { Logic.media(MediaOrder.toggle, 0); }
+                    }
+                    if root.now.long && !root.now.live && root.width >= 640px: SkipKnob { bare: true; by: -30; }
+                    if root.now.long && !root.now.live && root.width >= 640px: SkipKnob { bare: true; by: 30; }
+                    if root.now.kind == MediaKind.photo && root.now.has-next: Knob {
+                        bare: true;
+                        glyph: State.media-slides ? LucideIcons.pause() : LucideIcons.play();
+                        label: State.media-slides ? @tr("Arrêter le diaporama") : @tr("Diaporama");
+                        activated => { State.media-slides = !State.media-slides; }
                     }
                     if root.now.has-next: Knob { bare: true; glyph: LucideIcons.chevron-right(); label: @tr("Suivant"); activated => { Logic.media(MediaOrder.next, 0); } }
                 }

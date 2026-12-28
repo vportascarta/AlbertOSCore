@@ -42,7 +42,7 @@ export struct MediaSource { id: string, title: string, glyph: IconGlyph }
 export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, glyph: IconGlyph }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
-export enum Section { widgets, talk, notices, sound, voice, themes, screen, language, network, time, modules, update, about }
+export enum Section { widgets, talk, notices, sound, voice, themes, screen, language, network, bluetooth, time, modules, update, about }
 export enum WelcomeStep { language, name, code, wifi, sound, finish }
 export enum RestMode { off, schedule, always }
 
@@ -55,7 +55,12 @@ export struct LocalModel {
     status: string,
     message: string,
 }
-export enum SoundLevel { general, voice, notices, music, microphone }
+// Ce qu'un choix de périphérique règle.
+// Demandes faites au Bluetooth ; les trois dernières visent un appareil.
+export enum BluetoothAction { power, show, search, join, part, forget }
+export struct BluetoothDevice { path: string, name: string, plays: bool, paired: bool, connected: bool }
+export enum SoundPort { microphone, speaker, music, line }
+export enum SoundLevel { general, voice, notices, music, microphone, line }
 export enum SoundStep { idle, playing, played, listening, replaying, heard, silent, failed }
 
 export enum WifiStep { unavailable, idle, scanning, connecting, failed }
@@ -209,6 +214,25 @@ export global State {
     in property <[string]> sound-outputs;
     in property <[string]> sound-output-ids;
     in property <int> sound-output;
+    // Haut-parleur de la musique, s'il est à part.
+    in property <bool> sound-apart;
+    in property <int> sound-music-output;
+    // Entrée ligne : aucune, puis les micros qui ne servent pas à Albert.
+    in property <[string]> sound-lines;
+    in property <[string]> sound-line-ids;
+    in property <int> sound-line;
+    in property <int> sound-line-volume: 50;
+    in property <bool> bluetooth-available;
+    in property <bool> bluetooth-on;
+    in property <bool> bluetooth-visible;
+    in property <bool> bluetooth-searching;
+    in property <bool> bluetooth-busy;
+    in property <[BluetoothDevice]> bluetooth-devices;
+    in property <string> bluetooth-message;
+    // Association à confirmer ; un appareil sans écran n'a pas de code.
+    in property <bool> bluetooth-asking;
+    in property <string> bluetooth-guest;
+    in property <string> bluetooth-code;
     in property <SoundStep> sound-step;
     in property <float> sound-level;
     in property <string> sound-message;
@@ -271,6 +295,11 @@ export global State {
     in property <MediaNow> media;
     // Liste de lecture du son, ou ses chapitres s'il en a.
     in property <[MediaLine]> media-queue;
+    // Image de la vidéo en cours ; à part, car elle change trente fois par seconde.
+    in property <image> media-frame;
+    in property <bool> media-framed;
+    // Diaporama des photos.
+    in-out property <bool> media-slides;
     // Débuts des chapitres, en parts de la durée.
     in property <[float]> media-marks;
     in property <bool> sound-open;
@@ -392,7 +421,10 @@ export global Logic {
     callback list-channels();
 
     callback list-sound();
-    callback choose-sound(input: bool, index: int);
+    callback choose-sound(port: SoundPort, index: int);
+    callback music-apart(apart: bool);
+    callback bluetooth(action: BluetoothAction, path: string);
+    callback bluetooth-answer(yes: bool);
     callback choose-volume(level: SoundLevel, value: int);
     callback test-speaker(level: SoundLevel);
     callback test-microphone();
@@ -409,6 +441,7 @@ export global Logic {
 
     // Ordre donné au lecteur ; `value` est une part, ou 1 pour oui.
     callback media(order: MediaOrder, value: float);
+    callback media-screen(width: int, height: int);
     callback open-media();
     callback leave-media();
     // Montre les sources sans arrêter ce qui joue.

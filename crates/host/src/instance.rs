@@ -450,6 +450,7 @@ impl Host {
             live: about.live,
             genre: None,
             chapters: Vec::new(),
+            remote: None,
             origin: None,
         };
         let player = &stage.studio.player;

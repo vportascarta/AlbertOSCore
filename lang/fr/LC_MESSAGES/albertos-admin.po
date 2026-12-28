@@ -7,6 +7,9 @@ msgstr ""
 msgid ", en pause"
 msgstr ", en pause"
 
+msgid "0 : la moitié du disque libre au moment de l’ouverture."
+msgstr "0 : la moitié du disque libre au moment de l’ouverture."
+
 msgid "API audio compatible OpenAI"
 msgstr "API audio compatible OpenAI"
 
@@ -124,6 +127,9 @@ msgstr "Assistant"
 msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 msgstr "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 
+msgid "Au moins 8 signes. Le compte s’appelle « media »."
+msgstr "Au moins 8 signes. Le compte s’appelle « media »."
+
 msgid "Aucun"
 msgstr "Aucun"
 
@@ -147,6 +153,9 @@ msgstr "Aucun échange"
 
 msgid "Aucun échange ne correspond"
 msgstr "Aucun échange ne correspond"
+
+msgid "Aucune"
+msgstr "Aucune"
 
 msgid "Aucune conversation"
 msgstr "Aucune conversation"
@@ -174,6 +183,9 @@ msgstr "Autoriser ce module"
 
 msgid "Autre service compatible OpenAI"
 msgstr "Autre service compatible OpenAI"
+
+msgid "Autre sortie pour la musique"
+msgstr "Autre sortie pour la musique"
 
 msgid "Autres hôtes permis"
 msgstr "Autres hôtes permis"
@@ -256,6 +268,9 @@ msgstr "Charge"
 msgid "Chercher"
 msgstr "Chercher"
 
+msgid "Chercher les pochettes manquantes"
+msgstr "Chercher les pochettes manquantes"
+
 msgid "Chercher plus loin"
 msgstr "Chercher plus loin"
 
@@ -279,6 +294,9 @@ msgstr "Code"
 
 msgid "Code d’accès"
 msgstr "Code d’accès"
+
+msgid "Compléments en ligne"
+msgstr "Compléments en ligne"
 
 msgid "Comportement"
 msgstr "Comportement"
@@ -367,6 +385,9 @@ msgstr "Dont {cached} Mo de fichiers gardés, rendus au besoin."
 msgid "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
 msgstr "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
 
+msgid "Dossier partagé"
+msgstr "Dossier partagé"
+
 msgid "Déjà enregistré ; laisse vide pour le garder"
 msgstr "Déjà enregistré ; laisse vide pour le garder"
 
@@ -375,6 +396,9 @@ msgstr "Démarrage et panne"
 
 msgid "Démarre"
 msgstr "Démarre"
+
+msgid "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
+msgstr "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
 
 msgid "Dépôt des modules sur GitHub"
 msgstr "Dépôt des modules sur GitHub"
@@ -445,6 +469,9 @@ msgstr "Enregistrer"
 msgid "Entrer"
 msgstr "Entrer"
 
+msgid "Entrée ligne"
+msgstr "Entrée ligne"
+
 msgid "Erreur {status} de l’appareil."
 msgstr "Erreur {status} de l’appareil."
 
@@ -483,6 +510,9 @@ msgstr "Garder l’historique sur l’appareil"
 
 msgid "Haut-parleur"
 msgstr "Haut-parleur"
+
+msgid "Haut-parleur de la musique"
+msgstr "Haut-parleur de la musique"
 
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
@@ -537,6 +567,9 @@ msgstr "La dernière exécution a échoué ; le détail est dans Conversations."
 
 msgid "La mise à jour a échoué."
 msgstr "La mise à jour a échoué."
+
+msgid "La voix et les notifications restent sur le haut-parleur principal."
+msgstr "La voix et les notifications restent sur le haut-parleur principal."
 
 msgid "Laisse-le désactivé si le texte vient de n’importe qui, comme un courriel : un message piégé pourrait faire agir l’assistant."
 msgstr "Laisse-le désactivé si le texte vient de n’importe qui, comme un courriel : un message piégé pourrait faire agir l’assistant."
@@ -727,6 +760,9 @@ msgstr "Moment"
 msgid "Mot ajouté. Enregistre pour l’utiliser."
 msgstr "Mot ajouté. Enregistre pour l’utiliser."
 
+msgid "Mot de passe du dossier"
+msgstr "Mot de passe du dossier"
+
 msgid "Mot de réveil"
 msgstr "Mot de réveil"
 
@@ -753,6 +789,9 @@ msgstr "Nom"
 
 msgid "Nom de l’appareil"
 msgstr "Nom de l’appareil"
+
+msgid "Nom de l’entrée ligne"
+msgstr "Nom de l’entrée ligne"
 
 msgid "Non pris en charge"
 msgstr "Non pris en charge"
@@ -787,11 +826,17 @@ msgstr "Outil"
 msgid "Outils offerts au modèle"
 msgstr "Outils offerts au modèle"
 
+msgid "Ouvert, compte « media ». Sous Windows : \\\\{host}.local\\media. Sur un Mac ou sous Linux : smb://{host}.local/media."
+msgstr "Ouvert, compte « media ». Sous Windows : \\\\{host}.local\\media. Sur un Mac ou sous Linux : smb://{host}.local/media."
+
 msgid "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
 msgstr "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
 
 msgid "Ouvrir SSH"
 msgstr "Ouvrir SSH"
+
+msgid "Ouvrir le dossier sur le réseau de la maison"
+msgstr "Ouvrir le dossier sur le réseau de la maison"
 
 msgid "Ouvrir le menu"
 msgstr "Ouvrir le menu"
@@ -801,6 +846,9 @@ msgstr "Où se fait le travail"
 
 msgid "Pages de widgets"
 msgstr "Pages de widgets"
+
+msgid "Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste."
+msgstr "Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste."
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
@@ -817,6 +865,12 @@ msgstr "Pilote"
 msgid "Place accordée, en Mo"
 msgstr "Place accordée, en Mo"
 
+msgid "Place, en gigaoctets"
+msgstr "Place, en gigaoctets"
+
+msgid "Platine"
+msgstr "Platine"
+
 msgid "Plein jour"
 msgstr "Plein jour"
 
@@ -828,6 +882,9 @@ msgstr "Pour dépanner l’appareil en ligne de commande, en tant que root. Lais
 
 msgid "Pour les essayer, ouvre Réglages > Son sur l’écran."
 msgstr "Pour les essayer, ouvre Réglages > Son sur l’écran."
+
+msgid "Pour une radio ou une entrée ligne. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "Pour une radio ou une entrée ligne. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
 
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Prend le relais si le modèle principal est en panne."
@@ -882,6 +939,9 @@ msgstr "Recherche en cours…"
 
 msgid "Rechercher une mise à jour"
 msgstr "Rechercher une mise à jour"
+
+msgid "Reconnaître les morceaux sans titre"
+msgstr "Reconnaître les morceaux sans titre"
 
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
@@ -1162,6 +1222,9 @@ msgstr "Un widget masqué reste disponible dans les conversations."
 msgid "Une par ligne. Il n’y a pas de mot de passe."
 msgstr "Une par ligne. Il n’y a pas de mot de passe."
 
+msgid "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
+msgstr "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
+
 msgid "Utiliser un modèle de repli"
 msgstr "Utiliser un modèle de repli"
 
@@ -1329,11 +1392,17 @@ msgid_plural "{n} étapes"
 msgstr[0] "{n} étape"
 msgstr[1] "{n} étapes"
 
+msgid "{size} Go"
+msgstr "{size} Go"
+
 msgid "{spent} utilisés. Seul ce module lit ces données."
 msgstr "{spent} utilisés. Seul ce module lit ces données."
 
 msgid "{used} Mo sur {total} Mo"
 msgstr "{used} Mo sur {total} Mo"
+
+msgid "{used} pris sur {limit}."
+msgstr "{used} pris sur {limit}."
 
 msgid "À"
 msgstr "À"
@@ -1382,6 +1451,9 @@ msgstr "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ic
 
 msgid "Éteindre l’écran"
 msgstr "Éteindre l’écran"
+
+msgid "Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."
+msgstr "Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."
 
 msgid "à garder des données sur l’appareil, {storage} Mo au plus"
 msgstr "à garder des données sur l’appareil, {storage} Mo au plus"

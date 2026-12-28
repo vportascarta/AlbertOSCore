@@ -105,6 +105,7 @@ impl Provider for Modules {
                 live: track.live || track.genre == Some(Genre::Radio),
                 genre: track.genre,
                 chapters: track.chapters,
+                remote: None,
                 origin: Some(track.id)
                     .filter(|id| !id.is_empty())
                     .map(|item| Origin {

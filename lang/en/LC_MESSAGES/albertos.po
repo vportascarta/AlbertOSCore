@@ -145,6 +145,9 @@ msgstr "Allow: {title}"
 msgid "BIOS"
 msgstr "BIOS"
 
+msgid "Bluetooth indisponible"
+msgstr "Bluetooth unavailable"
+
 msgid "Bonjour, voici ma voix."
 msgstr "Hello, this is my voice."
 
@@ -204,6 +207,9 @@ msgstr "What to remind, short: “Take out the trash”"
 
 msgid "Certificat de l'administration indisponible"
 msgstr "Administration certificate unavailable"
+
+msgid "Cet appareil ne répond pas. Est-il allumé et tout près ?"
+msgstr "This device is not responding. Is it on and close by?"
 
 msgid "Cet appareil ne se règle pas d’ici"
 msgstr "This device can’t be set up from here"
@@ -367,6 +373,9 @@ msgstr "Recording too long"
 msgid "Entre le code affiché à l'écran"
 msgstr "Enter the code shown on the screen"
 
+msgid "Entrée ligne"
+msgstr "Line input"
+
 msgid "Entrées"
 msgstr "Inputs"
 
@@ -466,6 +475,9 @@ msgstr "The update on the USB drive isn’t signed for this device."
 msgid "La notification « {title} »"
 msgstr "The notification “{title}”"
 
+msgid "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
+msgstr "The folder's space cannot be limited on this device: it stays closed."
+
 msgid "La tâche n’a pas abouti : {message}"
 msgstr "The task failed: {message}"
 
@@ -481,8 +493,17 @@ msgstr "Starts a timer, shown with its countdown. For a duration: “ten minutes
 msgid "Langue"
 msgstr "Language"
 
+msgid "Le Bluetooth a refusé la demande"
+msgstr "Bluetooth refused the request"
+
+msgid "Le Bluetooth est éteint ou absent"
+msgstr "Bluetooth is off or missing"
+
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "The code must have at least 6 letters or digits, without accents"
+
+msgid "Le dossier ne s’est pas ouvert."
+msgstr "The folder did not open."
 
 msgid "Le décodeur ne démarre pas"
 msgstr "The decoder does not start"
@@ -547,6 +568,15 @@ msgstr "The model does not download: check the connection"
 msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
 msgstr "The model received is not the expected one: it was deleted"
 
+msgid "Le mot de passe du dossier partagé doit avoir au moins 8 signes"
+msgstr "The shared folder password must have at least 8 characters"
+
+msgid "Le mot de passe est trop court."
+msgstr "The password is too short."
+
+msgid "Le mot de passe n’a pas été enregistré."
+msgstr "The password was not saved."
+
 msgid "Le média ne répond pas"
 msgstr "The media does not respond"
 
@@ -609,6 +639,9 @@ msgstr "Software"
 
 msgid "L’adresse des mises à jour doit commencer par http:// ou https://"
 msgstr "The update address must start with http:// or https://"
+
+msgid "L’association a été refusée"
+msgstr "Pairing was refused"
 
 msgid "Magasin de modules injoignable"
 msgstr "The module store cannot be reached"
@@ -1054,6 +1087,12 @@ msgstr "no timer or reminder number {id}"
 msgid "aucun média dans ce dossier"
 msgstr "no media in this folder"
 
+msgid "aucun téléphone n’est relié"
+msgstr "no phone is connected"
+
+msgid "aucune entrée ligne n’est choisie dans les réglages"
+msgstr "no line input is chosen in the settings"
+
 msgid "aucune source où chercher"
 msgstr "no source to search"
 
@@ -1471,6 +1510,9 @@ msgstr "the module stopped"
 msgid "le service a fermé la connexion"
 msgstr "the service closed the connection"
 
+msgid "le téléphone n'a pas obéi"
+msgstr "the phone did not obey"
+
 msgid "lecture interrompue"
 msgstr "playback interrupted"
 
@@ -1639,6 +1681,12 @@ msgstr "unknown page. The pages are: {names}"
 msgid "par défaut"
 msgstr "default"
 
+msgid "pochette non gardée"
+msgstr "cover not saved"
+
+msgid "pochettes en ligne indisponibles"
+msgstr "online covers unavailable"
+
 msgid "port de l'administration pris, nouvel essai"
 msgstr "admin port in use, trying again"
 
@@ -1674,6 +1722,9 @@ msgstr "media search failed"
 
 msgid "recherche impossible dans le journal"
 msgstr "log search failed"
+
+msgid "reconnaissance des titres refusée"
+msgstr "song recognition refused"
 
 msgid "relance impossible"
 msgstr "restart failed"
@@ -1752,6 +1803,9 @@ msgstr "reconnecting"
 
 msgid "septembre"
 msgstr "September"
+
+msgid "service Bluetooth demandé"
+msgstr "Bluetooth service requested"
 
 msgid "seul un minuteur ou un rappel se repousse"
 msgstr "only a timer or a reminder can be snoozed"

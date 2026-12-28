@@ -601,7 +601,8 @@ impl View {
                 let now = state.get_media();
                 let watched = state.get_media_open() && now.kind != MediaKind::Sound;
                 let film =
-                    now.kind == MediaKind::Film && !now.live && now.step == MediaStep::Playing;
+                    now.kind == MediaKind::Film && !now.live && now.step == MediaStep::Playing
+                        || state.get_media_slides();
                 if !watched || !film && calm > WATCH {
                     window.global::<Logic>().invoke_leave_media();
                 }

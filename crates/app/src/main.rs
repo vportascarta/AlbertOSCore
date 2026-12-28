@@ -13,7 +13,7 @@ use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
-use albertos::{media, notices, past, screen, settings, sound, system, update, zoom};
+use albertos::{bluetooth, media, notices, past, screen, settings, sound, system, update, zoom};
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
 use albertos_core::config::data_folder;
@@ -286,6 +286,7 @@ fn connect(
     notices::connect(window, control, commands);
     sound::connect(window, control, commands);
     media::connect(window, control);
+    bluetooth::connect(window, control);
     let (weak, shown, control) = (window.as_weak(), Rc::clone(&view), control.clone());
     slint::spawn_local(async move {
         while let Some(event) = events.recv().await {

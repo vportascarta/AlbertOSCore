@@ -4,6 +4,9 @@
 //! fois et y additionne les sons, chacun sur sa [voie](Lane) et à son volume. La musique
 //! baisse d'elle-même quand l'assistant écoute ou parle.
 //!
+//! La musique peut sortir sur un autre haut-parleur. Chaque carte a alors sa sortie, ouverte et
+//! refermée à part, et la musique y baisse aussi quand l'assistant parle sur la première.
+//!
 //! La sortie s'ouvre au premier son et se referme après quelques secondes de silence. Un
 //! fil s'en charge : ouvrir une carte prend du temps, et elle se débranche.
 
@@ -11,6 +14,7 @@ mod convert;
 mod mix;
 mod output;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -52,13 +56,25 @@ impl Shared {
     }
 }
 
-/// Referme la sortie avec le dernier mélangeur.
-struct Handle(Arc<Shared>);
+/// Les deux sorties, refermées avec le dernier mélangeur.
+struct Handle {
+    main: Arc<Shared>,
+    music: Arc<Shared>,
+    /// Vrai si la musique a sa propre carte.
+    apart: AtomicBool,
+    /// Nom ALSA actuel d'un haut-parleur choisi.
+    resolve: Resolve,
+}
+
+/// Donne le nom actuel d'un périphérique choisi.
+type Resolve = Arc<dyn Fn(&str) -> String + Send + Sync>;
 
 impl Drop for Handle {
     fn drop(&mut self) {
-        self.0.lock().closed = true;
-        self.0.changed.notify_all();
+        for shared in [&self.main, &self.music] {
+            shared.lock().closed = true;
+            shared.changed.notify_all();
+        }
     }
 }
 
@@ -80,47 +96,81 @@ impl Mixer {
     /// Joue sur le haut-parleur de `config`. À chaque ouverture, `resolve` donne le nom
     /// ALSA actuel du périphérique choisi.
     #[must_use]
-    pub fn new(config: Audio, resolve: impl Fn(&str) -> String + Send + 'static) -> Self {
-        Self::with(
-            config,
+    pub fn new(config: Audio, resolve: impl Fn(&str) -> String + Send + Sync + 'static) -> Self {
+        let resolve: Resolve = Arc::new(resolve);
+        let card = || {
+            let resolve = Arc::clone(&resolve);
             Card {
-                resolve: Box::new(resolve),
-            },
-        )
+                resolve: Box::new(move |chosen| resolve(chosen)),
+            }
+        };
+        Self::with(config, card(), card(), Arc::clone(&resolve))
     }
 
     /// Ne fait aucun bruit, mais garde le rythme d'un vrai haut-parleur.
     #[must_use]
     pub fn silent(config: Audio) -> Self {
-        Self::with(config, Silent)
+        Self::with(config, Silent, Silent, Arc::new(str::to_owned))
     }
 
-    fn with(config: Audio, output: impl Output) -> Self {
-        let shared = Arc::new(Shared {
-            state: Mutex::new(State {
-                mix: Mix::new(config),
-                broken: None,
-                delay: Duration::ZERO,
-                closed: false,
-            }),
-            changed: Condvar::new(),
-        });
-        let kept = Arc::clone(&shared);
-        std::thread::spawn(move || keep(&kept, output));
+    fn with(config: Audio, main: impl Output, music: impl Output, resolve: Resolve) -> Self {
+        let spoken = Arc::<AtomicBool>::default();
+        let apart = AtomicBool::new(is_apart(&config, &resolve));
+        let handle = Handle {
+            main: start(Mix::new(config.clone(), Arc::clone(&spoken), true), main),
+            music: start(Mix::new(config, spoken, false), music),
+            apart,
+            resolve,
+        };
         Self {
-            handle: Arc::new(Handle(shared)),
+            handle: Arc::new(handle),
         }
     }
 
-    fn shared(&self) -> &Shared {
-        &self.handle.0
+    /// Sortie de cette voie.
+    fn shared(&self, lane: Lane) -> &Arc<Shared> {
+        if lane == Lane::Music && self.handle.apart.load(Ordering::Relaxed) {
+            &self.handle.music
+        } else {
+            &self.handle.main
+        }
     }
 
-    /// Change les volumes tout de suite, et le haut-parleur s'il est différent.
-    pub fn set_config(&self, config: Audio) {
-        self.shared().lock().mix.set_volumes(config);
-        self.shared().changed.notify_all();
+    /// Change les volumes tout de suite, et les haut-parleurs s'ils sont différents. Un son en
+    /// cours continue sur le nouveau.
+    pub fn set_config(&self, config: &Audio) {
+        let apart = is_apart(config, &self.handle.resolve);
+        self.handle.apart.store(apart, Ordering::Relaxed);
+        for shared in [&self.handle.main, &self.handle.music] {
+            shared.lock().mix.set_volumes(config.clone());
+            shared.changed.notify_all();
+        }
     }
+}
+
+/// Vrai si la musique a sa carte à elle : une carte n'accepte qu'un programme, et les deux
+/// choix peuvent désigner la même.
+fn is_apart(config: &Audio, resolve: &Resolve) -> bool {
+    config.music_apart
+        && !config.music_output.is_empty()
+        && config.music_output != config.output
+        && resolve(&config.music_output) != resolve(&config.output)
+}
+
+/// Lance le fil d'une sortie.
+fn start(mix: Mix, output: impl Output) -> Arc<Shared> {
+    let shared = Arc::new(Shared {
+        state: Mutex::new(State {
+            mix,
+            broken: None,
+            delay: Duration::ZERO,
+            closed: false,
+        }),
+        changed: Condvar::new(),
+    });
+    let kept = Arc::clone(&shared);
+    std::thread::spawn(move || keep(&kept, output));
+    shared
 }
 
 #[async_trait]
@@ -134,9 +184,13 @@ impl Speaker for Mixer {
             return Ok(());
         };
         let mut converter = Converter::new(format)?;
-        let track = Track::new(self, lane);
+        let mut track = Track::new(self.shared(lane), lane);
         let mut next = Some((format, first));
         while let Some((format, chunk)) = next {
+            // Un autre haut-parleur a été choisi : la musique y continue.
+            if !Arc::ptr_eq(&track.shared, self.shared(lane)) {
+                track = Track::new(self.shared(lane), lane);
+            }
             if format != converter.format() {
                 track.give(&converter.finish()).await?;
                 converter = Converter::new(format)?;
@@ -149,54 +203,57 @@ impl Speaker for Mixer {
     }
 
     fn attend(&self, busy: bool) {
-        self.shared().lock().mix.set_attentive(busy);
+        for shared in [&self.handle.main, &self.handle.music] {
+            shared.lock().mix.set_attentive(busy);
+        }
     }
 }
 
 /// Un son en cours ; l'abandonner le coupe.
-struct Track<'a> {
-    mixer: &'a Mixer,
+struct Track {
+    shared: Arc<Shared>,
     id: u64,
     moved: Arc<Notify>,
 }
 
-impl Drop for Track<'_> {
+impl Drop for Track {
     fn drop(&mut self) {
         // Déjà fini, il n'est plus dans le mélange.
-        self.mixer.shared().lock().mix.cut(self.id);
+        self.shared.lock().mix.cut(self.id);
     }
 }
 
-impl<'a> Track<'a> {
-    fn new(mixer: &'a Mixer, lane: Lane) -> Self {
+impl Track {
+    fn new(shared: &Arc<Shared>, lane: Lane) -> Self {
         let moved = Arc::new(Notify::new());
-        let id = mixer.shared().lock().mix.add(lane, Arc::clone(&moved));
-        mixer.shared().changed.notify_all();
-        Self { mixer, id, moved }
+        let shared = Arc::clone(shared);
+        let id = shared.lock().mix.add(lane, Arc::clone(&moved));
+        shared.changed.notify_all();
+        Self { shared, id, moved }
     }
 
     /// Ajoute `frames`, en attendant qu'il y ait de la place.
     async fn give(&self, frames: &[Frame]) -> Result<(), Error> {
         for block in frames.chunks(BLOCK) {
             self.wait(|progress| *progress != Progress::Full).await?;
-            self.mixer.shared().lock().mix.push(self.id, block);
+            self.shared.lock().mix.push(self.id, block);
         }
         Ok(())
     }
 
     /// Attend que tout ait été entendu.
     async fn finish(&self) -> Result<(), Error> {
-        self.mixer.shared().lock().mix.end(self.id);
+        self.shared.lock().mix.end(self.id);
         self.wait(|progress| *progress == Progress::Done).await?;
         // La carte garde encore les derniers blocs.
-        let delay = self.mixer.shared().lock().delay;
+        let delay = self.shared.lock().delay;
         tokio::time::sleep(delay).await;
         Ok(())
     }
 
     async fn wait(&self, ready: impl Fn(&Progress) -> bool + Send) -> Result<(), Error> {
         loop {
-            let progress = self.mixer.shared().lock().mix.progress(self.id);
+            let progress = self.shared.lock().mix.progress(self.id);
             if let Progress::Failed(detail) = progress {
                 return Err(
                     Error::provider(tr!("Le haut-parleur est indisponible")).with_source(detail)
@@ -308,7 +365,7 @@ fn broken(shared: &Arc<Shared>) -> output::Broken {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::AtomicUsize;
     use std::time::Instant;
 
     use tokio::time::timeout;
@@ -346,6 +403,10 @@ mod tests {
         }
     }
 
+    fn mixer(config: Audio, bench: Bench) -> Mixer {
+        Mixer::with(config, bench.clone(), bench, Arc::new(str::to_owned))
+    }
+
     fn config(output: &str) -> Audio {
         Audio {
             output: output.to_owned(),
@@ -365,7 +426,7 @@ mod tests {
     #[tokio::test]
     async fn plusieurs_sons_sur_une_seule_sortie() {
         let bench = Bench::default();
-        let mixer = Mixer::with(config("default"), bench.clone());
+        let mixer = mixer(config("default"), bench.clone());
         let start = Instant::now();
         let (long, short) = tokio::join!(
             mixer.play(Lane::Test, tone(600)),
@@ -384,28 +445,28 @@ mod tests {
 
     #[tokio::test]
     async fn abandonner_un_son_le_coupe() {
-        let mixer = Mixer::with(config("default"), Bench::default());
+        let mixer = mixer(config("default"), Bench::default());
         let cut = timeout(
             Duration::from_millis(200),
             mixer.play(Lane::Voice, tone(5_000)),
         );
         assert!(cut.await.is_err(), "le son devait durer");
         tokio::time::sleep(Duration::from_millis(200)).await;
-        assert!(mixer.shared().lock().mix.is_empty());
+        assert!(mixer.handle.main.lock().mix.is_empty());
     }
 
     #[tokio::test]
     async fn une_panne_se_dit_et_se_repare() {
         let bench = Bench::default();
-        let mixer = Mixer::with(config("absent"), bench.clone());
+        let mixer = mixer(config("absent"), bench.clone());
         let limit = Duration::from_secs(3);
         for wrong in ["absent", "fragile"] {
-            mixer.set_config(config(wrong));
+            mixer.set_config(&config(wrong));
             let result = timeout(limit, mixer.play(Lane::Voice, tone(1_000))).await;
             let error = result.unwrap().unwrap_err();
             assert_eq!(error.message(), "Le haut-parleur est indisponible");
         }
-        mixer.set_config(config("default"));
+        mixer.set_config(&config("default"));
         let result = timeout(limit, mixer.play(Lane::Voice, tone(100))).await;
         result.unwrap().unwrap();
     }
@@ -413,13 +474,54 @@ mod tests {
     #[tokio::test]
     async fn change_de_haut_parleur_pendant_un_son() {
         let bench = Bench::default();
-        let mixer = Mixer::with(config("default"), bench.clone());
+        let mixer = mixer(config("default"), bench.clone());
         let change = async {
             tokio::time::sleep(Duration::from_millis(100)).await;
-            mixer.set_config(config("autre"));
+            mixer.set_config(&config("autre"));
         };
         let (played, ()) = tokio::join!(mixer.play(Lane::Voice, tone(500)), change);
         played.unwrap();
         assert_eq!(bench.opened.load(Ordering::Relaxed), 2);
+    }
+
+    #[tokio::test]
+    async fn la_musique_a_sa_propre_sortie() {
+        let (voice, music) = (Bench::default(), Bench::default());
+        let apart = |music_output: &str| Audio {
+            music_apart: true,
+            music_output: music_output.to_owned(),
+            ..config("emeet")
+        };
+        let mixer = Mixer::with(
+            apart("emeet"),
+            voice.clone(),
+            music.clone(),
+            Arc::new(str::to_owned),
+        );
+        let opened = |bench: &Bench| bench.opened.load(Ordering::Relaxed);
+        // La même carte ne s'ouvre qu'une fois.
+        mixer.play(Lane::Music, tone(100)).await.unwrap();
+        assert_eq!((opened(&voice), opened(&music)), (1, 0));
+        // La musique passe sur l'autre sans s'arrêter ; la voix reste où elle est.
+        let song = async {
+            let (sender, audio) = mpsc::channel(1);
+            let give = async move {
+                for _ in 0..10 {
+                    let sound = [0_u8, 32].repeat(100 * 16);
+                    sender.send((AudioFormat::MIC, sound)).await.unwrap();
+                }
+            };
+            tokio::join!(mixer.play(Lane::Music, audio), give).0
+        };
+        let change = async {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            mixer.set_config(&apart("chaîne"));
+            mixer.play(Lane::Voice, tone(200)).await
+        };
+        let (song, spoken) = tokio::join!(song, change);
+        song.unwrap();
+        spoken.unwrap();
+        assert_eq!((opened(&voice), opened(&music)), (1, 1));
+        assert!(*music.loudest.lock().unwrap() > 1_000);
     }
 }

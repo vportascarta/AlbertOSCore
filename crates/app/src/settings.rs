@@ -213,7 +213,11 @@ fn show_brightness(window: &MainWindow) {
 fn fill(window: &MainWindow, control: &Control, section: Section) {
     let state = window.global::<State>();
     match section {
-        Section::Widgets | Section::Themes | Section::Time | Section::Sound => {}
+        Section::Widgets
+        | Section::Themes
+        | Section::Time
+        | Section::Sound
+        | Section::Bluetooth => {}
         Section::Screen => {
             if state.get_os()
                 && let Err(error) = screen::look_at_brightness(&Helper::default())

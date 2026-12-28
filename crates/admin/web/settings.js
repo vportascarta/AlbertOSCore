@@ -402,15 +402,30 @@ export function voice(root) {
     const options = known.some(([id]) => id === current) ? known : [...known, [current, t("{current} (absent)", { current })]];
     return choice(label, current, options, (value) => set(["audio", part], value));
   };
-  api("GET", "/api/device").then(({ inputs, outputs }) => devices.replaceChildren(
+  // La sortie de la musique ne se choisit que si elle est à part.
+  const music = h("div", { class: "wa-stack" });
+  const drawMusic = (outputs) => music.replaceChildren(...[
+    toggle(["audio", "music_apart"], t("Autre sortie pour la musique"), t("La voix et les notifications restent sur le haut-parleur principal."), () => {
+      if (get(["audio", "music_apart"]) && !get(["audio", "music_output"])) set(["audio", "music_output"], "default");
+      drawMusic(outputs);
+    }),
+    get(["audio", "music_apart"]) && offer("music_output", t("Haut-parleur de la musique"), outputs),
+  ].filter(Boolean));
+  const line = (inputs) => [
+    choice(t("Entrée ligne"), get(["audio", "line_input"]), [["", t("Aucune")], ...inputs.filter(([id]) => id !== "default" && id !== get(["audio", "input"]))], (id) => set(["audio", "line_input"], id), { hint: t("Une platine ou un téléviseur, à choisir ensuite dans la page Média.") }),
+    field(["audio", "line_name"], t("Nom de l’entrée ligne"), { maxlength: 40, placeholder: t("Platine") }),
+  ];
+  api("GET", "/api/device").then(({ inputs, outputs }) => { drawMusic(outputs); devices.replaceChildren(
     offer("output", t("Haut-parleur"), outputs),
     field(["audio", "output_volume"], t("Volume général"), { type: "number", min: 20, max: 100, step: 5, hint: t("En pourcentage, 20 au moins pour que les minuteurs s’entendent.") }, PERCENT),
     field(["audio", "voice_volume"], t("Voix d’Albert"), { type: "number", min: 0, max: 100, step: 5, hint: t("Part du volume général, en pourcentage.") }, PERCENT),
     field(["audio", "notice_volume"], t("Notifications"), { type: "number", min: 0, max: 100, step: 5, hint: t("Un minuteur s’entend toujours, même à zéro.") }, PERCENT),
     field(["audio", "music_volume"], t("Musique"), { type: "number", min: 0, max: 100, step: 5, hint: t("Elle baisse seule quand Albert écoute ou parle.") }, PERCENT),
+    music,
     offer("input", t("Micro"), inputs),
     field(["audio", "input_volume"], t("Sensibilité du micro"), { type: "number", min: 0, max: 100, step: 5, hint: t("En pourcentage. 50 garde le son tel qu’il arrive.") }, PERCENT),
-    h("p", { class: "about" }, t("Pour les essayer, ouvre Réglages > Son sur l’écran.")))).catch((error) => say(error.message, true));
+    ...line(inputs),
+    h("p", { class: "about" }, t("Pour les essayer, ouvre Réglages > Son sur l’écran."))); }).catch((error) => say(error.message, true));
   root.append(
     heading(t("Voix"), t("Dans l’appareil, par un serveur de ton réseau, ou par un service en ligne.")),
     h("wa-tab-group", {},
@@ -834,6 +849,7 @@ export function device(root) {
   }, start(name), label);
   const read = async () => {
     const now = await api("GET", "/api/device");
+    if (os) showShare(now.share);
     const { update } = now, view = JSON.stringify([update, now.version, saved.update.url]);
     if (view !== shown) {
       shown = view;
@@ -858,11 +874,28 @@ export function device(root) {
   };
   const settings = h("div", { class: "wa-stack" });
   const system = h("div", { class: "wa-stack wa-gap-l" });
+  const share = h("div", { class: "wa-stack wa-gap-s", role: "status" });
+  const size = (kilos) => t("{size} Go", { size: (kilos / 1048576).toLocaleString(locale, { maximumFractionDigits: 1 }) });
+  const showShare = ({ open, limit, used, message, host }) => {
+    const lines = message ? [h("p", { class: "about" }, message)] : !open ? [] : [
+      h("p", {}, t("Ouvert, compte « media ». Sous Windows : \\\\{host}.local\\media. Sur un Mac ou sous Linux : smb://{host}.local/media.", { host })),
+      h("p", { class: "about" }, t("{used} pris sur {limit}.", { used: size(used), limit: size(limit) })),
+    ];
+    if (share.textContent !== lines.map((line) => line.textContent).join("")) share.replaceChildren(...lines);
+  };
   // L'horloge et SSH appartiennent à l'image complète ; sur un ordinateur, seul le fuseau compte.
   const drawSystem = () => system.replaceChildren(...[
     group(os ? t("Date et heure") : t("Fuseau horaire"), null,
       choice(t("Fuseau horaire"), draft.clock.zone, [["", t("Celui du système")], ...Intl.supportedValuesOf("timeZone").map((zone) => [zone, zone.replaceAll("_", " ")])], (zone) => set(["clock", "zone"], zone)),
       os && toggle(["clock", "automatic"], t("Régler l’heure automatiquement"), t("L’appareil demande l’heure exacte sur Internet. Pour la régler à la main, utilise l’écran."))),
+    group(t("Compléments en ligne"), t("Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."),
+      toggle(["online", "covers"], t("Chercher les pochettes manquantes"), t("Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste.")),
+      toggle(["online", "recognize"], t("Reconnaître les morceaux sans titre"), t("Pour une radio ou une entrée ligne. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."))),
+    os && group(t("Dossier partagé"), t("Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."),
+      toggle(["share", "enabled"], t("Ouvrir le dossier sur le réseau de la maison")),
+      secret(["share", "password"], t("Mot de passe du dossier"), t("Au moins 8 signes. Le compte s’appelle « media ».")),
+      field(["share", "limit"], t("Place, en gigaoctets"), { type: "number", min: 0, max: 99999, hint: t("0 : la moitié du disque libre au moment de l’ouverture.") }, { read: String, write: (text) => Math.max(0, Math.round(Number(text) || 0)) }),
+      share),
     os && group(t("Accès SSH"), t("Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."),
       toggle(["ssh", "enabled"], t("Ouvrir SSH")),
       field(["ssh", "keys"], t("Clés publiques autorisées"), { tag: "wa-textarea", rows: 3, resize: "auto", placeholder: "ssh-ed25519 AAAA… moi@poste", hint: t("Une par ligne. Il n’y a pas de mot de passe.") })),

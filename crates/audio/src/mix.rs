@@ -2,6 +2,7 @@
 
 use std::collections::VecDeque;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use albertos_core::config::Audio;
 use albertos_core::voice::Lane;
@@ -64,11 +65,18 @@ pub struct Mix {
     duck: f32,
     /// Dernière panne, pour les sons qu'elle a arrêtés.
     failure: Option<(u64, String)>,
+    /// Vrai si quelqu'un parle ou si un minuteur sonne, sur l'une ou l'autre des sorties.
+    spoken: Arc<AtomicBool>,
+    /// Vrai pour la sortie qui porte la voix.
+    leads: bool,
 }
 
 impl Mix {
     /// Commence sans aucun son.
-    pub fn new(volumes: Audio) -> Self {
+    ///
+    /// `spoken` est partagé par les deux sorties : la musique baisse sur l'une quand Albert
+    /// parle sur l'autre. Seule celle qui `leads` porte la voix, et le dit.
+    pub fn new(volumes: Audio, spoken: Arc<AtomicBool>, leads: bool) -> Self {
         Self {
             volumes,
             sources: Vec::new(),
@@ -76,6 +84,18 @@ impl Mix {
             attentive: false,
             duck: 1.0,
             failure: None,
+            spoken,
+            leads,
+        }
+    }
+
+    /// Dit aux deux sorties si quelqu'un parle ou si un minuteur sonne.
+    fn announce(&self) {
+        if self.leads {
+            let speaks =
+                |source: &Source| !source.cut && matches!(source.lane, Lane::Voice | Lane::Alarm);
+            let spoken = self.sources.iter().any(speaks);
+            self.spoken.store(spoken, Ordering::Relaxed);
         }
     }
 
@@ -86,7 +106,11 @@ impl Mix {
 
     /// Haut-parleur choisi.
     pub fn device(&self) -> &str {
-        &self.volumes.output
+        if self.leads {
+            &self.volumes.output
+        } else {
+            &self.volumes.music_output
+        }
     }
 
     /// Dit si l'assistant est occupé avec quelqu'un.
@@ -111,6 +135,7 @@ impl Mix {
             gain: None,
             moved,
         });
+        self.announce();
         self.next
     }
 
@@ -140,6 +165,7 @@ impl Mix {
         // Celui que personne n'a encore entendu n'a pas à s'éteindre.
         self.sources
             .retain(|source| !(source.cut && source.gain.is_none()));
+        self.announce();
     }
 
     /// Avancement du son `id`.
@@ -160,16 +186,13 @@ impl Mix {
         for source in self.sources.drain(..) {
             source.moved.notify_one();
         }
+        self.announce();
     }
 
     /// Remplit `out`, gauche et droite alternées.
     pub fn render(&mut self, out: &mut [i16]) {
         for pair in out.as_chunks_mut::<2>().0 {
-            let hidden = self.attentive
-                || self
-                    .sources
-                    .iter()
-                    .any(|source| !source.cut && matches!(source.lane, Lane::Voice | Lane::Alarm));
+            let hidden = self.attentive || self.spoken.load(Ordering::Relaxed);
             self.duck = if hidden {
                 (self.duck - DUCK).max(DUCKED)
             } else {
@@ -207,6 +230,7 @@ impl Mix {
             }
             !over && !silent
         });
+        self.announce();
     }
 }
 
@@ -267,7 +291,7 @@ mod tests {
 
     #[test]
     fn les_sons_se_superposent() {
-        let mut mix = Mix::new(volumes());
+        let mut mix = Mix::new(volumes(), Arc::default(), true);
         hold(&mut mix, Lane::Test, 0.25);
         assert!(close(after(&mut mix, 100), 0.25));
         hold(&mut mix, Lane::Notice, 0.5);
@@ -289,7 +313,7 @@ mod tests {
             (Lane::Notice, 0.0),
             (Lane::Music, 0.5),
         ] {
-            let mut mix = Mix::new(quiet.clone());
+            let mut mix = Mix::new(quiet.clone(), Arc::default(), true);
             hold(&mut mix, lane, 0.5);
             let heard = after(&mut mix, 100);
             assert!(close(heard, expected), "{lane:?} : {heard}");
@@ -302,14 +326,14 @@ mod tests {
         quiet.notice_volume = 0;
         // Le fichier de configuration s'écrit aussi à la main.
         quiet.output_volume = 0;
-        let mut mix = Mix::new(quiet);
+        let mut mix = Mix::new(quiet, Arc::default(), true);
         hold(&mut mix, Lane::Alarm, 1.0);
         assert!(close(after(&mut mix, 100), 0.04));
     }
 
     #[test]
     fn la_musique_s_efface_puis_revient() {
-        let mut mix = Mix::new(volumes());
+        let mut mix = Mix::new(volumes(), Arc::default(), true);
         hold(&mut mix, Lane::Music, 0.5);
         assert!(close(after(&mut mix, 100), 0.5));
         mix.set_attentive(true);
@@ -329,7 +353,7 @@ mod tests {
 
     #[test]
     fn un_volume_change_sans_saut() {
-        let mut mix = Mix::new(volumes());
+        let mut mix = Mix::new(volumes(), Arc::default(), true);
         hold(&mut mix, Lane::Test, 0.5);
         after(&mut mix, 10);
         mix.set_volumes(Audio {
@@ -342,7 +366,7 @@ mod tests {
 
     #[test]
     fn un_son_coupe_s_eteint_vite() {
-        let mut mix = Mix::new(volumes());
+        let mut mix = Mix::new(volumes(), Arc::default(), true);
         let id = hold(&mut mix, Lane::Voice, 0.5);
         after(&mut mix, 10);
         mix.cut(id);
@@ -358,7 +382,7 @@ mod tests {
 
     #[test]
     fn suit_l_avancement() {
-        let mut mix = Mix::new(volumes());
+        let mut mix = Mix::new(volumes(), Arc::default(), true);
         let id = mix.add(Lane::Voice, Arc::new(Notify::new()));
         assert_eq!(mix.progress(id), Progress::Ready);
         mix.push(id, &vec![[0.1; 2]; AHEAD]);

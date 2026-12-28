@@ -7,7 +7,7 @@ use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, WidgetName};
+use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, Share, WidgetName};
 use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
@@ -23,7 +23,7 @@ use albertos_core::volume::{Change, Target, Volumes};
 use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
 use albertos_host::{Gesture, Installed, Limits, Modules, Status};
-use albertos_i18n::{Language, set_language, tr};
+use albertos_i18n::{Language, mark, set_language, tr, translate};
 use albertos_local::{Engines, Entry, Library};
 use albertos_media::catalog::Catalog;
 use albertos_media::decoder::Decoder;
@@ -37,8 +37,10 @@ use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 
 use crate::audio::{Alsa, Direction, devices};
+use crate::bluetooth::Bluetooth;
 use crate::helper::Helper;
 use crate::history::{History, Item};
+use crate::line::LineIn;
 use crate::{hardware, layout, local, screen, shelf, ssh, store, system, update};
 
 struct Inner {
@@ -55,6 +57,7 @@ struct Inner {
     engines: Engines,
     /// Décodeur et lecteur des médias.
     studio: Studio,
+    bluetooth: Bluetooth,
     journal: Journal,
     identity: Identity,
     database: Database,
@@ -165,6 +168,7 @@ impl Control {
                 audio,
                 library: Library::new(folder.join("voice")),
                 engines: Engines::new(),
+                bluetooth: start_bluetooth(&studio.catalog),
                 studio,
                 journal,
                 identity: Identity::open(folder)?,
@@ -176,6 +180,7 @@ impl Control {
             }),
         };
         control.relate(&volumes, &pages);
+        control.inner.bluetooth.set(config.bluetooth, &config.name);
         if let Err(error) = control.apply(&config) {
             tracing::error!(%error, "{}", tr!("réglage inutilisable"));
             control.emit(Event::Failure(error.message().to_owned()));
@@ -416,6 +421,18 @@ impl Control {
         Ok(level)
     }
 
+    /// Dossier des données d'AlbertOS.
+    #[must_use]
+    pub fn folder(&self) -> &Path {
+        &self.inner.folder
+    }
+
+    /// Téléphones et enceintes.
+    #[must_use]
+    pub fn bluetooth(&self) -> &Bluetooth {
+        &self.inner.bluetooth
+    }
+
     /// Modèles de la voix dans l'appareil.
     #[must_use]
     pub fn library(&self) -> &Library {
@@ -601,6 +618,7 @@ impl Control {
     }
 
     fn store(&self, config: Config) {
+        self.inner.bluetooth.set(config.bluetooth, &config.name);
         *self
             .inner
             .config
@@ -756,6 +774,7 @@ impl Backend for Control {
             outputs: devices(Direction::Output),
             brightness: screen::brightness(&Helper::default()),
             update: update::status(&Helper::default()),
+            share: share(&Helper::default()),
             mode: system::mode(),
         }
     }
@@ -887,6 +906,32 @@ fn followed(traces: &Conversations, time: u64, items: &[Item]) -> Vec<u64> {
         .collect()
 }
 
+/// Messages écrits par `albertos-system`, traduits à la lecture.
+const _: [&str; 4] = [
+    mark!("Le mot de passe est trop court."),
+    mark!("La place du dossier ne se limite pas sur cet appareil : il reste fermé."),
+    mark!("Le mot de passe n’a pas été enregistré."),
+    mark!("Le dossier ne s’est pas ouvert."),
+];
+
+/// Ce que le système dit du dossier partagé.
+fn share(helper: &Helper) -> Share {
+    // La place prise change sans que personne ne le demande : la réponse servira au prochain
+    // passage. Sans service, il n'y a pas de dossier.
+    drop(helper.ask("share-status", &[]));
+    let report = helper.read("share");
+    let size = |key: &str| report.get(key).parse().unwrap_or(0);
+    let name = helper.read("hostname");
+    let host = Some(name.get("shown")).filter(|host| !host.is_empty());
+    Share {
+        open: report.get("open") == "yes",
+        limit: size("limit"),
+        used: size("used"),
+        message: translate(report.get("message")).to_owned(),
+        host: host.unwrap_or("albertos").to_owned(),
+    }
+}
+
 /// Transmet au système ce qui vient de changer et qu'il est seul à pouvoir faire.
 fn tell_system(before: &Config, after: &Config) -> Result<(), Error> {
     let helper = Helper::default();
@@ -897,6 +942,23 @@ fn tell_system(before: &Config, after: &Config) -> Result<(), Error> {
     if before.clock.automatic != after.clock.automatic {
         let automatic = if after.clock.automatic { "yes" } else { "no" };
         helper.ask("clock", &[("automatic", automatic)])?;
+    }
+    if before.share != after.share {
+        let password = after.share.password.reveal();
+        // Le compte de ce mot de passe ouvre tout le dossier, à toute la maison.
+        if after.share.enabled && password.chars().count() < 8 {
+            return Err(Error::config(tr!(
+                "Le mot de passe du dossier partagé doit avoir au moins 8 signes"
+            )));
+        }
+        let enabled = if after.share.enabled { "yes" } else { "no" };
+        let limit = after.share.limit.to_string();
+        let fields = [
+            ("enabled", enabled),
+            ("password", password),
+            ("limit", limit.as_str()),
+        ];
+        helper.ask("share", &fields)?;
     }
     let brightness = after.display.brightness;
     if before.display.brightness != brightness && brightness > 0 {
@@ -950,6 +1012,7 @@ fn studio(folder: &Path, database: Database, audio: &Alsa, modules: &Modules) ->
         Mode::App => own.join("fichiers"),
     };
     catalog.add(Arc::new(Folder::new(files)));
+    catalog.add(Arc::new(LineIn(audio.clone())));
     catalog.add(Arc::new(modules.clone()));
     let studio = Studio {
         decoder,
@@ -958,6 +1021,22 @@ fn studio(folder: &Path, database: Database, audio: &Alsa, modules: &Modules) ->
     };
     modules.set_studio(studio.clone());
     studio
+}
+
+/// Prépare le Bluetooth. Sur un ordinateur, c'est l'affaire de son système.
+fn start_bluetooth(catalog: &Catalog) -> Bluetooth {
+    let bluetooth = Bluetooth::default();
+    if system::mode() == Mode::Os {
+        catalog.add(Arc::new(bluetooth.clone()));
+        let (bluetooth, catalog) = (bluetooth.clone(), catalog.clone());
+        tokio::spawn(async move {
+            match zbus::Connection::system().await {
+                Ok(bus) => bluetooth.run(bus, catalog).await,
+                Err(error) => tracing::warn!(%error, "{}", tr!("Bluetooth indisponible")),
+            }
+        });
+    }
+    bluetooth
 }
 
 fn set_aside(folder: &Path) {

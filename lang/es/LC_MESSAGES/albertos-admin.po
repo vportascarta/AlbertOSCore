@@ -7,6 +7,9 @@ msgstr ""
 msgid ", en pause"
 msgstr ", en pausa"
 
+msgid "0 : la moitié du disque libre au moment de l’ouverture."
+msgstr "0: la mitad del disco libre al abrirla."
+
 msgid "API audio compatible OpenAI"
 msgstr "API de audio compatible con OpenAI"
 
@@ -124,6 +127,9 @@ msgstr "Asistente"
 msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 msgstr "Al menos 6 letras o cifras, sin acentos. Las mayúsculas no cuentan."
 
+msgid "Au moins 8 signes. Le compte s’appelle « media »."
+msgstr "Al menos 8 caracteres. La cuenta se llama «media»."
+
 msgid "Aucun"
 msgstr "Ninguno"
 
@@ -147,6 +153,9 @@ msgstr "Ningún intercambio"
 
 msgid "Aucun échange ne correspond"
 msgstr "Ningún intercambio coincide"
+
+msgid "Aucune"
+msgstr "Ninguna"
 
 msgid "Aucune conversation"
 msgstr "Ninguna conversación"
@@ -174,6 +183,9 @@ msgstr "Autorizar este módulo"
 
 msgid "Autre service compatible OpenAI"
 msgstr "Otro servicio compatible con OpenAI"
+
+msgid "Autre sortie pour la musique"
+msgstr "Otra salida para la música"
 
 msgid "Autres hôtes permis"
 msgstr "Otros hosts permitidos"
@@ -256,6 +268,9 @@ msgstr "Carga"
 msgid "Chercher"
 msgstr "Buscar"
 
+msgid "Chercher les pochettes manquantes"
+msgstr "Buscar las carátulas que faltan"
+
 msgid "Chercher plus loin"
 msgstr "Buscar más atrás"
 
@@ -279,6 +294,9 @@ msgstr "Código"
 
 msgid "Code d’accès"
 msgstr "Código de acceso"
+
+msgid "Compléments en ligne"
+msgstr "Complementos en línea"
 
 msgid "Comportement"
 msgstr "Comportamiento"
@@ -367,6 +385,9 @@ msgstr "De ellos, {cached} MB de archivos en caché, que se liberan si hace falt
 msgid "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
 msgstr "Carpeta donde se publican las versiones. Se comprueba la firma de cada una."
 
+msgid "Dossier partagé"
+msgstr "Carpeta compartida"
+
 msgid "Déjà enregistré ; laisse vide pour le garder"
 msgstr "Ya guardada; déjala vacía para conservarla"
 
@@ -375,6 +396,9 @@ msgstr "Arranque y fallo"
 
 msgid "Démarre"
 msgstr "Arrancando"
+
+msgid "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
+msgstr "Deja música, fotos y vídeos desde un ordenador: aparecen en la página Multimedia, en «Mis archivos»."
 
 msgid "Dépôt des modules sur GitHub"
 msgstr "Repositorio de los módulos en GitHub"
@@ -445,6 +469,9 @@ msgstr "Guardar"
 msgid "Entrer"
 msgstr "Entrar"
 
+msgid "Entrée ligne"
+msgstr "Entrada de línea"
+
 msgid "Erreur {status} de l’appareil."
 msgstr "Error {status} del dispositivo."
 
@@ -483,6 +510,9 @@ msgstr "Conservar el historial en el dispositivo"
 
 msgid "Haut-parleur"
 msgstr "Altavoz"
+
+msgid "Haut-parleur de la musique"
+msgstr "Altavoz de la música"
 
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Debe saber llamar a herramientas y estar ya descargado en Ollama."
@@ -537,6 +567,9 @@ msgstr "La última ejecución ha fallado; el detalle está en Conversaciones."
 
 msgid "La mise à jour a échoué."
 msgstr "La actualización ha fallado."
+
+msgid "La voix et les notifications restent sur le haut-parleur principal."
+msgstr "La voz y las notificaciones siguen en el altavoz principal."
 
 msgid "Laisse-le désactivé si le texte vient de n’importe qui, comme un courriel : un message piégé pourrait faire agir l’assistant."
 msgstr "Déjalo desactivado si el texto puede venir de cualquiera, como un correo: un mensaje malicioso podría hacer actuar al asistente."
@@ -727,6 +760,9 @@ msgstr "Momento"
 msgid "Mot ajouté. Enregistre pour l’utiliser."
 msgstr "Palabra añadida. Guarda para usarla."
 
+msgid "Mot de passe du dossier"
+msgstr "Contraseña de la carpeta"
+
 msgid "Mot de réveil"
 msgstr "Palabra de activación"
 
@@ -753,6 +789,9 @@ msgstr "Nombre"
 
 msgid "Nom de l’appareil"
 msgstr "Nombre del dispositivo"
+
+msgid "Nom de l’entrée ligne"
+msgstr "Nombre de la entrada de línea"
 
 msgid "Non pris en charge"
 msgstr "No compatible"
@@ -787,11 +826,17 @@ msgstr "Herramienta"
 msgid "Outils offerts au modèle"
 msgstr "Herramientas ofrecidas al modelo"
 
+msgid "Ouvert, compte « media ». Sous Windows : \\\\{host}.local\\media. Sur un Mac ou sous Linux : smb://{host}.local/media."
+msgstr "Abierta, cuenta «media». En Windows: \\\\{host}.local\\media. En un Mac o en Linux: smb://{host}.local/media."
+
 msgid "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
 msgstr "Abre el micrófono sin tocar la pantalla. La escucha se queda en tu casa."
 
 msgid "Ouvrir SSH"
 msgstr "Abrir SSH"
+
+msgid "Ouvrir le dossier sur le réseau de la maison"
+msgstr "Abrir la carpeta en la red de casa"
 
 msgid "Ouvrir le menu"
 msgstr "Abrir el menú"
@@ -801,6 +846,9 @@ msgstr "Dónde se hace el trabajo"
 
 msgid "Pages de widgets"
 msgstr "Páginas de widgets"
+
+msgid "Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste."
+msgstr "Con MusicBrainz y Cover Art Archive, usando el título y el artista."
 
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Habla al dispositivo o escríbele una petición: cada paso aparecerá aquí."
@@ -817,6 +865,12 @@ msgstr "Controlador"
 msgid "Place accordée, en Mo"
 msgstr "Espacio asignado, en MB"
 
+msgid "Place, en gigaoctets"
+msgstr "Espacio, en gigabytes"
+
+msgid "Platine"
+msgstr "Tocadiscos"
+
 msgid "Plein jour"
 msgstr "Pleno día"
 
@@ -828,6 +882,9 @@ msgstr "Para reparar el dispositivo desde la línea de comandos, como root. Déj
 
 msgid "Pour les essayer, ouvre Réglages > Son sur l’écran."
 msgstr "Para probarlos, abre Ajustes > Sonido en la pantalla."
+
+msgid "Pour une radio ou une entrée ligne. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "Para una radio o una entrada de línea. Una huella de ocho segundos se envía a Shazam, sin acuerdo oficial: el servicio puede dejar de responder."
 
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Toma el relevo si el modelo principal falla."
@@ -882,6 +939,9 @@ msgstr "Buscando…"
 
 msgid "Rechercher une mise à jour"
 msgstr "Buscar actualizaciones"
+
+msgid "Reconnaître les morceaux sans titre"
+msgstr "Reconocer las canciones sin título"
 
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Reinicia para usarla. Si no aguanta, el dispositivo vuelve solo a la versión actual."
@@ -1162,6 +1222,9 @@ msgstr "Un widget oculto sigue disponible en las conversaciones."
 msgid "Une par ligne. Il n’y a pas de mot de passe."
 msgstr "Una por línea. No hay contraseña."
 
+msgid "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
+msgstr "Un tocadiscos o un televisor, que luego se elige en la página Multimedia."
+
 msgid "Utiliser un modèle de repli"
 msgstr "Usar un modelo de reserva"
 
@@ -1329,11 +1392,17 @@ msgid_plural "{n} étapes"
 msgstr[0] "{n} paso"
 msgstr[1] "{n} pasos"
 
+msgid "{size} Go"
+msgstr "{size} GB"
+
 msgid "{spent} utilisés. Seul ce module lit ces données."
 msgstr "{spent} usados. Solo este módulo lee estos datos."
 
 msgid "{used} Mo sur {total} Mo"
 msgstr "{used} MB de {total} MB"
+
+msgid "{used} pris sur {limit}."
+msgstr "{used} ocupados de {limit}."
 
 msgid "À"
 msgstr "A"
@@ -1382,6 +1451,9 @@ msgstr "¿Apagar el dispositivo? Para volver a encenderlo, pulsa su botón. Hast
 
 msgid "Éteindre l’écran"
 msgstr "Apagar la pantalla"
+
+msgid "Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."
+msgstr "Apagados al principio: estos servicios saben lo que escuchas. Nada viene nunca del micrófono."
 
 msgid "à garder des données sur l’appareil, {storage} Mo au plus"
 msgstr "guardar datos en el dispositivo, {storage} MB como máximo"

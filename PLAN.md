@@ -853,6 +853,8 @@ interface media {
 
 #### 18.6 Dossier partagé et photos
 
+**Écrit le 27 décembre 2026 :** Samba isolé (`albertos-partage.service`), un compte `media`, SMB 3 seulement, port 445 et annonce ouverts avec lui, limite par quota de projet ext4, diaporama. Un appareil en service reçoit le quota au démarrage suivant ; sans lui, le dossier reste fermé. **Reste :** l'essai depuis Windows et macOS.
+
 **Décidé le 27 décembre 2026 :** `/data/media` reçoit de la musique, des photos et des vidéos, déposées depuis un ordinateur par SMB. « Ouvrir » ne montre que ce dossier. Un module n'y a pas accès : il ouvre une adresse du réseau.
 
 - **Fermé par défaut,** ouvert dans l'administration, comme SSH. Un compte et un mot de passe propres au partage, jamais d'invité ni de SMB 1 ; le port 445 n'est ouvert que pendant ce temps.
@@ -869,6 +871,8 @@ interface media {
 
 #### 18.7 Vidéo
 
+**Écrit le 27 décembre 2026,** essayé avec un film de 640 × 360 : 25 images par seconde, tenues. Le son règle l'horloge et une image en retard est sautée (`crates/media/src/reel.rs`). **Mesuré avant d'écrire :** les images passent par la socket, au plus 1280 × 720 à 30 par seconde ; la mémoire partagée n'est pas nécessaire. **Reste :** la charge sur le mini PC, et une caméra H.264 en direct.
+
 - **Plein écran (demandé) :** le bouton de la vue photo sert aussi à la vidéo ; à essayer dans les trois tailles.
 - **Chapitres (demandé et fait pour le son le 27 décembre 2026) :** ils prennent la place de la liste de lecture sous la carte ; toucher un chapitre y va, et des encoches les montrent sur l'avancement. Ceux d'un fichier (MP3, M4B, MP4, MKV) sont lus par `ffmpeg`, dans le core. Ceux d'un balado (`<podcast:chapters>`, un JSON à part) sont lus par son module, qui les donne dans `resolve`, champ `chapters`. « Suivant » et « précédent » passent d'un chapitre à l'autre, au doigt comme à la voix, puis d'un média à l'autre.
 - **Images :** réduites par `ffmpeg` à la taille affichée, puis passées par mémoire partagée. À 720p et 30 images par seconde, c'est plus de 100 Mo par seconde, trop pour une socket.
@@ -877,6 +881,8 @@ interface media {
 - **À mesurer sur le mini PC,** dont l'écran est dessiné par le processeur : 360p, 720p et 1080p, pendant qu'Albert transcrit. Si c'est trop, moins d'images par seconde, puis le décodage par la puce graphique (`libva`, `intel-mediadriver`), qui demande d'ouvrir `/dev/dri` au programme isolé.
 
 #### 18.8 Autre sortie
+
+**Écrit le 27 décembre 2026 :** une seconde sortie dans le mélangeur ; la musique passe de l'une à l'autre sans s'arrêter, et baisse sur la sienne quand Albert parle sur l'autre. Le réglage est dans Réglages > Son et dans l'administration, pas dans la page Média. **Reste :** les deux cartes du mini PC.
 
 **Décidé le 27 décembre 2026 :** la musique peut jouer sur un autre haut-parleur que la voix et les notifications, par exemple une chaîne en USB ou une télé en HDMI. Dans Réglages > Son, un interrupteur « Autre sortie pour la musique », éteint au départ ; allumé, il montre la liste des haut-parleurs, avec un essai. Éteint, la musique suit la sortie normale, et le dernier choix est retenu. La page Média donne le même réglage ; il change sans arrêter la chanson.
 
@@ -887,6 +893,8 @@ interface media {
 
 #### 18.9 Entrée ligne
 
+**Écrit le 27 décembre 2026.** La vitesse est corrigée de trois pour mille au plus, sans claquement. Le retard est d'environ un quart de seconde, celui du mélangeur : sans effet pour une platine, visible pour un téléviseur. **Reste :** un vrai branchement.
+
 - **Une source comme les autres :** « Entrée ligne », dans la page Média et à la voix. Elle ne s'ouvre que si on la choisit, et la page montre qu'elle est ouverte : c'est aussi une prise de micro.
 - **Réglages > Son :** quelle entrée, son nom (« Platine ») et son niveau. Celle du micro d'Albert n'est pas proposée, car une carte n'accepte qu'un programme.
 - **Rien n'est gardé ni transcrit :** le son va droit au mélangeur.
@@ -894,6 +902,8 @@ interface media {
 - **À vérifier :** que la prise du mini PC accepte un niveau de ligne ; sinon, une petite carte USB.
 
 #### 18.10 Bluetooth
+
+**Écrit le 27 décembre 2026,** sans aucune puce pour l'essayer : BlueALSA donne le son du téléphone comme un périphérique ALSA (`/etc/asound.conf`), et `crates/app/src/bluetooth.rs` parle à BlueZ par D-Bus. L'enceinte reliée devient un haut-parleur de plus. La pochette du téléphone n'est pas reprise. **Reste :** tout l'essai réel.
 
 La voie retenue pour les services comme Spotify, car le téléphone joue n'importe lequel sur l'appareil, sans clé ni compte.
 
@@ -907,6 +917,8 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 - **À essayer :** la puce, les pochettes d'un téléphone Android et d'un iPhone, et le son quand le Wi-Fi, sur la même puce, travaille beaucoup.
 
 #### 18.11 Pochettes en ligne
+
+**Écrit le 27 décembre 2026.** L'empreinte réécrite en Rust reconnaît un vrai morceau de FIP en moins d'une seconde, avec le vrai nom du programme. La pochette est celle de l'album officiel qui revient le plus souvent dans MusicBrainz ; à égalité, aucune. AcoustID, pour les fichiers sans titre, n'est pas fait.
 
 **Décidé le 27 décembre 2026 :** une option, éteinte par défaut, cherche la pochette par artiste et titre, par exemple dans MusicBrainz et Cover Art Archive. Le réglage dit qu'un service externe apprend ainsi ce qu'on écoute. Dans le doute sur l'album, pas de pochette plutôt qu'une fausse. Les images trouvées sont gardées sur l'appareil, dans une place limitée.
 

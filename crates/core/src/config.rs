@@ -174,6 +174,16 @@ pub struct Audio {
     pub notice_volume: u8,
     /// Même chose pour la musique.
     pub music_volume: u8,
+    /// Vrai si la musique sort sur [`Audio::music_output`], et le reste sur l'autre.
+    pub music_apart: bool,
+    /// Haut-parleur de la musique, retenu même quand il ne sert pas.
+    pub music_output: String,
+    /// Périphérique ALSA de l'entrée ligne ; vide, il n'y en a pas.
+    pub line_input: String,
+    /// Nom de ce qui y est branché, comme « Platine » ; vide, « Entrée ligne ».
+    pub line_name: String,
+    /// Force de l'entrée ligne, de 0 à 100 ; 50 garde le son tel qu'il arrive.
+    pub line_volume: u8,
 }
 
 impl Audio {
@@ -192,6 +202,11 @@ impl Default for Audio {
             voice_volume: 100,
             notice_volume: 100,
             music_volume: 100,
+            music_apart: false,
+            music_output: String::new(),
+            line_input: String::new(),
+            line_name: String::new(),
+            line_volume: 50,
         }
     }
 }
@@ -553,6 +568,29 @@ pub struct Ssh {
     pub keys: String,
 }
 
+/// Dossier partagé avec les ordinateurs de la maison, fermé par défaut.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Share {
+    /// Ouvre le dossier.
+    pub enabled: bool,
+    /// Mot de passe du compte `media`, le seul.
+    pub password: Secret,
+    /// Place donnée au dossier, en gigaoctets ; 0, la moitié du disque libre.
+    pub limit: u32,
+}
+
+/// Services extérieurs qui complètent la page Média, éteints au départ : ils apprennent ce que
+/// l'on écoute.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Online {
+    /// Cherche les pochettes manquantes.
+    pub covers: bool,
+    /// Reconnaît les morceaux sans titre d'une radio ou d'une entrée.
+    pub recognize: bool,
+}
+
 /// Configuration complète.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -589,6 +627,12 @@ pub struct Config {
     pub clock: Clock,
     /// Accès de dépannage.
     pub ssh: Ssh,
+    /// Dossier partagé.
+    pub share: Share,
+    /// Compléments en ligne de la page Média.
+    pub online: Online,
+    /// Bluetooth allumé ; les appareils associés sont gardés par le système.
+    pub bluetooth: bool,
     /// Faux tant que l'accueil du premier démarrage n'est pas fini. Une
     /// configuration d'avant l'accueil n'y repasse pas.
     #[serde(default = "yes")]
@@ -622,6 +666,9 @@ impl Default for Config {
             notify: Notify::default(),
             clock: Clock::default(),
             ssh: Ssh::default(),
+            share: Share::default(),
+            online: Online::default(),
+            bluetooth: false,
             welcomed: false,
             admin: Admin::default(),
             modules: BTreeMap::new(),

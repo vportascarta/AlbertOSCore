@@ -67,8 +67,23 @@ msgstr "Dopo una risposta, ascolta di nuovo"
 msgid "Arrêter"
 msgstr "Ferma"
 
+msgid "Arrêter le diaporama"
+msgstr "Ferma la presentazione"
+
 msgid "Arrêter le téléchargement de {}"
 msgstr "Interrompi il download di {}"
+
+msgid "Associer"
+msgstr "Associa"
+
+msgid "Associer un téléphone"
+msgstr "Associa un telefono"
+
+msgid "Associer « {} » ?"
+msgstr "Associare «{}»?"
+
+msgid "Associé"
+msgstr "Associato"
 
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "Almeno 6 lettere o cifre. Protegge la pagina di amministrazione, da cui si configura tutto il resto."
@@ -112,11 +127,17 @@ msgstr "Aumenta: {}"
 msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
 msgstr "Autorizza un modulo nella pagina di amministrazione, o scegli i widget in Impostazioni."
 
+msgid "Autre sortie pour la musique"
+msgstr "Un'altra uscita per la musica"
+
 msgid "Avancement"
 msgstr "Avanzamento"
 
 msgid "Avancer de 30 secondes"
 msgstr "Avanti di 30 secondi"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
 
 msgid "Bonjour, je suis Albert."
 msgstr "Ciao, sono Albert."
@@ -133,11 +154,17 @@ msgstr "Questo dispositivo legge l'API {}. Una nuova versione mantiene le impost
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Questo dispositivo non si aggiorna da solo."
 
+msgid "Cet appareil n’a pas de Bluetooth, ou son service ne répond pas."
+msgstr "Questo dispositivo non ha il Bluetooth, o il suo servizio non risponde."
+
 msgid "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
 msgstr "Questo dispositivo non ha un Wi-Fi configurabile da qui."
 
 msgid "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
 msgstr "Questo dispositivo non ha il Wi-Fi e nessun cavo di rete è collegato o risponde. Collega un cavo Ethernet al tuo router: il passo successivo apparirà da solo."
+
+msgid "Cet appareil n’affiche pas de code. Accepte seulement si c’est le tien."
+msgstr "Questo dispositivo non mostra un codice. Accetta solo se è tuo."
 
 msgid "Cet écran est trop petit pour une autre taille d’affichage."
 msgstr "Questo schermo è troppo piccolo per altre dimensioni."
@@ -165,6 +192,9 @@ msgstr "Cerca reti"
 
 msgid "Chercher un média"
 msgstr "Cerca un contenuto"
+
+msgid "Chercher une enceinte"
+msgstr "Cerca una cassa"
 
 msgid "Chiffres et symboles"
 msgstr "Numeri e simboli"
@@ -232,6 +262,9 @@ msgstr "Conversazioni, notifiche ed errori. Senza suono, tutto appare comunque s
 msgid "Couleurs et animations"
 msgstr "Colori e animazioni"
 
+msgid "Couper"
+msgstr "Scollega"
+
 msgid "Couper le son"
 msgstr "Disattiva l'audio"
 
@@ -264,6 +297,9 @@ msgstr "Ascoltati di recente"
 
 msgid "Descendre {}"
 msgstr "Sposta giù {}"
+
+msgid "Diaporama"
+msgstr "Presentazione"
 
 msgid "Diminuer : {}"
 msgstr "Diminuisci: {}"
@@ -307,8 +343,14 @@ msgstr "Salva"
 msgid "Enregistré"
 msgstr "Salvata"
 
+msgid "Entrée ligne"
+msgstr "Ingresso di linea"
+
 msgid "Envoyer"
 msgstr "Invia"
+
+msgid "Essayer cette sortie"
+msgstr "Prova questa uscita"
 
 msgid "Essayer la voix"
 msgstr "Prova la voce"
@@ -334,6 +376,9 @@ msgstr "Chiudi"
 msgid "Fermer sans changer"
 msgstr "Chiudi senza modificare"
 
+msgid "Force de l’entrée ligne"
+msgstr "Livello dell'ingresso di linea"
+
 msgid "Fuseau horaire"
 msgstr "Fuso orario"
 
@@ -357,6 +402,9 @@ msgstr "Trascina i widget per spostarli"
 
 msgid "Haut-parleur"
 msgstr "Altoparlante"
+
+msgid "Haut-parleur de la musique"
+msgstr "Altoparlante della musica"
 
 msgid "Heure"
 msgstr "Ora"
@@ -409,11 +457,17 @@ msgstr "La data e l’ora sono quelle del computer."
 msgid "La mise à jour a échoué"
 msgstr "L’aggiornamento non è riuscito"
 
+msgid "La voix et les notifications restent sur le haut-parleur principal."
+msgstr "La voce e le notifiche restano sull'altoparlante principale."
+
 msgid "Laisser sonner minuteurs et rappels"
 msgstr "Lascia suonare timer e promemoria"
 
 msgid "Langue"
 msgstr "Lingua"
+
+msgid "Le même code doit s’afficher sur l’autre appareil."
+msgstr "Lo stesso codice deve apparire sull'altro dispositivo."
 
 msgid "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."
 msgstr "Il browser avviserà che il certificato non è riconosciuto: è normale, l’ha creato il dispositivo stesso. Scegli «Avanzate», poi «Continua»."
@@ -553,6 +607,9 @@ msgstr "Notifiche da leggere: {}"
 msgid "Ou branche un câble Ethernet : la suite s’affichera toute seule."
 msgstr "Oppure collega un cavo Ethernet: il passo successivo apparirà da solo."
 
+msgid "Oublier {}"
+msgstr "Dimentica {}"
+
 msgid "Ouvert"
 msgstr "Aperta"
 
@@ -619,11 +676,17 @@ msgstr "Parla"
 msgid "Pause"
 msgstr "Pausa"
 
+msgid "Pendant deux minutes, « {} » apparaît dans les réglages Bluetooth du téléphone. Choisis-le là-bas, puis confirme le code ici."
+msgstr "Per due minuti, «{}» appare nelle impostazioni Bluetooth del telefono. Sceglilo lì, poi conferma il codice qui."
+
 msgid "Plein écran"
 msgstr "Schermo intero"
 
 msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 msgstr "Più piccolo, lo schermo mostra più colonne di widget. Ogni numero di colonne conserva la sua disposizione."
+
+msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
+msgstr "Per riprodurre qui la musica di un telefono, o quella di qui su una cassa."
 
 msgid "Problème"
 msgstr "Problema"
@@ -649,6 +712,9 @@ msgstr "Ricerca in corso…"
 msgid "Rechercher une mise à jour"
 msgstr "Cerca aggiornamenti"
 
+msgid "Recherche…"
+msgstr "Ricerca…"
+
 msgid "Reconnexion"
 msgstr "Riconnessione"
 
@@ -666,6 +732,15 @@ msgstr "Riavviare il dispositivo? Torna in meno di un minuto."
 
 msgid "Redémarrer maintenant"
 msgstr "Riavvia ora"
+
+msgid "Refuser"
+msgstr "Rifiuta"
+
+msgid "Relier"
+msgstr "Collega"
+
+msgid "Relié"
+msgstr "Collegato"
 
 msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
 msgstr "Riporta il dispositivo allo stato di fabbrica. La versione del sistema resta la stessa."
@@ -778,8 +853,8 @@ msgstr "Sempre, fino a un silenzio"
 msgid "Tout effacer"
 msgstr "Elimina tutto"
 
-msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
-msgstr "Eliminare tutto? Impostazioni, conversazioni, token, moduli aggiunti, reti Wi-Fi e chiavi SSH andranno persi. Non c’è modo di recuperarli."
+msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
+msgstr "Eliminare tutto? Impostazioni, conversazioni, token, moduli aggiunti, file della cartella condivisa, reti Wi-Fi e chiavi SSH andranno persi. Non c’è modo di recuperarli."
 
 msgid "Tout effacer et redémarrer"
 msgstr "Elimina tutto e riavvia"
@@ -823,6 +898,9 @@ msgstr "Download della versione {}"
 msgid "Téléchargement…"
 msgstr "Download in corso…"
 
+msgid "Téléphones et enceintes"
+msgstr "Telefoni e casse"
+
 msgid "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
 msgstr "Un altro dispositivo ha già questo nome: questo risponde a {}. Scegline un altro."
 
@@ -844,6 +922,9 @@ msgstr "Mezz’ora più tardi"
 msgid "Une demi-heure plus tôt"
 msgstr "Mezz’ora prima"
 
+msgid "Une platine ou un téléviseur branché ici se choisit dans la page Média."
+msgstr "Un giradischi o un televisore collegato qui si sceglie nella pagina Media."
+
 msgid "Valider"
 msgstr "Conferma"
 
@@ -864,6 +945,9 @@ msgstr "Versione {} installata"
 
 msgid "Versions et accords"
 msgstr "Versioni e autorizzazioni"
+
+msgid "Visible…"
+msgstr "Visibile…"
 
 msgid "Voici ce que j’ai entendu."
 msgstr "Ecco che cosa ho sentito."
@@ -909,6 +993,9 @@ msgstr "{}. Scegli un altro dispositivo."
 
 msgid "À"
 msgstr "Alle"
+
+msgid "À portée"
+msgstr "A portata"
 
 msgid "À propos"
 msgstr "Informazioni"

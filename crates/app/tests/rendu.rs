@@ -22,8 +22,8 @@ use albertos_core::{Event, Phase, widget};
 use albertos_i18n::Language;
 use albertos_ui::{
     Card, Channel, EntryKind, Fact, FactGroup, Grip, Keys, Logic, MainWindow, ModuleRow,
-    NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel, SoundStep, State, Typing,
-    UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
+    NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel, SoundPort, SoundStep, State,
+    Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -1420,12 +1420,12 @@ fn accueil(bench: &Bench) {
     let chosen = Rc::new(RefCell::new(Vec::new()));
     bench.ui.global::<Logic>().on_choose_sound({
         let chosen = Rc::clone(&chosen);
-        move |input, index| chosen.borrow_mut().push((input, index))
+        move |port, index| chosen.borrow_mut().push((port, index))
     });
     bench.tap(500.0, 193.0);
     assert_ne!(bench.draw("accueil-son-liste", 800, 480), closed);
     bench.tap(500.0, 255.0);
-    assert_eq!(*chosen.borrow(), [(false, 1)]);
+    assert_eq!(*chosen.borrow(), [(SoundPort::Speaker, 1)]);
     bench.draw("accueil-son", 800, 480);
     regle_le_volume(bench);
     state.set_sound_step(SoundStep::Listening);

@@ -1,0 +1,140 @@
+import { ButtonIntent, ChoiceLabelPosition, ControlSize, ControlWidth, KitButton, KitIcon, KitIconButton, KitSpinner, KitSwitch, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { ActionButton } from "action.slint";
+import { Look } from "look.slint";
+import { BluetoothAction, BluetoothDevice, Logic, State } from "state.slint";
+
+component Note inherits Text {
+    color: KitThemeContext.current.text-secondary;
+    font-size: 15px;
+    wrap: word-wrap;
+}
+
+component DeviceRow inherits HorizontalLayout {
+    in property <BluetoothDevice> device;
+    min-height: 60px;
+    spacing: 16px;
+    VerticalLayout {
+        alignment: center;
+        KitIcon {
+            control-size: ControlSize.comfortable;
+            glyph: root.device.plays ? LucideIcons.speaker() : LucideIcons.smartphone();
+            ink: root.device.connected ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        min-width: 0px;
+        spacing: 2px;
+        Text { text: root.device.name; color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 500; overflow: elide; }
+        Text {
+            text: root.device.connected ? @tr("Relié") : root.device.paired ? @tr("Associé") : @tr("À portée");
+            color: KitThemeContext.current.text-secondary;
+            font-size: 14px;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        ActionButton {
+            glyph: root.device.connected ? LucideIcons.unlink() : LucideIcons.link();
+            label: root.device.connected ? @tr("Couper") : @tr("Relier");
+            disabled: State.bluetooth-busy;
+            activated => { Logic.bluetooth(root.device.connected ? BluetoothAction.part : BluetoothAction.join, root.device.path); }
+        }
+    }
+    if root.device.paired: VerticalLayout {
+        alignment: center;
+        KitIconButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.destructive;
+            glyph: LucideIcons.trash();
+            accessible-name: @tr("Oublier {}", root.device.name);
+            activated => { Logic.bluetooth(BluetoothAction.forget, root.device.path); }
+        }
+    }
+}
+
+// Contenu de Réglages > Bluetooth, à mettre dans un groupe.
+export component BluetoothPicker inherits VerticalLayout {
+    spacing: 14px;
+    if !State.bluetooth-available: Note { text: @tr("Cet appareil n’a pas de Bluetooth, ou son service ne répond pas."); }
+    if State.bluetooth-available: KitSwitch {
+        control-size: ControlSize.comfortable;
+        control-width: ControlWidth.fill;
+        label-position: ChoiceLabelPosition.start;
+        padding-inline: 0px;
+        checked: State.bluetooth-on;
+        label: @tr("Bluetooth");
+        description: @tr("Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte.");
+        activated => { Logic.bluetooth(BluetoothAction.power, ""); }
+    }
+    if State.bluetooth-on: HorizontalLayout {
+        alignment: start;
+        spacing: 12px;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
+            disabled: State.bluetooth-visible;
+            text: State.bluetooth-visible ? @tr("Visible…") : @tr("Associer un téléphone");
+            activated => { Logic.bluetooth(BluetoothAction.show, ""); }
+        }
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            disabled: State.bluetooth-searching;
+            text: State.bluetooth-searching ? @tr("Recherche…") : @tr("Chercher une enceinte");
+            activated => { Logic.bluetooth(BluetoothAction.search, ""); }
+        }
+    }
+    if State.bluetooth-on && State.bluetooth-visible: Note { text: @tr("Pendant deux minutes, « {} » apparaît dans les réglages Bluetooth du téléphone. Choisis-le là-bas, puis confirme le code ici.", State.device-name); }
+    if State.bluetooth-busy: HorizontalLayout { alignment: start; KitSpinner { } }
+    if State.bluetooth-message != "": Text {
+        text: State.bluetooth-message;
+        color: KitThemeContext.current.danger;
+        font-size: 15px;
+        wrap: word-wrap;
+    }
+    if State.bluetooth-on: VerticalLayout {
+        for device in State.bluetooth-devices: DeviceRow { device: device; }
+    }
+}
+
+// Le code à comparer passe devant tout : il n'attend pas une minute.
+export component BluetoothAsk inherits Rectangle {
+    background: #000000b0;
+    TouchArea { }
+    Rectangle {
+        width: min(520px, root.width - 2 * Look.margin);
+        height: content.preferred-height;
+        border-radius: 24px;
+        background: KitThemeContext.current.surface;
+        border-width: 1px;
+        border-color: KitThemeContext.current.border-strong;
+        content := VerticalLayout {
+            padding: 28px;
+            spacing: 16px;
+            Text {
+                text: @tr("Associer « {} » ?", State.bluetooth-guest);
+                color: KitThemeContext.current.text-primary;
+                font-size: 22px;
+                font-weight: 600;
+                wrap: word-wrap;
+            }
+            if State.bluetooth-code != "": Text {
+                text: State.bluetooth-code;
+                color: KitThemeContext.current.accent-ink;
+                font-size: 40px;
+                font-weight: 700;
+                letter-spacing: 6px;
+                horizontal-alignment: center;
+            }
+            Note { text: State.bluetooth-code != "" ? @tr("Le même code doit s’afficher sur l’autre appareil.") : @tr("Cet appareil n’affiche pas de code. Accepte seulement si c’est le tien."); }
+            HorizontalLayout {
+                spacing: 12px;
+                KitButton { control-size: ControlSize.comfortable; control-width: ControlWidth.fill; intent: ButtonIntent.secondary; text: @tr("Refuser"); activated => { Logic.bluetooth-answer(false); } }
+                KitButton { control-size: ControlSize.comfortable; control-width: ControlWidth.fill; intent: ButtonIntent.primary; text: @tr("Associer"); activated => { Logic.bluetooth-answer(true); } }
+            }
+        }
+    }
+}

@@ -67,8 +67,23 @@ msgstr "Après une réponse, écouter de nouveau"
 msgid "Arrêter"
 msgstr "Arrêter"
 
+msgid "Arrêter le diaporama"
+msgstr "Arrêter le diaporama"
+
 msgid "Arrêter le téléchargement de {}"
 msgstr "Arrêter le téléchargement de {}"
+
+msgid "Associer"
+msgstr "Associer"
+
+msgid "Associer un téléphone"
+msgstr "Associer un téléphone"
+
+msgid "Associer « {} » ?"
+msgstr "Associer « {} » ?"
+
+msgid "Associé"
+msgstr "Associé"
 
 msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
 msgstr "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
@@ -112,11 +127,17 @@ msgstr "Augmenter : {}"
 msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
 msgstr "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
 
+msgid "Autre sortie pour la musique"
+msgstr "Autre sortie pour la musique"
+
 msgid "Avancement"
 msgstr "Avancement"
 
 msgid "Avancer de 30 secondes"
 msgstr "Avancer de 30 secondes"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
 
 msgid "Bonjour, je suis Albert."
 msgstr "Bonjour, je suis Albert."
@@ -133,11 +154,17 @@ msgstr "Cet appareil lit l’API {}. Une nouvelle version garde les réglages du
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Cet appareil ne se met pas à jour lui-même."
 
+msgid "Cet appareil n’a pas de Bluetooth, ou son service ne répond pas."
+msgstr "Cet appareil n’a pas de Bluetooth, ou son service ne répond pas."
+
 msgid "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
 msgstr "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
 
 msgid "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
 msgstr "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
+
+msgid "Cet appareil n’affiche pas de code. Accepte seulement si c’est le tien."
+msgstr "Cet appareil n’affiche pas de code. Accepte seulement si c’est le tien."
 
 msgid "Cet écran est trop petit pour une autre taille d’affichage."
 msgstr "Cet écran est trop petit pour une autre taille d’affichage."
@@ -165,6 +192,9 @@ msgstr "Chercher les réseaux"
 
 msgid "Chercher un média"
 msgstr "Chercher un média"
+
+msgid "Chercher une enceinte"
+msgstr "Chercher une enceinte"
 
 msgid "Chiffres et symboles"
 msgstr "Chiffres et symboles"
@@ -232,6 +262,9 @@ msgstr "Conversations, notifications et erreurs. Sans son, tout s’affiche quan
 msgid "Couleurs et animations"
 msgstr "Couleurs et animations"
 
+msgid "Couper"
+msgstr "Couper"
+
 msgid "Couper le son"
 msgstr "Couper le son"
 
@@ -264,6 +297,9 @@ msgstr "Derniers écoutés"
 
 msgid "Descendre {}"
 msgstr "Descendre {}"
+
+msgid "Diaporama"
+msgstr "Diaporama"
 
 msgid "Diminuer : {}"
 msgstr "Diminuer : {}"
@@ -307,8 +343,14 @@ msgstr "Enregistrer"
 msgid "Enregistré"
 msgstr "Enregistré"
 
+msgid "Entrée ligne"
+msgstr "Entrée ligne"
+
 msgid "Envoyer"
 msgstr "Envoyer"
+
+msgid "Essayer cette sortie"
+msgstr "Essayer cette sortie"
 
 msgid "Essayer la voix"
 msgstr "Essayer la voix"
@@ -334,6 +376,9 @@ msgstr "Fermer"
 msgid "Fermer sans changer"
 msgstr "Fermer sans changer"
 
+msgid "Force de l’entrée ligne"
+msgstr "Force de l’entrée ligne"
+
 msgid "Fuseau horaire"
 msgstr "Fuseau horaire"
 
@@ -357,6 +402,9 @@ msgstr "Glisse les widgets pour les déplacer"
 
 msgid "Haut-parleur"
 msgstr "Haut-parleur"
+
+msgid "Haut-parleur de la musique"
+msgstr "Haut-parleur de la musique"
 
 msgid "Heure"
 msgstr "Heure"
@@ -409,11 +457,17 @@ msgstr "La date et l’heure sont celles de l’ordinateur."
 msgid "La mise à jour a échoué"
 msgstr "La mise à jour a échoué"
 
+msgid "La voix et les notifications restent sur le haut-parleur principal."
+msgstr "La voix et les notifications restent sur le haut-parleur principal."
+
 msgid "Laisser sonner minuteurs et rappels"
 msgstr "Laisser sonner minuteurs et rappels"
 
 msgid "Langue"
 msgstr "Langue"
+
+msgid "Le même code doit s’afficher sur l’autre appareil."
+msgstr "Le même code doit s’afficher sur l’autre appareil."
 
 msgid "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."
 msgstr "Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."
@@ -553,6 +607,9 @@ msgstr "Notifications à lire : {}"
 msgid "Ou branche un câble Ethernet : la suite s’affichera toute seule."
 msgstr "Ou branche un câble Ethernet : la suite s’affichera toute seule."
 
+msgid "Oublier {}"
+msgstr "Oublier {}"
+
 msgid "Ouvert"
 msgstr "Ouvert"
 
@@ -619,11 +676,17 @@ msgstr "Parler"
 msgid "Pause"
 msgstr "Pause"
 
+msgid "Pendant deux minutes, « {} » apparaît dans les réglages Bluetooth du téléphone. Choisis-le là-bas, puis confirme le code ici."
+msgstr "Pendant deux minutes, « {} » apparaît dans les réglages Bluetooth du téléphone. Choisis-le là-bas, puis confirme le code ici."
+
 msgid "Plein écran"
 msgstr "Plein écran"
 
 msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 msgstr "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
+
+msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
+msgstr "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
 
 msgid "Problème"
 msgstr "Problème"
@@ -649,6 +712,9 @@ msgstr "Recherche en cours…"
 msgid "Rechercher une mise à jour"
 msgstr "Rechercher une mise à jour"
 
+msgid "Recherche…"
+msgstr "Recherche…"
+
 msgid "Reconnexion"
 msgstr "Reconnexion"
 
@@ -666,6 +732,15 @@ msgstr "Redémarrer l’appareil ? Il revient en moins d’une minute."
 
 msgid "Redémarrer maintenant"
 msgstr "Redémarrer maintenant"
+
+msgid "Refuser"
+msgstr "Refuser"
+
+msgid "Relier"
+msgstr "Relier"
+
+msgid "Relié"
+msgstr "Relié"
 
 msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
 msgstr "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
@@ -778,8 +853,8 @@ msgstr "Toujours, jusqu’à un silence"
 msgid "Tout effacer"
 msgstr "Tout effacer"
 
-msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
-msgstr "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
+msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
+msgstr "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
 
 msgid "Tout effacer et redémarrer"
 msgstr "Tout effacer et redémarrer"
@@ -823,6 +898,9 @@ msgstr "Téléchargement de la version {}"
 msgid "Téléchargement…"
 msgstr "Téléchargement…"
 
+msgid "Téléphones et enceintes"
+msgstr "Téléphones et enceintes"
+
 msgid "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
 msgstr "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
 
@@ -844,6 +922,9 @@ msgstr "Une demi-heure plus tard"
 msgid "Une demi-heure plus tôt"
 msgstr "Une demi-heure plus tôt"
 
+msgid "Une platine ou un téléviseur branché ici se choisit dans la page Média."
+msgstr "Une platine ou un téléviseur branché ici se choisit dans la page Média."
+
 msgid "Valider"
 msgstr "Valider"
 
@@ -864,6 +945,9 @@ msgstr "Version {} installée"
 
 msgid "Versions et accords"
 msgstr "Versions et accords"
+
+msgid "Visible…"
+msgstr "Visible…"
 
 msgid "Voici ce que j’ai entendu."
 msgstr "Voici ce que j’ai entendu."
@@ -909,6 +993,9 @@ msgstr "{}. Choisis un autre périphérique."
 
 msgid "À"
 msgstr "À"
+
+msgid "À portée"
+msgstr "À portée"
 
 msgid "À propos"
 msgstr "À propos"

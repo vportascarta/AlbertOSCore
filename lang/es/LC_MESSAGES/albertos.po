@@ -145,6 +145,9 @@ msgstr "Autorizar: {title}"
 msgid "BIOS"
 msgstr "BIOS"
 
+msgid "Bluetooth indisponible"
+msgstr "Bluetooth no disponible"
+
 msgid "Bonjour, voici ma voix."
 msgstr "Hola, esta es mi voz."
 
@@ -204,6 +207,9 @@ msgstr "Lo que hay que recordar, breve: «Sacar la basura»"
 
 msgid "Certificat de l'administration indisponible"
 msgstr "Certificado de administración no disponible"
+
+msgid "Cet appareil ne répond pas. Est-il allumé et tout près ?"
+msgstr "Este dispositivo no responde. ¿Está encendido y cerca?"
 
 msgid "Cet appareil ne se règle pas d’ici"
 msgstr "Este dispositivo no se configura desde aquí"
@@ -367,6 +373,9 @@ msgstr "Grabación demasiado larga"
 msgid "Entre le code affiché à l'écran"
 msgstr "Introduce el código que muestra la pantalla"
 
+msgid "Entrée ligne"
+msgstr "Entrada de línea"
+
 msgid "Entrées"
 msgstr "Entradas"
 
@@ -466,6 +475,9 @@ msgstr "La actualización de la memoria USB no está firmada para este dispositi
 msgid "La notification « {title} »"
 msgstr "La notificación «{title}»"
 
+msgid "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
+msgstr "El espacio de la carpeta no se puede limitar en este dispositivo: sigue cerrada."
+
 msgid "La tâche n’a pas abouti : {message}"
 msgstr "La tarea no se ha completado: {message}"
 
@@ -481,8 +493,17 @@ msgstr "Inicia un temporizador, mostrado con su cuenta atrás. Para una duració
 msgid "Langue"
 msgstr "Idioma"
 
+msgid "Le Bluetooth a refusé la demande"
+msgstr "El Bluetooth rechazó la petición"
+
+msgid "Le Bluetooth est éteint ou absent"
+msgstr "El Bluetooth está apagado o no existe"
+
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "El código debe tener al menos 6 letras o cifras, sin acentos"
+
+msgid "Le dossier ne s’est pas ouvert."
+msgstr "La carpeta no se abrió."
 
 msgid "Le décodeur ne démarre pas"
 msgstr "El decodificador no arranca"
@@ -547,6 +568,15 @@ msgstr "El modelo no se descarga: comprueba la conexión"
 msgid "Le modèle reçu n’est pas celui attendu : il a été effacé"
 msgstr "El modelo recibido no es el esperado: se ha eliminado"
 
+msgid "Le mot de passe du dossier partagé doit avoir au moins 8 signes"
+msgstr "La contraseña de la carpeta compartida debe tener al menos 8 caracteres"
+
+msgid "Le mot de passe est trop court."
+msgstr "La contraseña es demasiado corta."
+
+msgid "Le mot de passe n’a pas été enregistré."
+msgstr "La contraseña no se guardó."
+
 msgid "Le média ne répond pas"
 msgstr "El contenido multimedia no responde"
 
@@ -609,6 +639,9 @@ msgstr "Software"
 
 msgid "L’adresse des mises à jour doit commencer par http:// ou https://"
 msgstr "La dirección de actualizaciones debe empezar por http:// o https://"
+
+msgid "L’association a été refusée"
+msgstr "La vinculación fue rechazada"
 
 msgid "Magasin de modules injoignable"
 msgstr "No se puede acceder a la tienda de módulos"
@@ -1054,6 +1087,12 @@ msgstr "ningún temporizador ni recordatorio con el número {id}"
 msgid "aucun média dans ce dossier"
 msgstr "ningún contenido en esta carpeta"
 
+msgid "aucun téléphone n’est relié"
+msgstr "ningún teléfono está conectado"
+
+msgid "aucune entrée ligne n’est choisie dans les réglages"
+msgstr "no hay ninguna entrada de línea elegida en los ajustes"
+
 msgid "aucune source où chercher"
 msgstr "ninguna fuente donde buscar"
 
@@ -1471,6 +1510,9 @@ msgstr "el módulo se ha detenido"
 msgid "le service a fermé la connexion"
 msgstr "el servicio ha cerrado la conexión"
 
+msgid "le téléphone n'a pas obéi"
+msgstr "el teléfono no obedeció"
+
 msgid "lecture interrompue"
 msgstr "reproducción interrumpida"
 
@@ -1639,6 +1681,12 @@ msgstr "página desconocida. Las páginas son: {names}"
 msgid "par défaut"
 msgstr "por defecto"
 
+msgid "pochette non gardée"
+msgstr "carátula no guardada"
+
+msgid "pochettes en ligne indisponibles"
+msgstr "carátulas en línea no disponibles"
+
 msgid "port de l'administration pris, nouvel essai"
 msgstr "puerto de la administración ocupado, nuevo intento"
 
@@ -1674,6 +1722,9 @@ msgstr "búsqueda de contenido fallida"
 
 msgid "recherche impossible dans le journal"
 msgstr "búsqueda imposible en el registro"
+
+msgid "reconnaissance des titres refusée"
+msgstr "reconocimiento de canciones rechazado"
 
 msgid "relance impossible"
 msgstr "reinicio imposible"
@@ -1752,6 +1803,9 @@ msgstr "reconectando"
 
 msgid "septembre"
 msgstr "septiembre"
+
+msgid "service Bluetooth demandé"
+msgstr "servicio Bluetooth solicitado"
 
 msgid "seul un minuteur ou un rappel se repousse"
 msgstr "solo se puede posponer un temporizador o un recordatorio"
