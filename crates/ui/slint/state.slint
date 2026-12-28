@@ -2,7 +2,38 @@ import { IconGlyph } from "@kit";
 import { Phase } from "look.slint";
 import { Card } from "cards.slint";
 
-export enum Page { home, talk, settings, welcome, history }
+export enum Page { home, talk, settings, welcome, history, media }
+export enum MediaKind { sound, photo, film }
+export enum MediaStep { opening, playing, paused, reconnecting, failed }
+export enum MediaOrder { toggle, toggle-sound, stop, next, previous, seek, mute, favorite }
+// Ce qui est ouvert dans la page Média.
+export struct MediaNow {
+    kind: MediaKind,
+    step: MediaStep,
+    title: string,
+    subtitle: string,
+    source: string,
+    picture: image,
+    pictured: bool,
+    // Couleur dominante de l'image.
+    glow: color,
+    live: bool,
+    // Raison d'un échec.
+    message: string,
+    // Part jouée, entre 0 et 1 ; -1 si la durée est inconnue.
+    part: float,
+    elapsed: string,
+    total: string,
+    has-next: bool,
+    has-previous: bool,
+    has-sound: bool,
+    muted: bool,
+    // Peut être un favori ; puis l'est.
+    savable: bool,
+    favorite: bool,
+}
+export struct MediaSource { id: string, title: string, glyph: IconGlyph }
+export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, glyph: IconGlyph }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 export enum Section { widgets, talk, notices, sound, voice, themes, screen, language, network, time, modules, update, about }
@@ -229,6 +260,27 @@ export global State {
     // Vrai pendant que l'on déplace les widgets.
     in property <bool> editing;
 
+    // Au premier plan de la page Média, puis le son, même derrière une photo.
+    in property <bool> media-open;
+    in property <MediaNow> media;
+    in property <bool> sound-open;
+    in property <MediaNow> sound;
+    // Cherche autre chose pendant que ça joue.
+    in-out property <bool> media-browsing;
+    in-out property <bool> media-full;
+    in property <[MediaSource]> media-sources;
+    in property <[MediaRow]> media-favorites;
+    in property <[MediaRow]> media-recent;
+    // Dossier montré : son chemin, vide à l'accueil, et son nom.
+    in property <string> media-path;
+    in property <string> media-place;
+    in property <[MediaRow]> media-rows;
+    in property <bool> media-more;
+    in property <bool> media-busy;
+    in property <string> media-message;
+    in property <bool> media-searchable;
+    in-out property <string> media-search;
+
     in property <[PastTalk]> past-talks;
     // Conversation relue ; sans titre, la liste est montrée.
     in property <string> past-title;
@@ -340,6 +392,19 @@ export global Logic {
     callback try-voice();
     // Cesse d'écouter le mot de réveil, ou recommence.
     callback pause-wake(paused: bool);
+
+    // Ordre donné au lecteur ; `value` est une part, ou 1 pour oui.
+    callback media(order: MediaOrder, value: float);
+    callback open-media();
+    callback leave-media();
+    // Montre les sources sans arrêter ce qui joue.
+    callback browse-media();
+    callback enter-source(id: string);
+    callback enter-folder(source: string, item: string, title: string);
+    callback leave-folder();
+    callback more-media();
+    callback search-media(text: string);
+    callback play-media(source: string, item: string);
 
     callback open-history();
     callback read-talk(id: string);

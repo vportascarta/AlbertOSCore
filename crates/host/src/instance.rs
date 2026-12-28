@@ -446,6 +446,7 @@ impl Host {
             cover_url: about.cover.unwrap_or_default(),
             title: about.title,
             subtitle: about.subtitle,
+            fallback: String::new(),
             live: about.live,
             origin: None,
         };

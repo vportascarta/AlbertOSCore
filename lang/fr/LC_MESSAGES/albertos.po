@@ -154,6 +154,9 @@ msgstr "Braise"
 msgid "Branchement"
 msgstr "Branchement"
 
+msgid "C'est fait, pour « {title} »."
+msgstr "C'est fait, pour « {title} »."
+
 msgid "Canal : {name} « {label} » {description}"
 msgstr "Canal : {name} « {label} » {description}"
 
@@ -214,6 +217,9 @@ msgstr "Cette conversation n’est plus gardée"
 msgid "Cette version n’a pas tenu au dernier essai."
 msgstr "Cette version n’a pas tenu au dernier essai."
 
+msgid "Cherche des médias et montre la liste, sans rien jouer."
+msgstr "Cherche des médias et montre la liste, sans rien jouer."
+
 msgid "Chiffrées, clé dans la puce TPM"
 msgstr "Chiffrées, clé dans la puce TPM"
 
@@ -258,6 +264,9 @@ msgstr "Client HTTP indisponible"
 
 msgid "Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »"
 msgstr "Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »"
+
+msgid "Commande le média ouvert. Le volume se règle par set_volume."
+msgstr "Commande le média ouvert. Le volume se règle par set_volume."
 
 msgid "Commandes"
 msgstr "Commandes"
@@ -306,6 +315,9 @@ msgstr "Dernier essai en échec, prochain {due}"
 
 msgid "Disque {name}"
 msgstr "Disque {name}"
+
+msgid "Dit ce qui est ouvert : titre, artiste ou station, et état."
+msgstr "Dit ce qui est ouvert : titre, artiste ou station, et état."
 
 msgid "Donne la date, l'heure et le fuseau horaire locaux."
 msgstr "Donne la date, l'heure et le fuseau horaire locaux."
@@ -426,6 +438,9 @@ msgstr "Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la pla
 
 msgid "JSON Wyoming invalide : {error}"
 msgstr "JSON Wyoming invalide : {error}"
+
+msgid "Joue ou ouvre une musique, une radio, une photo ou une vidéo. Pas pour une caméra."
+msgstr "Joue ou ouvre une musique, une radio, une photo ou une vidéo. Pas pour une caméra."
 
 msgid "L'appareil s'arrête"
 msgstr "L'appareil s'arrête"
@@ -598,6 +613,9 @@ msgstr "Magasin de modules injoignable"
 msgid "Manqué, prévu {due}"
 msgstr "Manqué, prévu {due}"
 
+msgid "Mes fichiers"
+msgstr "Mes fichiers"
+
 msgid "Mets AlbertOS à jour pour ce module : {id}"
 msgstr "Mets AlbertOS à jour pour ce module : {id}"
 
@@ -642,6 +660,9 @@ msgstr "Montre une page de widgets à l'écran, si la personne la demande."
 
 msgid "Moteur"
 msgstr "Moteur"
+
+msgid "Média"
+msgstr "Média"
 
 msgid "Média illisible"
 msgstr "Média illisible"
@@ -736,8 +757,14 @@ msgstr "Pilote"
 msgid "Plein jour"
 msgstr "Plein jour"
 
+msgid "Plusieurs médias correspondent, aucun n'est joué. Demande lequel, ou laisse la personne toucher la liste. "
+msgstr "Plusieurs médias correspondent, aucun n'est joué. Demande lequel, ou laisse la personne toucher la liste. "
+
 msgid "Pose un rappel, montré et lu à l'heure dite. Donne « time », ou « in_minutes » pour un délai. Si la personne ne dit pas quand, demande-le-lui."
 msgstr "Pose un rappel, montré et lu à l'heure dite. Donne « time », ou « in_minutes » pour un délai. Si la personne ne dit pas quand, demande-le-lui."
+
+msgid "Pour avancer ou reculer ; 30 sans précision"
+msgstr "Pour avancer ou reculer ; 30 sans précision"
 
 msgid "Premier mot après"
 msgstr "Premier mot après"
@@ -777,6 +804,12 @@ msgstr "Relié à la puce de la carte son"
 
 msgid "Rien n'est encore fait : cet outil attend que la personne touche le bouton à l'écran."
 msgstr "Rien n'est encore fait : cet outil attend que la personne touche le bouton à l'écran."
+
+msgid "Rien n'est ouvert."
+msgstr "Rien n'est ouvert."
+
+msgid "Rien à montrer ici."
+msgstr "Rien à montrer ici."
 
 msgid "Rouvre le micro après ta réponse. À appeler seulement si la personne doit continuer, par exemple pour dicter une liste ou jouer, et que tu ne poses pas de question."
 msgstr "Rouvre le micro après ta réponse. À appeler seulement si la personne doit continuer, par exemple pour dicter une liste ou jouer, et que tu ne poses pas de question."
@@ -829,6 +862,9 @@ msgstr "Son de {width} octets non géré"
 msgid "Sorties"
 msgstr "Sorties"
 
+msgid "Source, seulement si la personne la nomme"
+msgstr "Source, seulement si la personne la nomme"
+
 msgid "Système"
 msgstr "Système"
 
@@ -862,6 +898,15 @@ msgstr "Texte de la carte"
 msgid "Titre court"
 msgstr "Titre court"
 
+msgid "Titre, artiste ou station ; vide pour jouer la source elle-même"
+msgstr "Titre, artiste ou station ; vide pour jouer la source elle-même"
+
+msgid "Titre, artiste, station ou genre"
+msgstr "Titre, artiste, station ou genre"
+
+msgid "Touche ce que tu veux ouvrir"
+msgstr "Touche ce que tu veux ouvrir"
+
 msgid "Touche le bouton à l’écran pour confirmer."
 msgstr "Touche le bouton à l’écran pour confirmer."
 
@@ -870,6 +915,9 @@ msgstr "Transcription illisible"
 
 msgid "Trop d'essais. Attends {seconds} s."
 msgstr "Trop d'essais. Attends {seconds} s."
+
+msgid "Trouvé, sans rien jouer : "
+msgstr "Trouvé, sans rien jouer : "
 
 msgid "Tu m’as signalé : « {body} » Que peut-on faire ?"
 msgstr "Tu m’as signalé : « {body} » Que peut-on faire ?"
@@ -927,6 +975,9 @@ msgstr "Vérification du fichier, encore un instant"
 
 msgid "Widgets"
 msgstr "Widgets"
+
+msgid "action inconnue : {name}"
+msgstr "action inconnue : {name}"
 
 msgid "action inconnue : {other}"
 msgstr "action inconnue : {other}"
@@ -997,6 +1048,12 @@ msgstr "aucun minuteur ni rappel ne convient"
 msgid "aucun minuteur ni rappel numéro {id}"
 msgstr "aucun minuteur ni rappel numéro {id}"
 
+msgid "aucun média dans ce dossier"
+msgstr "aucun média dans ce dossier"
+
+msgid "aucune source où chercher"
+msgstr "aucune source où chercher"
+
 msgid "aujourd'hui à {hour}"
 msgstr "aujourd'hui à {hour}"
 
@@ -1033,6 +1090,9 @@ msgstr "ce fichier n'est pas un module WebAssembly"
 msgid "ce fichier n’est pas un module d’AlbertOS"
 msgstr "ce fichier n’est pas un module d’AlbertOS"
 
+msgid "ce fichier n’est plus là"
+msgstr "ce fichier n’est plus là"
+
 msgid "ce minuteur est terminé"
 msgstr "ce minuteur est terminé"
 
@@ -1054,11 +1114,20 @@ msgstr "ce module suit l’API {version}, trop récente : mets d’abord AlbertO
 msgid "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
 msgstr "ce module suit l’ancienne API {version} : installe sa nouvelle version, ses réglages restent"
 
+msgid "ce média ne peut pas être un favori"
+msgstr "ce média ne peut pas être un favori"
+
 msgid "ce média n’est plus ouvert"
 msgstr "ce média n’est plus ouvert"
 
 msgid "cette heure est déjà passée"
 msgstr "cette heure est déjà passée"
+
+msgid "cette source ne répond pas"
+msgstr "cette source ne répond pas"
+
+msgid "cette source n’est plus là"
+msgstr "cette source n’est plus là"
 
 msgid "champ « type » absent"
 msgstr "champ « type » absent"
@@ -1150,6 +1219,9 @@ msgstr "description du module illisible"
 msgid "dimanche"
 msgstr "dimanche"
 
+msgid "dis ce qu'il faut jouer"
+msgstr "dis ce qu'il faut jouer"
+
 msgid "donne « level » ou « change »"
 msgstr "donne « level » ou « change »"
 
@@ -1161,6 +1233,9 @@ msgstr "dossier de données {folder}"
 
 msgid "dossier des modules illisible"
 msgstr "dossier des modules illisible"
+
+msgid "dossier illisible"
+msgstr "dossier illisible"
 
 msgid "du lundi au vendredi"
 msgstr "du lundi au vendredi"
@@ -1186,8 +1261,17 @@ msgstr "démarrage"
 msgid "empreintes des caméras non enregistrées"
 msgstr "empreintes des caméras non enregistrées"
 
+msgid "en cours"
+msgstr "en cours"
+
+msgid "en pause"
+msgstr "en pause"
+
 msgid "en pause, reste {left}"
 msgstr "en pause, reste {left}"
+
+msgid "en échec"
+msgstr "en échec"
 
 msgid "en-tête tronqué ou trop long"
 msgstr "en-tête tronqué ou trop long"
@@ -1579,6 +1663,9 @@ msgstr "rappel « {title} »"
 msgid "recherche de la nuit impossible"
 msgstr "recherche de la nuit impossible"
 
+msgid "recherche de médias en échec"
+msgstr "recherche de médias en échec"
+
 msgid "recherche impossible dans le journal"
 msgstr "recherche impossible dans le journal"
 
@@ -1593,6 +1680,15 @@ msgstr "reçu sur la connexion {socket}"
 
 msgid "rien de particulier"
 msgstr "rien de particulier"
+
+msgid "rien n'est ouvert"
+msgstr "rien n'est ouvert"
+
+msgid "rien ne correspond à « {query} »"
+msgstr "rien ne correspond à « {query} »"
+
+msgid "rien ne suit"
+msgstr "rien ne suit"
 
 msgid "rien à ouvrir"
 msgstr "rien à ouvrir"
@@ -1636,11 +1732,17 @@ msgstr "réseau du module indisponible"
 msgid "rétroéclairage inchangé"
 msgstr "rétroéclairage inchangé"
 
+msgid "s'ouvre"
+msgstr "s'ouvre"
+
 msgid "samedi"
 msgstr "samedi"
 
 msgid "schéma invalide pour l'outil {name}"
 msgstr "schéma invalide pour l'outil {name}"
+
+msgid "se reconnecte"
+msgstr "se reconnecte"
 
 msgid "septembre"
 msgstr "septembre"
@@ -1656,6 +1758,12 @@ msgstr "seule une tâche se lance à la demande"
 
 msgid "sortie audio ouverte"
 msgstr "sortie audio ouverte"
+
+msgid "source de médias en échec"
+msgstr "source de médias en échec"
+
+msgid "source inconnue ; il y a : {names}"
+msgstr "source inconnue ; il y a : {names}"
 
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "systemd ne reçoit pas les signes de vie"
@@ -1737,6 +1845,9 @@ msgstr "t’envoyer des notifications : {names}"
 
 msgid "un autre module installé porte presque le même nom : retire-le d'abord"
 msgstr "un autre module installé porte presque le même nom : retire-le d'abord"
+
+msgid "un direct ne s'avance pas"
+msgstr "un direct ne s'avance pas"
 
 msgid "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
 msgstr "un minuteur dure d'une seconde à 24 heures ; au-delà, pose un rappel"
@@ -1925,6 +2036,9 @@ msgid "{when} · {n} demande"
 msgid_plural "{when} · {n} demandes"
 msgstr[0] "{when} · {n} demande"
 msgstr[1] "{when} · {n} demandes"
+
+msgid "« {title} » s'ouvre, depuis {source}."
+msgstr "« {title} » s'ouvre, depuis {source}."
 
 msgid "À autoriser dans la page d’administration"
 msgstr "À autoriser dans la page d’administration"

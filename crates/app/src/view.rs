@@ -18,13 +18,14 @@ use albertos_face::Mood;
 use albertos_i18n::{self as i18n, Language, tr};
 use albertos_ui::{
     Board, BoardIcon, Card, CardAction, CardKind, ControlGroup, Entry, EntryKind, Grip, IconAction,
-    IconGlyph, MainWindow, Page, Phase, SliderItem, State, Step, Tint, Tone, Typing, WidgetChoice,
-    WidgetGroup,
+    IconGlyph, Logic, MainWindow, MediaKind, MediaStep, Page, Phase, SliderItem, State, Step, Tint,
+    Tone, Typing, WidgetChoice, WidgetGroup,
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use slint::{
-    Color, ComponentHandle, Image, Model, ModelRc, SharedPixelBuffer, SharedString, VecModel,
+    Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString,
+    VecModel,
 };
 
 use crate::avatar::Avatar;
@@ -35,6 +36,8 @@ use crate::{sound, theme, welcome, zoom};
 
 /// Côté maximal d'une image : borne la mémoire, une image plus grande est refusée.
 const MAX_IMAGE_SIDE: u32 = 4_096;
+/// Temps sans geste après lequel une photo ou une caméra quitte l'écran.
+const WATCH: Duration = Duration::from_mins(5);
 /// Calme après lequel la conversation laisse place à la page de repos.
 const LEAVE_AFTER: Duration = Duration::from_mins(1);
 /// Calme avant d'éteindre l'écran, pendant « ne pas déranger ».
@@ -593,6 +596,16 @@ impl View {
                 window.global::<Typing>().set_open(false);
                 state.set_page(Page::Home);
             }
+            // Le son continue sans sa page ; une vidéo que l'on regarde garde la sienne.
+            Page::Media => {
+                let now = state.get_media();
+                let watched = state.get_media_open() && now.kind != MediaKind::Sound;
+                let film =
+                    now.kind == MediaKind::Film && !now.live && now.step == MediaStep::Playing;
+                if !watched || !film && calm > WATCH {
+                    window.global::<Logic>().invoke_leave_media();
+                }
+            }
             Page::Home if state.get_editing() => self.edit(window, false),
             _ => {}
         }
@@ -632,6 +645,10 @@ impl View {
         let state = window.global::<State>();
         if state.get_asleep() == asleep {
             return;
+        }
+        // Personne ne regarde une vidéo écran éteint.
+        if asleep && state.get_page() == Page::Media {
+            window.global::<Logic>().invoke_leave_media();
         }
         self.waking = (!asleep).then(|| (self.clock)() + self.guard);
         self.stirred = None;
@@ -1089,7 +1106,8 @@ fn convert_tint(tint: CoreTint) -> Tint {
 }
 
 /// Dessin d'une icône ; son nom a été vérifié en lisant le widget.
-fn glyph(name: &str) -> IconGlyph {
+#[must_use]
+pub fn glyph(name: &str) -> IconGlyph {
     let icon = icon::find(name);
     IconGlyph {
         stroke: icon.map_or("", |icon| icon.stroke).into(),
@@ -1238,6 +1256,15 @@ fn decode(data: &str) -> anyhow::Result<Image> {
 ///
 /// Échoue si elle est illisible ou trop grande.
 pub fn decode_bytes(bytes: &[u8]) -> anyhow::Result<Image> {
+    decode_pixels(bytes).map(Image::from_rgba8)
+}
+
+/// Même chose, sous une forme qui passe d'un fil à l'autre.
+///
+/// # Errors
+///
+/// Échoue si elle est illisible ou trop grande.
+pub fn decode_pixels(bytes: &[u8]) -> anyhow::Result<SharedPixelBuffer<Rgba8Pixel>> {
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format()?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(MAX_IMAGE_SIDE);
@@ -1245,11 +1272,11 @@ pub fn decode_bytes(bytes: &[u8]) -> anyhow::Result<Image> {
     reader.limits(limits);
     let pixels = reader.decode()?.into_rgba8();
     let (width, height) = pixels.dimensions();
-    Ok(Image::from_rgba8(SharedPixelBuffer::clone_from_slice(
+    Ok(SharedPixelBuffer::clone_from_slice(
         pixels.as_raw(),
         width,
         height,
-    )))
+    ))
 }
 
 fn chart(

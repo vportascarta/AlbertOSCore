@@ -11,6 +11,7 @@ pub mod history;
 pub mod layout;
 pub mod local;
 pub mod logs;
+pub mod media;
 pub mod notices;
 pub mod notify;
 pub mod past;

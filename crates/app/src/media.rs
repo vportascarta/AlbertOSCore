@@ -1,0 +1,584 @@
+//! Page Média : ce qui joue, et ce que l'on peut ouvrir.
+
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use albertos_core::media::{Kind, Now, Order, Origin, Picture, Playing, State as Progress};
+use albertos_i18n::tr;
+use albertos_media::catalog::{Catalog, Entry, Listing, Shop, kind_of};
+use albertos_media::shelf::Kept;
+use albertos_ui::{
+    Logic, MainWindow, MediaKind, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, Page,
+    State,
+};
+use slint::{
+    Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel, Weak,
+};
+
+use crate::control::Control;
+use crate::view::{decode_pixels, glyph};
+
+/// Attente après la dernière lettre avant de chercher.
+const PAUSE: Duration = Duration::from_millis(500);
+
+/// Image décodée, qui passe d'un fil à l'autre.
+pub type Pixels = SharedPixelBuffer<Rgba8Pixel>;
+
+/// Endroit montré dans les sources.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Place {
+    source: String,
+    folder: String,
+    title: String,
+}
+
+#[derive(Debug, Default)]
+struct Browser {
+    /// Dossiers ouverts, du plus haut au plus bas ; vide à l'accueil.
+    path: Vec<Place>,
+    page: u32,
+    /// Change à chaque demande : une réponse en retard ne remplace pas la suivante.
+    turn: u64,
+}
+
+#[derive(Clone)]
+struct Desk {
+    window: Weak<MainWindow>,
+    control: Control,
+    browser: Arc<Mutex<Browser>>,
+}
+
+/// Relie la page à `control`.
+pub fn connect(window: &MainWindow, control: &Control) {
+    let desk = Desk {
+        window: window.as_weak(),
+        control: control.clone(),
+        browser: Arc::default(),
+    };
+    follow(&desk);
+    let logic = window.global::<Logic>();
+    logic.on_media({
+        let desk = desk.clone();
+        move |order, value| desk.order(order, value)
+    });
+    logic.on_open_media({
+        let desk = desk.clone();
+        move || {
+            if let Some(window) = desk.window.upgrade() {
+                let state = window.global::<State>();
+                state.set_media_browsing(false);
+                state.set_page(Page::Media);
+                desk.home(&window);
+            }
+        }
+    });
+    logic.on_browse_media({
+        let desk = desk.clone();
+        move || {
+            if let Some(window) = desk.window.upgrade() {
+                window.global::<State>().set_media_browsing(true);
+                desk.home(&window);
+            }
+        }
+    });
+    logic.on_leave_media({
+        let desk = desk.clone();
+        move || {
+            if let Some(window) = desk.window.upgrade() {
+                let state = window.global::<State>();
+                state.set_media_full(false);
+                state.set_media_browsing(false);
+                state.set_page(Page::Home);
+                // Une image quitte l'écran avec sa page ; le son continue.
+                if desk.player().now().view.is_some() {
+                    desk.player().order(Order::Stop);
+                }
+            }
+        }
+    });
+    logic.on_enter_source({
+        let desk = desk.clone();
+        move |id| desk.enter_source(&id)
+    });
+    logic.on_enter_folder({
+        let desk = desk.clone();
+        move |source, folder, title| {
+            desk.browser().path.push(Place {
+                source: source.into(),
+                folder: folder.into(),
+                title: title.into(),
+            });
+            desk.arrive();
+        }
+    });
+    logic.on_leave_folder({
+        let desk = desk.clone();
+        move || {
+            desk.browser().path.pop();
+            desk.arrive();
+        }
+    });
+    logic.on_search_media({
+        let desk = desk.clone();
+        move |_text| desk.load(false, PAUSE)
+    });
+    logic.on_more_media({
+        let desk = desk.clone();
+        move || {
+            desk.browser().page += 1;
+            desk.load(true, Duration::ZERO);
+        }
+    });
+    logic.on_play_media(move |source, item| {
+        desk.play(Origin {
+            source: source.into(),
+            item: item.into(),
+        });
+    });
+}
+
+impl Desk {
+    fn browser(&self) -> MutexGuard<'_, Browser> {
+        self.browser.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn catalog(&self) -> &Catalog {
+        &self.control.studio().catalog
+    }
+
+    fn player(&self) -> &albertos_media::player::Player {
+        &self.control.studio().player
+    }
+
+    fn order(&self, order: MediaOrder, value: f32) {
+        let playing = self.player().now();
+        let order = match order {
+            MediaOrder::Toggle => Order::Toggle,
+            MediaOrder::ToggleSound => return self.player().order_sound(Order::Toggle),
+            MediaOrder::Stop => Order::Stop,
+            MediaOrder::Next => Order::Next,
+            MediaOrder::Previous => Order::Previous,
+            MediaOrder::Seek => {
+                let length = playing.front().and_then(|now| now.length);
+                Order::Seek(f64::from(value) * length.unwrap_or(0.0))
+            }
+            MediaOrder::Mute => Order::Mute(value > 0.5),
+            MediaOrder::Favorite => Order::Favorite(value > 0.5),
+        };
+        self.player().order(order);
+    }
+
+    /// Ouvre un média ; un échec se lit sur la page.
+    fn play(&self, origin: Origin) {
+        let desk = self.clone();
+        self.tell(true, "");
+        tokio::spawn(async move {
+            let message = match desk.catalog().open(&origin).await {
+                Ok(_) => String::new(),
+                Err(error) => error.message().to_owned(),
+            };
+            let opened = message.is_empty();
+            desk.show(move |window| {
+                let state = window.global::<State>();
+                state.set_media_busy(false);
+                state.set_media_message(message.into());
+                if opened {
+                    state.set_media_browsing(false);
+                }
+            });
+        });
+    }
+
+    fn show(&self, work: impl FnOnce(&MainWindow) + Send + 'static) {
+        // La fenêtre a pu se fermer : il n'y a alors plus rien à montrer.
+        drop(
+            self.window
+                .upgrade_in_event_loop(move |window| work(&window)),
+        );
+    }
+
+    fn tell(&self, busy: bool, message: &'static str) {
+        self.show(move |window| {
+            let state = window.global::<State>();
+            state.set_media_busy(busy);
+            state.set_media_message(message.into());
+        });
+    }
+
+    fn enter_source(&self, id: &str) {
+        let shops = self.catalog().shops();
+        let Some(shop) = shops.into_iter().find(|shop| shop.id == id) else {
+            return;
+        };
+        if !shop.browse {
+            // Une entrée ou un téléphone : la source est elle-même ce qui se joue.
+            return self.play(Origin {
+                source: shop.id,
+                item: String::new(),
+            });
+        }
+        self.browser().path = vec![Place {
+            source: shop.id,
+            folder: String::new(),
+            title: shop.title,
+        }];
+        self.arrive();
+    }
+
+    /// Revient à l'accueil des sources.
+    fn home(&self, window: &MainWindow) {
+        self.browser().path.clear();
+        window.global::<State>().set_media_message("".into());
+        self.arrive();
+    }
+
+    /// Montre le dossier où l'on vient d'arriver, sans la recherche précédente.
+    fn arrive(&self) {
+        let (path, title, source) = {
+            let browser = self.browser();
+            let names = browser
+                .path
+                .iter()
+                .map(|place| format!("{}/{}", place.source, place.folder));
+            let last = browser.path.last();
+            (
+                names.collect::<Vec<_>>().join(">"),
+                last.map_or_else(String::new, |place| place.title.clone()),
+                last.map(|place| place.source.clone()),
+            )
+        };
+        let shops = self.catalog().shops();
+        let searchable = shops
+            .iter()
+            .any(|shop| shop.search && source.as_ref().is_none_or(|id| *id == shop.id));
+        let favorites = self.kept(self.catalog().shelf().favorites());
+        let recent = self.kept(self.catalog().shelf().recent());
+        self.show(move |window| {
+            let state = window.global::<State>();
+            state.set_media_searchable(searchable);
+            state.set_media_path(path.into());
+            state.set_media_place(title.into());
+            state.set_media_search("".into());
+            state.set_media_sources(model(shops.iter().map(source_tile)));
+            state.set_media_favorites(model(favorites.iter().map(kept_row)));
+            state.set_media_recent(model(recent.iter().map(kept_row)));
+        });
+        self.load(false, Duration::ZERO);
+    }
+
+    /// Médias gardés, et si leur source est encore là.
+    fn kept(&self, kept: Vec<Kept>) -> Vec<(Kept, bool)> {
+        let known = |kept: Kept| {
+            let there = self.catalog().knows(&kept.origin);
+            (kept, there)
+        };
+        kept.into_iter().map(known).collect()
+    }
+
+    /// Lit le dossier montré, ou cherche ; `more` ajoute à ce qui est déjà là.
+    fn load(&self, more: bool, pause: Duration) {
+        let (place, page, turn) = {
+            let mut browser = self.browser();
+            browser.turn += 1;
+            if !more {
+                browser.page = 0;
+            }
+            (browser.path.last().cloned(), browser.page, browser.turn)
+        };
+        let desk = self.clone();
+        self.show(move |window| {
+            let state = window.global::<State>();
+            let text = state.get_media_search().trim().to_owned();
+            if !more {
+                state.set_media_rows(ModelRc::default());
+                state.set_media_more(false);
+            }
+            if place.is_none() && text.is_empty() {
+                state.set_media_busy(false);
+                return;
+            }
+            state.set_media_busy(true);
+            state.set_media_message("".into());
+            tokio::spawn(async move {
+                tokio::time::sleep(pause).await;
+                if desk.browser().turn != turn {
+                    return;
+                }
+                let found = desk.fetch(place, &text, page).await;
+                if desk.browser().turn == turn {
+                    desk.show(move |window| fill(window, found, more));
+                }
+            });
+        });
+    }
+
+    async fn fetch(
+        &self,
+        place: Option<Place>,
+        text: &str,
+        page: u32,
+    ) -> Result<(Vec<(String, Entry)>, bool), String> {
+        let catalog = self.catalog();
+        let said = |error: albertos_core::Error| {
+            tracing::warn!(%error, "{}", tr!("source de médias en échec"));
+            error.message().to_owned()
+        };
+        if text.is_empty() {
+            let Some(place) = place else {
+                return Ok((Vec::new(), false));
+            };
+            let Listing { items, more } = catalog
+                .browse(&place.source, &place.folder, page)
+                .await
+                .map_err(said)?;
+            let items = items.into_iter().map(|entry| (place.source.clone(), entry));
+            return Ok((items.collect(), more));
+        }
+        let source = place.map_or_default(|place| place.source);
+        let found = catalog.search(&source, text).await.map_err(said)?;
+        let found = found.into_iter().map(|(shop, mut entry)| {
+            // Cherché partout, chaque résultat dit d'où il vient.
+            if source.is_empty() {
+                entry.subtitle = [shop.title.as_str(), &entry.subtitle]
+                    .into_iter()
+                    .filter(|part| !part.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+            }
+            (shop.id, entry)
+        });
+        Ok((found.collect(), false))
+    }
+}
+
+fn fill(window: &MainWindow, found: Result<(Vec<(String, Entry)>, bool), String>, more: bool) {
+    let state = window.global::<State>();
+    state.set_media_busy(false);
+    let (items, rest) = match found {
+        Ok(found) => found,
+        Err(message) => return state.set_media_message(message.into()),
+    };
+    if items.is_empty() && !more {
+        state.set_media_message(tr!("Rien à montrer ici.").into());
+    }
+    state.set_media_more(rest);
+    let rows = items.iter().map(|(source, entry)| row(source, entry));
+    if more {
+        let known = state.get_media_rows();
+        let all = known.iter().chain(rows).collect::<Vec<_>>();
+        state.set_media_rows(ModelRc::new(VecModel::from(all)));
+    } else {
+        state.set_media_rows(model(rows));
+    }
+}
+
+fn model<T: Clone + 'static>(rows: impl Iterator<Item = T>) -> ModelRc<T> {
+    ModelRc::new(rows.collect::<VecModel<T>>())
+}
+
+fn source_tile(shop: &Shop) -> MediaSource {
+    let known = glyph(&shop.icon);
+    MediaSource {
+        id: shop.id.as_str().into(),
+        title: shop.title.as_str().into(),
+        glyph: if known.stroke.is_empty() {
+            glyph("library")
+        } else {
+            known
+        },
+    }
+}
+
+fn icon(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Sound => "disc-3",
+        Kind::Photo => "image",
+        Kind::Film => "film",
+    }
+}
+
+fn row(source: &str, entry: &Entry) -> MediaRow {
+    let kind = kind_of(&entry.id).unwrap_or(Kind::Sound);
+    MediaRow {
+        source: source.into(),
+        item: entry.id.as_str().into(),
+        title: entry.title.as_str().into(),
+        subtitle: entry.subtitle.as_str().into(),
+        folder: entry.folder,
+        available: true,
+        glyph: glyph(if entry.folder { "folder" } else { icon(kind) }),
+    }
+}
+
+fn kept_row((kept, there): &(Kept, bool)) -> MediaRow {
+    MediaRow {
+        source: kept.origin.source.as_str().into(),
+        item: kept.origin.item.as_str().into(),
+        title: kept.title.as_str().into(),
+        subtitle: kept.subtitle.as_str().into(),
+        folder: false,
+        available: *there,
+        glyph: glyph(icon(kept.kind)),
+    }
+}
+
+/// Répercute le lecteur à l'écran, et y mène quand quelque chose s'ouvre.
+fn follow(desk: &Desk) {
+    let (mut watch, desk) = (desk.player().watch(), desk.clone());
+    tokio::spawn(async move {
+        let mut decoded: [Option<(Picture, Pixels)>; 2] = [None, None];
+        let mut front = None;
+        loop {
+            let playing = watch.borrow_and_update().clone();
+            let both = [playing.sound.as_ref(), playing.view.as_ref()];
+            for (now, known) in both.into_iter().zip(&mut decoded) {
+                let picture = now.and_then(|now| now.picture.clone());
+                *known = match picture {
+                    Some(picture) => match known.take() {
+                        Some((same, pixels)) if Arc::ptr_eq(&same.0, &picture.0) => {
+                            Some((same, pixels))
+                        }
+                        _ => decode(picture).await,
+                    },
+                    None => None,
+                };
+            }
+            let pixels = decoded.clone().map(|known| known.map(|(_, pixels)| pixels));
+            let id = playing.front().map(|now| now.id);
+            let new = id.is_some() && id != front;
+            front = id;
+            desk.show(move |window| show(window, &playing, pixels, new));
+            if watch.changed().await.is_err() {
+                return;
+            }
+        }
+    });
+}
+
+async fn decode(picture: Picture) -> Option<(Picture, Pixels)> {
+    let done = tokio::task::spawn_blocking(move || {
+        let pixels = decode_pixels(&picture.0);
+        pixels.map(|pixels| (picture, pixels))
+    });
+    match done.await {
+        Ok(Ok(decoded)) => Some(decoded),
+        Ok(Err(error)) => {
+            tracing::warn!(%error, "{}", tr!("image illisible"));
+            None
+        }
+        Err(_) => None,
+    }
+}
+
+/// Montre ce qui est ouvert ; `new` mène à la page. `pixels` : pochette du son, puis image.
+pub fn show(window: &MainWindow, playing: &Playing, pixels: [Option<Pixels>; 2], new: bool) {
+    let state = window.global::<State>();
+    let [sound, view] =
+        pixels.map(|pixels| pixels.map(|pixels| (glow(&pixels), Image::from_rgba8(pixels))));
+    state.set_sound_open(playing.sound.is_some());
+    if let Some(now) = &playing.sound {
+        state.set_sound(describe(now, sound.clone()));
+    }
+    let front = match (&playing.view, &playing.sound) {
+        (Some(now), _) => Some(describe(now, view)),
+        (None, Some(now)) => Some(describe(now, sound)),
+        (None, None) => None,
+    };
+    state.set_media_open(front.is_some());
+    match front {
+        Some(front) => state.set_media(front),
+        None => state.set_media_full(false),
+    }
+    // À l'accueil de l'appareil, rien ne passe devant son code ou son Wi-Fi.
+    if new && !matches!(state.get_page(), Page::Welcome | Page::Settings) {
+        state.set_media_browsing(false);
+        state.set_page(Page::Media);
+        window.global::<Logic>().invoke_touched();
+    }
+}
+
+/// Couleur qui domine : la moyenne de quelques pixels, où les plus vifs pèsent le plus.
+fn glow(pixels: &Pixels) -> Color {
+    let pixels = pixels.as_slice();
+    let (mut sum, mut weight) = ([0_u64; 3], 0_u64);
+    for pixel in pixels.iter().step_by((pixels.len() / 1_024).max(1)) {
+        let parts = [pixel.r, pixel.g, pixel.b];
+        let vivid = parts.iter().max().unwrap_or(&0) - parts.iter().min().unwrap_or(&0);
+        let share = u64::from(vivid) + 1;
+        for (sum, part) in sum.iter_mut().zip(parts) {
+            *sum += u64::from(part) * share;
+        }
+        weight += share;
+    }
+    let [r, g, b] = sum.map(|sum| u8::try_from(sum / weight.max(1)).unwrap_or(u8::MAX));
+    Color::from_rgb_u8(r, g, b)
+}
+
+fn describe(now: &Now, picture: Option<(Color, Image)>) -> MediaNow {
+    let (glow, picture) = picture.unzip();
+    let length = now.length.filter(|length| *length > 0.0);
+    #[expect(clippy::cast_possible_truncation, reason = "une part entre 0 et 1")]
+    let part = length.map_or(-1.0, |length| {
+        (now.position / length).clamp(0.0, 1.0) as f32
+    });
+    let (step, message) = match &now.state {
+        Progress::Opening => (MediaStep::Opening, ""),
+        Progress::Playing => (MediaStep::Playing, ""),
+        Progress::Paused => (MediaStep::Paused, ""),
+        Progress::Reconnecting => (MediaStep::Reconnecting, ""),
+        Progress::Failed(why) => (MediaStep::Failed, why.as_str()),
+    };
+    MediaNow {
+        kind: match now.kind {
+            Kind::Sound => MediaKind::Sound,
+            Kind::Photo => MediaKind::Photo,
+            Kind::Film => MediaKind::Film,
+        },
+        step,
+        title: now.title.as_str().into(),
+        subtitle: now.subtitle.as_str().into(),
+        source: now.source.as_str().into(),
+        pictured: picture.is_some(),
+        glow: glow.unwrap_or_default(),
+        picture: picture.unwrap_or_default(),
+        live: now.live,
+        message: message.into(),
+        part,
+        elapsed: time(now.position).into(),
+        total: length.map_or_default(time).into(),
+        has_next: now.has_next,
+        has_previous: now.has_previous,
+        has_sound: now.has_sound,
+        muted: now.muted,
+        savable: now.origin.is_some(),
+        favorite: now.favorite,
+    }
+}
+
+/// « 4:05 », ou « 1:04:05 » au-delà d'une heure.
+fn time(seconds: f64) -> String {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "borné, et les fractions ne se montrent pas"
+    )]
+    let seconds = seconds.clamp(0.0, 1e9) as u64;
+    let (hours, minutes, seconds) = (seconds / 3_600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes}:{seconds:02}")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn montre_le_temps() {
+        assert_eq!(time(65.9), "1:05");
+        assert_eq!(time(3_845.0), "1:04:05");
+        assert_eq!(time(-3.0), "0:00");
+    }
+}

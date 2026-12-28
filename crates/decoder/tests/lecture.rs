@@ -359,6 +359,7 @@ fn item(source: Source, title: &str) -> Item {
         source,
         title: title.to_owned(),
         subtitle: String::new(),
+        fallback: String::new(),
         cover: None,
         cover_url: String::new(),
         live: false,

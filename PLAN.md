@@ -678,6 +678,8 @@ flowchart LR
 
 #### 18.2 API v1.beta2
 
+**Fait le 27 décembre 2026,** modules publiés recompilés et essayés. L'API ne sera figée qu'à la 0.15.0.
+
 Tout ce qui touche au contrat se fait en une fois. Chaque changement va d'abord dans `wit/`, ici, puis dans `AlbertOSModules`.
 
 ```wit
@@ -754,6 +756,8 @@ interface media {
 
 #### 18.3 Module caméra (ONVIF)
 
+**Écrit le 27 décembre 2026,** essayé de bout en bout avec une fausse caméra. **Reste :** la C100, puis le direct (18.7).
+
 **Essayé à la main avec une Tapo C100 (27 décembre 2026) :**
 
 | Fonction | C100 |
@@ -786,6 +790,10 @@ interface media {
 - **Plus tard :** trouver les caméras seul, par la [recherche sur le réseau](#à-ajouter).
 
 #### 18.4 Lecteur, page et commandes
+
+**Écrit le 27 décembre 2026 :** page, rappel, file, favoris, outils, sources des modules et dossier `/data/media`. La vidéo reste à la 18.7. **Reste :** l'essai au doigt et à la voix sur le mini PC.
+
+- **Dessin de la page :** une carte teintée par la couverture ; le cœur à côté du titre, trois commandes au centre, un volume discret. L'espace entre deux groupes fait au moins le double de celui dans un groupe : la couverture rapetisse avant les marges.
 
 - **`crates/media` :** il tient la file, l'état, les favoris et les derniers écoutés. Chaque source, du core ou d'un module, passe par le même trait. Le son va sur la voie musique du mélangeur, déjà faite à l'étape 13.
 - **Page Média :** à côté des pages de widgets, sans grille. Un rappel discret, avec pause, s'affiche ailleurs quand quelque chose joue.

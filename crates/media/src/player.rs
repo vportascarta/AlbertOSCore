@@ -49,8 +49,10 @@ pub struct Item {
     pub source: Source,
     /// Titre ; vide, celui du fichier sert.
     pub title: String,
-    /// Artiste, station ou lieu.
+    /// Artiste, station ou lieu ; vide, celui du fichier sert.
     pub subtitle: String,
+    /// Titre à défaut des deux autres.
+    pub fallback: String,
     /// Image à montrer pour un son.
     pub cover: Option<Source>,
     /// Adresse de cette image, pour les favoris.
@@ -86,6 +88,7 @@ enum Command {
     Update(u32, About),
     Close(u32),
     Order(Order),
+    OrderSound(Order),
     /// Nouvelles d'un média en cours, avec son numéro.
     News(u32, News),
 }
@@ -217,6 +220,11 @@ impl Player {
         self.send(Command::Order(order));
     }
 
+    /// Donne un ordre au son, même derrière une photo ou une vidéo.
+    pub fn order_sound(&self, order: Order) {
+        self.send(Command::OrderSound(order));
+    }
+
     /// Ce qui est ouvert en ce moment.
     #[must_use]
     pub fn now(&self) -> Playing {
@@ -296,7 +304,15 @@ impl Desk {
                         self.close(place);
                     }
                 }
-                Command::Order(order) => self.obey(order),
+                Command::Order(order) => {
+                    let place = if self.decks[VIEW].is_some() {
+                        VIEW
+                    } else {
+                        SOUND
+                    };
+                    self.obey(place, order);
+                }
+                Command::OrderSound(order) => self.obey(SOUND, order),
                 Command::News(id, news) => self.hear(id, news),
             }
             self.show();
@@ -354,7 +370,11 @@ impl Desk {
         let now = Now {
             id,
             kind,
-            title: item.title.clone(),
+            title: if item.title.is_empty() {
+                item.fallback.clone()
+            } else {
+                item.title.clone()
+            },
             subtitle: item.subtitle.clone(),
             source: name.clone(),
             picture: None,
@@ -510,12 +530,7 @@ impl Desk {
         }
     }
 
-    fn obey(&mut self, order: Order) {
-        let place = if self.decks[VIEW].is_some() {
-            VIEW
-        } else {
-            SOUND
-        };
+    fn obey(&mut self, place: usize, order: Order) {
         let Some(deck) = &mut self.decks[place] else {
             return;
         };
@@ -635,7 +650,7 @@ impl Desk {
             (true, _) => Kind::Film,
         };
         let right = if seen { VIEW } else { SOUND };
-        if deck.now.title.is_empty() {
+        if deck.item().title.is_empty() && !info.title.is_empty() {
             deck.now.title.clone_from(&info.title);
         }
         if deck.now.subtitle.is_empty() {

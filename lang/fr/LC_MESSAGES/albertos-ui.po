@@ -13,6 +13,9 @@ msgstr "Accents"
 msgid "Accepter cette version"
 msgstr "Accepter cette version"
 
+msgid "Activer le son"
+msgstr "Activer le son"
+
 msgid "Administration"
 msgstr "Administration"
 
@@ -24,6 +27,9 @@ msgstr "Afficher ce module"
 
 msgid "Afficher et sonner"
 msgstr "Afficher et sonner"
+
+msgid "Ajouter aux favoris"
+msgstr "Ajouter aux favoris"
 
 msgid "Ajouter une page"
 msgstr "Ajouter une page"
@@ -97,11 +103,17 @@ msgstr "Aucune conversation pour l’instant"
 msgid "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
 msgstr "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
 
+msgid "Aucune source pour l’instant. Installe un module de radio dans l’administration, ou dépose des fichiers dans le dossier partagé."
+msgstr "Aucune source pour l’instant. Installe un module de radio dans l’administration, ou dépose des fichiers dans le dossier partagé."
+
 msgid "Augmenter : {}"
 msgstr "Augmenter : {}"
 
 msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
 msgstr "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
+
+msgid "Avancement"
+msgstr "Avancement"
 
 msgid "Bonjour, je suis Albert."
 msgstr "Bonjour, je suis Albert."
@@ -142,8 +154,14 @@ msgstr "Chaque jour, entre deux heures"
 msgid "Chercher dans l’historique"
 msgstr "Chercher dans l’historique"
 
+msgid "Chercher dans {}"
+msgstr "Chercher dans {}"
+
 msgid "Chercher les réseaux"
 msgstr "Chercher les réseaux"
+
+msgid "Chercher un média"
+msgstr "Chercher un média"
 
 msgid "Chiffres et symboles"
 msgstr "Chiffres et symboles"
@@ -208,6 +226,9 @@ msgstr "Conversations, notifications et erreurs. Sans son, tout s’affiche quan
 msgid "Couleurs et animations"
 msgstr "Couleurs et animations"
 
+msgid "Couper le son"
+msgstr "Couper le son"
+
 msgid "Dans 10 min"
 msgstr "Dans 10 min"
 
@@ -231,6 +252,9 @@ msgstr "Demande à Albert un minuteur, un rappel, ou une vérification réguliè
 
 msgid "Demande écrite"
 msgstr "Demande écrite"
+
+msgid "Derniers écoutés"
+msgstr "Derniers écoutés"
 
 msgid "Descendre {}"
 msgstr "Descendre {}"
@@ -262,6 +286,12 @@ msgstr "Elles arrivent plus tôt et peuvent mal marcher. L’appareil revient se
 msgid "En attente du réseau"
 msgstr "En attente du réseau"
 
+msgid "En cours"
+msgstr "En cours"
+
+msgid "En direct"
+msgstr "En direct"
+
 msgid "En parler"
 msgstr "En parler"
 
@@ -285,6 +315,9 @@ msgstr "Faire défiler les pages"
 
 msgid "Faire maintenant : {}"
 msgstr "Faire maintenant : {}"
+
+msgid "Favoris"
+msgstr "Favoris"
 
 msgid "Fermer"
 msgstr "Fermer"
@@ -427,6 +460,9 @@ msgstr "Majuscules verrouillées"
 msgid "Masquer {}"
 msgstr "Masquer {}"
 
+msgid "Mettre la musique en pause"
+msgstr "Mettre la musique en pause"
+
 msgid "Mettre à jour"
 msgstr "Mettre à jour"
 
@@ -475,6 +511,9 @@ msgstr "Mot de réveil coupé"
 msgid "Musique"
 msgstr "Musique"
 
+msgid "Média"
+msgstr "Média"
+
 msgid "Ne pas déranger"
 msgstr "Ne pas déranger"
 
@@ -505,6 +544,9 @@ msgstr "Ou branche un câble Ethernet : la suite s’affichera toute seule."
 msgid "Ouvert"
 msgstr "Ouvert"
 
+msgid "Ouverture"
+msgstr "Ouverture"
+
 msgid "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code."
 msgstr "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code."
 
@@ -519,6 +561,12 @@ msgstr "Ouvre la page de repos : glisse chaque widget à sa place, puis touche �
 
 msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
 msgstr "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
+
+msgid "Ouvrir"
+msgstr "Ouvrir"
+
+msgid "Ouvrir la page Média : {}"
+msgstr "Ouvrir la page Média : {}"
 
 msgid "Ouvrir les notifications"
 msgstr "Ouvrir les notifications"
@@ -559,6 +607,9 @@ msgstr "Parler"
 msgid "Pause"
 msgstr "Pause"
 
+msgid "Plein écran"
+msgstr "Plein écran"
+
 msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 msgstr "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 
@@ -568,8 +619,14 @@ msgstr "Problème"
 msgid "Protégé"
 msgstr "Protégé"
 
+msgid "Précédent"
+msgstr "Précédent"
+
 msgid "Prêt"
 msgstr "Prêt"
+
+msgid "Quitter le plein écran"
+msgstr "Quitter le plein écran"
 
 msgid "Recevoir les versions bêta"
 msgstr "Recevoir les versions bêta"
@@ -579,6 +636,9 @@ msgstr "Recherche en cours…"
 
 msgid "Rechercher une mise à jour"
 msgstr "Rechercher une mise à jour"
+
+msgid "Reconnexion"
+msgstr "Reconnexion"
 
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
@@ -597,6 +657,12 @@ msgstr "Remet l’appareil comme à sa sortie d’usine. La version du système 
 
 msgid "Reprendre"
 msgstr "Reprendre"
+
+msgid "Reprendre la musique"
+msgstr "Reprendre la musique"
+
+msgid "Retirer des favoris"
+msgstr "Retirer des favoris"
 
 msgid "Retour"
 msgstr "Retour"
@@ -658,6 +724,9 @@ msgstr "Son"
 msgid "Sons"
 msgstr "Sons"
 
+msgid "Suivant"
+msgstr "Suivant"
+
 msgid "Supprimer {}"
 msgstr "Supprimer {}"
 
@@ -678,6 +747,9 @@ msgstr "Terminé"
 
 msgid "Thèmes"
 msgstr "Thèmes"
+
+msgid "Titre, artiste ou station"
+msgstr "Titre, artiste ou station"
 
 msgid "Toujours, jusqu’à un silence"
 msgstr "Toujours, jusqu’à un silence"
@@ -775,6 +847,9 @@ msgstr "Voici ce que j’ai entendu."
 msgid "Voir la mise à jour"
 msgstr "Voir la mise à jour"
 
+msgid "Voir la suite"
+msgstr "Voir la suite"
+
 msgid "Voir les notifications"
 msgstr "Voir les notifications"
 
@@ -789,6 +864,9 @@ msgstr "Voix non configurée"
 
 msgid "Volume"
 msgstr "Volume"
+
+msgid "Volume de la musique"
+msgstr "Volume de la musique"
 
 msgid "Volume général"
 msgstr "Volume général"

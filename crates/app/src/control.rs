@@ -25,10 +25,13 @@ use albertos_core::{Assistant, Error, Event};
 use albertos_host::{Gesture, Installed, Limits, Modules, Status};
 use albertos_i18n::{Language, set_language, tr};
 use albertos_local::{Engines, Entry, Library};
+use albertos_media::catalog::Catalog;
 use albertos_media::decoder::Decoder;
+use albertos_media::folder::Folder;
 use albertos_media::player::Player;
 use albertos_media::shelf::Shelf;
 use albertos_media::studio::Studio;
+use albertos_media::tools::{self, MediaTools};
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -128,6 +131,8 @@ impl Control {
             &journal,
             reminders.clone(),
         )?;
+        let audio = Alsa::new(config.audio.clone(), recorder);
+        let studio = studio(folder, &audio, &modules);
         let assistant = Assistant::new(
             model,
             vec![
@@ -135,20 +140,12 @@ impl Control {
                 Arc::new(volumes.clone()),
                 Arc::new(pages.clone()),
                 Arc::new(reminders.clone()),
+                Arc::new(MediaTools::new(studio.catalog.clone())),
                 Arc::new(modules.clone()),
             ],
             events.clone(),
             &journal,
         );
-        let audio = Alsa::new(config.audio.clone(), recorder);
-        let media = folder.join("media");
-        let decoder = Decoder::new(media.join("cameras.json"));
-        let shelf = Shelf::open(media.join("favoris.json"));
-        let studio = Studio {
-            player: Player::new(decoder.clone(), Arc::new(audio.clone()), shelf),
-            decoder,
-        };
-        modules.set_studio(studio.clone());
         let session = Session::new(
             assistant.clone(),
             Voice::default(),
@@ -348,7 +345,16 @@ impl Control {
     /// Transmet un bouton touché, et reprend la conversation qui l'attendait.
     pub fn press(&self, source: &str, button: &str) {
         self.inner.assistant.choose(button);
-        self.modules().action(source, button);
+        if !tools::is_choice(button) {
+            return self.modules().action(source, button);
+        }
+        let (control, button) = (self.clone(), button.to_owned());
+        tokio::spawn(async move {
+            let tools = MediaTools::new(control.studio().catalog.clone());
+            if let Some(Err(error)) = tools.press(&button).await {
+                control.report(&error);
+            }
+        });
     }
 
     /// Quitte la conversation à l'écran : une confirmation en attente est abandonnée.
@@ -920,6 +926,31 @@ pub fn check_code(code: &str) -> Result<(), Error> {
         return Err(Error::config(tr!("Ce code est trop facile à deviner")));
     }
     Ok(())
+}
+
+/// Dossier de médias de l'appareil, que l'on remplit depuis un ordinateur.
+const SHARED: &str = "/data/media";
+
+/// Prépare le lecteur et ses sources : le dossier de l'appareil, puis les modules.
+fn studio(folder: &Path, audio: &Alsa, modules: &Modules) -> Studio {
+    let own = folder.join("media");
+    let decoder = Decoder::new(own.join("cameras.json"));
+    let shelf = Shelf::open(own.join("favoris.json"));
+    let player = Player::new(decoder.clone(), Arc::new(audio.clone()), shelf.clone());
+    let catalog = Catalog::new(player.clone(), shelf);
+    let files = match system::mode() {
+        Mode::Os => PathBuf::from(SHARED),
+        Mode::App => own.join("fichiers"),
+    };
+    catalog.add(Arc::new(Folder::new(files)));
+    catalog.add(Arc::new(modules.clone()));
+    let studio = Studio {
+        decoder,
+        player,
+        catalog,
+    };
+    modules.set_studio(studio.clone());
+    studio
 }
 
 fn set_aside(folder: &Path) {

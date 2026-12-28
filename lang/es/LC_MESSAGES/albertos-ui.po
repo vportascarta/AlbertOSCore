@@ -13,6 +13,9 @@ msgstr "Acentos"
 msgid "Accepter cette version"
 msgstr "Aceptar esta versión"
 
+msgid "Activer le son"
+msgstr "Activar el sonido"
+
 msgid "Administration"
 msgstr "Administración"
 
@@ -24,6 +27,9 @@ msgstr "Mostrar este módulo"
 
 msgid "Afficher et sonner"
 msgstr "Mostrar y hacer sonar"
+
+msgid "Ajouter aux favoris"
+msgstr "Añadir a favoritos"
 
 msgid "Ajouter une page"
 msgstr "Añadir una página"
@@ -97,11 +103,17 @@ msgstr "Ninguna conversación por ahora"
 msgid "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
 msgstr "Ninguna notificación. Pide a Albert un temporizador, un recordatorio o una comprobación periódica."
 
+msgid "Aucune source pour l’instant. Installe un module de radio dans l’administration, ou dépose des fichiers dans le dossier partagé."
+msgstr "Ninguna fuente por ahora. Instala un módulo de radio en la administración, o deja archivos en la carpeta compartida."
+
 msgid "Augmenter : {}"
 msgstr "Aumentar: {}"
 
 msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
 msgstr "Autoriza un módulo en la página de administración, o elige widgets en Ajustes."
+
+msgid "Avancement"
+msgstr "Progreso"
 
 msgid "Bonjour, je suis Albert."
 msgstr "Hola, soy Albert."
@@ -142,8 +154,14 @@ msgstr "Cada día, entre dos horas"
 msgid "Chercher dans l’historique"
 msgstr "Buscar en el historial"
 
+msgid "Chercher dans {}"
+msgstr "Buscar en {}"
+
 msgid "Chercher les réseaux"
 msgstr "Buscar redes"
+
+msgid "Chercher un média"
+msgstr "Buscar contenido"
 
 msgid "Chiffres et symboles"
 msgstr "Números y símbolos"
@@ -208,6 +226,9 @@ msgstr "Conversaciones, notificaciones y errores. Sin sonido, todo se muestra ig
 msgid "Couleurs et animations"
 msgstr "Colores y animaciones"
 
+msgid "Couper le son"
+msgstr "Silenciar"
+
 msgid "Dans 10 min"
 msgstr "En 10 min"
 
@@ -231,6 +252,9 @@ msgstr "Pide a Albert un temporizador, un recordatorio o una comprobación peri�
 
 msgid "Demande écrite"
 msgstr "Petición escrita"
+
+msgid "Derniers écoutés"
+msgstr "Escuchados recientemente"
 
 msgid "Descendre {}"
 msgstr "Bajar {}"
@@ -262,6 +286,12 @@ msgstr "Llegan antes y pueden funcionar mal. El dispositivo vuelve por sí solo 
 msgid "En attente du réseau"
 msgstr "Esperando la red"
 
+msgid "En cours"
+msgstr "En curso"
+
+msgid "En direct"
+msgstr "En directo"
+
 msgid "En parler"
 msgstr "Hablar de ello"
 
@@ -285,6 +315,9 @@ msgstr "Pasar las páginas solas"
 
 msgid "Faire maintenant : {}"
 msgstr "Hacer ahora: {}"
+
+msgid "Favoris"
+msgstr "Favoritos"
 
 msgid "Fermer"
 msgstr "Cerrar"
@@ -427,6 +460,9 @@ msgstr "Mayúsculas bloqueadas"
 msgid "Masquer {}"
 msgstr "Ocultar {}"
 
+msgid "Mettre la musique en pause"
+msgstr "Pausar la música"
+
 msgid "Mettre à jour"
 msgstr "Actualizar"
 
@@ -475,6 +511,9 @@ msgstr "Palabra de activación desactivada"
 msgid "Musique"
 msgstr "Música"
 
+msgid "Média"
+msgstr "Multimedia"
+
 msgid "Ne pas déranger"
 msgstr "No molestar"
 
@@ -505,6 +544,9 @@ msgstr "O conecta un cable Ethernet: el siguiente paso aparecerá solo."
 msgid "Ouvert"
 msgstr "Abierta"
 
+msgid "Ouverture"
+msgstr "Abriendo"
+
 msgid "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code."
 msgstr "Abre esta dirección en un navegador de la misma red e introduce el código."
 
@@ -519,6 +561,12 @@ msgstr "Abre la página de reposo: arrastra cada widget a su sitio y toca «List
 
 msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
 msgstr "Abre el micrófono sin tocar la pantalla. Tu propia palabra se añade desde la administración."
+
+msgid "Ouvrir"
+msgstr "Abrir"
+
+msgid "Ouvrir la page Média : {}"
+msgstr "Abrir la página Multimedia: {}"
 
 msgid "Ouvrir les notifications"
 msgstr "Abrir las notificaciones"
@@ -559,6 +607,9 @@ msgstr "Hablar"
 msgid "Pause"
 msgstr "Pausa"
 
+msgid "Plein écran"
+msgstr "Pantalla completa"
+
 msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 msgstr "Más pequeño, la pantalla muestra más columnas de widgets. Cada número de columnas conserva su disposición."
 
@@ -568,8 +619,14 @@ msgstr "Problema"
 msgid "Protégé"
 msgstr "Protegida"
 
+msgid "Précédent"
+msgstr "Anterior"
+
 msgid "Prêt"
 msgstr "Listo"
+
+msgid "Quitter le plein écran"
+msgstr "Salir de pantalla completa"
 
 msgid "Recevoir les versions bêta"
 msgstr "Recibir las versiones beta"
@@ -579,6 +636,9 @@ msgstr "Buscando…"
 
 msgid "Rechercher une mise à jour"
 msgstr "Buscar actualizaciones"
+
+msgid "Reconnexion"
+msgstr "Reconectando"
 
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Reinicia para usarla. Si no aguanta, el dispositivo vuelve solo a la versión actual."
@@ -597,6 +657,12 @@ msgstr "Deja el dispositivo como salió de fábrica. La versión del sistema no 
 
 msgid "Reprendre"
 msgstr "Reanudar"
+
+msgid "Reprendre la musique"
+msgstr "Reanudar la música"
+
+msgid "Retirer des favoris"
+msgstr "Quitar de favoritos"
 
 msgid "Retour"
 msgstr "Volver"
@@ -658,6 +724,9 @@ msgstr "Sonido"
 msgid "Sons"
 msgstr "Sonidos"
 
+msgid "Suivant"
+msgstr "Siguiente"
+
 msgid "Supprimer {}"
 msgstr "Eliminar {}"
 
@@ -678,6 +747,9 @@ msgstr "Listo"
 
 msgid "Thèmes"
 msgstr "Temas"
+
+msgid "Titre, artiste ou station"
+msgstr "Título, artista o emisora"
 
 msgid "Toujours, jusqu’à un silence"
 msgstr "Siempre, hasta un silencio"
@@ -775,6 +847,9 @@ msgstr "Esto es lo que he oído."
 msgid "Voir la mise à jour"
 msgstr "Ver la actualización"
 
+msgid "Voir la suite"
+msgstr "Ver más"
+
 msgid "Voir les notifications"
 msgstr "Ver las notificaciones"
 
@@ -789,6 +864,9 @@ msgstr "Voz no configurada"
 
 msgid "Volume"
 msgstr "Volumen"
+
+msgid "Volume de la musique"
+msgstr "Volumen de la música"
 
 msgid "Volume général"
 msgstr "Volumen general"

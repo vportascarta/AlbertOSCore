@@ -18,6 +18,7 @@ mod instance;
 mod manifest;
 mod modules;
 mod network;
+mod sources;
 mod storage;
 mod worker;
 

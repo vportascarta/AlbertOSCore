@@ -396,12 +396,12 @@ fn voix(bench: &Bench) {
     state.set_page(Page::Home);
     bench.draw("mot");
     // L'oreille coupe l'écoute, l'enregistre, et la reprend.
-    bench.drag((240.0, 320.0), (240.0, 320.0), 16, 0);
+    bench.drag((240.0, 260.0), (240.0, 260.0), 16, 0);
     assert!(bench.control.config().wake.paused);
     state.set_wake_possible(true);
     state.set_wake_paused(true);
     bench.draw("mot-coupe");
-    bench.drag((240.0, 320.0), (240.0, 320.0), 16, 0);
+    bench.drag((240.0, 260.0), (240.0, 260.0), 16, 0);
     assert!(!bench.control.config().wake.paused);
 }
 

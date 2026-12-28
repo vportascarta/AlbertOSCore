@@ -1,0 +1,322 @@
+//! Dossier de médias de l'appareil : ce que l'on y a déposé, et rien d'autre.
+
+use std::path::{Component, Path, PathBuf};
+
+use albertos_core::Error;
+use albertos_core::database::fold;
+use albertos_core::media::{Kind, Origin};
+use albertos_i18n::tr;
+use async_trait::async_trait;
+
+use crate::catalog::{Entry, Listing, Provider, Queue, Shop, kind_of};
+use crate::player::Item;
+use crate::source::Source;
+
+/// Identifiant de cette source.
+pub const ID: &str = "files";
+/// Éléments d'une page.
+const PAGE: usize = 100;
+/// Résultats d'une recherche.
+const FOUND: usize = 50;
+/// Fichiers regardés pendant une recherche ; au-delà, elle s'arrête.
+const LOOKED: usize = 50_000;
+/// Dossiers les plus profonds d'une recherche.
+const DEEPEST: usize = 12;
+
+/// Médias déposés dans un dossier.
+#[derive(Debug, Clone)]
+pub struct Folder {
+    root: PathBuf,
+}
+
+impl Folder {
+    /// Montre `root`, qui peut ne pas encore exister.
+    #[must_use]
+    pub fn new(root: PathBuf) -> Self {
+        Self { root }
+    }
+
+    /// Chemin réel de `item`. Un lien qui sort du dossier est refusé, comme tout chemin
+    /// qui n'est pas simplement plus bas.
+    fn place(&self, item: &str) -> Result<PathBuf, Error> {
+        let gone = || Error::tool(tr!("ce fichier n’est plus là"));
+        let relative = Path::new(item);
+        if !relative
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)))
+        {
+            return Err(gone());
+        }
+        let root = self
+            .root
+            .canonicalize()
+            .map_err(|error| gone().with_source(error))?;
+        let path = root.join(relative).canonicalize();
+        let path = path.map_err(|error| gone().with_source(error))?;
+        if path.starts_with(&root) {
+            Ok(path)
+        } else {
+            Err(gone())
+        }
+    }
+
+    /// Dossiers puis médias de `folder`, chacun dans l'ordre des noms.
+    fn list(&self, folder: &str) -> Result<Vec<Entry>, Error> {
+        let mut entries = Vec::new();
+        let place = match self.place(folder) {
+            Ok(place) => place,
+            // Rien n'a encore été déposé.
+            Err(_) if folder.is_empty() => return Ok(entries),
+            Err(error) => return Err(error),
+        };
+        let unreadable = |error| Error::tool(tr!("dossier illisible")).with_source(error);
+        for file in place.read_dir().map_err(unreadable)?.flatten() {
+            let Ok(name) = file.file_name().into_string() else {
+                continue;
+            };
+            let id = if folder.is_empty() {
+                name.clone()
+            } else {
+                format!("{folder}/{name}")
+            };
+            // Suit un lien, mais seulement s'il reste dans le dossier.
+            let Ok(path) = self.place(&id) else { continue };
+            if name.starts_with('.') || (path.is_file() && kind_of(&name).is_none()) {
+                continue;
+            }
+            let title = if path.is_dir() {
+                name.as_str()
+            } else {
+                stem(&name)
+            };
+            entries.push(Entry {
+                title: title.to_owned(),
+                folder: path.is_dir(),
+                id,
+                ..Entry::default()
+            });
+        }
+        entries.sort_by_cached_key(|entry| (!entry.folder, natural(&entry.title)));
+        Ok(entries)
+    }
+
+    fn find(&self, text: &str) -> Vec<Entry> {
+        let words: Vec<String> = fold(text).split_whitespace().map(str::to_owned).collect();
+        let (mut found, mut looked) = (Vec::new(), 0);
+        let mut waiting = vec![(String::new(), 0)];
+        while let Some((folder, depth)) = waiting.pop() {
+            for mut entry in self.list(&folder).unwrap_or_default() {
+                looked += 1;
+                if looked > LOOKED || found.len() >= FOUND {
+                    return found;
+                }
+                let (path, name) = (fold(&entry.id), fold(&entry.title));
+                // Le nom des dossiers compte aussi : souvent l'artiste ou l'album.
+                let all = words.iter().all(|word| path.contains(word));
+                let own = words.iter().any(|word| name.contains(word));
+                if entry.folder && depth < DEEPEST {
+                    waiting.push((entry.id.clone(), depth + 1));
+                }
+                if all && own {
+                    entry.subtitle.clone_from(&folder);
+                    found.push(entry);
+                }
+            }
+        }
+        found
+    }
+
+    fn queue(&self, item: &str) -> Result<Queue, Error> {
+        let path = self.place(item)?;
+        let folder = item.rsplit_once('/').map_or("", |(folder, _)| folder);
+        let (folder, wanted) = if path.is_dir() {
+            (item, None)
+        } else {
+            (folder, Some(item))
+        };
+        let all = self.list(folder)?;
+        let kind = if let Some(wanted) = wanted {
+            kind_of(wanted)
+        } else {
+            // Un album a souvent sa pochette à côté : ce sont ses chansons que l'on veut.
+            let mut kinds = all
+                .iter()
+                .filter(|entry| !entry.folder)
+                .map(|entry| kind_of(&entry.id));
+            let first = kinds.clone().next().flatten();
+            kinds
+                .find(|kind| *kind == Some(Kind::Sound))
+                .unwrap_or(first)
+        };
+        // La suite du dossier, mais une photo ne se glisse pas entre deux chansons.
+        let alike = all
+            .into_iter()
+            .filter(|entry| !entry.folder && kind_of(&entry.id) == kind);
+        let (mut items, mut start) = (Vec::new(), 0);
+        for entry in alike {
+            if wanted == Some(entry.id.as_str()) {
+                start = items.len();
+            }
+            items.push(Item {
+                source: Source::File(self.place(&entry.id)?),
+                // Le titre inscrit dans le fichier vaut mieux ; le nom sert s'il manque.
+                title: String::new(),
+                subtitle: String::new(),
+                fallback: entry.title,
+                cover: None,
+                cover_url: String::new(),
+                live: false,
+                origin: Some(Origin {
+                    source: ID.to_owned(),
+                    item: entry.id,
+                }),
+            });
+        }
+        if items.is_empty() {
+            return Err(Error::tool(tr!("aucun média dans ce dossier")));
+        }
+        Ok(Queue { items, start })
+    }
+}
+
+/// Nom sans la fin qui dit son format.
+fn stem(name: &str) -> &str {
+    name.rsplit_once('.').map_or(name, |(stem, _)| stem)
+}
+
+/// Ordre où « 2 » vient avant « 10 ».
+fn natural(name: &str) -> Vec<(u64, String)> {
+    let mut parts = Vec::new();
+    let mut rest = name;
+    while !rest.is_empty() {
+        let digits = rest
+            .find(|letter: char| !letter.is_ascii_digit())
+            .unwrap_or(rest.len());
+        let (number, after) = rest.split_at(digits);
+        let words = after
+            .find(|letter: char| letter.is_ascii_digit())
+            .unwrap_or(after.len());
+        let (text, after) = after.split_at(words);
+        // Ce qui n'a pas de numéro vient après.
+        parts.push((number.parse().unwrap_or(u64::MAX), text.to_lowercase()));
+        rest = after;
+    }
+    parts
+}
+
+#[async_trait]
+impl Provider for Folder {
+    fn shops(&self) -> Vec<Shop> {
+        vec![Shop {
+            id: ID.to_owned(),
+            title: tr!("Mes fichiers").to_owned(),
+            icon: "folder-open".to_owned(),
+            search: true,
+            browse: true,
+        }]
+    }
+
+    async fn browse(&self, _: &str, folder: &str, page: u32) -> Result<Listing, Error> {
+        let (own, folder) = (self.clone(), folder.to_owned());
+        let all = blocking(move || own.list(&folder)).await?;
+        let start = usize::try_from(page).unwrap_or(0).saturating_mul(PAGE);
+        Ok(Listing {
+            more: all.len() > start.saturating_add(PAGE),
+            items: all.into_iter().skip(start).take(PAGE).collect(),
+        })
+    }
+
+    async fn search(&self, _: &str, text: &str, _: u32) -> Result<Listing, Error> {
+        let (own, text) = (self.clone(), text.to_owned());
+        let items = blocking(move || Ok(own.find(&text))).await?;
+        Ok(Listing { items, more: false })
+    }
+
+    async fn resolve(&self, _: &str, item: &str) -> Result<Queue, Error> {
+        let (own, item) = (self.clone(), item.to_owned());
+        blocking(move || own.queue(&item)).await
+    }
+}
+
+/// Lit le disque hors des fils de tokio.
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, Error> + Send + 'static,
+) -> Result<T, Error> {
+    let done = tokio::task::spawn_blocking(work).await;
+    done.map_err(|error| Error::tool(tr!("dossier illisible")).with_source(error))?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bench() -> (tempfile::TempDir, Folder) {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path().join("media");
+        for file in [
+            "Miles Davis/Kind of Blue/2 Freddie.mp3",
+            "Miles Davis/Kind of Blue/10 Fin.mp3",
+            "Miles Davis/Kind of Blue/1 So What.mp3",
+            "Miles Davis/Kind of Blue/pochette.jpg",
+            "Été/plage.JPG",
+            "notes.txt",
+            ".cache/x.mp3",
+        ] {
+            let path = root.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "x").unwrap();
+        }
+        std::fs::write(folder.path().join("secret.mp3"), "x").unwrap();
+        std::os::unix::fs::symlink(folder.path().join("secret.mp3"), root.join("lien.mp3"))
+            .unwrap();
+        std::os::unix::fs::symlink("/etc", root.join("etc")).unwrap();
+        (folder, Folder::new(root))
+    }
+
+    #[test]
+    fn ne_montre_que_les_medias_du_dossier() {
+        let (_folder, media) = bench();
+        let titles = |folder: &str| -> Vec<String> {
+            let entries = media.list(folder).unwrap();
+            entries.into_iter().map(|entry| entry.title).collect()
+        };
+        assert_eq!(titles(""), ["Miles Davis", "Été"]);
+        let album = titles("Miles Davis/Kind of Blue");
+        assert_eq!(album, ["1 So What", "2 Freddie", "10 Fin", "pochette"]);
+        for wrong in [
+            "..",
+            "../secret.mp3",
+            "/etc/passwd",
+            "etc/passwd",
+            "lien.mp3",
+            "absent",
+        ] {
+            media.place(wrong).unwrap_err();
+        }
+        let nothing = Folder::new("/nulle/part".into()).list("");
+        assert_eq!(nothing.unwrap(), []);
+    }
+
+    #[test]
+    fn joue_la_suite_du_dossier() {
+        let (_folder, media) = bench();
+        let queue = media
+            .queue("Miles Davis/Kind of Blue/2 Freddie.mp3")
+            .unwrap();
+        assert_eq!((queue.items.len(), queue.start), (3, 1));
+        let whole = media.queue("Miles Davis/Kind of Blue").unwrap();
+        assert_eq!((whole.items.len(), whole.start), (3, 0));
+        assert_eq!(whole.items[0].fallback, "1 So What");
+        media.queue("Miles Davis").unwrap_err();
+    }
+
+    #[test]
+    fn cherche_aussi_par_dossier() {
+        let (_folder, media) = bench();
+        let found = media.find("miles freddie");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].subtitle, "Miles Davis/Kind of Blue");
+        assert_eq!(media.find("kind blue")[0].title, "Kind of Blue");
+        assert!(media.find("secret").is_empty() && media.find("passwd").is_empty());
+    }
+}

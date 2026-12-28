@@ -5,6 +5,7 @@ import { ActionButton } from "action.slint";
 import { Look, Phase } from "look.slint";
 import { Logic, Page, Section, State } from "state.slint";
 import { NoticeStatus } from "notices.slint";
+import { MediaReminder } from "media.slint";
 
 // Le visage de l'assistant. Rust calcule le tracé des yeux ; la couleur et le
 // libellé voisin redisent l'état pour qui ne lit pas les expressions.
@@ -210,6 +211,7 @@ export component VoicePanel inherits Rectangle {
             }
         }
         if State.timer-left != "" || State.notice-count > 0: NoticeStatus { }
+        if State.sound-open && State.page != Page.media: MediaReminder { }
         Rectangle {
             vertical-stretch: 1;
             min-height: 96px;
@@ -242,23 +244,23 @@ export component VoicePanel inherits Rectangle {
             font-size: 14px;
             horizontal-alignment: center;
         }
-        if !Look.compact && !root.listening: Talk { }
-        if !Look.compact && root.listening: HorizontalLayout {
+        if !root.listening: Talk { }
+        if root.listening: HorizontalLayout {
             spacing: 8px;
             Finish { }
             Cancel { }
         }
         HorizontalLayout {
             spacing: 8px;
-            // Sans texte, les quatre commandes tiennent sur une rangée ; pendant l'écoute,
-            // « Annuler » y prend la place d'« Écrire ».
-            if Look.compact && !root.listening: Talk { }
-            if Look.compact && root.listening: Finish { }
-            if Look.compact && root.listening: Cancel { }
-            if !(Look.compact && root.listening): PanelButton {
+            PanelButton {
                 glyph: LucideIcons.keyboard();
                 label: @tr("Écrire");
                 activated => { State.typing = true; State.page = Page.talk; Logic.touched(); }
+            }
+            PanelButton {
+                glyph: LucideIcons.circle-play();
+                label: @tr("Média");
+                activated => { Logic.open-media(); }
             }
             PanelButton {
                 glyph: LucideIcons.messages-square();

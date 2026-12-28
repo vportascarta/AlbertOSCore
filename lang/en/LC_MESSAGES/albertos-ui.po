@@ -13,6 +13,9 @@ msgstr "Accents"
 msgid "Accepter cette version"
 msgstr "Accept this version"
 
+msgid "Activer le son"
+msgstr "Turn sound on"
+
 msgid "Administration"
 msgstr "Administration"
 
@@ -24,6 +27,9 @@ msgstr "Show this module"
 
 msgid "Afficher et sonner"
 msgstr "Show and play a sound"
+
+msgid "Ajouter aux favoris"
+msgstr "Add to favorites"
 
 msgid "Ajouter une page"
 msgstr "Add a page"
@@ -97,11 +103,17 @@ msgstr "No conversations yet"
 msgid "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
 msgstr "No notifications. Ask Albert for a timer, a reminder or a regular check."
 
+msgid "Aucune source pour l’instant. Installe un module de radio dans l’administration, ou dépose des fichiers dans le dossier partagé."
+msgstr "No source yet. Install a radio module in the admin page, or drop files into the shared folder."
+
 msgid "Augmenter : {}"
 msgstr "Increase: {}"
 
 msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
 msgstr "Allow a module on the administration page, or choose widgets in Settings."
+
+msgid "Avancement"
+msgstr "Progress"
 
 msgid "Bonjour, je suis Albert."
 msgstr "Hello, I’m Albert."
@@ -142,8 +154,14 @@ msgstr "Every day, between two times"
 msgid "Chercher dans l’historique"
 msgstr "Search history"
 
+msgid "Chercher dans {}"
+msgstr "Search in {}"
+
 msgid "Chercher les réseaux"
 msgstr "Search for networks"
+
+msgid "Chercher un média"
+msgstr "Search media"
 
 msgid "Chiffres et symboles"
 msgstr "Numbers and symbols"
@@ -208,6 +226,9 @@ msgstr "Conversations, notifications and errors. Without sound, everything still
 msgid "Couleurs et animations"
 msgstr "Colors and animations"
 
+msgid "Couper le son"
+msgstr "Mute"
+
 msgid "Dans 10 min"
 msgstr "In 10 min"
 
@@ -231,6 +252,9 @@ msgstr "Ask Albert for a timer, a reminder, or a regular check such as “check 
 
 msgid "Demande écrite"
 msgstr "Written request"
+
+msgid "Derniers écoutés"
+msgstr "Recently played"
 
 msgid "Descendre {}"
 msgstr "Move {} down"
@@ -262,6 +286,12 @@ msgstr "They arrive earlier and may not work well. The device goes back to the p
 msgid "En attente du réseau"
 msgstr "Waiting for the network"
 
+msgid "En cours"
+msgstr "Now playing"
+
+msgid "En direct"
+msgstr "Live"
+
 msgid "En parler"
 msgstr "Discuss"
 
@@ -285,6 +315,9 @@ msgstr "Rotate the pages"
 
 msgid "Faire maintenant : {}"
 msgstr "Do now: {}"
+
+msgid "Favoris"
+msgstr "Favorites"
 
 msgid "Fermer"
 msgstr "Close"
@@ -427,6 +460,9 @@ msgstr "Caps lock"
 msgid "Masquer {}"
 msgstr "Hide {}"
 
+msgid "Mettre la musique en pause"
+msgstr "Pause the music"
+
 msgid "Mettre à jour"
 msgstr "Update"
 
@@ -475,6 +511,9 @@ msgstr "Wake word off"
 msgid "Musique"
 msgstr "Music"
 
+msgid "Média"
+msgstr "Media"
+
 msgid "Ne pas déranger"
 msgstr "Do not disturb"
 
@@ -505,6 +544,9 @@ msgstr "Or plug in an Ethernet cable: the next step will appear by itself."
 msgid "Ouvert"
 msgstr "Open"
 
+msgid "Ouverture"
+msgstr "Opening"
+
 msgid "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code."
 msgstr "Open this address in a browser on the same network, then enter the code."
 
@@ -519,6 +561,12 @@ msgstr "Opens the home page: drag each widget into place, then tap “Done”."
 
 msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
 msgstr "Opens the microphone without touching the screen. Your own word is added from the admin page."
+
+msgid "Ouvrir"
+msgstr "Open"
+
+msgid "Ouvrir la page Média : {}"
+msgstr "Open the Media page: {}"
 
 msgid "Ouvrir les notifications"
 msgstr "Open notifications"
@@ -559,6 +607,9 @@ msgstr "Talk"
 msgid "Pause"
 msgstr "Pause"
 
+msgid "Plein écran"
+msgstr "Full screen"
+
 msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 msgstr "When smaller, the screen shows more columns of widgets. Each number of columns keeps its own layout."
 
@@ -568,8 +619,14 @@ msgstr "Problem"
 msgid "Protégé"
 msgstr "Secured"
 
+msgid "Précédent"
+msgstr "Previous"
+
 msgid "Prêt"
 msgstr "Ready"
+
+msgid "Quitter le plein écran"
+msgstr "Exit full screen"
 
 msgid "Recevoir les versions bêta"
 msgstr "Receive beta versions"
@@ -579,6 +636,9 @@ msgstr "Searching…"
 
 msgid "Rechercher une mise à jour"
 msgstr "Check for updates"
+
+msgid "Reconnexion"
+msgstr "Reconnecting"
 
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Restart to use it. If it doesn’t hold up, the device goes back to the current version by itself."
@@ -597,6 +657,12 @@ msgstr "Returns the device to its factory state. The system version stays the sa
 
 msgid "Reprendre"
 msgstr "Resume"
+
+msgid "Reprendre la musique"
+msgstr "Resume the music"
+
+msgid "Retirer des favoris"
+msgstr "Remove from favorites"
 
 msgid "Retour"
 msgstr "Back"
@@ -658,6 +724,9 @@ msgstr "Sound"
 msgid "Sons"
 msgstr "Sounds"
 
+msgid "Suivant"
+msgstr "Next"
+
 msgid "Supprimer {}"
 msgstr "Delete {}"
 
@@ -678,6 +747,9 @@ msgstr "Done"
 
 msgid "Thèmes"
 msgstr "Themes"
+
+msgid "Titre, artiste ou station"
+msgstr "Title, artist or station"
 
 msgid "Toujours, jusqu’à un silence"
 msgstr "Always, until there is silence"
@@ -775,6 +847,9 @@ msgstr "Here is what I heard."
 msgid "Voir la mise à jour"
 msgstr "View the update"
 
+msgid "Voir la suite"
+msgstr "Show more"
+
 msgid "Voir les notifications"
 msgstr "See notifications"
 
@@ -789,6 +864,9 @@ msgstr "Voice not set up"
 
 msgid "Volume"
 msgstr "Volume"
+
+msgid "Volume de la musique"
+msgstr "Music volume"
 
 msgid "Volume général"
 msgstr "Main volume"
