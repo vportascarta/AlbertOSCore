@@ -1,5 +1,8 @@
 [Unit]
 Description=Traite la demande « %i » de l'interface
+# L'administration relit parfois chaque seconde : au-delà de cinq fois en dix secondes,
+# systemd abandonnerait la demande jusqu'au redémarrage.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot

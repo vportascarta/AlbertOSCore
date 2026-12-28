@@ -1,6 +1,8 @@
 [Unit]
 Description=Voix dans l'appareil
 CollectMode=inactive-or-failed
+# À l'arrêt, l'ordre s'inverse : AlbertOS raccroche d'abord, et ne crie pas à la panne.
+Before=albertos.service
 
 [Service]
 User=albertos
