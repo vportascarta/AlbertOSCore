@@ -1,6 +1,9 @@
 //! Dossier de médias de l'appareil : ce que l'on y a déposé, et rien d'autre.
 
+use std::fmt;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
 
 use albertos_core::Error;
 use albertos_core::database::fold;
@@ -23,17 +26,59 @@ const LOOKED: usize = 50_000;
 /// Dossiers les plus profonds d'une recherche.
 const DEEPEST: usize = 12;
 
+/// Temps laissé au système pour supprimer un gros dossier.
+const ERASED: Duration = Duration::from_secs(60);
+
+/// Demande au système de supprimer un chemin du dossier.
+pub type Eraser = Arc<dyn Fn(&str) -> Result<(), Error> + Send + Sync>;
+
 /// Médias déposés dans un dossier.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Folder {
     root: PathBuf,
+    eraser: Option<Eraser>,
+}
+
+impl fmt::Debug for Folder {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Folder")
+            .field("root", &self.root)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Folder {
     /// Montre `root`, qui peut ne pas encore exister.
     #[must_use]
     pub fn new(root: PathBuf) -> Self {
-        Self { root }
+        Self { root, eraser: None }
+    }
+
+    /// Supprime par `eraser` : sur un appareil, AlbertOS n'a que le droit de lire.
+    #[must_use]
+    pub fn with_eraser(mut self, eraser: Eraser) -> Self {
+        self.eraser = Some(eraser);
+        self
+    }
+
+    /// Chemin de `item` lui-même : d'un lien, c'est le lien qui se supprime, pas sa cible.
+    fn doomed(&self, item: &str) -> Result<PathBuf, Error> {
+        self.place(item)?;
+        let (folder, name) = item.rsplit_once('/').unwrap_or(("", item));
+        if name.is_empty() {
+            return Err(Error::tool(tr!("ce fichier n’est plus là")));
+        }
+        Ok(self.place(folder)?.join(name))
+    }
+
+    fn erase(&self, item: &str) -> Result<(), Error> {
+        let path = self.doomed(item)?;
+        let done = if path.is_dir() && !path.is_symlink() {
+            std::fs::remove_dir_all(path)
+        } else {
+            std::fs::remove_file(path)
+        };
+        done.map_err(|error| kept().with_source(error))
     }
 
     /// Chemin réel de `item`. Un lien qui sort du dossier est refusé, comme tout chemin
@@ -182,6 +227,10 @@ impl Folder {
     }
 }
 
+fn kept() -> Error {
+    Error::tool(tr!("ce fichier n’a pas pu être supprimé"))
+}
+
 /// Nom sans la fin qui dit son format.
 fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(stem, _)| stem)
@@ -238,6 +287,27 @@ impl Provider for Folder {
     async fn resolve(&self, _: &str, item: &str) -> Result<Queue, Error> {
         let (own, item) = (self.clone(), item.to_owned());
         blocking(move || own.queue(&item)).await
+    }
+
+    fn removes(&self, _: &str) -> bool {
+        true
+    }
+
+    async fn remove(&self, _: &str, item: &str) -> Result<(), Error> {
+        let (own, wanted) = (self.clone(), item.to_owned());
+        let Some(eraser) = &self.eraser else {
+            return blocking(move || own.erase(&wanted)).await;
+        };
+        let path = blocking(move || own.doomed(&wanted)).await?;
+        eraser(item)?;
+        let gone = async {
+            while tokio::fs::symlink_metadata(&path).await.is_ok() {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        };
+        tokio::time::timeout(ERASED, gone)
+            .await
+            .map_err(|_elapsed| kept())
     }
 }
 
@@ -311,6 +381,42 @@ mod tests {
         assert_eq!((whole.items.len(), whole.start), (3, 0));
         assert_eq!(whole.items[0].fallback, "1 So What");
         media.queue("Miles Davis").unwrap_err();
+    }
+
+    #[tokio::test]
+    async fn supprime_un_fichier_un_lien_ou_un_dossier() {
+        let (folder, media) = bench();
+        let secret = folder.path().join("secret.mp3");
+        for wrong in [
+            "",
+            "..",
+            "../secret.mp3",
+            "lien.mp3",
+            "etc/passwd",
+            "absent",
+        ] {
+            media.remove(ID, wrong).await.unwrap_err();
+        }
+        assert!(secret.exists() && media.root.join("Miles Davis").exists());
+        let song = "Miles Davis/Kind of Blue/2 Freddie.mp3";
+        media.remove(ID, song).await.unwrap();
+        assert!(!media.root.join(song).exists());
+        // Un lien vers un voisin part seul.
+        let twin = media.root.join("jumeau");
+        std::os::unix::fs::symlink(media.root.join("Été"), &twin).unwrap();
+        media.remove(ID, "jumeau").await.unwrap();
+        assert!(!twin.is_symlink() && media.root.join("Été/plage.JPG").exists());
+        media.remove(ID, "Miles Davis").await.unwrap();
+        assert_eq!(media.list("").unwrap().len(), 1);
+
+        // Sur un appareil, le système s'en charge.
+        let root = media.root.clone();
+        let system = media.with_eraser(Arc::new(move |item| {
+            std::fs::remove_dir_all(root.join(item)).unwrap();
+            Ok(())
+        }));
+        system.remove(ID, "Été").await.unwrap();
+        assert_eq!(system.list("").unwrap(), []);
     }
 
     #[test]

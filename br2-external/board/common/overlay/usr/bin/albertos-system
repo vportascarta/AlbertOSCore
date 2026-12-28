@@ -9,6 +9,7 @@
 #   clock ssh reset                 heure, accès de dépannage, retour à l'usine
 #   hostname hostname-status        nom sur le réseau, et celui qui est vraiment annoncé
 #   share share-status              dossier partagé : ouverture, mot de passe et place
+#   media-delete                    supprime un fichier ou un dossier du dossier partagé
 #   screen brightness               rétroéclairage éteint au repos, et luminosité
 #   usb PARTITION, usb-off          clé branchée ou retirée (appelé par udev)
 set -u
@@ -459,6 +460,17 @@ partager() {
     fi
 }
 
+# Supprime un chemin du dossier partagé, avec les droits du seul compte à qui il appartient,
+# et sans rien pouvoir écrire ailleurs.
+supprimer_media() {
+    chemin=$(un path)
+    # Ni vide, ni absolu, ni « .. ».
+    case /$chemin/ in *//* | */./* | */../*) return ;; esac
+    systemd-run --quiet --wait --collect --expand-environment=no --uid=media --gid=albertos \
+        -p ProtectSystem=strict -p ReadWritePaths=/data/media -p PrivateNetwork=yes \
+        rm -rf -- "/data/media/$chemin"
+}
+
 # Le noyau porte le nom, et systemd-resolved l'annonce. Si un autre appareil l'a déjà,
 # resolved ajoute un numéro au sien : c'est ce nom-là que l'interface doit montrer.
 nommer() {
@@ -503,6 +515,7 @@ case $demande in
     hostname) nommer ;;
     hostname-status) montrer_nom ;;
     share) partager ;;
+    media-delete) supprimer_media ;;
     # À part : une page qui regarde ne doit pas effacer une demande qui attend.
     share-status) montrer_nom; montrer_partage "$(sed -n 's/^message=//p' "$run/share" 2>/dev/null)" ;;
     reset)

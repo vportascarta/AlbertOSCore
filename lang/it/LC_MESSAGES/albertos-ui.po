@@ -316,6 +316,12 @@ msgstr "Cancella"
 msgid "Effacer la recherche"
 msgstr "Cancella la ricerca"
 
+msgid "Effacer les derniers écoutés"
+msgstr "Cancella gli ascoltati di recente"
+
+msgid "Effacer les derniers écoutés ? Tes favoris restent. Un balado ou un livre commencé repartira du début."
+msgstr "Cancellare gli ascoltati di recente? I preferiti restano. Un podcast o un libro iniziato ripartirà dall'inizio."
+
 msgid "Effacer toutes les conversations ? Elles ne pourront pas être retrouvées."
 msgstr "Eliminare tutte le conversazioni? Non si potranno recuperare."
 
@@ -748,6 +754,9 @@ msgstr "Collegato"
 msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
 msgstr "Riporta il dispositivo allo stato di fabbrica. La versione del sistema resta la stessa."
 
+msgid "Remonter à {}"
+msgstr "Risali a {}"
+
 msgid "Reprendre"
 msgstr "Riprendi"
 
@@ -826,8 +835,17 @@ msgstr "Suoni"
 msgid "Suivant"
 msgstr "Successivo"
 
+msgid "Supprimer"
+msgstr "Elimina"
+
 msgid "Supprimer {}"
 msgstr "Elimina {}"
+
+msgid "Supprimer « {} » de l’appareil ? C’est définitif."
+msgstr "Eliminare «{}» dal dispositivo? È definitivo."
+
+msgid "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
+msgstr "Eliminare «{}» e tutto ciò che contiene? È definitivo."
 
 msgid "Taille"
 msgstr "Dimensioni"

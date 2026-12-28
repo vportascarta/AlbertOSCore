@@ -190,6 +190,9 @@ msgstr "Un'altra uscita per la musica"
 msgid "Autres hôtes permis"
 msgstr "Altri host consentiti"
 
+msgid "Avertissement"
+msgstr "Avviso"
+
 msgid "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
 msgstr "Avvisi ed errori dall’avvio, i più recenti per primi. Molti sono innocui."
 

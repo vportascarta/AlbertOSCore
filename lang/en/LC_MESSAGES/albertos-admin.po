@@ -190,6 +190,9 @@ msgstr "Separate output for music"
 msgid "Autres hôtes permis"
 msgstr "Other allowed hosts"
 
+msgid "Avertissement"
+msgstr "Warning"
+
 msgid "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
 msgstr "Warnings and errors since startup, most recent first. Many are harmless."
 

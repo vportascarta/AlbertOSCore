@@ -169,6 +169,17 @@ impl Song {
     }
 }
 
+/// Note au journal d'où vient une pochette.
+fn told(song: &Song, service: &str) {
+    tracing::info!(
+        title = song.title,
+        artist = song.artist,
+        service,
+        "{}",
+        tr!("pochette trouvée")
+    );
+}
+
 /// Texte sans ce qui est entre parenthèses ou crochets, comme « (Radio Edit) ».
 fn bare(text: &str) -> String {
     let mut depth = 0_u32;
@@ -249,6 +260,13 @@ impl Search {
             match covers.find(&self.song).await {
                 Ok(Some(picture)) => return Some(picture),
                 Ok(None) => {
+                    tracing::info!(
+                        title = self.song.title,
+                        artist = self.song.artist,
+                        ecoute = listener.is_some(),
+                        "{}",
+                        tr!("aucune pochette dans MusicBrainz")
+                    );
                     self.hearing = true;
                     // Le titre arrive souvent avant le morceau.
                     self.next = Instant::now() + HOPE;
@@ -256,17 +274,30 @@ impl Search {
                 }
                 // En panne ou débordé : le morceau dure assez pour un autre essai.
                 Err(error) => {
-                    tracing::debug!(%error, "{}", tr!("pochettes en ligne indisponibles"));
+                    tracing::warn!(
+                        %error,
+                        title = self.song.title,
+                        essais_restants = self.left,
+                        "{}",
+                        tr!("pochettes en ligne indisponibles")
+                    );
                 }
             }
             return None;
         }
         let tune = listener?.hear(player).await?;
         if !self.song.is(&tune.title, &tune.artist) {
+            tracing::info!(
+                annonce = self.song.title,
+                entendu = tune.title,
+                "{}",
+                tr!("Shazam entend un autre morceau, sa pochette est ignorée")
+            );
             return None;
         }
         let picture = fetch(&covers.client, &tune.cover).await?;
         covers.keep(&self.song, Some(&picture)).await;
+        told(&self.song, "Shazam");
         Some(picture)
     }
 }
@@ -304,7 +335,7 @@ impl Listener {
             Ok(tune) => tune,
             Err(error) => {
                 self.next = Instant::now() + REFUSED;
-                tracing::debug!(error, "{}", tr!("reconnaissance des titres refusée"));
+                tracing::warn!(error, "{}", tr!("reconnaissance des titres refusée"));
                 None
             }
         }
@@ -364,7 +395,7 @@ impl Listener {
             }
             Ok(None) => {}
             Err(error) => {
-                tracing::debug!(error, "{}", tr!("reconnaissance des titres refusée"));
+                tracing::warn!(error, "{}", tr!("reconnaissance des titres refusée"));
             }
         }
     }
@@ -408,7 +439,18 @@ impl Listener {
             .json()
             .await
             .map_err(|error| error.without_url().to_string())?;
-        Ok(understand(&answer))
+        let tune = understand(&answer);
+        if let Some(tune) = &tune {
+            tracing::info!(
+                title = tune.title,
+                artist = tune.artist,
+                "{}",
+                tr!("morceau reconnu par Shazam")
+            );
+        } else {
+            tracing::info!("{}", tr!("morceau inconnu de Shazam"));
+        }
+        Ok(tune)
     }
 }
 
@@ -476,7 +518,11 @@ impl Covers {
     async fn find(&self, song: &Song) -> anyhow::Result<Option<Picture>> {
         // Un fichier vide retient qu'il n'y en a pas : inutile de redemander.
         if let Ok(known) = tokio::fs::read(self.file(song)).await {
-            return Ok((!known.is_empty()).then(|| Picture(Arc::new(known))));
+            let known = (!known.is_empty()).then(|| Picture(Arc::new(known)));
+            if known.is_some() {
+                told(song, "appareil");
+            }
+            return Ok(known);
         }
         let mut picture = None;
         for song in [Some(song.clone()), song.other()].into_iter().flatten() {
@@ -486,6 +532,9 @@ impl Covers {
             }
         }
         self.keep(song, picture.as_ref()).await;
+        if picture.is_some() {
+            told(song, "MusicBrainz");
+        }
         Ok(picture)
     }
 
@@ -530,6 +579,7 @@ impl Covers {
             if !busy || wait > PATIENCE {
                 break answer.error_for_status()?;
             }
+            tracing::warn!(attente = ?wait, "{}", tr!("MusicBrainz est débordé, nouvel essai"));
             sleep(wait).await;
             pause *= 2;
         };

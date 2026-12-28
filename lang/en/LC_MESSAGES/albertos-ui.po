@@ -316,6 +316,12 @@ msgstr "Delete"
 msgid "Effacer la recherche"
 msgstr "Clear search"
 
+msgid "Effacer les derniers écoutés"
+msgstr "Clear recently played"
+
+msgid "Effacer les derniers écoutés ? Tes favoris restent. Un balado ou un livre commencé repartira du début."
+msgstr "Clear recently played? Your favorites stay. A podcast or book you started will begin again."
+
 msgid "Effacer toutes les conversations ? Elles ne pourront pas être retrouvées."
 msgstr "Delete all conversations? They can’t be recovered."
 
@@ -748,6 +754,9 @@ msgstr "Connected"
 msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
 msgstr "Returns the device to its factory state. The system version stays the same."
 
+msgid "Remonter à {}"
+msgstr "Go up to {}"
+
 msgid "Reprendre"
 msgstr "Resume"
 
@@ -826,8 +835,17 @@ msgstr "Sounds"
 msgid "Suivant"
 msgstr "Next"
 
+msgid "Supprimer"
+msgstr "Delete"
+
 msgid "Supprimer {}"
 msgstr "Delete {}"
+
+msgid "Supprimer « {} » de l’appareil ? C’est définitif."
+msgstr "Delete “{}” from the device? This is permanent."
+
+msgid "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
+msgstr "Delete “{}” and everything in it? This is permanent."
 
 msgid "Taille"
 msgstr "Size"

@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use tokio::time::{Instant, sleep};
 
-/// Taille des images au plus : l'écran les agrandit, et le processeur sert aussi à la voix.
-const LARGEST: (u32, u32) = (1_280, 720);
+/// Taille des images au plus : le processeur sert aussi à la voix.
+const LARGEST: (u32, u32) = (1_920, 1_080);
 /// Images par seconde au plus.
 const FASTEST: f64 = 30.0;
 /// Écart entre le son et l'image à partir duquel l'horloge saute au lieu de glisser.
@@ -47,13 +47,12 @@ pub(crate) struct Shape {
 }
 
 impl Shape {
-    /// Forme qui tient dans `screen` sans agrandir, pour une vidéo de cette taille.
+    /// Forme qui remplit `screen` sans déformer. `ffmpeg` agrandit en douceur ; l'écran,
+    /// dessiné par le processeur, répéterait des pixels.
     pub fn fit(picture: (u32, u32), rate: Option<f64>, screen: (u32, u32)) -> Self {
         let most = (screen.0.min(LARGEST.0), screen.1.min(LARGEST.1));
         let (width, height) = (f64::from(picture.0.max(1)), f64::from(picture.1.max(1)));
-        let scale = (f64::from(most.0) / width)
-            .min(f64::from(most.1) / height)
-            .min(1.0);
+        let scale = (f64::from(most.0) / width).min(f64::from(most.1) / height);
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
@@ -120,21 +119,93 @@ impl Clock {
     }
 }
 
+/// Réduit une image pour qu'elle tienne dans `area`, en mêlant les pixels voisins. Rien si
+/// elle y tient déjà.
+#[must_use]
+pub fn reduce(frame: &Frame, area: (u32, u32)) -> Option<Frame> {
+    let (width, height) = (u64::from(frame.width), u64::from(frame.height));
+    let (across, down) = (u64::from(area.0), u64::from(area.1));
+    if across == 0 || down == 0 || width <= across && height <= down {
+        return None;
+    }
+    // Le côté qui dépasse le plus décide.
+    let (wide, tall) = if width * down > height * across {
+        (across, (height * across / width).max(1))
+    } else {
+        ((width * down / height).max(1), down)
+    };
+    // Position de chaque pixel dans l'image, et part du suivant, sur 256.
+    let places = |from: u64, to: u64| -> Vec<(usize, usize, u32)> {
+        let place = |rank: u64| {
+            let exact = ((2 * rank + 1) * from * 128 / to).saturating_sub(128);
+            let (start, share) = (exact / 256, exact % 256);
+            let next = (start + 1).min(from - 1);
+            (index(start), index(next), u32::try_from(share).unwrap_or(0))
+        };
+        (0..to).map(place).collect()
+    };
+    let columns = places(width, wide);
+    let line = index(width) * 3;
+    let mut pixels = Vec::with_capacity(index(wide * tall) * 3);
+    for (row, next, down) in places(height, tall) {
+        let above = &frame.pixels[row * line..][..line];
+        let below = &frame.pixels[next * line..][..line];
+        for &(left, right, along) in &columns {
+            for part in 0..3 {
+                let mix = |line: &[u8]| {
+                    u32::from(line[left * 3 + part]) * (256 - along)
+                        + u32::from(line[right * 3 + part]) * along
+                };
+                let mixed = mix(above) * (256 - down) + mix(below) * down;
+                pixels.push(u8::try_from(mixed >> 16).unwrap_or(u8::MAX));
+            }
+        }
+    }
+    Some(Frame {
+        width: u32::try_from(wide).ok()?,
+        height: u32::try_from(tall).ok()?,
+        pixels: Arc::new(pixels),
+    })
+}
+
+fn index(value: u64) -> usize {
+    usize::try_from(value).unwrap_or(usize::MAX)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn reduit_sans_deformer_ni_agrandir() {
+    fn remplit_l_ecran_sans_deformer() {
         let shape = |picture, screen| Shape::fit(picture, Some(29.97), screen);
         let full = shape((3_840, 2_160), (1_920, 1_080));
-        assert_eq!((full.width, full.height, full.rate), (1_280, 720, 30));
+        assert_eq!((full.width, full.height, full.rate), (1_920, 1_080, 30));
         let small = shape((640, 360), (1_920, 1_080));
-        assert_eq!((small.width, small.height), (640, 360));
+        assert_eq!((small.width, small.height), (1_920, 1_080));
         let tall = shape((1_080, 1_920), (800, 480));
         assert_eq!((tall.width, tall.height), (270, 480));
         assert_eq!(Shape::fit((640, 360), Some(120.0), (800, 480)).rate, 30);
         assert_eq!(Shape::fit((1, 1), None, (800, 480)).rate, 25);
+    }
+
+    #[test]
+    fn reduit_en_melant_les_voisins() {
+        let frame = |width: u32, height: u32, pixels: Vec<u8>| Frame {
+            width,
+            height,
+            pixels: Arc::new(pixels),
+        };
+        // Un damier devient gris, au lieu de garder un pixel sur deux.
+        let check =
+            (0..16_u32 * 8).flat_map(|at| [if (at + at / 16) % 2 == 0 { 0 } else { 255 }; 3]);
+        let small = reduce(&frame(16, 8, check.collect()), (8, 100)).unwrap();
+        assert_eq!((small.width, small.height), (8, 4));
+        assert!(small.pixels.iter().all(|part| (126..=128).contains(part)));
+        let plain = frame(3, 2, vec![200; 18]);
+        assert_eq!(reduce(&plain, (2, 2)).unwrap().pixels[..], [200; 6]);
+        assert_eq!(reduce(&plain, (3, 2)), None);
+        assert_eq!(reduce(&plain, (0, 0)), None);
     }
 
     #[tokio::test(start_paused = true)]

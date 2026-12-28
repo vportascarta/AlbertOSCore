@@ -39,7 +39,7 @@ export struct MediaNow {
 }
 export struct MediaLine { title: string, subtitle: string }
 export struct MediaSource { id: string, title: string, glyph: IconGlyph }
-export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, glyph: IconGlyph }
+export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, removable: bool, glyph: IconGlyph }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 export enum Section { widgets, talk, notices, sound, voice, themes, screen, language, network, bluetooth, time, modules, update, about }
@@ -297,6 +297,8 @@ export global State {
     in property <[MediaLine]> media-queue;
     // Image de la vidéo en cours ; à part, car elle change trente fois par seconde.
     in property <image> media-frame;
+    // Pochette de ce qui joue, à la taille du rappel : 40 pixels de côté.
+    in property <image> sound-thumb;
     in property <bool> media-framed;
     // Diaporama des photos.
     in-out property <bool> media-slides;
@@ -315,6 +317,8 @@ export global State {
     // Dossier montré : son chemin, vide à l'accueil, et son nom.
     in property <string> media-path;
     in property <string> media-place;
+    // Source, puis dossiers ouverts, du plus haut au plus bas.
+    in property <[string]> media-crumbs;
     in property <[MediaRow]> media-rows;
     in property <bool> media-more;
     in property <bool> media-busy;
@@ -444,8 +448,14 @@ export global Logic {
     // Ordre donné au lecteur ; `value` est une part, ou 1 pour oui.
     callback media(order: MediaOrder, value: float);
     callback media-screen(width: int, height: int);
+    // Place de l'image, en pixels de l'écran.
+    callback media-area(width: int, height: int);
     callback open-media();
     callback leave-media();
+    // Revient au dossier de ce rang ; 0, l'accueil des sources.
+    callback rise-media(rank: int);
+    callback remove-media(source: string, item: string);
+    callback forget-recent();
     // Montre les sources sans arrêter ce qui joue.
     callback browse-media();
     callback enter-source(id: string);

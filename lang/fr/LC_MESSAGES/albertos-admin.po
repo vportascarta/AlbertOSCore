@@ -190,6 +190,9 @@ msgstr "Autre sortie pour la musique"
 msgid "Autres hôtes permis"
 msgstr "Autres hôtes permis"
 
+msgid "Avertissement"
+msgstr "Avertissement"
+
 msgid "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
 msgstr "Avertissements et erreurs depuis le démarrage, les plus récents d’abord. Beaucoup sont sans gravité."
 

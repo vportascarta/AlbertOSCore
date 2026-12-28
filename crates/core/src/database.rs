@@ -619,6 +619,38 @@ impl Database {
             .map_err(failed)
     }
 
+    /// Efface les derniers écoutés ; les favoris restent, avec leur moment.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn forget_opened(&self) -> Result<(), Error> {
+        let connection = self.lock();
+        connection
+            .execute_batch(
+                "DELETE FROM media WHERE favorite IS NULL;
+                 UPDATE media SET opened = NULL;",
+            )
+            .and_then(|()| wipe(&connection))
+            .map_err(failed)
+    }
+
+    /// Oublie `origin`, qui n'existe plus, et ce qui était dans ce dossier si c'en est un.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn forget_item(&self, origin: &Origin) -> Result<(), Error> {
+        self.lock()
+            .execute(
+                "DELETE FROM media WHERE source = ?1
+                 AND (item = ?2 OR substr(item, 1, length(?2) + 1) = ?2 || '/')",
+                [&origin.source, &origin.item],
+            )
+            .map(drop)
+            .map_err(failed)
+    }
+
     /// Oublie tout ce qui vient de `source`, parce que son module est supprimé.
     ///
     /// # Errors

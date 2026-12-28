@@ -32,8 +32,8 @@ use crate::source::Source;
 const SECOND: usize = RATE as usize * 4;
 /// Morceaux de son gardés d'avance, d'un vingtième de seconde : huit secondes.
 const AHEAD: usize = 160;
-/// Images gardées d'avance : à 720p, une trentaine de mégaoctets.
-const FRAMES: usize = 12;
+/// Images gardées d'avance : à 1080p, une cinquantaine de mégaoctets.
+const FRAMES: usize = 8;
 /// Son gardé d'un direct, en morceaux : au-delà, il prendrait du retard.
 const LIVE: usize = 10;
 /// Morceaux attendus avant de jouer ce qui vient du réseau : deux secondes.
@@ -352,7 +352,7 @@ impl Player {
         self.frames.clone()
     }
 
-    /// Taille de l'écran : une vidéo n'est pas décodée plus grande.
+    /// Taille de l'écran : une vidéo est décodée à cette taille.
     pub fn set_screen(&self, width: u32, height: u32) {
         *self.screen.lock().unwrap_or_else(PoisonError::into_inner) = (width, height);
     }

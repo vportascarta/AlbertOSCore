@@ -1024,7 +1024,13 @@ fn studio(folder: &Path, database: Database, audio: &Alsa, modules: &Modules) ->
     let shelf = Shelf::new(database);
     let player = Player::new(decoder.clone(), Arc::new(audio.clone()), shelf.clone());
     let catalog = Catalog::new(player.clone(), shelf);
-    catalog.add(Arc::new(Folder::new(files(folder))));
+    let mut shared = Folder::new(files(folder));
+    if system::mode() == Mode::Os {
+        shared = shared.with_eraser(Arc::new(|item| {
+            Helper::default().ask("media-delete", &[("path", item)])
+        }));
+    }
+    catalog.add(Arc::new(shared));
     catalog.add(Arc::new(LineIn(audio.clone())));
     catalog.add(Arc::new(modules.clone()));
     let studio = Studio {

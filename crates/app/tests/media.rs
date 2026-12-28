@@ -3,6 +3,7 @@
 //! `ALBERTOS_APERCUS=dossier cargo test -p albertos --test media` enregistre les images.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -41,26 +42,32 @@ impl Bench {
     /// Dessine l'écran à deux tailles et l'enregistre si on le demande.
     fn draw(&self, name: &str) {
         for (width, height) in [(800, 480), (1_280, 720), (1_920, 1_080)] {
-            self.window.set_size(PhysicalSize::new(width, height));
-            let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
-            // Une page qui arrive n'existe qu'une fois dessinée : ses animations suivent.
-            for _ in 0..8 {
-                self.clock
-                    .set(self.clock.get() + Duration::from_millis(100));
-                slint::platform::update_timers_and_animations();
-                self.window.request_redraw();
-                let drawn = self.window.draw_if_needed(|renderer| {
-                    let stride = usize::try_from(width).unwrap();
-                    renderer.render(pixels.make_mut_slice(), stride);
-                });
-                assert!(drawn, "{name}");
-            }
-            if let Some(folder) = &self.folder {
-                let path = folder.join(format!("media-{name}-{width}x{height}.png"));
-                let color = image::ColorType::Rgb8;
-                image::save_buffer(path, pixels.as_bytes(), width, height, color).unwrap();
-            }
+            self.draw_at(name, width, height);
         }
+    }
+
+    /// Laisse passer 0,8 s à cette taille, et rend l'écran.
+    fn draw_at(&self, name: &str, width: u32, height: u32) -> Vec<u8> {
+        self.window.set_size(PhysicalSize::new(width, height));
+        let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
+        // Une page qui arrive n'existe qu'une fois dessinée : ses animations suivent.
+        for _ in 0..8 {
+            self.clock
+                .set(self.clock.get() + Duration::from_millis(100));
+            slint::platform::update_timers_and_animations();
+            self.window.request_redraw();
+            let drawn = self.window.draw_if_needed(|renderer| {
+                let stride = usize::try_from(width).unwrap();
+                renderer.render(pixels.make_mut_slice(), stride);
+            });
+            assert!(drawn, "{name}");
+        }
+        if let Some(folder) = &self.folder {
+            let path = folder.join(format!("media-{name}-{width}x{height}.png"));
+            let color = image::ColorType::Rgb8;
+            image::save_buffer(path, pixels.as_bytes(), width, height, color).unwrap();
+        }
+        pixels.as_bytes().to_vec()
     }
 
     fn click(&self, x: f32, y: f32) {
@@ -72,6 +79,10 @@ impl Bench {
             WindowEvent::PointerReleased { position, button },
         ] {
             self.window.dispatch_event(event);
+            // Dans une liste, un appui attend un peu : il pourrait la faire défiler.
+            self.clock
+                .set(self.clock.get() + Duration::from_millis(150));
+            slint::platform::update_timers_and_animations();
         }
     }
 }
@@ -142,6 +153,7 @@ fn rows(all: &[(&str, &str, bool, &str)]) -> ModelRc<MediaRow> {
         subtitle: (*subtitle).into(),
         folder: *folder,
         available: true,
+        removable: false,
         glyph: glyph(icon),
     });
     ModelRc::from(rows.collect::<Vec<_>>().as_slice())
@@ -193,12 +205,27 @@ fn la_page_media_se_lit_a_chaque_etat() {
     radio.state = Progress::Reconnecting;
     show(&ui, &playing, [None, None], false);
     bench.draw("radio");
+    // Encore plus long, il passe sur une ligne et va d'un bout à l'autre.
+    let radio = playing.sound.as_mut().unwrap();
+    let title = radio.title.clone();
+    radio.title = format!("{title}, {title}, {title}, puis la fin");
+    show(&ui, &playing, [None, None], false);
+    playing.sound.as_mut().unwrap().state = Progress::Paused;
+    show(&ui, &playing, [None, None], false);
+    let seen: HashSet<_> = (0..12)
+        .map(|step| bench.draw_at(&format!("defile-{step}"), 800, 480))
+        .collect();
+    assert!(seen.len() > 3, "le titre défile : {}", seen.len());
+    playing.sound.as_mut().unwrap().state = Progress::Reconnecting;
+    playing.sound.as_mut().unwrap().title = title;
 
     // Le rappel, sur la page de repos ; son bouton met le son en pause.
     state.set_page(Page::Home);
     playing.sound.as_mut().unwrap().state = Progress::Playing;
     show(&ui, &playing, [None, None], false);
     bench.draw("rappel");
+    show(&ui, &playing, [Some(picture(720, 500)), None], false);
+    bench.draw("rappel-pochette");
     assert_eq!(
         state.get_page(),
         Page::Home,
@@ -251,6 +278,39 @@ fn la_page_media_se_lit_a_chaque_etat() {
         ("Jazz Radio", "France, MP3 128 kbit/s", false, "disc-3"),
     ]));
     bench.draw("dossier");
+    // Un dossier de l'appareil, profond, dont on supprime une ligne.
+    let removed = Rc::new(RefCell::new(Vec::new()));
+    ui.global::<Logic>().on_remove_media({
+        let removed = Rc::clone(&removed);
+        move |_source, item| removed.borrow_mut().push(item)
+    });
+    state.set_media_path("files/a>files/a/b".into());
+    let names = [
+        "Mes fichiers",
+        "Musique classique et contemporaine",
+        "Miles Davis",
+        "Kind of Blue, édition du cinquantième anniversaire",
+    ];
+    let crumbs = names.map(slint::SharedString::from);
+    state.set_media_crumbs(ModelRc::from(crumbs.as_slice()));
+    let mut files: Vec<_> = rows(&[
+        ("Bonus", "", true, "folder"),
+        ("So What", "", false, "disc-3"),
+    ])
+    .iter()
+    .collect();
+    for file in &mut files {
+        file.removable = true;
+        file.item = file.title.clone();
+    }
+    state.set_media_rows(ModelRc::from(files.as_slice()));
+    bench.draw("fichiers");
+    // Dessiné en dernier en 1 920 × 1 080 : la corbeille du dossier, au bout de sa ligne.
+    bench.click(1_846.0, 202.0);
+    assert!(removed.borrow().is_empty(), "rien sans confirmation");
+    bench.draw("supprimer");
+    bench.click(1_810.0, 200.0);
+    assert_eq!(removed.borrow()[..], ["Bonus"]);
     // Des chapitres, à la place de la liste de lecture.
     let mut book = now(Kind::Sound);
     book.chapters = [("Introduction", 0.0), ("", 90.0), ("La suite", 300.0)]

@@ -1,5 +1,24 @@
-import { ButtonIntent, ControlSize, ControlWidth, IconGlyph, KitButton, KitIconButton, KitThemeContext } from "@kit";
+import { ButtonIntent, ButtonRecipe, ControlSize, ControlWidth, IconGlyph, KitButton, KitIconButton, KitThemeContext, KitThemes } from "@kit";
 import { Look } from "look.slint";
+
+// Fond d'un bouton réuni : arrondi aux bouts du groupe seulement. Donner ces coins au bouton
+// lui-même rendrait carrés tous les boutons de l'écran, une limite de Slint.
+component Backing inherits Rectangle {
+    in property <ButtonRecipe> own;
+    in property <bool> shown;
+    in property <bool> first;
+    in property <bool> last;
+    in property <bool> pressed;
+    in property <bool> hovered;
+    private property <length> before: root.first ? root.own.radius : 0px;
+    private property <length> after: root.last ? root.own.radius : 0px;
+    border-top-left-radius: root.before;
+    border-bottom-left-radius: root.before;
+    border-top-right-radius: root.after;
+    border-bottom-right-radius: root.after;
+    background: !root.shown ? transparent : root.pressed ? root.own.pressed-fill : root.hovered ? root.own.hover-fill : root.own.fill;
+    HorizontalLayout { @children }
+}
 
 // Commande de l'écran : l'icône seule sur un petit écran, avec son texte dès qu'il
 // y a la place. Le libellé reste toujours lu par un lecteur d'écran.
@@ -16,37 +35,52 @@ export component ActionButton inherits HorizontalLayout {
     callback activated();
     private property <ButtonIntent> shown: root.joined && root.intent == ButtonIntent.secondary ? ButtonIntent.quiet : root.intent;
     if root.joined && !root.first: Rectangle { width: 1px; background: KitThemeContext.current.control-border; }
-    // Au milieu d'un groupe, les coins sont droits ; aux bouts, ceux du cadre.
-    private property <length> round: KitThemeContext.current.shape.radius-control;
-    private property <length> before: root.joined && !root.first ? 0px : root.round;
-    private property <length> after: root.joined && !root.last ? 0px : root.round;
     private property <ControlWidth> extent: root.fill ? ControlWidth.fill : ControlWidth.intrinsic;
+    private property <ButtonRecipe> own: KitThemes.button-recipe(KitThemeContext.current, root.shown, ControlSize.comfortable);
+    // Dans un groupe, le fond est peint dessous par `Backing` : le bouton n'a pas de coins à lui.
+    private property <ButtonRecipe> bare: {
+        fill: transparent, hover-fill: transparent, pressed-fill: transparent, disabled-fill: transparent,
+        foreground: root.own.foreground, disabled-foreground: root.own.disabled-foreground, border: transparent,
+        radius: 0px, padding-inline: root.own.padding-inline, padding-block: root.own.padding-block, border-width: 0px,
+        height: root.own.height, font-size: root.own.font-size, font-weight: root.own.font-weight, underline: root.own.underline,
+        busy-mark-size: root.own.busy-mark-size, busy-mark-stroke: root.own.busy-mark-stroke,
+        elevation: root.own.elevation, shadow: { offset-y: 0px, blur: 0px, color: transparent },
+        focus: root.own.focus,
+    };
 
-    if Look.compact: KitIconButton {
-        control-size: ControlSize.comfortable;
-        border-top-left-radius: root.before;
-        border-bottom-left-radius: root.before;
-        border-top-right-radius: root.after;
-        border-bottom-right-radius: root.after;
-        control-width: root.extent;
-        intent: root.shown;
-        disabled: root.disabled;
-        glyph: root.glyph;
-        accessible-name: root.label;
-        activated => { root.activated(); }
+    if Look.compact: Backing {
+        own: root.own;
+        shown: root.joined;
+        first: root.first;
+        last: root.last;
+        pressed: small.pressed;
+        hovered: small.hovered;
+        small := KitIconButton {
+            control-size: ControlSize.comfortable;
+            control-width: root.extent;
+            recipe: root.joined ? root.bare : root.own;
+            disabled: root.disabled;
+            glyph: root.glyph;
+            accessible-name: root.label;
+            activated => { root.activated(); }
+        }
     }
-    if !Look.compact: KitButton {
-        control-size: ControlSize.comfortable;
-        border-top-left-radius: root.before;
-        border-bottom-left-radius: root.before;
-        border-top-right-radius: root.after;
-        border-bottom-right-radius: root.after;
-        control-width: root.extent;
-        intent: root.shown;
-        disabled: root.disabled;
-        leading-icon: root.glyph;
-        text: root.label;
-        activated => { root.activated(); }
+    if !Look.compact: Backing {
+        own: root.own;
+        shown: root.joined;
+        first: root.first;
+        last: root.last;
+        pressed: large.pressed;
+        hovered: large.hovered;
+        large := KitButton {
+            control-size: ControlSize.comfortable;
+            control-width: root.extent;
+            recipe: root.joined ? root.bare : root.own;
+            disabled: root.disabled;
+            leading-icon: root.glyph;
+            text: root.label;
+            activated => { root.activated(); }
+        }
     }
 }
 

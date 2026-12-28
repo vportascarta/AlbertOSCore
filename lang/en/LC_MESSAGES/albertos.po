@@ -697,6 +697,9 @@ msgstr "Shows a page of widgets on the screen, if the person asks for it."
 msgid "Moteur"
 msgstr "Engine"
 
+msgid "MusicBrainz est débordé, nouvel essai"
+msgstr "MusicBrainz is overloaded, trying again"
+
 msgid "Média"
 msgstr "Media"
 
@@ -888,6 +891,9 @@ msgstr "Name servers"
 
 msgid "Seulement si la personne demande une répétition"
 msgstr "Only if the person asks for a repetition"
+
+msgid "Shazam entend un autre morceau, sa pochette est ignorée"
+msgstr "Shazam hears another song, its cover is ignored"
 
 msgid "Signal"
 msgstr "Signal"
@@ -1093,6 +1099,9 @@ msgstr "no phone is connected"
 msgid "aucune entrée ligne n’est choisie dans les réglages"
 msgstr "no line input is chosen in the settings"
 
+msgid "aucune pochette dans MusicBrainz"
+msgstr "no cover in MusicBrainz"
+
 msgid "aucune source où chercher"
 msgstr "no source to search"
 
@@ -1114,6 +1123,9 @@ msgstr "event loop unavailable"
 msgid "bouton {id}"
 msgstr "button {id}"
 
+msgid "boutons Bluetooth illisibles"
+msgstr "Bluetooth buttons unreadable"
+
 msgid "canal mal nommé : {name}"
 msgstr "badly named channel: {name}"
 
@@ -1128,6 +1140,9 @@ msgstr "this file contains a module other than {expected}"
 
 msgid "ce fichier n'est pas un module WebAssembly"
 msgstr "this file is not a WebAssembly module"
+
+msgid "ce fichier n’a pas pu être supprimé"
+msgstr "this file could not be deleted"
 
 msgid "ce fichier n’est pas un module d’AlbertOS"
 msgstr "this file is not an AlbertOS module"
@@ -1167,6 +1182,9 @@ msgstr "this time has already passed"
 
 msgid "cette source ne répond pas"
 msgstr "this source does not respond"
+
+msgid "cette source ne se modifie pas d’ici"
+msgstr "this source cannot be changed from here"
 
 msgid "cette source n’est plus là"
 msgstr "this source is no longer there"
@@ -1597,6 +1615,12 @@ msgstr "module without a name, or with too many tools"
 msgid "modèle vocal introuvable"
 msgstr "voice model not found"
 
+msgid "morceau inconnu de Shazam"
+msgstr "song unknown to Shazam"
+
+msgid "morceau reconnu par Shazam"
+msgstr "song recognised by Shazam"
+
 msgid "mot d'arrêt non transcrit"
 msgstr "stop word not transcribed"
 
@@ -1612,8 +1636,14 @@ msgstr "module engine unavailable"
 msgid "moteurs vocaux arrêtés, nouvel essai bientôt"
 msgstr "voice engines stopped, trying again soon"
 
+msgid "média non supprimé"
+msgstr "media not deleted"
+
 msgid "média refusé"
 msgstr "media refused"
+
+msgid "média supprimé"
+msgstr "media deleted"
 
 msgid "média {id}"
 msgstr "media {id}"
@@ -1683,6 +1713,9 @@ msgstr "default"
 
 msgid "pochette non gardée"
 msgstr "cover not saved"
+
+msgid "pochette trouvée"
+msgstr "cover found"
 
 msgid "pochettes en ligne indisponibles"
 msgstr "online covers unavailable"

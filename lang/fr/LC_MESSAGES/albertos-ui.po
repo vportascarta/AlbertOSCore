@@ -316,6 +316,12 @@ msgstr "Effacer"
 msgid "Effacer la recherche"
 msgstr "Effacer la recherche"
 
+msgid "Effacer les derniers écoutés"
+msgstr "Effacer les derniers écoutés"
+
+msgid "Effacer les derniers écoutés ? Tes favoris restent. Un balado ou un livre commencé repartira du début."
+msgstr "Effacer les derniers écoutés ? Tes favoris restent. Un balado ou un livre commencé repartira du début."
+
 msgid "Effacer toutes les conversations ? Elles ne pourront pas être retrouvées."
 msgstr "Effacer toutes les conversations ? Elles ne pourront pas être retrouvées."
 
@@ -748,6 +754,9 @@ msgstr "Relié"
 msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
 msgstr "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
 
+msgid "Remonter à {}"
+msgstr "Remonter à {}"
+
 msgid "Reprendre"
 msgstr "Reprendre"
 
@@ -826,8 +835,17 @@ msgstr "Sons"
 msgid "Suivant"
 msgstr "Suivant"
 
+msgid "Supprimer"
+msgstr "Supprimer"
+
 msgid "Supprimer {}"
 msgstr "Supprimer {}"
+
+msgid "Supprimer « {} » de l’appareil ? C’est définitif."
+msgstr "Supprimer « {} » de l’appareil ? C’est définitif."
+
+msgid "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
+msgstr "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
 
 msgid "Taille"
 msgstr "Taille"

@@ -697,6 +697,9 @@ msgstr "Mostra uma página de widgets na tela, se a pessoa pedir."
 msgid "Moteur"
 msgstr "Motor"
 
+msgid "MusicBrainz est débordé, nouvel essai"
+msgstr "O MusicBrainz está sobrecarregado, nova tentativa"
+
 msgid "Média"
 msgstr "Mídia"
 
@@ -888,6 +891,9 @@ msgstr "Servidores de nomes"
 
 msgid "Seulement si la personne demande une répétition"
 msgstr "Só se a pessoa pedir uma repetição"
+
+msgid "Shazam entend un autre morceau, sa pochette est ignorée"
+msgstr "O Shazam ouve outra música, a capa dela é ignorada"
 
 msgid "Signal"
 msgstr "Sinal"
@@ -1093,6 +1099,9 @@ msgstr "nenhum telefone está conectado"
 msgid "aucune entrée ligne n’est choisie dans les réglages"
 msgstr "nenhuma entrada de linha foi escolhida nas configurações"
 
+msgid "aucune pochette dans MusicBrainz"
+msgstr "nenhuma capa no MusicBrainz"
+
 msgid "aucune source où chercher"
 msgstr "nenhuma fonte onde buscar"
 
@@ -1114,6 +1123,9 @@ msgstr "laço de eventos indisponível"
 msgid "bouton {id}"
 msgstr "botão {id}"
 
+msgid "boutons Bluetooth illisibles"
+msgstr "botões Bluetooth ilegíveis"
+
 msgid "canal mal nommé : {name}"
 msgstr "canal com nome inválido: {name}"
 
@@ -1128,6 +1140,9 @@ msgstr "este arquivo contém um módulo diferente de {expected}"
 
 msgid "ce fichier n'est pas un module WebAssembly"
 msgstr "este arquivo não é um módulo WebAssembly"
+
+msgid "ce fichier n’a pas pu être supprimé"
+msgstr "não foi possível excluir este arquivo"
 
 msgid "ce fichier n’est pas un module d’AlbertOS"
 msgstr "este arquivo não é um módulo do AlbertOS"
@@ -1167,6 +1182,9 @@ msgstr "esse horário já passou"
 
 msgid "cette source ne répond pas"
 msgstr "esta fonte não responde"
+
+msgid "cette source ne se modifie pas d’ici"
+msgstr "esta fonte não pode ser alterada daqui"
 
 msgid "cette source n’est plus là"
 msgstr "esta fonte não está mais aqui"
@@ -1597,6 +1615,12 @@ msgstr "módulo sem nome, ou com ferramentas demais"
 msgid "modèle vocal introuvable"
 msgstr "modelo de voz não encontrado"
 
+msgid "morceau inconnu de Shazam"
+msgstr "música desconhecida pelo Shazam"
+
+msgid "morceau reconnu par Shazam"
+msgstr "música reconhecida pelo Shazam"
+
 msgid "mot d'arrêt non transcrit"
 msgstr "palavra de parada não transcrita"
 
@@ -1612,8 +1636,14 @@ msgstr "motor de módulos indisponível"
 msgid "moteurs vocaux arrêtés, nouvel essai bientôt"
 msgstr "motores de voz parados, nova tentativa em breve"
 
+msgid "média non supprimé"
+msgstr "mídia não excluída"
+
 msgid "média refusé"
 msgstr "mídia recusada"
+
+msgid "média supprimé"
+msgstr "mídia excluída"
 
 msgid "média {id}"
 msgstr "mídia {id}"
@@ -1683,6 +1713,9 @@ msgstr "padrão"
 
 msgid "pochette non gardée"
 msgstr "capa não salva"
+
+msgid "pochette trouvée"
+msgstr "capa encontrada"
 
 msgid "pochettes en ligne indisponibles"
 msgstr "capas online indisponíveis"

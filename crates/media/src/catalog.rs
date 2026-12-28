@@ -5,7 +5,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use albertos_core::Error;
-use albertos_core::media::{Kept, Kind, Origin};
+use albertos_core::media::{Kept, Kind, Now, Order, Origin};
 use albertos_i18n::tr;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -94,6 +94,20 @@ pub trait Provider: Send + Sync {
     ///
     /// Échoue s'il n'existe plus, ou si la source ne répond pas.
     async fn resolve(&self, shop: &str, item: &str) -> Result<Queue, Error>;
+
+    /// Vrai si ce qui est dans `shop` se supprime d'ici.
+    fn removes(&self, _shop: &str) -> bool {
+        false
+    }
+
+    /// Supprime `item` pour de bon, avec son contenu si c'est un dossier.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la source ne le permet pas.
+    async fn remove(&self, _shop: &str, _item: &str) -> Result<(), Error> {
+        Err(Error::tool(tr!("cette source ne se modifie pas d’ici")))
+    }
 }
 
 /// Toutes les sources de l'appareil. Les clones désignent les mêmes.
@@ -232,6 +246,40 @@ impl Catalog {
         let queue = provider.resolve(&shop.id, &origin.item).await?;
         self.player
             .open(&shop.id, &shop.title, queue.items, queue.start)
+    }
+
+    /// Vrai si ce que montre cette source se supprime d'ici.
+    #[must_use]
+    pub fn removes(&self, shop: &str) -> bool {
+        let known = self.find_shop(shop);
+        known.is_ok_and(|(provider, _)| provider.removes(shop))
+    }
+
+    /// Supprime un média ou un dossier pour de bon : il s'arrête s'il joue, et n'est plus
+    /// ni favori ni récent.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si sa source ne le permet pas ou n'y arrive pas.
+    pub async fn remove(&self, origin: &Origin) -> Result<(), Error> {
+        let (provider, shop) = self.find_shop(&origin.source)?;
+        let within = |now: &Now| {
+            now.origin.as_ref().is_some_and(|playing| {
+                let rest = playing.item.strip_prefix(&origin.item);
+                playing.source == origin.source
+                    && rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+            })
+        };
+        let playing = self.player.now();
+        if playing.view.as_ref().is_some_and(within) {
+            self.player.order(Order::Stop);
+        }
+        if playing.sound.as_ref().is_some_and(within) {
+            self.player.order_sound(Order::Stop);
+        }
+        provider.remove(&shop.id, &origin.item).await?;
+        self.shelf.forget_item(origin);
+        Ok(())
     }
 
     /// Rouvre un favori ou un média récent.

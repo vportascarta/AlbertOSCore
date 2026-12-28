@@ -732,3 +732,38 @@ async fn une_radio_change_de_pochette_avec_le_morceau() {
     let shown = tokio::time::timeout(wait, next).await.expect("à temps");
     assert_eq!(shown.unwrap().sound.as_ref().unwrap().picture, None);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande ffmpeg"]
+async fn une_video_1080p_tient_son_rythme() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("film.mp4");
+    let picture = "testsrc2=duration=6:size=1920x1080:rate=30";
+    make(&file, &["-f", "lavfi", "-i", picture, "-c:v", "mpeg4"]);
+    let player = Player::new(
+        decoder(folder.path()),
+        Arc::new(Card),
+        Shelf::new(Database::open(&folder.path().join("history.db")).unwrap()),
+    );
+    player.set_screen(1_920, 1_080);
+    let mut frames = player.frames();
+    let movie = item(Source::File(file), "Film");
+    player.open("a", "Essai", vec![movie], 0).unwrap();
+    let limit = Duration::from_secs(10);
+    let first = tokio::time::timeout(limit, frames.wait_for(Option::is_some)).await;
+    let size = first.expect("une image").unwrap().clone().unwrap();
+    assert_eq!(
+        (size.width, size.height),
+        (1_920, 1_080),
+        "sans être réduite"
+    );
+    let (start, mut seen) = (tokio::time::Instant::now(), 1);
+    while start.elapsed() < Duration::from_secs(3) {
+        let next = tokio::time::timeout(limit, frames.changed()).await;
+        next.expect("la suite").unwrap();
+        frames.borrow_and_update();
+        seen += 1;
+    }
+    println!("{seen} images de 1080p en 3 s");
+    assert!(seen >= 80, "{seen}");
+}

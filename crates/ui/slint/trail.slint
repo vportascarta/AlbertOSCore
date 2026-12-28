@@ -1,0 +1,76 @@
+import { KitIcon, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Look } from "look.slint";
+import { Reach } from "reach.slint";
+import { Logic, State } from "state.slint";
+
+// Dossier au-dessus de celui que l'on voit, puis son chevron.
+component Crumb inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> label: root.text;
+    callback activated();
+    min-width: 0px;
+    horizontal-stretch: 0;
+    Rectangle {
+        min-width: 32px;
+        max-width: 180px;
+        preferred-width: name.preferred-width + 12px;
+        min-height: 44px;
+        border-radius: 8px;
+        background: touch.pressed ? KitThemeContext.current.pressed : transparent;
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-action-default => { root.activated(); }
+        name := Text {
+            x: 6px;
+            width: parent.width - 12px;
+            height: 100%;
+            text: root.text;
+            color: KitThemeContext.current.text-secondary;
+            font-size: 16px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Reach { border-radius: parent.border-radius; pressed => { root.activated(); } }
+        touch := TouchArea { clicked => { root.activated(); } }
+    }
+    VerticalLayout {
+        alignment: center;
+        KitIcon { width: 16px; height: 16px; glyph: LucideIcons.chevron-right(); ink: KitThemeContext.current.text-secondary; }
+    }
+}
+
+// Chemin du dossier ouvert : chaque nom y ramène. Trop long, son milieu tient dans un « … »,
+// qui remonte au dernier dossier caché.
+export component Trail inherits HorizontalLayout {
+    private property <int> count: State.media-crumbs.length;
+    // Dossiers montrés avant celui qui est ouvert.
+    private property <int> shown: Look.compact ? 0 : 2;
+    private property <int> hidden: max(0, root.count - 1 - root.shown);
+    if !Look.compact || root.count < 2: Crumb { text: @tr("Média"); activated => { Logic.rise-media(0); } }
+    if root.hidden > 0: Crumb {
+        text: "…";
+        label: @tr("Remonter à {}", State.media-crumbs[root.hidden - 1]);
+        activated => { Logic.rise-media(root.hidden); }
+    }
+    for name[place] in State.media-crumbs: HorizontalLayout {
+        horizontal-stretch: place == root.count - 1 ? 1 : 0;
+        min-width: 0px;
+        padding-left: place == root.count - 1 ? 6px : 0px;
+        if place >= root.hidden && place < root.count - 1: Crumb {
+            text: name;
+            activated => { Logic.rise-media(place + 1); }
+        }
+        if place == root.count - 1: Text {
+            text: name;
+            color: KitThemeContext.current.text-primary;
+            font-size: 21px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+            accessible-role: text;
+        }
+    }
+}

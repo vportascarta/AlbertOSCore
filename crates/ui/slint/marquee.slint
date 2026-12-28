@@ -1,0 +1,36 @@
+import { Look } from "look.slint";
+
+// Texte d'une ligne qui va et vient lentement quand il est trop long pour sa place. Il se
+// coupe d'un « … » si les animations sont réduites. Immobile aux deux bouts, le temps de lire.
+export component Marquee inherits Rectangle {
+    in property <string> text;
+    in property <color> ink;
+    in property <length> font-size;
+    in property <int> font-weight;
+    private property <length> extra: max(0px, line.preferred-width - root.width);
+    private property <bool> moves: root.extra > 1px && !Look.reduce-motion;
+    private property <bool> away;
+    private property <bool> begun;
+    private property <duration> trip: 400ms + root.extra / 1px * 22ms;
+    changed text => { root.away = false; root.begun = false; }
+    preferred-height: line.preferred-height;
+    min-width: 0px;
+    clip: true;
+    line := Text {
+        x: root.moves && root.away ? -root.extra : 0px;
+        width: root.moves ? self.preferred-width : root.width;
+        height: root.height;
+        text: root.text;
+        color: root.ink;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        vertical-alignment: center;
+        overflow: elide;
+        animate x { duration: root.trip; easing: ease-in-out; }
+    }
+    Timer {
+        interval: root.begun ? root.trip + 2s : 2s;
+        running: root.moves;
+        triggered => { root.begun = true; root.away = !root.away; }
+    }
+}

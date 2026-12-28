@@ -73,6 +73,16 @@ impl Shelf {
         told(self.database.set_position(origin, position));
     }
 
+    /// Efface les derniers écoutés, sauf les favoris.
+    pub fn forget_recent(&self) {
+        told(self.database.forget_opened());
+    }
+
+    /// Oublie `origin`, supprimé de l'appareil, et ce qu'il contenait.
+    pub fn forget_item(&self, origin: &Origin) {
+        told(self.database.forget_item(origin));
+    }
+
     /// Oublie tout ce qui vient de `source`, supprimée de l'appareil.
     pub fn forget(&self, source: &str) {
         told(self.database.forget_media(source));
@@ -129,6 +139,28 @@ mod tests {
         assert_eq!(shelf.position(&radio("0").origin), Some(5.0));
         shelf.set_position(&radio("25").origin, None);
         assert_eq!(shelf.position(&radio("25").origin), None);
+    }
+
+    #[test]
+    fn efface_les_derniers_ou_un_dossier() {
+        let folder = tempfile::tempdir().unwrap();
+        let shelf = Shelf::new(Database::open(&folder.path().join("history.db")).unwrap());
+        let files = ["a/1", "a/2", "ab", "b"].map(|item| kept("files", item));
+        for file in &files {
+            assert!(shelf.set_favorite(file, true));
+        }
+        let other = kept("radio", "a");
+        shelf.note(&other);
+        shelf.note(&files[3]);
+        shelf.set_position(&files[3].origin, Some(9.0));
+        shelf.forget_item(&kept("files", "a").origin);
+        assert_eq!(shelf.favorites(), [files[2].clone(), files[3].clone()]);
+        assert_eq!(shelf.recent(), [files[3].clone(), other.clone()]);
+        shelf.forget_recent();
+        assert_eq!(shelf.recent(), []);
+        assert_eq!(shelf.favorites().len(), 2);
+        assert_eq!(shelf.position(&files[3].origin), Some(9.0));
+        assert_eq!(shelf.position(&other.origin), None);
     }
 
     #[test]

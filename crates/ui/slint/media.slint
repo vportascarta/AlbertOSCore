@@ -1,10 +1,12 @@
-import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitScrollArea, ListView, KitSpinner, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitIconButton, KitScrollArea, ListView, KitSpinner, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton, ActionGroup } from "action.slint";
 import { EntryField } from "entry.slint";
 import { Fade } from "fade.slint";
 import { Look } from "look.slint";
+import { Marquee } from "marquee.slint";
 import { Reach } from "reach.slint";
+import { Trail } from "trail.slint";
 import { Logic, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, Page, SoundLevel, State } from "state.slint";
 
 // Espaces de la page : dans un groupe, entre deux groupes, et autour du tout. Un groupe se
@@ -226,8 +228,20 @@ component Titles inherits HorizontalLayout {
             overflow: elide;
         }
         Rectangle {
-            height: min(title.preferred-height, root.lines * title.font-size * 1.25);
+            // Trop long pour ses lignes, il passe sur une seule et défile.
+            private property <length> line: title.font-size * 1.25;
+            private property <bool> long: title.preferred-height > root.lines * self.line + 1px;
+            height: self.long ? self.line : title.preferred-height;
+            if self.long: Marquee {
+                width: 100%;
+                height: 100%;
+                text: root.now.title;
+                ink: title.color;
+                font-size: title.font-size;
+                font-weight: title.font-weight;
+            }
             title := Text {
+                visible: !parent.long;
                 width: 100%;
                 height: 100%;
                 text: root.now.title;
@@ -369,6 +383,7 @@ component QueueView inherits Rectangle {
 component RowView inherits Rectangle {
     in property <MediaRow> entry;
     callback activated();
+    callback removed();
     min-height: 68px;
     border-radius: 16px;
     opacity: root.entry.available ? 1 : 0.45;
@@ -380,10 +395,12 @@ component RowView inherits Rectangle {
     accessible-description: root.entry.subtitle;
     accessible-enabled: root.entry.available;
     accessible-action-default => { root.activated(); }
+    Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
+    touch := TouchArea { enabled: root.entry.available; clicked => { Logic.touched(); root.activated(); } }
     HorizontalLayout {
         padding-left: 20px;
-        padding-right: 20px;
-        spacing: 20px;
+        padding-right: root.entry.removable ? 8px : 20px;
+        spacing: root.entry.removable ? 12px : 20px;
         VerticalLayout {
             alignment: center;
             KitIcon { control-size: ControlSize.comfortable; glyph: root.entry.glyph; ink: KitThemeContext.current.accent-ink; }
@@ -400,9 +417,17 @@ component RowView inherits Rectangle {
             alignment: center;
             KitIcon { glyph: LucideIcons.chevron-right(); ink: KitThemeContext.current.text-secondary; }
         }
+        if root.entry.removable: VerticalLayout {
+            alignment: center;
+            KitIconButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.destructive;
+                glyph: LucideIcons.trash();
+                accessible-name: @tr("Supprimer {}", root.entry.title);
+                activated => { Logic.touched(); root.removed(); }
+            }
+        }
     }
-    Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
-    touch := TouchArea { enabled: root.entry.available; clicked => { Logic.touched(); root.activated(); } }
 }
 
 component Heading inherits Text {
@@ -496,6 +521,11 @@ component SoundView inherits VerticalLayout {
 export component PictureView inherits Rectangle {
     in property <MediaNow> now;
     private property <bool> tools: true;
+    private property <int> across: round(root.width / 1phx);
+    private property <int> down: round(root.height / 1phx);
+    init => { Logic.media-area(root.across, root.down); }
+    changed across => { Logic.media-area(root.across, root.down); }
+    changed down => { Logic.media-area(root.across, root.down); }
     private property <bool> film: root.now.kind == MediaKind.film;
     private property <bool> seen: root.film ? State.media-framed : root.now.pictured;
     private property <bool> moving: (root.film && root.now.step == MediaStep.playing) || State.media-slides;
@@ -541,15 +571,12 @@ export component PictureView inherits Rectangle {
             spacing: Look.compact ? 12px : 16px;
             HorizontalLayout {
                 spacing: 12px;
-                Text {
+                Marquee {
                     text: root.now.title;
-                    color: #ffffff;
+                    ink: #ffffff;
                     font-size: 21px;
                     font-weight: 600;
                     horizontal-stretch: 1;
-                    min-width: 0px;
-                    overflow: elide;
-                    vertical-alignment: center;
                 }
                 if root.now.live: Text { text: @tr("En direct"); color: #ffffff; font-size: 15px; vertical-alignment: center; }
             }
@@ -623,11 +650,50 @@ component SourceTile inherits Rectangle {
 }
 
 // Sources, favoris et derniers écoutés ; puis un dossier, ou ce que l'on a cherché.
+// Demande avant d'effacer pour de bon.
+component Confirm inherits Rectangle {
+    in property <string> text;
+    in property <string> action;
+    callback accepted();
+    callback cancelled();
+    background: KitThemeContext.current.surface;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: KitThemeContext.current.border-subtle;
+    HorizontalLayout {
+        padding: 12px;
+        padding-left: 16px;
+        spacing: 12px;
+        Text {
+            text: root.text;
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+        VerticalLayout {
+            alignment: center;
+            KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.secondary; text: @tr("Annuler"); activated => { Logic.touched(); root.cancelled(); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.destructive; text: root.action; activated => { Logic.touched(); root.accepted(); } }
+        }
+    }
+}
+
 component BrowseView inherits VerticalLayout {
+    private property <bool> clearing;
     private property <bool> deep: State.media-path != "";
     // Suivi ici : le champ peut disparaître avec la page.
     private property <string> wanted: State.media-search;
     changed wanted => { Logic.search-media(root.wanted); }
+    // Ce que l'on s'apprête à supprimer, et la liste où on l'a touché : ailleurs, plus rien.
+    private property <MediaRow> doomed;
+    private property <string> doomed-in;
+    private property <string> here: State.media-path + State.media-search;
     padding-left: Air.around;
     padding-right: Air.around;
     spacing: Look.compact ? 16px : 24px;
@@ -645,6 +711,13 @@ component BrowseView inherits VerticalLayout {
             label: @tr("Effacer la recherche");
             activated => { State.media-search = ""; }
         }
+    }
+    if root.doomed.item != "" && root.doomed-in == root.here: Confirm {
+        text: root.doomed.folder ? @tr("Supprimer « {} » et tout ce qu’il contient ? C’est définitif.", root.doomed.title)
+            : @tr("Supprimer « {} » de l’appareil ? C’est définitif.", root.doomed.title);
+        action: @tr("Supprimer");
+        accepted => { Logic.remove-media(root.doomed.source, root.doomed.item); root.doomed = {}; }
+        cancelled => { root.doomed = {}; }
     }
     if State.media-message != "": Text {
         text: State.media-message;
@@ -683,13 +756,31 @@ component BrowseView inherits VerticalLayout {
                 }
                 if path == "" && State.media-recent.length > 0: VerticalLayout {
                     spacing: 12px;
-                    Heading { text: @tr("Derniers écoutés"); }
+                    HorizontalLayout {
+                        // La corbeille s'aligne sur celles des lignes de Mes fichiers.
+                        padding-right: 8px;
+                        Heading { text: @tr("Derniers écoutés"); vertical-alignment: center; horizontal-stretch: 1; }
+                        if !root.clearing: KitIconButton {
+                            control-size: ControlSize.medium;
+                            intent: ButtonIntent.destructive;
+                            glyph: LucideIcons.trash();
+                            accessible-name: @tr("Effacer les derniers écoutés");
+                            activated => { Logic.touched(); root.clearing = true; }
+                        }
+                    }
+                    if root.clearing: Confirm {
+                        text: @tr("Effacer les derniers écoutés ? Tes favoris restent. Un balado ou un livre commencé repartira du début.");
+                        action: @tr("Effacer");
+                        accepted => { root.clearing = false; Logic.forget-recent(); }
+                        cancelled => { root.clearing = false; }
+                    }
                     for row in State.media-recent: RowView { entry: row; activated => { Logic.play-media(row.source, row.item); } }
                 }
                 if path != "": VerticalLayout {
                     spacing: 12px;
                     for row in State.media-rows: RowView {
                         entry: row;
+                        removed => { root.doomed = row; root.doomed-in = root.here; }
                         activated => { if row.folder { Logic.enter-folder(row.source, row.item, row.title); } else { Logic.play-media(row.source, row.item); } }
                     }
                 }
@@ -712,8 +803,9 @@ export component MediaPage inherits VerticalLayout {
             label: @tr("Retour");
             activated => { Logic.leave-folder(); }
         }
-        Text {
-            text: root.looking && State.media-path != "" ? State.media-place : @tr("Média");
+        if root.looking && State.media-path != "": Trail { horizontal-stretch: 1; min-width: 0px; }
+        if !root.looking || State.media-path == "": Text {
+            text: @tr("Média");
             color: KitThemeContext.current.text-primary;
             font-size: 21px;
             font-weight: 600;
@@ -769,10 +861,21 @@ export component MediaReminder inherits Rectangle {
     accessible-action-default => { touch.clicked(); }
     touch := TouchArea { clicked => { Logic.open-media(); } }
     HorizontalLayout {
-        padding-left: 12px;
+        // La pochette a la même marge sur trois côtés.
+        padding-left: State.sound.pictured ? 6px : 12px;
         padding-right: 2px;
         spacing: 10px;
-        VerticalLayout {
+        if State.sound.pictured: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 8px;
+                clip: true;
+                Image { width: 100%; height: 100%; source: State.sound-thumb; }
+            }
+        }
+        if !State.sound.pictured: VerticalLayout {
             alignment: center;
             KitIcon { control-size: ControlSize.comfortable; glyph: State.sound.live ? LucideIcons.radio() : LucideIcons.disc-3(); ink: KitThemeContext.current.accent-ink; }
         }

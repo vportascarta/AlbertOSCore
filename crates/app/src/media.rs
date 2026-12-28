@@ -1,5 +1,6 @@
 //! Page Média : ce qui joue, et ce que l'on peut ouvrir.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -8,12 +9,14 @@ use albertos_core::media::{
 };
 use albertos_i18n::tr;
 use albertos_media::catalog::{Catalog, Entry, Listing, Shop, kind_of};
+use albertos_media::reel::reduce;
 use albertos_ui::{
     Logic, MainWindow, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource,
     MediaStep, Page, State,
 };
 use slint::{
-    Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel, Weak,
+    Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString,
+    VecModel, Weak,
 };
 use tokio::sync::oneshot;
 
@@ -21,6 +24,8 @@ use crate::control::Control;
 use crate::tunes;
 use crate::view::{decode_pixels, glyph};
 
+/// Côté de la pochette dans le rappel, avant l'échelle de l'écran.
+const THUMB: f32 = 40.0;
 /// Attente après la dernière lettre avant de chercher.
 const PAUSE: Duration = Duration::from_millis(500);
 
@@ -49,6 +54,8 @@ struct Desk {
     window: Weak<MainWindow>,
     control: Control,
     browser: Arc<Mutex<Browser>>,
+    /// Place de l'image à l'écran : largeur, puis hauteur, sur 32 bits chacune.
+    area: Arc<AtomicU64>,
 }
 
 /// Relie la page à `control`.
@@ -57,6 +64,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
         window: window.as_weak(),
         control: control.clone(),
         browser: Arc::default(),
+        area: Arc::default(),
     };
     follow(&desk);
     project(&desk);
@@ -73,6 +81,14 @@ pub fn connect(window: &MainWindow, control: &Control) {
             if let (Ok(width), Ok(height)) = (u32::try_from(width), u32::try_from(height)) {
                 desk.player().set_screen(width.max(320), height.max(240));
             }
+        }
+    });
+    logic.on_media_area({
+        let desk = desk.clone();
+        move |width, height| {
+            let side = |length: i32| u64::from(u32::try_from(length).unwrap_or(0));
+            desk.area
+                .store(side(width) << 32 | side(height), Ordering::Relaxed);
         }
     });
     logic.on_open_media({
@@ -111,6 +127,11 @@ pub fn connect(window: &MainWindow, control: &Control) {
             }
         }
     });
+    connect_sources(&logic, &desk);
+}
+
+/// Relie ce qui parcourt les sources.
+fn connect_sources(logic: &Logic<'_>, desk: &Desk) {
     logic.on_enter_source({
         let desk = desk.clone();
         move |id| desk.enter_source(&id)
@@ -124,6 +145,31 @@ pub fn connect(window: &MainWindow, control: &Control) {
                 title: title.into(),
             });
             desk.arrive();
+        }
+    });
+    logic.on_rise_media({
+        let desk = desk.clone();
+        move |rank| {
+            desk.browser()
+                .path
+                .truncate(usize::try_from(rank).unwrap_or(0));
+            desk.arrive();
+        }
+    });
+    logic.on_remove_media({
+        let desk = desk.clone();
+        move |source, item| {
+            desk.remove(Origin {
+                source: source.into(),
+                item: item.into(),
+            });
+        }
+    });
+    logic.on_forget_recent({
+        let desk = desk.clone();
+        move || {
+            desk.catalog().shelf().forget_recent();
+            desk.show_kept();
         }
     });
     logic.on_leave_folder({
@@ -144,6 +190,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
             desk.load(true, Duration::ZERO);
         }
     });
+    let desk = desk.clone();
     logic.on_play_media(move |source, item| {
         desk.play(Origin {
             source: source.into(),
@@ -207,6 +254,29 @@ impl Desk {
         });
     }
 
+    /// Supprime un fichier ou un dossier, puis relit la liste.
+    fn remove(&self, origin: Origin) {
+        let desk = self.clone();
+        self.tell(true, "");
+        tokio::spawn(async move {
+            let done = desk.catalog().remove(&origin).await;
+            match &done {
+                Ok(()) => tracing::info!(item = origin.item, "{}", tr!("média supprimé")),
+                Err(error) => {
+                    tracing::warn!(%error, item = origin.item, "{}", tr!("média non supprimé"));
+                }
+            }
+            desk.show_kept();
+            desk.load(false, Duration::ZERO);
+            if let Err(error) = done {
+                let message = error.message().to_owned();
+                desk.show(move |window| {
+                    window.global::<State>().set_media_message(message.into());
+                });
+            }
+        });
+    }
+
     fn show(&self, work: impl FnOnce(&MainWindow) + Send + 'static) {
         // La fenêtre a pu se fermer : il n'y a alors plus rien à montrer.
         drop(
@@ -252,7 +322,7 @@ impl Desk {
 
     /// Montre le dossier où l'on vient d'arriver, sans la recherche précédente.
     fn arrive(&self) {
-        let (path, title, source) = {
+        let (path, crumbs, title, source) = {
             let browser = self.browser();
             let names = browser
                 .path
@@ -261,6 +331,11 @@ impl Desk {
             let last = browser.path.last();
             (
                 names.collect::<Vec<_>>().join(">"),
+                browser
+                    .path
+                    .iter()
+                    .map(|place| SharedString::from(place.title.as_str()))
+                    .collect::<Vec<_>>(),
                 last.map_or_else(String::new, |place| place.title.clone()),
                 last.map(|place| place.source.clone()),
             )
@@ -280,6 +355,7 @@ impl Desk {
             state.set_media_searchable(searchable);
             state.set_media_path(path.into());
             state.set_media_place(title.into());
+            state.set_media_crumbs(model(crumbs.into_iter()));
             state.set_media_search("".into());
             state.set_media_sources(model(shops.iter().map(source_tile)));
             state.set_media_missing(missing.unwrap_or_default().into());
@@ -339,7 +415,8 @@ impl Desk {
                 }
                 let found = desk.fetch(place, &text, page).await;
                 if desk.browser().turn == turn {
-                    desk.show(move |window| fill(window, found, more));
+                    let known = desk.clone();
+                    desk.show(move |window| fill(window, found, more, known.catalog()));
                 }
             });
         });
@@ -384,7 +461,12 @@ impl Desk {
     }
 }
 
-fn fill(window: &MainWindow, found: Result<(Vec<(String, Entry)>, bool), String>, more: bool) {
+fn fill(
+    window: &MainWindow,
+    found: Result<(Vec<(String, Entry)>, bool), String>,
+    more: bool,
+    catalog: &Catalog,
+) {
     let state = window.global::<State>();
     state.set_media_busy(false);
     let (items, rest) = match found {
@@ -395,7 +477,9 @@ fn fill(window: &MainWindow, found: Result<(Vec<(String, Entry)>, bool), String>
         state.set_media_message(tr!("Rien à montrer ici.").into());
     }
     state.set_media_more(rest);
-    let rows = items.iter().map(|(source, entry)| row(source, entry));
+    let rows = items
+        .iter()
+        .map(|(source, entry)| row(source, entry, catalog.removes(source)));
     if more {
         let known = state.get_media_rows();
         let all = known.iter().chain(rows).collect::<Vec<_>>();
@@ -430,7 +514,7 @@ fn icon(kind: Kind) -> &'static str {
     }
 }
 
-fn row(source: &str, entry: &Entry) -> MediaRow {
+fn row(source: &str, entry: &Entry, removable: bool) -> MediaRow {
     let kind = kind_of(&entry.id).unwrap_or(Kind::Sound);
     MediaRow {
         source: source.into(),
@@ -439,6 +523,7 @@ fn row(source: &str, entry: &Entry) -> MediaRow {
         subtitle: entry.subtitle.as_str().into(),
         folder: entry.folder,
         available: true,
+        removable,
         glyph: glyph(if entry.folder { "folder" } else { icon(kind) }),
     }
 }
@@ -451,6 +536,7 @@ fn kept_row((kept, there): &(Kept, bool)) -> MediaRow {
         subtitle: kept.subtitle.as_str().into(),
         folder: false,
         available: *there,
+        removable: false,
         glyph: glyph(icon(kept.kind)),
     }
 }
@@ -504,6 +590,17 @@ fn project(desk: &Desk) {
     tokio::spawn(async move {
         while frames.changed().await.is_ok() {
             let frame = frames.borrow_and_update().clone();
+            let area = desk.area.load(Ordering::Relaxed);
+            let half = |value: u64| u32::try_from(value & u64::from(u32::MAX)).unwrap_or(0);
+            let frame = match frame {
+                Some(frame) => {
+                    // L'écran, dessiné par le processeur, sauterait des pixels.
+                    let fit =
+                        move || reduce(&frame, (half(area >> 32), half(area))).unwrap_or(frame);
+                    tokio::task::spawn_blocking(fit).await.ok()
+                }
+                None => None,
+            };
             let (drawn, done) = oneshot::channel();
             desk.show(move |window| {
                 let state = window.global::<State>();
@@ -543,6 +640,10 @@ async fn decode(picture: Picture) -> Option<(Picture, Pixels)> {
 /// Montre ce qui est ouvert ; `new` mène à la page. `pixels` : pochette du son, puis image.
 pub fn show(window: &MainWindow, playing: &Playing, pixels: [Option<Pixels>; 2], new: bool) {
     let state = window.global::<State>();
+    let edge = (THUMB * window.window().scale_factor()).round();
+    if let Some(thumb) = pixels[0].as_ref().and_then(|pixels| thumb(pixels, edge)) {
+        state.set_sound_thumb(Image::from_rgba8(thumb));
+    }
     let [sound, view] =
         pixels.map(|pixels| pixels.map(|pixels| (glow(&pixels), Image::from_rgba8(pixels))));
     state.set_sound_open(playing.sound.is_some());
@@ -578,6 +679,25 @@ pub fn show(window: &MainWindow, playing: &Playing, pixels: [Option<Pixels>; 2],
         state.set_page(Page::Media);
         window.global::<Logic>().invoke_touched();
     }
+}
+
+/// Milieu carré d'une pochette, de `side` pixels : l'écran, qui saute des pixels pour
+/// réduire, la rendrait illisible.
+fn thumb(pixels: &Pixels, side: f32) -> Option<Pixels> {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "quelques dizaines de pixels"
+    )]
+    let side = side.max(1.0) as u32;
+    let (width, height) = (pixels.width(), pixels.height());
+    let whole =
+        image::ImageBuffer::<image::Rgba<u8>, _>::from_raw(width, height, pixels.as_bytes())?;
+    let edge = width.min(height);
+    let (x, y) = ((width - edge) / 2, (height - edge) / 2);
+    let square = image::imageops::crop_imm(&whole, x, y, edge, edge);
+    let small = image::imageops::thumbnail(&*square, side, side);
+    Some(Pixels::clone_from_slice(&small, side, side))
 }
 
 /// Couleur qui domine : la moyenne de quelques pixels, où les plus vifs pèsent le plus.

@@ -1155,6 +1155,8 @@ fn calme(bench: &Bench) {
         }
         state.set_page(page);
         bench.ui.global::<Typing>().set_open(true);
+        // La minute compte à partir de l'ouverture, vue à la seconde suivante.
+        pass(0);
         pass(58);
         assert_eq!(state.get_page(), page);
         pass(3);
