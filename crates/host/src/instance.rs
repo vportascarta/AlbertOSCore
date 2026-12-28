@@ -25,6 +25,7 @@ use crate::manifest::Topic;
 use crate::modules::Wanted;
 use crate::network::{Fetched, Incoming, Network};
 use crate::storage::{self, Drawer};
+use crate::worker::Loan;
 
 pub(crate) use crate::bindings::exports::albertos::module::guest::Reply;
 
@@ -911,18 +912,21 @@ impl Instance {
         result
     }
 
-    /// Appelle un outil. `asked` dit que la personne attend la réponse ; `lent` ajoute des
-    /// adresses le temps de l'appel.
+    /// Appelle un outil. `asked` dit que la personne attend la réponse ; `lent` ne sert
+    /// que le temps de l'appel.
     pub(crate) async fn call(
         &mut self,
         tool: &str,
         args: &str,
         asked: bool,
-        lent: Reach,
+        lent: Loan,
     ) -> Result<Reply, Failure> {
         let start = Instant::now();
+        let usual = self.recorder.clone();
+        self.recorder = usual.hiding(lent.secrets);
+        self.store.data_mut().recorder = self.recorder.clone();
         self.store.data_mut().asked = asked;
-        self.store.data_mut().network.lend(lent);
+        self.store.data_mut().network.lend(lent.reach);
         let call = self
             .module
             .albertos_module_guest()
@@ -934,6 +938,8 @@ impl Instance {
         self.note(Kind::Tool, &summary, args, start, &result, |reply| {
             format!("{}\n{}", reply.summary, reply.widgets)
         });
+        self.store.data_mut().recorder = usual.clone();
+        self.recorder = usual;
         result
     }
 

@@ -119,14 +119,12 @@ impl Journal {
         source: impl Into<String>,
         secrets: impl IntoIterator<Item = String>,
     ) -> Recorder {
-        let mut secrets: Vec<String> = secrets.into_iter().filter(|s| !s.is_empty()).collect();
-        // Le plus long d'abord : un secret peut en contenir un autre.
-        secrets.sort_by_key(|secret| std::cmp::Reverse(secret.len()));
-        Recorder {
+        let recorder = Recorder {
             journal: self.clone(),
             source: source.into(),
-            secrets: secrets.into(),
-        }
+            secrets: Arc::default(),
+        };
+        recorder.hiding(secrets)
     }
 
     /// Dernières conversations, avec leurs étapes.
@@ -194,6 +192,27 @@ impl fmt::Debug for Recorder {
 }
 
 impl Recorder {
+    /// Le même accès, qui masque aussi `secrets`, comme un mot de passe que l'on vient de
+    /// taper.
+    #[must_use]
+    pub fn hiding(&self, secrets: impl IntoIterator<Item = String>) -> Self {
+        let new = secrets.into_iter().filter(|secret| !secret.is_empty());
+        let new = new.flat_map(|secret| {
+            // Tel quel, dans une adresse, et dans du JSON.
+            let json = serde_json::Value::from(secret.as_str()).to_string();
+            let json = json[1..json.len() - 1].to_owned();
+            [encoded(&secret), json, secret]
+        });
+        let mut secrets: Vec<String> = self.secrets.iter().cloned().chain(new).collect();
+        // Le plus long d'abord : un secret peut en contenir un autre.
+        secrets.sort_by(|one, other| other.len().cmp(&one.len()).then_with(|| one.cmp(other)));
+        secrets.dedup();
+        Self {
+            secrets: secrets.into(),
+            ..self.clone()
+        }
+    }
+
     /// Enregistre un échange réussi ou, si `failed`, échoué.
     pub fn record(
         &self,
@@ -252,6 +271,18 @@ impl Recorder {
     }
 }
 
+/// Texte tel qu'une adresse l'écrit : « $ » y devient « %24 ».
+fn encoded(text: &str) -> String {
+    let written = text.bytes().map(|byte| {
+        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+            char::from(byte).to_string()
+        } else {
+            format!("%{byte:02X}")
+        }
+    });
+    written.collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -273,6 +304,17 @@ mod tests {
             assert!(!text.contains("jeton"), "{}", &text[text.len() - 40..]);
         }
         assert!(!format!("{recorder:?}").contains("jeton"));
+    }
+
+    #[test]
+    fn masque_aussi_un_secret_dans_une_adresse_ou_du_json() {
+        let journal = Journal::default();
+        let known = journal.recorder("caméra", ["ancien".to_owned()]);
+        let recorder = known.hiding(["a$b\"c@d".to_owned()]);
+        let detail = r#"ancien rtsp://moi:a%24b%22c%40d@1.2.3.4/x {"password":"a$b\"c@d"} a$b"c@d"#;
+        recorder.record(Kind::Tool, "", detail, false, None);
+        let hidden = r#"••• rtsp://moi:•••@1.2.3.4/x {"password":"•••"} •••"#;
+        assert_eq!(journal.since(0)[0].detail, hidden);
     }
 
     #[test]

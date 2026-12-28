@@ -25,6 +25,25 @@ const MAX_RETRY: Duration = Duration::from_mins(1);
 /// Demandes en attente ; elles viennent d'une seule personne à la fois.
 const QUEUE: usize = 16;
 
+/// Ce qu'un appel a de plus que le module : un élément de liste que l'on règle n'est pas
+/// encore enregistré.
+#[derive(Default)]
+pub(crate) struct Loan {
+    /// Adresses qu'il peut joindre.
+    pub(crate) reach: Reach,
+    /// Mots de passe à masquer dans le journal.
+    pub(crate) secrets: Vec<String>,
+}
+
+impl std::fmt::Debug for Loan {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Loan")
+            .field("reach", &self.reach)
+            .field("secrets", &self.secrets.len())
+            .finish()
+    }
+}
+
 /// Demande adressée à un module.
 #[derive(Debug)]
 pub(crate) enum Request {
@@ -33,8 +52,8 @@ pub(crate) enum Request {
         args: String,
         /// Vrai si une personne attend la réponse.
         asked: bool,
-        /// Adresses prêtées le temps de l'appel.
-        lent: Reach,
+        /// Prêté le temps de l'appel.
+        lent: Loan,
         reply: oneshot::Sender<Result<ToolOutput, Error>>,
     },
     Action(String),

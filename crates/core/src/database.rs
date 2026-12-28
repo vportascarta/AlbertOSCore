@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS media (
     source TEXT NOT NULL, item TEXT NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL,
     cover TEXT NOT NULL, kind TEXT NOT NULL,
     favorite INTEGER, opened INTEGER, position REAL, PRIMARY KEY (source, item)) STRICT;
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 ";
 
 /// Ce que l'on cherche ; un critère vide ou nul ne filtre rien.
@@ -793,7 +793,21 @@ fn connect(path: &Path) -> Result<Connection, Error> {
     };
     options.open(path).map_err(failed)?;
     let connection = Connection::open(path).map_err(failed)?;
+    let version: u32 = connection
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(failed)?;
     connection.execute_batch(SCHEMA).map_err(failed)?;
+    if version == 1 {
+        // Jusqu'à la 0.15.0-beta.4, un mot de passe tapé dans une liste restait lisible dans
+        // le journal quand on le vérifiait.
+        connection
+            .execute(
+                "DELETE FROM journal WHERE summary LIKE '%@%/check' OR summary LIKE '%@%/save'",
+                [],
+            )
+            .and_then(|_| wipe(&connection))
+            .map_err(failed)?;
+    }
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
     connection
         .create_scalar_function("contains", 2, flags, |values| {
@@ -933,6 +947,40 @@ mod tests {
             text: text.to_owned(),
             ..Search::default()
         }
+    }
+
+    #[test]
+    fn oublie_les_mots_de_passe_des_anciens_journaux() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("history.db");
+        let old = |version: u32| {
+            let connection = connect(&path).unwrap();
+            for (id, summary) in [
+                (1, "outil @cameras/check"),
+                (2, "tool @cameras/save"),
+                (3, "tuile"),
+            ] {
+                connection
+                    .execute(
+                        "INSERT OR REPLACE INTO journal VALUES (?1, 1, 'caméra', 'tool', ?2, 'motdepasse', 0, NULL)",
+                        params![id, summary],
+                    )
+                    .unwrap();
+            }
+            connection
+                .pragma_update(None, "user_version", version)
+                .unwrap();
+        };
+        let count = || -> u32 {
+            let connection = connect(&path).unwrap();
+            let count = "SELECT count(*) FROM journal";
+            connection.query_row(count, [], |row| row.get(0)).unwrap()
+        };
+        old(1);
+        assert_eq!(count(), 1);
+        // Une fois seulement : ce qui s'écrit ensuite est masqué.
+        old(2);
+        assert_eq!(count(), 3);
     }
 
     #[test]

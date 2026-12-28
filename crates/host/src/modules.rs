@@ -27,7 +27,7 @@ use crate::contract::{Contract, Support};
 use crate::instance::{Limits, MAX_UNKNOWN, Notifier, Runtime, Stage};
 use crate::manifest::{FieldKind, List, Manifest, SettingKind, is_identifier, is_module_id};
 use crate::storage::Vault;
-use crate::worker::{Handle, Program, Request, spawn};
+use crate::worker::{Handle, Loan, Program, Request, spawn};
 
 /// Période de surveillance du dossier : un module déposé apparaît aussitôt, ou presque.
 const POLL: Duration = Duration::from_secs(2);
@@ -977,7 +977,7 @@ impl Modules {
             tool: tool.to_owned(),
             args: arguments.to_string(),
             asked,
-            lent: Reach::default(),
+            lent: Loan::default(),
             reply,
         };
         let stopped = || Error::tool(tr!("le module s'est arrêté"));
@@ -1035,7 +1035,14 @@ impl Modules {
             )?,
             Gesture::List | Gesture::Delete => Grant::default(),
         };
-        let lent = Reach::new(&grant.hosts);
+        let lent = Loan {
+            reach: Reach::new(&grant.hosts),
+            secrets: grant
+                .secrets
+                .values()
+                .map(|secret| secret.reveal().to_owned())
+                .collect(),
+        };
         let tool = format!("@{list}/{}", gesture.name());
         let mut answer = self.reserved(id, &tool, &arguments, lent).await?;
         let grant = match gesture {
@@ -1072,7 +1079,7 @@ impl Modules {
         arguments: &Value,
     ) -> Result<Value, Error> {
         let tool = format!("@media/{question}");
-        self.reserved(id, &tool, arguments, Reach::default()).await
+        self.reserved(id, &tool, arguments, Loan::default()).await
     }
 
     /// Appelle une fonction que l'assistant ne voit pas, et lit sa réponse.
@@ -1081,7 +1088,7 @@ impl Modules {
         id: &str,
         tool: &str,
         arguments: &Value,
-        lent: Reach,
+        lent: Loan,
     ) -> Result<Value, Error> {
         let stopped = || Error::tool(tr!("le module s'est arrêté"));
         let requests = lock(&self.inner.slots)
