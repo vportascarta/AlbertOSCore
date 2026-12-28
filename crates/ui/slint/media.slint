@@ -53,7 +53,8 @@ component Knob inherits Rectangle {
 
 component Heart inherits Knob {
     in property <MediaNow> now;
-    glyph: LucideIcons.heart();
+    // Plein une fois choisi : la forme le dit aussi à qui voit mal les couleurs.
+    glyph: { stroke: LucideIcons.heart().stroke, fill: root.now.favorite ? LucideIcons.heart().stroke : "", viewbox: 24 };
     active: root.now.favorite;
     label: root.now.favorite ? @tr("Retirer des favoris") : @tr("Ajouter aux favoris");
     activated => { Logic.media(MediaOrder.favorite, root.now.favorite ? 0 : 1); }
@@ -746,6 +747,7 @@ export component MediaPage inherits VerticalLayout {
             ActionButton {
                 joined: true;
                 first: !State.media-open;
+                last: true;
                 glyph: LucideIcons.x();
                 label: @tr("Fermer");
                 activated => { Logic.leave-media(); }

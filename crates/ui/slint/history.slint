@@ -92,6 +92,7 @@ export component HistoryPage inherits VerticalLayout {
             ActionButton {
                 joined: true;
                 first: root.reading || State.past-talks.length == 0 || root.clearing;
+                last: true;
                 glyph: LucideIcons.x();
                 label: @tr("Fermer");
                 activated => { root.clearing = false; State.page = Page.home; Logic.touched(); }

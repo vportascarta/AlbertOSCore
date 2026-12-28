@@ -288,6 +288,7 @@ export component Shade inherits Rectangle {
                     ActionButton {
                         joined: true;
                         first: State.notice-count <= 1;
+                        last: true;
                         glyph: LucideIcons.x();
                         label: @tr("Fermer");
                         activated => { State.shade = false; }
