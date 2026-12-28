@@ -10,12 +10,12 @@ use std::time::Duration;
 
 use albertos_core::Error;
 use albertos_core::database::Database;
-use albertos_core::media::{Genre, Kind, Order, Origin, Playing, State};
+use albertos_core::media::{Genre, Kind, Order, Origin, Picture, Playing, State};
 use albertos_core::reach::Reach;
 use albertos_core::voice::{Lane, Speaker};
 use albertos_link::media::Work;
 use albertos_media::decoder::{Decoder, Output};
-use albertos_media::player::{Item, Player};
+use albertos_media::player::{About, Item, Player};
 use albertos_media::shelf::Shelf;
 use albertos_media::source::Source;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
@@ -679,4 +679,56 @@ async fn une_video_suit_son_son() {
         .await
         .unwrap()
         .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande ffmpeg"]
+async fn une_radio_change_de_pochette_avec_le_morceau() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("son.flac");
+    make(&file, &["-f", "lavfi", "-i", "sine=duration=60"]);
+    let player = Player::new(
+        decoder(folder.path()),
+        Arc::new(Ear::default()),
+        Shelf::new(Database::open(&folder.path().join("history.db")).unwrap()),
+    );
+    let mut watch = player.watch();
+    let station = Item {
+        live: true,
+        ..item(Source::File(file), "Station")
+    };
+    let id = player.open("a", "Radio", vec![station], 0).unwrap();
+    let picture = |byte| Picture(Arc::new(vec![byte]));
+    let named = |title: &str| About {
+        title: title.to_owned(),
+        subtitle: "Station".to_owned(),
+        cover: None,
+    };
+    let wait = Duration::from_secs(10);
+    let playing = watch.wait_for(|playing| {
+        let sound = playing.sound.as_ref();
+        sound.is_some_and(|now| now.state == State::Playing)
+    });
+    drop(tokio::time::timeout(wait, playing).await.expect("à temps"));
+    player.update("a", id, named("Un")).unwrap();
+    player.set_cover("a", id, 0, "Un", picture(1)).unwrap();
+    // Trouvée trop tard, celle d'un autre morceau ne se montre pas.
+    player.set_cover("a", id, 0, "Zéro", picture(0)).unwrap();
+    player.update("a", id, named("Un")).unwrap();
+    player.order(Order::Pause);
+    let paused = watch.wait_for(|playing| {
+        let sound = playing.sound.as_ref();
+        sound.is_some_and(|now| now.state == State::Paused)
+    });
+    let shown = tokio::time::timeout(wait, paused).await.expect("à temps");
+    let shown = shown.unwrap().sound.clone().unwrap();
+    assert_eq!(shown.picture, Some(picture(1)));
+    // Le morceau suivant ne garde pas la pochette du précédent.
+    player.update("a", id, named("Deux")).unwrap();
+    let next = watch.wait_for(|playing| {
+        let sound = playing.sound.as_ref();
+        sound.is_some_and(|now| now.title == "Deux")
+    });
+    let shown = tokio::time::timeout(wait, next).await.expect("à temps");
+    assert_eq!(shown.unwrap().sound.as_ref().unwrap().picture, None);
 }

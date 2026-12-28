@@ -889,8 +889,8 @@ msgstr "Per riparare il dispositivo da riga di comando, come root. Lascialo chiu
 msgid "Pour les essayer, ouvre Réglages > Son sur l’écran."
 msgstr "Per provarli, apri Impostazioni > Audio sullo schermo."
 
-msgid "Pour une radio ou une entrée ligne. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
-msgstr "Per una radio o un ingresso di linea. Un'impronta di otto secondi viene inviata a Shazam, senza accordo ufficiale: il servizio può smettere di rispondere."
+msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "Per una radio o un ingresso di linea, e per una copertina introvabile altrove. Un'impronta di otto secondi viene inviata a Shazam, senza accordo ufficiale: il servizio può smettere di rispondere."
 
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Subentra se il modello principale è guasto."

@@ -5,6 +5,7 @@
 //! [empreinte](albertos_media::print) sort de l'appareil. Une panne ne se montre pas : la
 //! musique n'en dépend pas.
 
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -42,8 +43,13 @@ const UNKNOWN: Duration = Duration::from_secs(30);
 const REFUSED: Duration = Duration::from_mins(15);
 /// Sans rien reconnaître pendant ce temps, le dernier titre s'efface.
 const FORGET: Duration = Duration::from_mins(4);
-/// Temps laissé à la station pour donner elle-même le titre.
+/// Temps laissé à la station pour donner elle-même le titre, et au morceau pour commencer.
 const HOPE: Duration = Duration::from_secs(12);
+/// Attente avant de chercher de nouveau une pochette, et nombre d'essais.
+const AGAIN: Duration = Duration::from_secs(30);
+const TRIES: u8 = 3;
+/// Disques essayés : tous n'ont pas d'image.
+const DISCS: usize = 4;
 
 /// Un morceau reconnu.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -73,8 +79,9 @@ pub async fn run(control: Control, folder: PathBuf) {
     };
     let player = control.studio().player.clone();
     let mut listener = Listener::new(client);
-    // Dernier morceau dont la pochette a été cherchée.
-    let mut asked = None;
+    // Dernier morceau vu, et la pochette que l'on cherche encore pour lui.
+    let mut seen = None;
+    let mut search: Option<Search> = None;
     loop {
         sleep(Duration::from_secs(1)).await;
         let online = control.config().online;
@@ -92,15 +99,24 @@ pub async fn run(control: Control, folder: PathBuf) {
         if online.covers {
             let song = song(&now);
             let key = song.clone().map(|song| (now.id, now.place, song));
-            if key != asked {
-                let replaced = asked.is_some_and(|(id, ..)| id == now.id);
-                asked = key;
-                if let Some((title, artist)) = song
-                    && (now.picture.is_none() || now.live && replaced)
-                    && let Some(picture) = covers.find(&title, &artist).await
-                {
-                    // Un autre morceau a pu commencer : ce numéro dit si c'est encore le bon.
-                    drop(player.set_picture(&owner, now.id, now.place, picture));
+            if key != seen {
+                seen = key;
+                // À la radio, l'image déjà là est celle de la station.
+                search = song
+                    .filter(|_| now.live || now.picture.is_none())
+                    .map(Search::new);
+            }
+            if let Some(current) = &mut search
+                && Instant::now() >= current.next
+            {
+                let hear = (online.recognize && now.live).then_some(&mut listener);
+                let found = current.advance(&covers, hear, &player).await;
+                if let Some(picture) = found {
+                    // Un autre morceau a pu commencer : le lecteur vérifie le titre.
+                    drop(player.set_cover(&owner, now.id, now.place, &now.title, picture));
+                    search = None;
+                } else if current.left == 0 {
+                    search = None;
                 }
             }
         }
@@ -108,7 +124,7 @@ pub async fn run(control: Control, folder: PathBuf) {
 }
 
 /// Titre et artiste en cours, si l'on en est sûr. Une radio les donne ensemble.
-fn song(now: &Now) -> Option<(String, String)> {
+fn song(now: &Now) -> Option<Song> {
     let (title, artist) = match now.genre {
         Genre::Song => (now.title.as_str(), now.subtitle.as_str()),
         Genre::Radio => {
@@ -117,8 +133,142 @@ fn song(now: &Now) -> Option<(String, String)> {
         }
         _ => return None,
     };
-    let (title, artist) = (title.trim(), artist.trim());
-    (title.len() > 1 && artist.len() > 1).then(|| (title.to_owned(), artist.to_owned()))
+    Song::new(title, artist)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Song {
+    title: String,
+    artist: String,
+}
+
+impl Song {
+    fn new(title: &str, artist: &str) -> Option<Self> {
+        let (title, artist) = (title.trim(), artist.trim());
+        (title.len() > 1 && artist.len() > 1).then(|| Self {
+            title: title.to_owned(),
+            artist: artist.to_owned(),
+        })
+    }
+
+    /// Le même, écrit autrement : « Titre - Artiste », ou « Titre by Artiste - Station ».
+    fn other(&self) -> Option<Self> {
+        match self.artist.rsplit_once(" by ") {
+            Some((title, artist)) => Self::new(title, artist),
+            None => Self::new(&self.artist, &self.title),
+        }
+    }
+
+    /// Vrai si ce titre et cet artiste désignent ce morceau.
+    fn is(&self, title: &str, artist: &str) -> bool {
+        let (ours, theirs) = (essence(artist), essence(&self.artist));
+        let lead = essence(lead(&self.artist));
+        !ours.is_empty()
+            && essence(title) == essence(&self.title)
+            && (ours == theirs || ours == lead || essence(self::lead(artist)) == lead)
+    }
+}
+
+/// Texte sans ce qui est entre parenthèses ou crochets, comme « (Radio Edit) ».
+fn bare(text: &str) -> String {
+    let mut depth = 0_u32;
+    let mut kept = String::new();
+    for letter in text.chars() {
+        match letter {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            _ if depth == 0 => kept.push(letter),
+            _ => {}
+        }
+    }
+    let kept = kept.trim();
+    if kept.is_empty() { text } else { kept }.to_owned()
+}
+
+/// Premier artiste d'une collaboration.
+fn lead(artist: &str) -> &str {
+    let ends = [
+        " feat",
+        " ft",
+        " featuring ",
+        " & ",
+        ", ",
+        " x ",
+        " vs",
+        " and ",
+        " et ",
+    ];
+    let lower = artist.to_ascii_lowercase();
+    let end = ends.iter().filter_map(|end| lower.find(end)).min();
+    artist[..end.unwrap_or(artist.len())].trim()
+}
+
+/// Ce qui reste d'un nom sans accents, ponctuation, version ni invités.
+fn essence(text: &str) -> String {
+    let text = fold(&bare(text));
+    let end = [" feat", " ft. "]
+        .iter()
+        .filter_map(|end| text.find(end))
+        .min();
+    let text = &text[..end.unwrap_or(text.len())];
+    text.chars()
+        .filter(|letter| letter.is_alphanumeric())
+        .collect()
+}
+
+/// Recherche d'une pochette, reprise tant qu'elle a une chance.
+struct Search {
+    song: Song,
+    next: Instant,
+    /// Essais restants.
+    left: u8,
+    /// Les disques connus n'ont rien : reste à écouter.
+    hearing: bool,
+}
+
+impl Search {
+    fn new(song: Song) -> Self {
+        Self {
+            song,
+            next: Instant::now(),
+            left: TRIES,
+            hearing: false,
+        }
+    }
+
+    /// Un pas : les disques d'abord, puis l'oreille si la personne l'a permise.
+    async fn advance(
+        &mut self,
+        covers: &Covers,
+        listener: Option<&mut Listener>,
+        player: &Player,
+    ) -> Option<Picture> {
+        self.left -= 1;
+        self.next = Instant::now() + AGAIN;
+        if !self.hearing {
+            match covers.find(&self.song).await {
+                Ok(Some(picture)) => return Some(picture),
+                Ok(None) => {
+                    self.hearing = true;
+                    // Le titre arrive souvent avant le morceau.
+                    self.next = Instant::now() + HOPE;
+                    self.left = if listener.is_some() { 2 } else { 0 };
+                }
+                // En panne ou débordé : le morceau dure assez pour un autre essai.
+                Err(error) => {
+                    tracing::debug!(%error, "{}", tr!("pochettes en ligne indisponibles"));
+                }
+            }
+            return None;
+        }
+        let tune = listener?.hear(player).await?;
+        if !self.song.is(&tune.title, &tune.artist) {
+            return None;
+        }
+        let picture = fetch(&covers.client, &tune.cover).await?;
+        covers.keep(&self.song, Some(&picture)).await;
+        Some(picture)
+    }
 }
 
 /// Reconnaît ce qui passe à la radio ou par une prise.
@@ -139,6 +289,24 @@ impl Listener {
             current: None,
             next: Instant::now(),
             found: None,
+        }
+    }
+
+    /// Écoute un morceau que la station nomme, pour sa seule pochette.
+    async fn hear(&mut self, player: &Player) -> Option<Tune> {
+        if Instant::now() < self.next {
+            return None;
+        }
+        let sound = player.excerpt()?;
+        let length = sound.len();
+        let print = tokio::task::spawn_blocking(move || print(&sound)).await;
+        match self.ask(&print.ok()?, length).await {
+            Ok(tune) => tune,
+            Err(error) => {
+                self.next = Instant::now() + REFUSED;
+                tracing::debug!(error, "{}", tr!("reconnaissance des titres refusée"));
+                None
+            }
         }
     }
 
@@ -173,14 +341,15 @@ impl Listener {
         match found {
             Ok(Some(tune)) => {
                 self.found = Some(Instant::now());
+                let title = format!("{} - {}", tune.artist, tune.title);
                 let about = About {
-                    title: format!("{} - {}", tune.artist, tune.title),
+                    title: title.clone(),
                     subtitle: station,
                     cover: None,
                 };
                 drop(player.update(owner, now.id, about));
                 if let Some(picture) = fetch(&self.client, &tune.cover).await {
-                    drop(player.set_picture(owner, now.id, now.place, picture));
+                    drop(player.set_cover(owner, now.id, now.place, &title, picture));
                 }
             }
             // Une publicité ou un animateur : le titre d'avant reste un moment.
@@ -295,43 +464,61 @@ struct Covers {
 }
 
 impl Covers {
-    async fn find(&self, title: &str, artist: &str) -> Option<Picture> {
-        let key = Sha256::digest(format!("{}\n{}", fold(artist), fold(title)));
-        let name = identifier(&key[..16]);
-        let file = self.folder.join(name);
-        // Un fichier vide retient qu'il n'y en a pas : inutile de redemander.
-        if let Ok(known) = tokio::fs::read(&file).await {
-            return (!known.is_empty()).then(|| Picture(Arc::new(known)));
-        }
-        let picture = match self.search(title, artist).await {
-            Ok(Some(group)) => {
-                let url = format!("https://coverartarchive.org/release-group/{group}/front-500");
-                fetch(&self.client, &url).await
-            }
-            Ok(None) => None,
-            // En panne : un autre jour, peut-être.
-            Err(error) => {
-                tracing::debug!(%error, "{}", tr!("pochettes en ligne indisponibles"));
-                return None;
-            }
-        };
-        let bytes = picture.as_ref().map_or(&[][..], |picture| &picture.0);
-        if let Err(error) = self.keep(&file, bytes).await {
-            tracing::warn!(%error, "{}", tr!("pochette non gardée"));
-        }
-        picture
+    /// Fichier de la pochette d'un morceau.
+    fn file(&self, song: &Song) -> PathBuf {
+        // Le numéro change avec la façon de chercher : un ancien « rien » ne compte plus.
+        let key = format!("2\n{}\n{}", essence(&song.artist), essence(&song.title));
+        self.folder
+            .join(identifier(&Sha256::digest(key.as_bytes())[..16]))
     }
 
-    async fn search(&self, title: &str, artist: &str) -> anyhow::Result<Option<String>> {
+    /// Pochette d'un morceau, ou rien s'il n'y en a pas ; une erreur se retente.
+    async fn find(&self, song: &Song) -> anyhow::Result<Option<Picture>> {
+        // Un fichier vide retient qu'il n'y en a pas : inutile de redemander.
+        if let Ok(known) = tokio::fs::read(self.file(song)).await {
+            return Ok((!known.is_empty()).then(|| Picture(Arc::new(known))));
+        }
+        let mut picture = None;
+        for song in [Some(song.clone()), song.other()].into_iter().flatten() {
+            picture = self.discs(&song).await?;
+            if picture.is_some() {
+                break;
+            }
+        }
+        self.keep(song, picture.as_ref()).await;
+        Ok(picture)
+    }
+
+    /// Image du premier disque de ce morceau qui en a une.
+    async fn discs(&self, song: &Song) -> anyhow::Result<Option<Picture>> {
         let quoted = |text: &str| text.replace(['"', '\\'], " ");
-        let query = format!(
-            "recording:\"{}\" AND artist:\"{}\"",
-            quoted(title),
-            quoted(artist)
+        let artist = format!(
+            "(artist:\"{}\" OR artist:\"{}\")",
+            quoted(&song.artist),
+            quoted(lead(&song.artist))
         );
+        let title = quoted(&bare(&song.title));
+        let query = format!("recording:\"{title}\" AND {artist}");
+        let mut discs = albums(&self.ask("recording", &query).await?, song);
+        if discs.is_empty() {
+            // Un tube n'est parfois connu que par des compilations : reste son propre disque.
+            let query = format!("releasegroup:\"{title}\" AND {artist}");
+            discs = own(&self.ask("release-group", &query).await?, song);
+        }
+        for disc in discs.into_iter().take(DISCS) {
+            let url = format!("https://coverartarchive.org/release-group/{disc}/front-500");
+            if let Some(picture) = fetch(&self.client, &url).await {
+                return Ok(Some(picture));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Interroge `MusicBrainz`.
+    async fn ask(&self, what: &str, query: &str) -> anyhow::Result<Value> {
         let url = reqwest::Url::parse_with_params(
-            "https://musicbrainz.org/ws/2/recording",
-            [("query", query.as_str()), ("fmt", "json"), ("limit", "100")],
+            &format!("https://musicbrainz.org/ws/2/{what}"),
+            [("query", query), ("fmt", "json"), ("limit", "100")],
         )?;
         // Ce service libre est souvent débordé. Sa limite est commune à tous ses visiteurs :
         // l'attente qu'il demande, une seconde, est un minimum qui ne suffit pas toujours.
@@ -346,10 +533,20 @@ impl Covers {
             sleep(wait).await;
             pause *= 2;
         };
-        Ok(album(&answer.json().await?, title, artist))
+        let answer = answer.json().await?;
+        // Il demande une question par seconde, au plus.
+        sleep(Duration::from_secs(1)).await;
+        Ok(answer)
     }
 
-    async fn keep(&self, file: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    async fn keep(&self, song: &Song, picture: Option<&Picture>) {
+        let bytes = picture.map_or(&[][..], |picture| &picture.0);
+        if let Err(error) = self.write(&self.file(song), bytes).await {
+            tracing::warn!(%error, "{}", tr!("pochette non gardée"));
+        }
+    }
+
+    async fn write(&self, file: &Path, bytes: &[u8]) -> std::io::Result<()> {
         tokio::fs::create_dir_all(&self.folder).await?;
         tokio::fs::write(file, bytes).await?;
         let mut known = Vec::new();
@@ -375,41 +572,61 @@ fn asked_wait(headers: &HeaderMap) -> Duration {
     seconds.map_or(Duration::ZERO, Duration::from_secs)
 }
 
-/// Album d'un morceau, si le titre et l'artiste sont bien les mêmes : pas de pochette vaut
-/// mieux qu'une fausse.
-fn album(answer: &Value, title: &str, artist: &str) -> Option<String> {
-    let same = |one: &Value, other: &str| fold(one.as_str().unwrap_or_default()) == fold(other);
-    let recordings = answer["recordings"].as_array()?.iter().filter(|recording| {
-        recording["score"].as_u64().unwrap_or(0) >= 90
-            && same(&recording["title"], title)
-            && same(&recording["artist-credit"][0]["name"], artist)
+/// Disques où se trouve un morceau, du plus sûr au moins sûr : l'album qui revient le plus
+/// souvent, puis le plus ancien, puis les simples. Le titre et l'artiste doivent être les
+/// mêmes : pas de pochette vaut mieux qu'une fausse.
+fn albums(answer: &Value, song: &Song) -> Vec<String> {
+    let recordings = answer["recordings"].as_array().into_iter().flatten();
+    let recordings = recordings.filter(|recording| {
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        song.is(
+            &text(&recording["title"]),
+            &text(&recording["artist-credit"][0]["name"]),
+        )
     });
-    let releases: Vec<&Value> = recordings
+    let releases = recordings
         .filter_map(|recording| recording["releases"].as_array())
         .flatten()
         .filter(|release| release["status"] == "Official")
-        .map(|release| &release["release-group"])
         // Une compilation montrerait une autre image que celle du disque.
-        .filter(|group| {
-            group["secondary-types"]
-                .as_array()
-                .is_none_or(Vec::is_empty)
-        })
-        .collect();
-    let usual = |kinds: &[&str]| {
-        let mut counts = BTreeMap::new();
-        for group in &releases {
-            if kinds.iter().any(|kind| group["primary-type"] == *kind) {
-                *counts.entry(group["id"].as_str()?).or_insert(0) += 1;
-            }
-        }
-        let most = *counts.values().max()?;
-        let mut first = counts.iter().filter(|(_, count)| **count == most);
-        // Deux albums à égalité : impossible de savoir lequel.
-        let (id, _) = first.next()?;
-        first.next().is_none().then(|| (*id).to_owned())
-    };
-    usual(&["Album"]).or_else(|| usual(&["Single", "EP"]))
+        .filter(|release| is_plain(&release["release-group"]));
+    let mut discs: BTreeMap<&str, (bool, Reverse<u32>, &str)> = BTreeMap::new();
+    for release in releases {
+        let group = &release["release-group"];
+        let Some(id) = group["id"].as_str() else {
+            continue;
+        };
+        // Sans date, il passe après les autres.
+        let date = release["date"].as_str().filter(|date| !date.is_empty());
+        let date = date.unwrap_or("9999");
+        let single = group["primary-type"] != "Album";
+        let disc = discs.entry(id).or_insert((single, Reverse(0), date));
+        disc.1.0 += 1;
+        disc.2 = disc.2.min(date);
+    }
+    let mut discs: Vec<_> = discs.into_iter().map(|(id, rank)| (rank, id)).collect();
+    discs.sort_unstable();
+    discs.into_iter().map(|(_, id)| id.to_owned()).collect()
+}
+
+/// Disques qui portent le nom du morceau.
+fn own(answer: &Value, song: &Song) -> Vec<String> {
+    let groups = answer["release-groups"].as_array().into_iter().flatten();
+    let groups = groups.filter(|group| {
+        let title = group["title"].as_str().unwrap_or_default();
+        let artist = group["artist-credit"][0]["name"].as_str();
+        is_plain(group) && song.is(title, artist.unwrap_or_default())
+    });
+    groups
+        .filter_map(|group| group["id"].as_str().map(str::to_owned))
+        .collect()
+}
+
+/// Vrai pour un disque de l'artiste, et non une compilation, un concert ou un remix.
+fn is_plain(group: &Value) -> bool {
+    let kinds = group["secondary-types"].as_array();
+    let main = ["Album", "Single", "EP"];
+    kinds.is_none_or(Vec::is_empty) && main.iter().any(|kind| group["primary-type"] == *kind)
 }
 
 #[cfg(test)]
@@ -442,17 +659,32 @@ mod tests {
             recording("Miles Davis", &[release("c", "Single", json!([]))]),
             recording("Miles Davis", std::slice::from_ref(&kind_of_blue)),
         ];
-        let choose = |all: &[Value]| album(&json!({ "recordings": all }), "So What", "Miles Davis");
-        assert_eq!(choose(&all).as_deref(), Some("d"));
-        // Un autre album à égalité : pas de pochette, puis celui qui revient le plus.
-        all.push(recording(
-            "Miles Davis",
-            &[release("e", "Album", json!([]))],
-        ));
-        assert_eq!(choose(&all).as_deref(), Some("c"), "le seul disque sûr");
+        let wanted = Song::new("So What (Remastered)", "Miles Davis feat. Bill Evans").unwrap();
+        let choose = |all: &[Value]| albums(&json!({ "recordings": all }), &wanted);
+        assert_eq!(choose(&all), ["d", "c"], "l'album, puis le simple");
+        // Deux albums à égalité : le plus ancien.
+        let mut first = release("e", "Album", json!([]));
+        first["date"] = json!("1959-08-17");
+        all.push(recording("Miles Davis", &[first]));
+        assert_eq!(choose(&all), ["e", "d", "c"]);
         all.push(recording("Miles Davis", &[kind_of_blue]));
-        assert_eq!(choose(&all).as_deref(), Some("d"));
-        assert_eq!(album(&json!({}), "a", "b"), None);
+        assert_eq!(choose(&all), ["d", "e", "c"], "celui qui revient le plus");
+        assert_eq!(albums(&json!({}), &wanted), Vec::<String>::new());
+    }
+
+    #[test]
+    fn reconnait_un_morceau_ecrit_autrement() {
+        let song = |title: &str, artist: &str| Song::new(title, artist).unwrap();
+        assert!(song("Waves [Robin Schulz Remix]", "Mr. Probz").is("Waves", "Mr Probz"));
+        assert!(song("Creep (Clean)", "TLC").is("creep", "TLC"));
+        assert!(song("L’été indien", "JOE DASSIN").is("L'ete indien", "Joe Dassin"));
+        assert!(song("One", "Abba feat. B").is("One", "Abba"));
+        assert!(!song("Waves", "Mr. Probz").is("Waves", "Kanye West"));
+        assert!(!song("Two", "Abba").is("One", "Abba"));
+        let vinyl = song("Classic Vinyl", "I'll Be Home by Bing Crosby");
+        assert_eq!(vinyl.other(), Song::new("I'll Be Home", "Bing Crosby"));
+        assert_eq!(song("A1", "B1").other(), Song::new("B1", "A1"));
+        assert_eq!(bare("(Tout)"), "(Tout)");
     }
 
     #[test]
@@ -495,23 +727,36 @@ mod tests {
         assert!(fetch(&client, &tune.cover).await.is_some());
     }
 
+    /// `ALBERTOS_TITRES`, une liste JSON de titres de radio, dit combien ont une pochette.
     #[tokio::test]
     #[ignore = "demande Internet"]
     async fn trouve_une_vraie_pochette() {
         let folder = tempfile::tempdir().unwrap();
-        let client = reqwest::Client::builder().user_agent(NAME).build().unwrap();
+        // Le même que sur l'appareil : seulement du HTTPS, jusqu'au bout des renvois.
+        let client = reqwest::Client::builder().user_agent(NAME);
+        let client = client.timeout(PATIENCE).https_only(true).build().unwrap();
         let covers = Covers {
             client,
             folder: folder.path().to_owned(),
         };
-        let cover = covers.find("So What", "Miles Davis").await.unwrap();
+        if let Some(titles) = std::env::var_os("ALBERTOS_TITRES") {
+            let titles: Vec<String> =
+                serde_json::from_slice(&std::fs::read(titles).unwrap()).unwrap();
+            for line in titles {
+                let (artist, title) = line.split_once(" - ").unwrap();
+                let found = covers.find(&Song::new(title, artist).unwrap()).await;
+                let size = found.map(|picture| picture.map(|picture| picture.0.len()));
+                println!("{line} : {size:?}");
+            }
+            return;
+        }
+        let song = |title: &str| Song::new(title, "Miles Davis").unwrap();
+        let cover = covers.find(&song("So What")).await.unwrap().unwrap();
         assert!(cover.0.len() > 5_000);
         // La seconde fois, elle vient de l'appareil.
         assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 1);
-        assert_eq!(covers.find("so what", "MILES DAVIS").await, Some(cover));
-        assert_eq!(
-            covers.find("Titre qui n'existe pas", "Miles Davis").await,
-            None
-        );
+        assert_eq!(covers.find(&song("so what")).await.unwrap(), Some(cover));
+        let nothing = covers.find(&song("Titre qui n'existe pas")).await;
+        assert_eq!(nothing.unwrap(), None);
     }
 }

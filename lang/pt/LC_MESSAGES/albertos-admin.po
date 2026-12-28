@@ -889,8 +889,8 @@ msgstr "Para consertar o dispositivo pela linha de comando, como root. Deixe fec
 msgid "Pour les essayer, ouvre Réglages > Son sur l’écran."
 msgstr "Para testá-los, abra Configurações > Som na tela."
 
-msgid "Pour une radio ou une entrée ligne. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
-msgstr "Para uma rádio ou uma entrada de linha. Uma impressão de oito segundos vai para o Shazam, sem acordo oficial: o serviço pode parar de responder."
+msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "Para uma rádio ou uma entrada de linha, e para uma capa não encontrada em outro lugar. Uma impressão de oito segundos vai para o Shazam, sem acordo oficial: o serviço pode parar de responder."
 
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Assume se o modelo principal falhar."

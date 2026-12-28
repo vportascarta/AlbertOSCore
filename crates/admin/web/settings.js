@@ -892,7 +892,7 @@ export function device(root) {
       os && toggle(["clock", "automatic"], t("Régler l’heure automatiquement"), t("L’appareil demande l’heure exacte sur Internet. Pour la régler à la main, utilise l’écran."))),
     group(t("Compléments en ligne"), t("Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."),
       toggle(["online", "covers"], t("Chercher les pochettes manquantes"), t("Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste.")),
-      toggle(["online", "recognize"], t("Reconnaître les morceaux sans titre"), t("Pour une radio ou une entrée ligne. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."))),
+      toggle(["online", "recognize"], t("Reconnaître les morceaux sans titre"), t("Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."))),
     !os && group(t("Mes fichiers"), null, files),
     os && group(t("Dossier partagé"), t("Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."),
       toggle(["share", "enabled"], t("Ouvrir le dossier sur le réseau de la maison")),

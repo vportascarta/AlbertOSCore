@@ -923,9 +923,9 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 
 #### 18.11 Pochettes en ligne
 
-**Écrit le 27 décembre 2026.** L'empreinte réécrite en Rust reconnaît un vrai morceau de FIP en moins d'une seconde, avec le vrai nom du programme. La pochette est celle de l'album officiel qui revient le plus souvent dans MusicBrainz ; à égalité, aucune. AcoustID, pour les fichiers sans titre, n'est pas fait.
+**Écrit le 27 décembre 2026.** L'empreinte réécrite en Rust reconnaît un vrai morceau de FIP en moins d'une seconde, avec le vrai nom du programme. La pochette est celle de l'album officiel qui revient le plus souvent dans MusicBrainz ; à égalité, le plus ancien ; sans album, le disque qui porte le nom du morceau, puis l'oreille si elle est permise. AcoustID, pour les fichiers sans titre, n'est pas fait.
 
-**Décidé le 27 décembre 2026 :** une option, éteinte par défaut, cherche la pochette par artiste et titre, par exemple dans MusicBrainz et Cover Art Archive. Le réglage dit qu'un service externe apprend ainsi ce qu'on écoute. Dans le doute sur l'album, pas de pochette plutôt qu'une fausse. Les images trouvées sont gardées sur l'appareil, dans une place limitée.
+**Décidé le 27 décembre 2026 :** une option, éteinte par défaut, cherche la pochette par artiste et titre, par exemple dans MusicBrainz et Cover Art Archive. Le réglage dit qu'un service externe apprend ainsi ce qu'on écoute. Titre et artiste doivent être les mêmes, à la ponctuation et à la version près : pas de pochette plutôt qu'une fausse. Les images trouvées sont gardées sur l'appareil, dans une place limitée.
 
 **Reconnaître un morceau sans titre** (idée du 27 décembre 2026, à approuver) : une autre option, éteinte par défaut, car une empreinte ou un extrait du son part vers un service.
 

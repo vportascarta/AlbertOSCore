@@ -127,6 +127,8 @@ enum Command {
     Close(u32),
     /// Image trouvée ailleurs pour ce média, à ce rang de sa file.
     Picture(u32, usize, Picture),
+    /// Pochette du morceau de ce titre.
+    Cover(u32, usize, String, Picture),
     Order(Order),
     OrderSound(Order),
     /// Nouvelles d'un média en cours, avec son numéro.
@@ -309,6 +311,24 @@ impl Player {
         excerpt.as_ref()?.take()
     }
 
+    /// Donne sa pochette au morceau `title` d'une radio ou d'une file, s'il passe toujours.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si ce média n'est plus ouvert, ou l'est par un autre.
+    pub fn set_cover(
+        &self,
+        owner: &str,
+        id: u32,
+        place: usize,
+        title: &str,
+        picture: Picture,
+    ) -> Result<(), Error> {
+        self.check(owner, id)?;
+        self.send(Command::Cover(id, place, title.to_owned(), picture));
+        Ok(())
+    }
+
     /// Donne une image au média `id`, s'il en est toujours au rang `place` de sa file.
     ///
     /// # Errors
@@ -362,12 +382,21 @@ struct Deck {
     saved: f64,
     /// Vrai si le son a été mis en pause par ce qui est venu devant.
     yielded: bool,
+    /// Image donnée par la source, comme le logo d'une station.
+    logo: Option<Picture>,
 }
 
 impl Deck {
     fn stop(&mut self) {
         if let Some(task) = self.task.take() {
             task.abort();
+        }
+    }
+
+    /// Un autre morceau passe en direct : la pochette du précédent laisse place au logo.
+    fn retitled(&mut self, before: &str) {
+        if self.now.live && self.now.title != before {
+            self.now.picture.clone_from(&self.logo);
         }
     }
 
@@ -418,6 +447,14 @@ impl Desk {
                 Command::Picture(id, rank, picture) => {
                     let deck = self.place(id).and_then(|place| self.decks[place].as_mut());
                     if let Some(deck) = deck.filter(|deck| deck.place == rank) {
+                        deck.now.picture = Some(picture);
+                    }
+                }
+                Command::Cover(id, rank, title, picture) => {
+                    let deck = self.place(id).and_then(|place| self.decks[place].as_mut());
+                    if let Some(deck) =
+                        deck.filter(|deck| deck.place == rank && deck.now.title == title)
+                    {
                         deck.now.picture = Some(picture);
                     }
                 }
@@ -563,6 +600,7 @@ impl Desk {
             task: None,
             saved: 0.0,
             yielded: false,
+            logo: None,
         }
     }
 
@@ -696,8 +734,9 @@ impl Desk {
         if let Some(place) = self.place(id)
             && let Some(deck) = &mut self.decks[place]
         {
-            deck.now.title = about.title;
+            let before = std::mem::replace(&mut deck.now.title, about.title);
             deck.now.subtitle = about.subtitle;
+            deck.retitled(&before);
             if let Some(cover) = about.cover {
                 tokio::spawn(async move {
                     if let Ok(picture) = decoder.still(&cover, COVER, 0.0).await {
@@ -810,6 +849,7 @@ impl Desk {
         match news {
             News::Known(info) => self.know(place, *info),
             News::Picture(picture) => {
+                deck.logo = Some(picture.clone());
                 deck.now.picture = Some(picture);
                 if deck.now.kind == Kind::Photo {
                     deck.now.state = State::Playing;
@@ -828,11 +868,13 @@ impl Desk {
                 // La station garde son nom, le morceau prend le titre.
                 let station = deck.item().title.clone();
                 deck.now.titled = !title.is_empty();
+                let before = std::mem::take(&mut deck.now.title);
                 (deck.now.title, deck.now.subtitle) = if title.is_empty() {
                     (station, deck.item().subtitle.clone())
                 } else {
                     (title, station)
                 };
+                deck.retitled(&before);
             }
             News::Ended(None) => self.finish(place),
             News::Ended(Some(why)) => {
