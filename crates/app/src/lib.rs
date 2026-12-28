@@ -17,6 +17,7 @@ pub mod media;
 pub mod notices;
 pub mod notify;
 pub mod past;
+pub mod remote;
 pub mod screen;
 pub mod settings;
 pub mod shelf;

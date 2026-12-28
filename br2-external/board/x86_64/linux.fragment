@@ -33,6 +33,9 @@ CONFIG_I2C_CHARDEV=y
 # Écrans tactiles
 CONFIG_INPUT_EVDEV=y
 CONFIG_INPUT_TOUCHSCREEN=y
+# Boutons d'une enceinte ou d'un casque Bluetooth : bluetoothd en fait un clavier.
+CONFIG_INPUT_MISC=y
+CONFIG_INPUT_UINPUT=y
 CONFIG_HID_MULTITOUCH=m
 CONFIG_I2C_HID_ACPI=m
 CONFIG_TOUCHSCREEN_USB_COMPOSITE=m
