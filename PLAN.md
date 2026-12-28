@@ -616,6 +616,8 @@ Une page, un lecteur et une pile `ffmpeg` pour le son, les photos, la vidéo et 
 
 Les 18.0 à 18.11 font la 0.15.0 (décidé le 27 décembre 2026). Elles sortent en bêtas, et l'API n'est figée qu'à la fin : les modules publiés ne changent qu'une fois. La 18.12 suivra.
 
+**Confirmé sur la C100 avec la beta.4 :** la caméra et son direct. Reste une alerte avec sa photo. Le module Caméras 0.2.0 en fait une source de la page Média.
+
 **Où en est la 0.15 :** la 0.15.0-beta.5 reprend les essais de la personne sur la beta.4 : page Média qui se refermait, vidéo décodée à la taille de l'écran, pochettes, suppression dans Mes fichiers, chemin, titre qui défile, danse. La 0.15.0-beta.4 est publiée sur le canal bêta, avec six modules, le 27 décembre 2026. À faire dans la suivante :
 
 - **Réglé dans la beta.5.** Les deux points suivants : l'essai donnait un nom fini par des chiffres, que systemd change au lieu d'en ajouter, et le disque de l'ordinateur d'essai ralentissait QEMU. La demande bloquée après cinq essais, elle, s'est vue sur le mini PC.

@@ -627,11 +627,6 @@ export component PictureView inherits Rectangle {
 
 component SourceTile inherits Rectangle {
     in property <MediaSource> source;
-    height: Look.compact ? 92px : 108px;
-    // Toutes de la même largeur, quel que soit leur nom.
-    min-width: 0px;
-    preferred-width: 0px;
-    horizontal-stretch: 1;
     border-radius: 16px;
     background: touch.pressed ? KitThemeContext.current.pressed : KitThemeContext.current.accent-subtle;
     accessible-role: button;
@@ -739,9 +734,24 @@ component BrowseView inherits VerticalLayout {
                 padding-right: Look.margin;
                 padding-bottom: Air.around;
                 spacing: Air.between;
-                if path == "" && State.media-sources.length > 0: HorizontalLayout {
-                    spacing: 16px;
-                    for source in State.media-sources: SourceTile { source: source; }
+                if path == "" && State.media-sources.length > 0: Rectangle {
+                    // Autant par ligne que le nom d'une source le permet, et des lignes pleines :
+                    // quatre se rangent deux par deux plutôt que trois et une.
+                    private property <length> gap: 16px;
+                    private property <int> count: State.media-sources.length;
+                    private property <int> room: max(1, floor((self.width + self.gap) / (Look.compact ? 144px : 196px)));
+                    private property <int> rows: ceil(self.count / self.room);
+                    private property <int> across: ceil(self.count / self.rows);
+                    private property <length> wide: (self.width - (self.across - 1) * self.gap) / self.across;
+                    private property <length> tall: Look.compact ? 92px : 108px;
+                    height: self.rows * (self.tall + self.gap) - self.gap;
+                    for source[place] in State.media-sources: SourceTile {
+                        x: mod(place, parent.across) * (parent.wide + parent.gap);
+                        y: floor(place / parent.across) * (parent.tall + parent.gap);
+                        width: parent.wide;
+                        height: parent.tall;
+                        source: source;
+                    }
                 }
                 if path == "" && State.media-sources.length == 0: Text {
                     text: State.media-missing != "" ? @tr("Il manque « {} » sur cet ordinateur pour lire de la musique et des vidéos. Le guide dit comment l’installer.", State.media-missing) : @tr("Aucune source pour l’instant. Installe un module de radio dans l’administration, ou dépose des fichiers dans le dossier partagé.");

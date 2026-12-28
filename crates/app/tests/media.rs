@@ -271,6 +271,42 @@ fn la_page_media_se_lit_a_chaque_etat() {
         ("Plage", "", false, "image"),
     ]));
     bench.draw("accueil");
+    // Beaucoup de sources passent sur plusieurs lignes.
+    let few = state.get_media_sources();
+    let many = [
+        "Mes fichiers",
+        "Radios",
+        "Balados",
+        "Caméras",
+        "Entrée ligne",
+        "Bluetooth",
+        "Bibliothèque",
+    ];
+    let icons = [
+        "folder-open",
+        "radio",
+        "headphones",
+        "cctv",
+        "cable",
+        "bluetooth",
+        "library",
+    ];
+    for count in [4, 5, 7] {
+        let sources: Vec<_> = many
+            .iter()
+            .zip(icons)
+            .take(count)
+            .map(|(title, icon)| MediaSource {
+                id: (*title).into(),
+                title: (*title).into(),
+                glyph: glyph(icon),
+            })
+            .collect();
+        assert!(sources.iter().all(|source| !source.glyph.stroke.is_empty()));
+        state.set_media_sources(ModelRc::from(sources.as_slice()));
+        bench.draw(&format!("sources-{count}"));
+    }
+    state.set_media_sources(few);
     state.set_media_path("radio/genre".into());
     state.set_media_place("Jazz".into());
     state.set_media_rows(rows(&[
