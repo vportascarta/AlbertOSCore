@@ -4,13 +4,14 @@ use std::sync::{Arc, Mutex};
 
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
 use albertos_admin::store::Offered;
-use albertos_admin::{Backend, Identity, new_code, serve};
+use albertos_admin::{Backend, Identity, Place, Supply, new_code, serve};
 use albertos_core::Error;
-use albertos_core::config::{Config, Secret};
+use albertos_core::config::{Config, Position, Secret};
 use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::{Action, Reminder};
-use albertos_host::{Contract, Gesture, Installed, Status};
+use albertos_core::vault::{Content, Credential};
+use albertos_host::{Contract, Gesture, Installed, Status, Wanting};
 use albertos_local::{Entry, Library};
 use async_trait::async_trait;
 use reqwest::{Client, StatusCode};
@@ -136,6 +137,40 @@ impl Backend for Fake {
             id: "albertos.meteo".to_owned(),
             updated: true,
         })
+    }
+
+    fn credentials(&self) -> Vec<Credential> {
+        Vec::new()
+    }
+
+    fn wanting(&self) -> Vec<Wanting> {
+        Vec::new()
+    }
+
+    fn supply(&self, module: &str, need: &str, supply: Supply) -> Result<(), Error> {
+        // Rend ce qui est arrivé, pour l'essai.
+        Err(Error::tool(format!("{module} {need} {supply:?}")))
+    }
+
+    fn refuse(&self, _module: &str, _need: &str) -> Result<(), Error> {
+        Ok(())
+    }
+
+    fn replace_credential(&self, id: &str, content: &Content) -> Result<(), Error> {
+        Err(Error::tool(format!("{id} {}", content.username)))
+    }
+
+    fn remove_credential(&self, _id: &str) -> Result<(), Error> {
+        Ok(())
+    }
+
+    async fn places(&self, text: &str) -> Result<Vec<Place>, Error> {
+        let position = Position {
+            place: text.to_owned(),
+            ..Position::default()
+        };
+        let about = "Québec".to_owned();
+        Ok(vec![Place { about, position }])
     }
 
     fn voices(&self) -> Vec<Entry> {

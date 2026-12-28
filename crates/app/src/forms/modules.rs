@@ -1,16 +1,18 @@
 //! Pages Modules et Magasin.
 
-use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use albertos_admin::Backend;
 use albertos_core::config::{Config, Module, Secret, ToolMode};
+use albertos_core::reach::{allows, withdraw};
 use albertos_host::{Setting, SettingKind, State as Condition, Status, Support, Tool};
 use albertos_i18n::tr;
 use albertos_ui::{Logic, MainWindow, ModulePick, Section, State};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
-use super::{Context, Group, Row, Tone, device, enter, inside, lists, rank, save, tone};
+use super::{
+    Context, Group, Row, Tone, device, enter, inside, lists, permissions, rank, save, tone,
+};
 use crate::control::Control;
 use crate::shelf::{self, Shelf};
 
@@ -28,7 +30,7 @@ fn name(status: &Status, shelf: &Shelf) -> String {
 }
 
 /// Vrai si la personne a autorisé ce fichier-là.
-fn allowed(status: &Status, config: &Config) -> bool {
+pub(super) fn allowed(status: &Status, config: &Config) -> bool {
     let settings = config.modules.get(&status.id);
     settings.is_some_and(|own| own.enabled && own.approved == status.digest)
 }
@@ -102,7 +104,7 @@ pub(super) fn modules(
 }
 
 /// Réglages d'un module dans `config`.
-fn own<'a>(config: &'a mut Config, id: &str) -> &'a mut Module {
+pub(super) fn own<'a>(config: &'a mut Config, id: &str) -> &'a mut Module {
     config.modules.entry(id.to_owned()).or_default()
 }
 
@@ -217,11 +219,7 @@ fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) ->
     if !on {
         let changed = !shelf::asked(status, Some(&settings)).is_empty();
         let (module, digest) = (id, status.digest.clone());
-        let hosts: Vec<String> = manifest
-            .hosts
-            .iter()
-            .map(|host| host.host.clone())
-            .collect();
+        let hosts = manifest.hosts.clone();
         let button = if changed {
             tr!("Accepter cette version")
         } else {
@@ -246,9 +244,7 @@ fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) ->
                         let own = own(config, &module);
                         // Rallumer la même version garde les adresses que la personne a choisies.
                         if own.approved != digest {
-                            let kept: BTreeSet<String> = own.hosts.iter().cloned().collect();
-                            let new = hosts.iter().filter(|host| !kept.contains(*host));
-                            own.hosts.extend(new.cloned());
+                            shelf::permit(&mut own.hosts, &hosts);
                         }
                         own.enabled = true;
                         digest.clone_into(&mut own.approved);
@@ -310,8 +306,9 @@ fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) ->
             ],
         ));
     }
+    groups.extend(permissions::of_module(status, &settings));
     groups.push(hosts(&id, manifest, &settings));
-    if manifest.database {
+    if manifest.keeps() {
         groups.push(storage(&id, status.used, &settings));
     }
     groups
@@ -420,7 +417,7 @@ fn hosts(id: &str, manifest: &albertos_host::Manifest, settings: &Module) -> Gro
         .iter()
         .map(|access| {
             let (module, host) = (id.to_owned(), access.host.clone());
-            let on = settings.hosts.contains(&host);
+            let on = allows(&settings.hosts, &host);
             let why = if access.why.is_empty() {
                 tr!("Le module ne dit pas à quoi sert cette adresse.").to_owned()
             } else {
@@ -429,7 +426,7 @@ fn hosts(id: &str, manifest: &albertos_host::Manifest, settings: &Module) -> Gro
             let hint = [shelf::warning(access), Some(why)];
             Row::toggle(shelf::place(access), on, move |config, on| {
                 let hosts = &mut own(config, &module).hosts;
-                hosts.retain(|other| *other != host);
+                withdraw(hosts, &host);
                 if on {
                     hosts.push(host.clone());
                 }
@@ -438,6 +435,11 @@ fn hosts(id: &str, manifest: &albertos_host::Manifest, settings: &Module) -> Gro
         })
         .collect();
     let module = id.to_owned();
+    // Une adresse permise autrefois en entier n'est pas un ajout de la personne.
+    let mut known = known;
+    let whole = known.iter().map(|host| host.split(' ').next());
+    let whole: Vec<String> = whole.flatten().map(ToOwned::to_owned).collect();
+    known.extend(whole);
     let more = settings.hosts.iter().filter(|host| !known.contains(host));
     let more: Vec<&str> = more.map(String::as_str).collect();
     let about = if known.is_empty() {
@@ -623,7 +625,7 @@ pub(super) fn store(control: &Control, config: &Config, os: bool) -> Vec<Group> 
 }
 
 /// Passe à la page du module `id`.
-fn show_module(context: &Context, id: &str) {
+pub(super) fn show_module(context: &Context, id: &str) {
     if let Some(window) = context.window() {
         window.global::<State>().set_section(Section::Modules);
         window.global::<Logic>().invoke_opened(Section::Modules);

@@ -362,6 +362,21 @@ pub struct Module {
     pub storage: u32,
     /// Adresses et mots de passe des éléments de ses listes, sous `liste/numéro`.
     pub grants: BTreeMap<String, Grant>,
+    /// Réponses de la personne, par permission. Sans réponse, une permission nécessaire est
+    /// accordée avec le module, et une facultative reste à décider.
+    pub permissions: BTreeMap<String, Consent>,
+}
+
+/// Réponse de la personne à une permission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Consent {
+    /// Tout ce que le module demande.
+    Granted,
+    /// Pour la position seulement : arrondie, même s'il la demande exacte.
+    Approximate,
+    /// Rien.
+    Denied,
 }
 
 /// Ce qu'un élément de liste permet au module, et qu'il ne garde pas lui-même.
@@ -389,6 +404,7 @@ impl Default for Module {
             tools: BTreeMap::new(),
             channels: BTreeMap::new(),
             grants: BTreeMap::new(),
+            permissions: BTreeMap::new(),
             storage: Self::STORAGE,
         }
     }
@@ -594,6 +610,53 @@ pub struct Online {
     pub recognize: bool,
 }
 
+/// Angle en degrés, gardé au cent-millième : à un mètre près.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "f64", into = "f64")]
+pub struct Degrees(i32);
+
+impl Degrees {
+    /// Précision gardée.
+    const UNIT: f64 = 100_000.0;
+    /// Précision d'une position approximative : une dizaine de kilomètres.
+    const COARSE: i32 = 10_000;
+
+    /// Arrondi à une dizaine de kilomètres.
+    #[must_use]
+    pub fn coarse(self) -> Self {
+        let half = Self::COARSE / 2 * self.0.signum();
+        Self((self.0 + half) / Self::COARSE * Self::COARSE)
+    }
+}
+
+impl From<f64> for Degrees {
+    fn from(degrees: f64) -> Self {
+        // Hors d'un cercle, ou sans valeur, la conversion s'arrête aux bornes.
+        #[expect(clippy::cast_possible_truncation, reason = "borné juste avant")]
+        Self((degrees.clamp(-180.0, 180.0) * Self::UNIT).round() as i32)
+    }
+}
+
+impl From<Degrees> for f64 {
+    fn from(degrees: Degrees) -> Self {
+        Self::from(degrees.0) / Degrees::UNIT
+    }
+}
+
+/// Où est la maison, tel que la personne l'a saisi.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Position {
+    /// Ville ou lieu, pour l'affichage.
+    pub place: String,
+    /// Code de deux lettres, comme « CA ».
+    pub country: String,
+    /// Latitude, de -90 à 90.
+    pub latitude: Degrees,
+    /// Longitude, de -180 à 180.
+    pub longitude: Degrees,
+}
+
 /// Configuration complète.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -634,6 +697,8 @@ pub struct Config {
     pub share: Share,
     /// Compléments en ligne de la page Média.
     pub online: Online,
+    /// Position de la maison, donnée aux modules qui y ont droit.
+    pub position: Option<Position>,
     /// Bluetooth allumé ; les appareils associés sont gardés par le système.
     pub bluetooth: bool,
     /// Faux tant que l'accueil du premier démarrage n'est pas fini. Une
@@ -671,6 +736,7 @@ impl Default for Config {
             ssh: Ssh::default(),
             share: Share::default(),
             online: Online::default(),
+            position: None,
             bluetooth: false,
             welcomed: false,
             admin: Admin::default(),
@@ -981,6 +1047,20 @@ mod tests {
     }
 
     #[test]
+    fn une_position_s_arrondit_a_dix_kilometres() {
+        for (exact, coarse) in [
+            (45.508_84, 45.5),
+            (-73.587_81, -73.6),
+            (0.04, 0.0),
+            (500.0, 180.0),
+        ] {
+            let coarse = Degrees::from(coarse);
+            assert_eq!(Degrees::from(exact).coarse(), coarse, "{exact}");
+        }
+        assert!((f64::from(Degrees::from(45.508_84)) - 45.508_84).abs() < 1e-9);
+    }
+
+    #[test]
     fn aller_retour_prive() {
         let folder = tempfile::tempdir().unwrap();
         let mut config = Config::load(folder.path()).unwrap();
@@ -1011,8 +1091,15 @@ mod tests {
                         secrets: BTreeMap::from([("pass".to_owned(), Secret::new("cam"))]),
                     },
                 )]),
+                permissions: BTreeMap::from([("location".to_owned(), Consent::Approximate)]),
             },
         );
+        config.position = Some(Position {
+            place: "Montréal".to_owned(),
+            country: "CA".to_owned(),
+            latitude: 45.508_84.into(),
+            longitude: (-73.587_81).into(),
+        });
         config.save(folder.path()).unwrap();
         assert_eq!(Config::load(folder.path()).unwrap(), config);
         assert!(!format!("{config:?}").contains("1234"));

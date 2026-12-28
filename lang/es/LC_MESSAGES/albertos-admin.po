@@ -43,6 +43,9 @@ msgstr "Actualizar"
 msgid "Adresse"
 msgstr "Dirección"
 
+msgid "Adresse de courriel ou nom d’utilisateur."
+msgstr "Correo electrónico o nombre de usuario."
+
 msgid "Adresse des versions"
 msgstr "Dirección de las versiones"
 
@@ -69,6 +72,9 @@ msgstr "Añadir"
 
 msgid "Ajouter un fichier .onnx"
 msgstr "Añadir un archivo .onnx"
+
+msgid "Ajouter un identifiant"
+msgstr "Añadir una credencial"
 
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Se añaden a las de AlbertOS en cada petición."
@@ -127,6 +133,9 @@ msgstr "Al menos 8 caracteres. La cuenta se llama «media»."
 msgid "Aucun"
 msgstr "Ninguno"
 
+msgid "Aucun identifiant gardé"
+msgstr "Ninguna credencial guardada"
+
 msgid "Aucun message."
 msgstr "Ningún mensaje."
 
@@ -169,8 +178,14 @@ msgstr "Ninguna línea coincide."
 msgid "Aucune parole entendue"
 msgstr "No se ha oído ninguna voz"
 
+msgid "Aucune permission"
+msgstr "Ningún permiso"
+
 msgid "Aucune recherche depuis le démarrage."
 msgstr "Ninguna búsqueda desde el arranque."
+
+msgid "Aucune ville de ce nom."
+msgstr "Ninguna ciudad con ese nombre."
 
 msgid "Auteurs et licence"
 msgstr "Autores y licencia"
@@ -253,6 +268,9 @@ msgstr "Qué pasa con cada una."
 msgid "Ce qu’il envoie et reçoit."
 msgstr "Lo que envía y recibe."
 
+msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
+msgstr "Lo que puede hacer. Puedes cambiar de opinión en cualquier momento."
+
 msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 msgstr "El de la pantalla, la voz, las respuestas, los módulos y esta página."
 
@@ -289,14 +307,26 @@ msgstr "Buscar más atrás"
 msgid "Chercher un réglage"
 msgstr "Buscar un ajuste"
 
+msgid "Chercher une ville"
+msgstr "Buscar una ciudad"
+
 msgid "Choisi"
 msgstr "Elegido"
+
+msgid "Choisir"
+msgstr "Elegir"
+
+msgid "Choisir une ville"
+msgstr "Elegir una ciudad"
 
 msgid "Clairière"
 msgstr "Claro del bosque"
 
 msgid "Clé d’API"
 msgstr "Clave de API"
+
+msgid "Clé ou jeton"
+msgstr "Clave o token"
 
 msgid "Clés publiques autorisées"
 msgstr "Claves públicas autorizadas"
@@ -312,6 +342,15 @@ msgstr "Complementos en línea"
 
 msgid "Comprendre la parole"
 msgstr "Comprender el habla"
+
+msgid "Compte"
+msgstr "Cuenta"
+
+msgid "Compte en ligne"
+msgstr "Cuenta en línea"
+
+msgid "Compte et mot de passe"
+msgstr "Cuenta y contraseña"
 
 msgid "Consignes"
 msgstr "Instrucciones"
@@ -352,11 +391,17 @@ msgstr "Colores"
 msgid "Cœur {n}"
 msgstr "Núcleo {n}"
 
+msgid "C’est refusé."
+msgstr "Denegado."
+
 msgid "C’est retiré."
 msgstr "Retirado."
 
 msgid "Dans cet appareil"
 msgstr "En este dispositivo"
+
+msgid "Dans les réglages d’un module"
+msgstr "En los ajustes de un módulo"
 
 msgid "De"
 msgstr "De"
@@ -391,6 +436,9 @@ msgstr "Último intento fallido"
 msgid "Dernier message reçu"
 msgstr "Último mensaje recibido"
 
+msgid "Dernier usage : {time}"
+msgstr "Último uso: {time}"
+
 msgid "Données"
 msgstr "Datos"
 
@@ -405,6 +453,9 @@ msgstr "Carpeta donde se publican las versiones. Se comprueba la firma de cada u
 
 msgid "Dossier partagé"
 msgstr "Carpeta compartida"
+
+msgid "Déjà enregistré"
+msgstr "Ya guardada"
 
 msgid "Déjà enregistré ; laisse vide pour le garder"
 msgstr "Ya guardada; déjala vacía para conservarla"
@@ -490,6 +541,9 @@ msgstr "Guarda una dirección de versiones para poder buscar."
 msgid "Enregistrer"
 msgstr "Guardar"
 
+msgid "Enregistrer et utiliser"
+msgstr "Guardar y usar"
+
 msgid "Entraîné ailleurs, pour openWakeWord."
 msgstr "Entrenado en otro lugar, para openWakeWord."
 
@@ -507,6 +561,9 @@ msgstr "Error {status} del dispositivo."
 
 msgid "Essaie un autre mot ou un autre jour."
 msgstr "Prueba otra palabra u otro día."
+
+msgid "Exacte"
+msgstr "Exacta"
 
 msgid "Faire défiler les pages"
 msgstr "Pasar las páginas solas"
@@ -541,6 +598,9 @@ msgstr "Guardar en silencio"
 msgid "Garder l’historique sur l’appareil"
 msgstr "Conservar el historial en el dispositivo"
 
+msgid "Gardés par AlbertOS"
+msgstr "Guardadas por AlbertOS"
+
 msgid "Haut-parleur"
 msgstr "Altavoz"
 
@@ -553,6 +613,12 @@ msgstr "Hora"
 msgid "Historique"
 msgstr "Historial"
 
+msgid "Identifiant remplacé."
+msgstr "Credencial reemplazada."
+
+msgid "Identifiant supprimé."
+msgstr "Credencial eliminada."
+
 msgid "Il comprend tes demandes et choisit les outils."
 msgstr "Entiende tus peticiones y elige las herramientas."
 
@@ -561,6 +627,9 @@ msgstr "Debe saber llamar a herramientas y estar ya descargado en Ollama."
 
 msgid "Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."
 msgstr "Da su dirección en la red: «Cocina» responde a cocina.local. Dos dispositivos no pueden tener el mismo."
+
+msgid "Il manque encore quelque chose."
+msgstr "Todavía falta algo."
 
 msgid "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle."
 msgstr "Solo te muestra lo que merece tu atención, 12 análisis por hora como máximo. Cada uno usa tu modelo."
@@ -576,6 +645,15 @@ msgstr "Se descarga al guardar."
 
 msgid "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
 msgstr "Se descarga al guardar. Mientras tanto, se sigue usando tu servidor."
+
+msgid "Il servira vers"
+msgstr "Se usará hacia"
+
+msgid "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
+msgstr "La usará sin ver nunca la contraseña, y solo hacia estas direcciones."
+
+msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
+msgstr "Solo le sirven a él, y tampoco las ve."
 
 msgid "Installation de la version {version}…"
 msgstr "Instalando la versión {version}…"
@@ -597,6 +675,9 @@ msgstr "Interrumpida"
 
 msgid "Jamais"
 msgstr "Nunca"
+
+msgid "Jamais utilisé"
+msgstr "Nunca usada"
 
 msgid "Jour"
 msgstr "Día"
@@ -622,6 +703,9 @@ msgstr "Idioma"
 msgid "Langue de l’appareil"
 msgstr "Idioma del dispositivo"
 
+msgid "Latitude"
+msgstr "Latitud"
+
 msgid "Le bouton pour parler ne marche plus : tu écris."
 msgstr "El botón para hablar deja de funcionar: escribes."
 
@@ -643,11 +727,17 @@ msgstr "La tienda está vacía."
 msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "El módulo no dice para qué sirve esta dirección."
 
+msgid "Le module peut maintenant s’en servir."
+msgstr "El módulo ya puede usarla."
+
 msgid "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
 msgstr "El módulo podrá contactar con esta dirección. Cambiarla borra el token guardado."
 
 msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "El navegador no ha permitido copiar: el informe se ha descargado."
+
+msgid "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
+msgstr "El nombre escrito se envía a Open-Meteo, solo cuando buscas."
 
 msgid "Le retour à l’usine se demande sur l’écran, pour qu’une session volée ne puisse pas tout effacer."
 msgstr "El restablecimiento de fábrica se pide en la pantalla, para que una sesión robada no pueda borrarlo todo."
@@ -673,6 +763,9 @@ msgstr "Leyendo"
 msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
 msgstr "Las últimas 500 peticiones, con tus palabras, guardadas solo en el dispositivo. La grabación del micrófono nunca se guarda."
 
+msgid "Les modules que tu autorises et ce qu’ils demandent apparaîtront ici."
+msgstr "Aquí aparecerán los módulos que autorices y lo que piden."
+
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "Las notificaciones esperan en el panel: sin aviso, sin sonido, sin lectura en voz alta."
 
@@ -693,6 +786,9 @@ msgstr "Leer en voz alta"
 
 msgid "Lit les réponses à voix haute."
 msgstr "Lee las respuestas en voz alta."
+
+msgid "Longitude"
+msgstr "Longitud"
 
 msgid "Luminosité"
 msgstr "Brillo"
@@ -799,8 +895,17 @@ msgstr "Modelo, turno {turn}"
 msgid "Moment"
 msgstr "Momento"
 
+msgid "Mon compte"
+msgstr "Mi cuenta"
+
+msgid "Montréal"
+msgstr "Montreal"
+
 msgid "Mot ajouté. Enregistre pour l’utiliser."
 msgstr "Palabra añadida. Guarda para usarla."
+
+msgid "Mot de passe"
+msgstr "Contraseña"
 
 msgid "Mot de passe du dossier"
 msgstr "Contraseña de la carpeta"
@@ -834,6 +939,12 @@ msgstr "Nombre del dispositivo"
 
 msgid "Nom de l’entrée ligne"
 msgstr "Nombre de la entrada de línea"
+
+msgid "Nom du lieu"
+msgstr "Nombre del lugar"
+
+msgid "Non"
+msgstr "No"
 
 msgid "Non signé"
 msgstr "Sin firma"
@@ -886,6 +997,12 @@ msgstr "Abrir la tienda"
 msgid "Ouvrir les modules"
 msgstr "Abrir los módulos"
 
+msgid "Ouvrir ses réglages"
+msgstr "Abrir sus ajustes"
+
+msgid "Où est la maison"
+msgstr "Dónde está la casa"
+
 msgid "Où se fait le travail"
 msgstr "Dónde se hace el trabajo"
 
@@ -904,8 +1021,20 @@ msgstr "Habla al dispositivo o escríbele una petición: cada paso aparecerá aq
 msgid "Part du volume général, en pourcentage."
 msgstr "Parte del volumen general, en porcentaje."
 
+msgid "Pas encore décidé : il te la demandera au premier besoin."
+msgstr "Aún sin decidir: te la pedirá cuando la necesite por primera vez."
+
+msgid "Pas encore indiquée. Les modules qui en ont besoin te demanderont une ville."
+msgstr "Aún sin indicar. Los módulos que la necesiten te pedirán una ciudad."
+
+msgid "Pays, en deux lettres"
+msgstr "País, en dos letras"
+
 msgid "Permettre d’utiliser les outils"
 msgstr "Permitirle usar las herramientas"
+
+msgid "Permissions"
+msgstr "Permisos"
 
 msgid "Pilote"
 msgstr "Controlador"
@@ -942,6 +1071,9 @@ msgstr "Para ajustarla a mano, abre la misma página en la pantalla."
 
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "Para volver a encenderlo, pulsa su botón."
+
+msgid "Pour le reconnaître, comme « Compte de Léa »."
+msgstr "Para reconocerla, como «Cuenta de Léa»."
 
 msgid "Pour les essayer, ouvre la même page sur l’écran."
 msgstr "Para probarlos, abre la misma página en la pantalla."
@@ -1015,6 +1147,9 @@ msgstr "¿Reiniciar el dispositivo? Vuelve en menos de un minuto."
 msgid "Redémarrer maintenant"
 msgstr "Reiniciar ahora"
 
+msgid "Refuser"
+msgstr "Rechazar"
+
 msgid "Relire"
 msgstr "Releer"
 
@@ -1056,6 +1191,9 @@ msgstr "Nada programado"
 
 msgid "Rien pour l’instant."
 msgstr "Nada por ahora."
+
+msgid "Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."
+msgstr "Nada por ahora. Un módulo que necesite una cuenta te la pedirá."
 
 msgid "Réduire les animations"
 msgstr "Reducir las animaciones"
@@ -1104,6 +1242,18 @@ msgstr "Conseguida"
 
 msgid "Rôle"
 msgstr "Función"
+
+msgid "Saisir les coordonnées"
+msgstr "Escribir las coordenadas"
+
+msgid "Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."
+msgstr "Escritas una vez, sirven a los módulos que elijas. Ningún módulo ve una contraseña."
+
+msgid "Sans elle, ce module s’arrête."
+msgstr "Sin él, este módulo se detiene."
+
+msgid "Sans nom"
+msgstr "Sin nombre"
 
 msgid "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgstr "Sin fotos ni sonido. Desactivarlo borra las conversaciones guardadas."
@@ -1161,6 +1311,9 @@ msgstr "En Windows"
 
 msgid "Supprimer"
 msgstr "Eliminar"
+
+msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
+msgstr "¿Eliminar esta credencial? Los módulos que la usan perderán el acceso."
 
 msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »."
 msgstr "En la pantalla de AlbertOS, toca «Ajustes» y luego «Acceso»."
@@ -1297,6 +1450,9 @@ msgstr "Un temporizador siempre se oye, incluso a cero."
 msgid "Un module ajoute des outils à l’assistant et des widgets à l’écran."
 msgstr "Un módulo añade herramientas al asistente y widgets a la pantalla."
 
+msgid "Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."
+msgstr "Un módulo solo la conoce si se lo permites, con diez kilómetros de margen o exactamente. Ver Módulos > Permisos."
+
 msgid "Un module téléchargé attend ton accord avant de démarrer."
 msgstr "Un módulo descargado espera tu autorización antes de iniciarse."
 
@@ -1314,6 +1470,9 @@ msgstr "Una por línea. No hay contraseña."
 
 msgid "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
 msgstr "Un tocadiscos o un televisor, que luego se elige en la página Multimedia."
+
+msgid "Utiliser"
+msgstr "Usar"
 
 msgid "Utiliser un modèle de repli"
 msgstr "Usar un modelo de reserva"
@@ -1392,6 +1551,9 @@ msgstr "de lunes a viernes"
 
 msgid "espagnol"
 msgstr "español"
+
+msgid "facultatif"
+msgstr "opcional"
 
 msgid "fr_FR-siwis-medium"
 msgstr "es_ES-davefx-medium"
@@ -1478,6 +1640,9 @@ msgstr[1] "{n} pasos"
 msgid "{size} Go"
 msgstr "{size} GB"
 
+msgid "{source} demande un identifiant"
+msgstr "{source} pide una credencial"
+
 msgid "{spent} utilisés. Seul ce module lit ces données."
 msgstr "{spent} usados. Solo este módulo lee estos datos."
 
@@ -1490,17 +1655,26 @@ msgstr "{used} de {limit}"
 msgid "À"
 msgstr "A"
 
+msgid "À 10 km près"
+msgstr "Con 10 km de margen"
+
 msgid "À autoriser"
 msgstr "Por autorizar"
 
 msgid "À choisir sur l’écran de l’appareil, au même endroit du menu."
 msgstr "Se elige en la pantalla del dispositivo, en el mismo lugar del menú."
 
+msgid "À décider"
+msgstr "Por decidir"
+
 msgid "À enregistrer"
 msgstr "Por guardar"
 
 msgid "À lire sur l’écran"
 msgstr "Por leer en la pantalla"
+
+msgid "À refaire"
+msgstr "Por rehacer"
 
 msgid "Écarter"
 msgstr "Descartar"

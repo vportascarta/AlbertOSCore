@@ -9,20 +9,21 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, Share, WidgetName};
 use albertos_admin::store::Offered;
-use albertos_admin::{Backend, Identity};
+use albertos_admin::{Backend, Identity, Place, Supply};
 use albertos_core::clock;
-use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret, host_name};
+use albertos_core::config::{Audio, Channel, Config, Consent, FollowUp, Secret, host_name};
 use albertos_core::conversation::Conversations;
 use albertos_core::database::{Database, Search};
 use albertos_core::journal::Journal;
 use albertos_core::page::Pages;
 use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::{Builtin, ToolProvider};
+use albertos_core::vault::{Content, Credential, Kind, Need, Vault};
 use albertos_core::voice::{Session, Voice};
 use albertos_core::volume::{Change, Target, Volumes};
 use albertos_core::widget::Widget;
 use albertos_core::{Assistant, Error, Event};
-use albertos_host::{Gesture, Installed, Limits, Modules, Status};
+use albertos_host::{Gesture, Installed, Limits, Modules, Permission, Status, Wanting};
 use albertos_i18n::{Language, mark, set_language, tr, translate};
 use albertos_local::{Engines, Entry, Library};
 use albertos_media::catalog::Catalog;
@@ -41,7 +42,9 @@ use crate::bluetooth::Bluetooth;
 use crate::helper::Helper;
 use crate::history::{History, Item};
 use crate::line::LineIn;
-use crate::{bluetooth, hardware, layout, line, local, screen, shelf, ssh, store, system, update};
+use crate::{
+    bluetooth, hardware, layout, line, local, places, screen, shelf, ssh, store, system, update,
+};
 
 struct Inner {
     folder: PathBuf,
@@ -60,6 +63,8 @@ struct Inner {
     bluetooth: Bluetooth,
     journal: Journal,
     identity: Identity,
+    /// Coffre des identifiants, s'il s'est ouvert.
+    vault: Option<Vault>,
     database: Database,
     history: History,
     reminders: Reminders,
@@ -134,6 +139,15 @@ impl Control {
             &journal,
             reminders.clone(),
         )?;
+        // Sans son coffre, l'appareil sert encore à tout le reste.
+        let vault = Vault::open(folder).map_err(|error| {
+            tracing::error!(%error, "{}", tr!("coffre des identifiants fermé"));
+            drop(events.send(Event::Failure(error.message().to_owned())));
+        });
+        let vault = vault.ok();
+        if let Some(vault) = &vault {
+            modules.set_vault(vault.clone());
+        }
         let audio = Alsa::new(config.audio.clone(), recorder);
         let studio = studio(folder, database.clone(), &audio, &modules);
         let mut tools: Vec<Arc<dyn ToolProvider>> = vec![
@@ -172,6 +186,7 @@ impl Control {
                 journal,
                 identity: Identity::open(folder)?,
                 history: History::new(database.clone()),
+                vault,
                 database,
                 reminders,
                 widgets: Mutex::default(),
@@ -198,6 +213,17 @@ impl Control {
                     let control = Self { inner };
                     local::announce(control.alarms(), change);
                     if let Err(error) = control.refresh_voice() {
+                        control.report(&error);
+                    }
+                }
+            }
+        });
+        self.inner.modules.on_consent({
+            let weak = Weak::clone(&weak);
+            move |module, permission, consent| {
+                if let Some(inner) = weak.upgrade() {
+                    let control = Self { inner };
+                    if let Err(error) = control.allow(module, permission, consent) {
                         control.report(&error);
                     }
                 }
@@ -374,6 +400,26 @@ impl Control {
         }
         self.inner.journal.conversations().clear();
         self.inner.assistant.forget();
+    }
+
+    /// Enregistre la réponse à une permission, et la fait suivre au module.
+    fn allow(&self, module: &str, permission: Permission, consent: Consent) -> Result<(), Error> {
+        self.change(|config| {
+            // Un module retiré entre-temps ne revient pas dans la configuration.
+            if let Some(module) = config.modules.get_mut(module) {
+                let name = permission.name().to_owned();
+                module.permissions.insert(name, consent);
+            }
+        })?;
+        self.inner.modules.set_config(&self.config());
+        Ok(())
+    }
+
+    /// Identifiants de la maison qui répondraient à ce besoin.
+    pub(crate) fn fitting(&self, need: &Need) -> Vec<Credential> {
+        let vault = self.inner.vault.as_ref();
+        let found = vault.and_then(|vault| vault.fitting("", need).ok());
+        found.unwrap_or_default()
     }
 
     /// Règle un canal de notification, dès son prochain envoi.
@@ -847,6 +893,65 @@ impl Backend for Control {
     async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {
         let content = store::fetch(&self.config().update.url, id).await?;
         self.inner.modules.install_expected(id, &content).await
+    }
+
+    fn credentials(&self) -> Vec<Credential> {
+        let found = self.inner.vault.as_ref().map(|vault| vault.list(""));
+        found.and_then(Result::ok).unwrap_or_default()
+    }
+
+    fn wanting(&self) -> Vec<Wanting> {
+        self.inner.modules.wanting()
+    }
+
+    fn supply(&self, module: &str, need: &str, supply: Supply) -> Result<(), Error> {
+        let (label, content) = match supply {
+            Supply::Known { id } => return self.inner.modules.lend(module, need, &id),
+            Supply::New { label, content } => (label, content),
+        };
+        let gone = || Error::tool(tr!("ce module n’attend plus cet identifiant"));
+        let mut all = self.wanting().into_iter();
+        let wanting = all.find(|one| one.module == module && one.need.name == need);
+        let need = wanting.ok_or_else(gone)?.need;
+        if need.kind == Kind::Account {
+            return Err(Error::config(tr!(
+                "Un compte en ligne se relie depuis la page du service"
+            )));
+        }
+        let missing = || Error::config(tr!("le coffre des identifiants ne répond pas"));
+        let vault = self.inner.vault.as_ref().ok_or_else(missing)?;
+        // Sans nom, celui du compte ou du service le fait reconnaître.
+        let names = [
+            label.trim(),
+            content.username.as_str(),
+            need.service.as_str(),
+        ];
+        let label = names.into_iter().find(|name| !name.is_empty());
+        let label: String = label.unwrap_or_default().chars().take(60).collect();
+        let id = vault.add("", (need.kind, &need.service, &label), &content)?;
+        let lent = self.inner.modules.lend(module, &need.name, &id);
+        if lent.is_err() {
+            // Personne ne s'en sert : il ne resterait que pour rien.
+            vault.remove(&id)?;
+        }
+        lent
+    }
+
+    fn refuse(&self, module: &str, need: &str) -> Result<(), Error> {
+        self.inner.modules.refuse(module, need)
+    }
+
+    fn replace_credential(&self, id: &str, content: &Content) -> Result<(), Error> {
+        let modules = &self.inner.modules;
+        modules.alter(id, |vault| vault.replace(id, content))
+    }
+
+    fn remove_credential(&self, id: &str) -> Result<(), Error> {
+        self.inner.modules.alter(id, |vault| vault.remove(id))
+    }
+
+    async fn places(&self, text: &str) -> Result<Vec<Place>, Error> {
+        places::search(text, &self.config().language).await
     }
 
     fn voices(&self) -> Vec<Entry> {

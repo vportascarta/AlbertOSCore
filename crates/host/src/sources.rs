@@ -10,6 +10,7 @@ use async_trait::async_trait;
 use serde::Deserialize;
 use serde_json::json;
 
+use crate::instance::open_source;
 use crate::modules::{Modules, State};
 
 /// Médias d'une file, au plus.
@@ -38,6 +39,8 @@ struct Track {
     live: bool,
     genre: Option<Genre>,
     chapters: Vec<Chapter>,
+    /// Vrai si l'hôte y a mis un secret ; ce que dit le module est remplacé.
+    sealed: bool,
 }
 
 fn wrong(error: serde_json::Error) -> Error {
@@ -96,7 +99,7 @@ impl Provider for Modules {
             let cover = Some(&track.cover).filter(|url| !url.is_empty());
             let cover = cover.and_then(|url| Source::address(url, Vec::new(), reach.clone()).ok());
             Ok(Item {
-                source: Source::address(&track.url, track.headers, reach.clone())?,
+                source: open_source(&track.url, track.headers, reach.clone(), track.sealed)?,
                 title: track.title,
                 subtitle: track.subtitle,
                 fallback: String::new(),

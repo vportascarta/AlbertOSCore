@@ -6,9 +6,12 @@
 //! page dit ce qui manque et garde ce qui est déjà saisi.
 
 mod assistant;
+mod credentials;
 mod device;
 mod lists;
 mod modules;
+mod permissions;
+mod place;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -558,6 +561,9 @@ fn build(window: &MainWindow, control: &Control, section: Section) -> (Vec<Group
         Section::Journal => device::journal(control),
         Section::Hardware => (device::hardware(), String::new()),
         Section::Modules => modules::modules(window, control, &config),
+        Section::Permissions => (permissions::page(control, &config), String::new()),
+        Section::Credentials => credentials::page(control, &config),
+        Section::Place => (place::page(&config), String::new()),
         Section::Store => (modules::store(control, &config, os), String::new()),
         _ => (Vec::new(), String::new()),
     }

@@ -94,6 +94,9 @@ msgstr "IPv6 address"
 msgid "Adresse MAC"
 msgstr "MAC address"
 
+msgid "Adresse de courriel ou nom d’utilisateur."
+msgstr "Email address or username."
+
 msgid "Adresse des mises à jour invalide."
 msgstr "Invalid update address."
 
@@ -129,6 +132,9 @@ msgstr "Add your public key before opening SSH: there is no password"
 
 msgid "Ajouter"
 msgstr "Add"
+
+msgid "Ajouter un identifiant"
+msgstr "Add a credential"
 
 msgid "Ajouter une clé publique"
 msgstr "Add a public key"
@@ -178,6 +184,12 @@ msgstr "At least 8 characters. The account is called “media”."
 msgid "Aucun minuteur ni rappel."
 msgstr "No timers or reminders."
 
+msgid "Aucun module"
+msgstr "No modules"
+
+msgid "Aucun module autorisé pour l’instant."
+msgstr "No module allowed yet."
+
 msgid "Aucun service de transcription n'est configuré"
 msgstr "No transcription service is set up"
 
@@ -199,8 +211,14 @@ msgstr "No address is set for versions and modules"
 msgid "Aucune parole entendue"
 msgstr "No speech heard"
 
+msgid "Aucune ville de ce nom."
+msgstr "No town with that name."
+
 msgid "Automatique"
 msgstr "Automatic"
+
+msgid "Autoriser"
+msgstr "Allow"
 
 msgid "Autoriser : {title}"
 msgstr "Allow: {title}"
@@ -295,8 +313,14 @@ msgstr "What to remind, short: “Take out the trash”"
 msgid "Ce qui est arrivé et n’a pas encore été écarté."
 msgstr "What has arrived and hasn’t been dismissed yet."
 
+msgid "Ce qui est enregistré ne se relit pas, mais se remplace pour tous les modules à la fois."
+msgstr "What is saved cannot be read back, but it can be replaced for all modules at once."
+
 msgid "Ce qu’il envoie et reçoit."
 msgstr "What it sends and receives."
+
+msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
+msgstr "What it can do. You can change your mind at any time."
 
 msgid "Certificat de l'administration indisponible"
 msgstr "Administration certificate unavailable"
@@ -328,8 +352,20 @@ msgstr "Searches media and shows the list, without playing anything."
 msgid "Chercher les pochettes manquantes"
 msgstr "Find missing covers"
 
+msgid "Chercher une ville"
+msgstr "Search for a town"
+
 msgid "Chiffrées, clé dans la puce TPM"
 msgstr "Encrypted, key in the TPM chip"
+
+msgid "Choisir"
+msgstr "Choose"
+
+msgid "Choisir ou ajouter"
+msgstr "Choose or add"
+
+msgid "Choisir une ville"
+msgstr "Choose a town"
 
 msgid "Choix du système"
 msgstr "System default"
@@ -373,6 +409,9 @@ msgstr "HTTP client unavailable"
 msgid "Clé d’API"
 msgstr "API key"
 
+msgid "Clé ou jeton"
+msgstr "Key or token"
+
 msgid "Code d’accès"
 msgstr "Access code"
 
@@ -387,6 +426,15 @@ msgstr "Controls"
 
 msgid "Compléments en ligne"
 msgstr "Online extras"
+
+msgid "Compte"
+msgstr "Account"
+
+msgid "Compte en ligne"
+msgstr "Online account"
+
+msgid "Compte et mot de passe"
+msgstr "Account and password"
 
 msgid "Configuration illisible"
 msgstr "Unreadable configuration"
@@ -415,6 +463,9 @@ msgstr "Build"
 msgid "Contenu"
 msgstr "Content"
 
+msgid "Continuer un long travail. Tu vois chaque tâche et peux l’arrêter."
+msgstr "Carry on with long work. You see each task and can stop it."
+
 msgid "Conversation"
 msgstr "Conversation"
 
@@ -436,6 +487,9 @@ msgstr "Cores"
 msgid "Cœurs logiques"
 msgstr "Logical cores"
 
+msgid "Dans les réglages d’un module"
+msgstr "In a module’s settings"
+
 msgid "Dans l’appareil ({name})"
 msgstr "On the device ({name})"
 
@@ -451,14 +505,26 @@ msgstr "Complete, self-contained request, with what deserves to be reported: “
 msgid "Demande à Albert : « rappelle-moi de sortir les poubelles à 20 h », « vérifie la maison toutes les heures »."
 msgstr "Ask Albert: “remind me to take out the bins at 8 pm”, “check the house every hour”."
 
+msgid "Demander un compte ou une clé. Il s’en sert sans jamais voir le mot de passe."
+msgstr "Ask for an account or a key. It uses it without ever seeing the password."
+
 msgid "Demander à l’écran"
 msgstr "Ask on the screen"
+
+msgid "Demandés par un module"
+msgstr "Requested by a module"
 
 msgid "Dernier essai en échec"
 msgstr "Last attempt failed"
 
 msgid "Dernier essai en échec, prochain {due}"
 msgstr "Last try failed, next {due}"
+
+msgid "Dernier usage"
+msgstr "Last used"
+
+msgid "Dernier usage : {time}"
+msgstr "Last used: {time}"
 
 msgid "Disque {name}"
 msgstr "Disk {name}"
@@ -493,6 +559,9 @@ msgstr "Duration"
 msgid "Débit"
 msgstr "Speed"
 
+msgid "Déjà enregistrés"
+msgstr "Already saved"
+
 msgid "Délai en minutes, à la place de time"
 msgstr "Delay in minutes, instead of time"
 
@@ -513,6 +582,9 @@ msgstr "Off"
 
 msgid "Détecté"
 msgstr "Detected"
+
+msgid "Effacer"
+msgstr "Delete"
 
 msgid "Effacer ces données ? Impossible de revenir en arrière."
 msgstr "Erase this data? This cannot be undone."
@@ -544,6 +616,9 @@ msgstr "Recording too long"
 msgid "Enregistrer"
 msgstr "Save"
 
+msgid "Enregistrer et utiliser"
+msgstr "Save and use"
+
 msgid "Entre le code affiché à l'écran"
 msgstr "Enter the code shown on the screen"
 
@@ -553,11 +628,17 @@ msgstr "Line input"
 msgid "Entrées"
 msgstr "Inputs"
 
+msgid "Envoyer et lire ce qu’il veut, aux adresses permises seulement."
+msgstr "Send and read what it wants, only at the allowed addresses."
+
 msgid "Espace"
 msgstr "Space"
 
 msgid "Europe"
 msgstr "Europe"
+
+msgid "Exacte"
+msgstr "Exact"
 
 msgid "Fabricant"
 msgstr "Manufacturer"
@@ -589,6 +670,18 @@ msgstr "Frequency"
 msgid "Fuseau horaire inconnu"
 msgstr "Unknown time zone"
 
+msgid "Garder des données"
+msgstr "Keep data"
+
+msgid "Garder des fichiers"
+msgstr "Keep files"
+
+msgid "Garder une connexion ouverte"
+msgstr "Keep a connection open"
+
+msgid "Gardés par AlbertOS"
+msgstr "Kept by AlbertOS"
+
 msgid "Graphique"
 msgstr "Chart"
 
@@ -610,11 +703,17 @@ msgstr "History unavailable"
 msgid "Hôte : {host} ({why})"
 msgstr "Host: {host} ({why})"
 
+msgid "Identifiants"
+msgstr "Credentials"
+
 msgid "Il comprend tes demandes et choisit les outils."
 msgstr "It understands your requests and chooses the tools."
 
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "It must be able to call tools and already be downloaded in Ollama."
+
+msgid "Il manque encore quelque chose."
+msgstr "Something is still missing."
 
 msgid "Il n’y a pas de magasin à cette adresse"
 msgstr "There is no store at this address"
@@ -624,6 +723,15 @@ msgstr "It can reach the allowed addresses and offer its tools to the assistant.
 
 msgid "Il sert quand aucun modèle de l’appareil n’est choisi."
 msgstr "Used when no on-device model is chosen."
+
+msgid "Il servira vers"
+msgstr "It will be used for"
+
+msgid "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
+msgstr "It will use it without ever seeing the password, and only for these addresses."
+
+msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
+msgstr "Only that module uses them, and it cannot see them either."
 
 msgid "Image"
 msgstr "Image"
@@ -652,8 +760,17 @@ msgstr "Interval in minutes, at least 5: 60 for every hour. Instead of time"
 msgid "JSON Wyoming invalide : {error}"
 msgstr "invalid Wyoming JSON: {error}"
 
+msgid "Jamais"
+msgstr "Never"
+
+msgid "Joindre des adresses"
+msgstr "Reach addresses"
+
 msgid "Joue ou ouvre une musique, une radio, une photo ou une vidéo. Pas pour une caméra."
 msgstr "Plays or opens music, a radio, a photo or a video. Not for a camera."
+
+msgid "Jouer, montrer ou proposer des médias, aux adresses permises."
+msgstr "Play, show or offer media, at the allowed addresses."
 
 msgid "Journal"
 msgstr "Log"
@@ -685,6 +802,9 @@ msgstr "The notification “{title}”"
 msgid "La place du dossier ne se limite pas sur cet appareil : il reste fermé."
 msgstr "The folder's space cannot be limited on this device: it stays closed."
 
+msgid "La recherche de ville ne répond pas"
+msgstr "The town search is not responding"
+
 msgid "La tâche n’a pas abouti : {message}"
 msgstr "The task failed: {message}"
 
@@ -702,6 +822,9 @@ msgstr "Run now"
 
 msgid "Langue"
 msgstr "Language"
+
+msgid "Latitude"
+msgstr "Latitude"
 
 msgid "Le Bluetooth a refusé la demande"
 msgstr "Bluetooth refused the request"
@@ -808,6 +931,9 @@ msgstr "The password was not saved."
 msgid "Le média ne répond pas"
 msgstr "The media does not respond"
 
+msgid "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
+msgstr "The name you type goes to Open-Meteo, only when you search."
+
 msgid "Le rappel « {title} »"
 msgstr "The reminder “{title}”"
 
@@ -831,6 +957,9 @@ msgstr "The service sent an oversized reply"
 
 msgid "Le service est injoignable"
 msgstr "The service is unreachable"
+
+msgid "Le service le refuse : saisis-le de nouveau."
+msgstr "The service rejects it: enter it again."
 
 msgid "Le service limite les demandes, réessaie plus tard"
 msgstr "The service is limiting requests, try again later"
@@ -879,6 +1008,9 @@ msgstr "Module list"
 
 msgid "Logiciel"
 msgstr "Software"
+
+msgid "Longitude"
+msgstr "Longitude"
 
 msgid "Longue à taper : colle-la plutôt depuis l’administration."
 msgstr "Long to type: better to paste it from the admin page."
@@ -970,6 +1102,9 @@ msgstr "Modules"
 msgid "Modules offerts"
 msgstr "Available modules"
 
+msgid "Modules qui s’en servent"
+msgstr "Modules using it"
+
 msgid "Modèle"
 msgstr "Model"
 
@@ -988,11 +1123,20 @@ msgstr "Main model"
 msgid "Moment"
 msgstr "Time"
 
+msgid "Mon compte"
+msgstr "My account"
+
 msgid "Montre une page de widgets à l'écran, si la personne la demande."
 msgstr "Shows a page of widgets on the screen, if the person asks for it."
 
 msgid "Montrer"
 msgstr "Show"
+
+msgid "Montréal"
+msgstr "Montreal"
+
+msgid "Mot de passe"
+msgstr "Password"
 
 msgid "Mot de passe du dossier"
 msgstr "Folder password"
@@ -1012,6 +1156,9 @@ msgstr "Media"
 msgid "Média illisible"
 msgstr "Unreadable media"
 
+msgid "Médias"
+msgstr "Media"
+
 msgid "Mémoire"
 msgstr "Memory"
 
@@ -1021,11 +1168,20 @@ msgstr "Memory: {part}"
 msgid "Ne pas afficher"
 msgstr "Do not show"
 
+msgid "Ne pas le donner"
+msgstr "Don’t give it"
+
+msgid "Nom"
+msgstr "Name"
+
 msgid "Nom court : « Vérifier la maison »"
 msgstr "Short name: “Check the house”"
 
 msgid "Nom court, seulement si la personne dit à quoi il sert : « Pâtes »"
 msgstr "Short name, only if the person says what it is for: “Pasta”"
+
+msgid "Nom du lieu"
+msgstr "Place name"
 
 msgid "Nom sur le réseau"
 msgstr "Name on the network"
@@ -1081,6 +1237,9 @@ msgstr "Kernel options"
 msgid "Ordinateur"
 msgstr "Computer"
 
+msgid "Oublier la position"
+msgstr "Forget the location"
+
 msgid "Oui"
 msgstr "Yes"
 
@@ -1101,6 +1260,9 @@ msgstr "Open SSH"
 
 msgid "Ouvrir le dossier sur le réseau de la maison"
 msgstr "Open the folder on the home network"
+
+msgid "Où est la maison"
+msgstr "Where home is"
 
 msgid "Pacifique"
 msgstr "Pacific"
@@ -1129,11 +1291,26 @@ msgstr "Partition"
 msgid "Pas de tuile reçue : regarde le journal si tu en attendais une."
 msgstr "No tile received: check the log if you expected one."
 
+msgid "Pas encore décidé : il te la demandera au premier besoin."
+msgstr "Not decided yet: it will ask you when it first needs it."
+
 msgid "Pas encore enregistré : {reason}"
 msgstr "Not saved yet: {reason}"
 
+msgid "Pas encore indiquée. Les modules qui en ont besoin te demanderont une ville."
+msgstr "Not set yet. Modules that need it will ask you for a town."
+
 msgid "Passerelle"
 msgstr "Gateway"
+
+msgid "Pays, en deux lettres"
+msgstr "Country, two letters"
+
+msgid "Permission : {name} ({why})"
+msgstr "Permission: {name} ({why})"
+
+msgid "Permissions"
+msgstr "Permissions"
 
 msgid "Photo illisible"
 msgstr "Unreadable photo"
@@ -1159,11 +1336,20 @@ msgstr "Several media match, none is playing. Ask which one, or let the person t
 msgid "Pose un rappel, montré et lu à l'heure dite. Donne « time », ou « in_minutes » pour un délai. Si la personne ne dit pas quand, demande-le-lui."
 msgstr "Sets a reminder, shown and read aloud at the given time. Give “time”, or “in_minutes” for a delay. If the person doesn't say when, ask them."
 
+msgid "Position"
+msgstr "Location"
+
+msgid "Position de la maison"
+msgstr "Home location"
+
 msgid "Pour avancer ou reculer ; 30 sans précision"
 msgstr "To go forward or back; 30 if not given"
 
 msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
 msgstr "To troubleshoot the device from the command line, as root. Leave it closed the rest of the time."
+
+msgid "Pour le reconnaître, comme « Compte de Léa »."
+msgstr "To recognise it, like “Léa’s account”."
 
 msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
 msgstr "For a radio or a line input, and for a cover not found elsewhere. An eight-second fingerprint is sent to Shazam, without an official agreement: the service may stop responding."
@@ -1204,6 +1390,9 @@ msgstr "Petal"
 msgid "Quand l’assistant les utilise."
 msgstr "When the assistant uses them."
 
+msgid "Raison"
+msgstr "Reason"
+
 msgid "Rappel : {title}."
 msgstr "Reminder: {title}."
 
@@ -1213,17 +1402,26 @@ msgstr "Reminder {id} set for {when}{repeated}."
 msgid "Rappels"
 msgstr "Reminders"
 
+msgid "Recevoir des nouvelles aux adresses permises, sans attendre."
+msgstr "Get news from the allowed addresses, without waiting."
+
 msgid "Recherche en cours…"
 msgstr "Searching…"
 
 msgid "Reconnaître les morceaux sans titre"
 msgstr "Recognize songs without a title"
 
+msgid "Refuser"
+msgstr "Decline"
+
 msgid "Relié à la puce audio Intel (DMIC)"
 msgstr "Connected to the Intel audio chip (DMIC)"
 
 msgid "Relié à la puce de la carte son"
 msgstr "Connected to the sound card’s chip"
+
+msgid "Remplacer"
+msgstr "Replace"
 
 msgid "Retirer"
 msgstr "Remove"
@@ -1254,6 +1452,9 @@ msgstr "Nothing is open."
 
 msgid "Rien pour l’instant."
 msgstr "Nothing yet."
+
+msgid "Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."
+msgstr "Nothing yet. A module that needs an account will ask you for it."
 
 msgid "Rien à montrer ici."
 msgstr "Nothing to show here."
@@ -1297,6 +1498,18 @@ msgstr "Local network"
 msgid "Résumé pour le modèle : {summary}"
 msgstr "Summary for the model: {summary}"
 
+msgid "Saisir les coordonnées"
+msgstr "Enter the coordinates"
+
+msgid "Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."
+msgstr "Entered once, they serve the modules you choose. No module ever sees a password."
+
+msgid "Sans elle, ce module s’arrête."
+msgstr "Without it, this module stops."
+
+msgid "Savoir où est la maison, telle que tu l’as indiquée."
+msgstr "Know where home is, as you entered it."
+
 msgid "Se lisent de près : ils peuvent être plus petits."
 msgstr "Read up close, so they can be smaller."
 
@@ -1317,6 +1530,9 @@ msgstr "Wake word server"
 
 msgid "Serveurs de noms"
 msgstr "Name servers"
+
+msgid "Service"
+msgstr "Service"
 
 msgid "Services"
 msgstr "Services"
@@ -1369,6 +1585,15 @@ msgstr "Source, only if the person names it"
 msgid "Sous Windows"
 msgstr "On Windows"
 
+msgid "Supprimer"
+msgstr "Delete"
+
+msgid "Supprimer cet identifiant"
+msgstr "Delete this credential"
+
+msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
+msgstr "Delete this credential? The modules using it will lose access."
+
 msgid "Sur un Mac ou sous Linux"
 msgstr "On a Mac or Linux"
 
@@ -1395,6 +1620,9 @@ msgstr "Size"
 
 msgid "Taille des réglages"
 msgstr "Size of the settings"
+
+msgid "Te prévenir. Chaque sorte se règle dans Notifications."
+msgstr "Notify you. Each kind is set in Notifications."
 
 msgid "Température"
 msgstr "Temperature"
@@ -1447,6 +1675,9 @@ msgstr "All"
 msgid "Transcription illisible"
 msgstr "Unreadable transcription"
 
+msgid "Travailler en arrière-plan"
+msgstr "Work in the background"
+
 msgid "Trop d'essais. Attends {seconds} s."
 msgstr "Too many attempts. Wait {seconds} s."
 
@@ -1486,6 +1717,15 @@ msgstr "Downloading: {percent}% of {size}. You can leave this page."
 msgid "Téléchargement…"
 msgstr "Downloading…"
 
+msgid "Un compte en ligne se relie depuis la page du service"
+msgstr "An online account is linked from the service’s own page"
+
+msgid "Un dossier à lui seul, sur l’appareil, avec une place limitée."
+msgstr "A folder of its own, on the device, with limited space."
+
+msgid "Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."
+msgstr "A module only knows it if you allow it, to within ten kilometres or exactly. See Modules > Permissions."
+
 msgid "Un module téléchargé attend ton accord avant de démarrer."
 msgstr "A downloaded module waits for your approval before starting."
 
@@ -1495,14 +1735,26 @@ msgstr "A Wi-Fi password has 8 to 63 characters, without accents."
 msgid "Un réglage contient un caractère interdit"
 msgstr "A setting contains a forbidden character"
 
+msgid "Une base à lui seul, sur l’appareil, avec une place limitée."
+msgstr "A database of its own, on the device, with limited space."
+
 msgid "Une mise à jour s’installe. Attends qu’elle soit finie."
 msgstr "An update is being installed. Wait until it is finished."
 
 msgid "Une nouvelle version attend ton accord"
 msgstr "A new version is waiting for your approval"
 
+msgid "Utiliser"
+msgstr "Use"
+
+msgid "Utiliser tes identifiants"
+msgstr "Use your credentials"
+
 msgid "Utiliser un modèle de repli"
 msgstr "Use a fallback model"
+
+msgid "Utiliser « {name} »"
+msgstr "Use “{name}”"
 
 msgid "Valeur"
 msgstr "Value"
@@ -1527,6 +1779,9 @@ msgstr "Empty, this server is not used."
 
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Empty, the service chooses its default voice."
+
+msgid "Ville ou lieu"
+msgstr "Town or place"
 
 msgid "Voix"
 msgstr "Voice"
@@ -1627,6 +1882,9 @@ msgstr "arrived, not dismissed yet"
 msgid "arrêt non surveillé"
 msgstr "shutdown not watched"
 
+msgid "aucun"
+msgstr "none"
+
 msgid "aucun minuteur ni rappel ne convient"
 msgstr "no matching timer or reminder"
 
@@ -1654,11 +1912,17 @@ msgstr "today at {hour}"
 msgid "aujourd’hui"
 msgstr "today"
 
+msgid "autoriser, refuser, position, fichiers, notifications, vie privée"
+msgstr "allow, deny, location, files, notifications, privacy"
+
 msgid "avril"
 msgstr "April"
 
 msgid "base de données"
 msgstr "database"
+
+msgid "besoin mal décrit : un nom, un service et des adresses précises"
+msgstr "badly described need: a name, a service and precise addresses"
 
 msgid "boucle d'événements indisponible"
 msgstr "event loop unavailable"
@@ -1702,14 +1966,23 @@ msgstr "this timer is done"
 msgid "ce module n'est plus installé"
 msgstr "this module is no longer installed"
 
+msgid "ce module ne peut pas marcher sans la permission « {name} », que tu as refusée"
+msgstr "this module cannot run without the “{name}” permission, which you denied"
+
 msgid "ce module n’a pas demandé de base de données, ou n’est pas approuvé"
 msgstr "this module did not ask for a database, or is not approved"
 
 msgid "ce module n’a pas demandé à ouvrir des médias"
 msgstr "this module did not ask to open media"
 
+msgid "ce module n’attend plus cet identifiant"
+msgstr "this module is no longer waiting for this credential"
+
 msgid "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
 msgstr "this module isn’t running: allow it and save its settings"
+
+msgid "ce module se sert de {name} sans demander cette permission"
+msgstr "this module uses {name} without asking for that permission"
 
 msgid "ce module suit l’API {version}, trop récente : mets d’abord AlbertOS à jour"
 msgstr "this module follows API {version}, which is too new: update AlbertOS first"
@@ -1746,6 +2019,9 @@ msgstr "“type” field missing"
 
 msgid "clé du coffre des identifiants illisible"
 msgstr "the key of the credentials vault cannot be read"
+
+msgid "coffre des identifiants fermé"
+msgstr "credential vault closed"
 
 msgid "compatible OpenAI ({host})"
 msgstr "OpenAI-compatible ({host})"
@@ -1828,8 +2104,20 @@ msgstr "tomorrow at {hour}"
 msgid "demande de l'écran en échec"
 msgstr "request from the screen failed"
 
+msgid "demande de permission non affichée"
+msgstr "permission request not shown"
+
+msgid "demande d’un identifiant : {service}"
+msgstr "credential request: {service}"
+
 msgid "demande {request}, la réponse suivra"
 msgstr "request {request}, the answer will follow"
+
+msgid "dernier usage non noté"
+msgstr "last use not recorded"
+
+msgid "derniers usages non effacés"
+msgstr "last uses not erased"
 
 msgid "description du module illisible"
 msgstr "unreadable module description"
@@ -1918,11 +2206,17 @@ msgstr "Spanish"
 msgid "examen de {place}"
 msgstr "examining {place}"
 
+msgid "facultatif"
+msgstr "optional"
+
 msgid "favoris illisibles"
 msgstr "unreadable favorites"
 
 msgid "favoris non enregistrés"
 msgstr "favorites not saved"
+
+msgid "fichier absent"
+msgstr "file not found"
 
 msgid "fichier de module illisible"
 msgstr "unreadable module file"
@@ -1998,6 +2292,15 @@ msgstr "unknown credential: ask for its marker again"
 
 msgid "identifiant non enregistré"
 msgstr "credential not saved"
+
+msgid "identifiant pour « {need} »"
+msgstr "credential for “{need}”"
+
+msgid "identifiant refusé"
+msgstr "credential refused"
+
+msgid "identifiant {id}"
+msgstr "credential {id}"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "what to remind is missing"
@@ -2083,6 +2386,15 @@ msgstr "the tool failed: {message}"
 msgid "la nouvelle version du module attend un accord"
 msgstr "the new module version is waiting for approval"
 
+msgid "la permission {name} n’a pas d’adresses"
+msgstr "the {name} permission has no addresses"
+
+msgid "la permission « {name} » attend une réponse à l’écran"
+msgstr "the “{name}” permission is waiting for an answer on screen"
+
+msgid "la permission « {name} » n’est pas accordée"
+msgstr "the “{name}” permission is not granted"
+
 msgid "la place accordée au module est pleine"
 msgstr "the module’s allotted space is full"
 
@@ -2131,11 +2443,17 @@ msgstr "the service closed the connection"
 msgid "le téléphone n'a pas obéi"
 msgstr "the phone did not obey"
 
+msgid "lecture du fichier {name}"
+msgstr "reading file {name}"
+
 msgid "lecture interrompue"
 msgstr "playback interrupted"
 
 msgid "les médias ne sont pas disponibles"
 msgstr "media is not available"
+
+msgid "liste des fichiers"
+msgstr "file list"
 
 msgid "liste inconnue : {list}"
 msgstr "unknown list: {list}"
@@ -2218,6 +2536,9 @@ msgstr "module rejected: {reason}"
 msgid "module sans nom, ou avec trop d'outils"
 msgstr "module without a name, or with too many tools"
 
+msgid "module trop occupé pour être prévenu"
+msgstr "module too busy to be told"
+
 msgid "modèle vocal introuvable"
 msgstr "voice model not found"
 
@@ -2229,6 +2550,9 @@ msgstr "song recognised by Shazam"
 
 msgid "mot d'arrêt non transcrit"
 msgstr "stop word not transcribed"
+
+msgid "mot de passe, clé, jeton, compte, coffre"
+msgstr "password, key, token, account, vault"
 
 msgid "mot de réveil"
 msgstr "wake word"
@@ -2326,6 +2650,15 @@ msgstr "unknown page. The pages are: {names}"
 msgid "par défaut"
 msgstr "default"
 
+msgid "permission demandée deux fois : {name}"
+msgstr "permission requested twice: {name}"
+
+msgid "permission {name} accordée"
+msgstr "permission {name} granted"
+
+msgid "permission {name} refusée"
+msgstr "permission {name} denied"
+
 msgid "pochette non gardée"
 msgstr "cover not saved"
 
@@ -2343,6 +2676,18 @@ msgstr "admin port in use, trying again"
 
 msgid "portugais"
 msgstr "Portuguese"
+
+msgid "position approximative donnée"
+msgstr "approximate location given"
+
+msgid "position exacte donnée"
+msgstr "exact location given"
+
+msgid "position non indiquée"
+msgstr "location not set"
+
+msgid "position refusée"
+msgstr "location denied"
 
 msgid "priorité du son refusée"
 msgstr "sound priority denied"
@@ -2482,6 +2827,9 @@ msgstr "media source failed"
 msgid "source inconnue ; il y a : {names}"
 msgstr "unknown source; there are: {names}"
 
+msgid "suppression du fichier {name}"
+msgstr "deleting file {name}"
+
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "systemd isn't receiving the watchdog signals"
 
@@ -2581,6 +2929,9 @@ msgstr "a timer lasts from one second to 24 hours; beyond that, set a reminder"
 msgid "un média ne s’ouvre que si la personne le demande"
 msgstr "media only opens when the person asks"
 
+msgid "une marque ne se place pas dans l’hôte d’une adresse"
+msgstr "a marker cannot go in the host of an address"
+
 msgid "une marque ne se place que dans du texte"
 msgstr "a marker can only be placed in text"
 
@@ -2601,6 +2952,9 @@ msgstr "version, beta, install at night, versions address"
 
 msgid "version, éteindre, redémarrer, réinitialiser, licence"
 msgstr "version, turn off, restart, reset, license"
+
+msgid "ville, pays, latitude, longitude, où est la maison, météo"
+msgstr "town, country, latitude, longitude, where home is, weather"
 
 msgid "volume inconnu : {other}"
 msgstr "unknown volume: {other}"
@@ -2736,6 +3090,11 @@ msgid_plural "{n} minutes"
 msgstr[0] "{n} minute"
 msgstr[1] "{n} minutes"
 
+msgid "{n} mot de passe"
+msgid_plural "{n} mots de passe"
+msgstr[0] "{n} password"
+msgstr[1] "{n} passwords"
+
 msgid "{n} seconde"
 msgid_plural "{n} secondes"
 msgstr[0] "{n} second"
@@ -2768,11 +3127,23 @@ msgstr "{source}: the module isn't responding"
 msgid "{source} : {label}"
 msgstr "{source}: {label}"
 
+msgid "{source} : {service}"
+msgstr "{source}: {service}"
+
 msgid "{source} : {title}."
 msgstr "{source}: {title}."
 
 msgid "{source} : {title}. {body}"
 msgstr "{source}: {title}. {body}"
+
+msgid "{source} demande : {permission}"
+msgstr "{source} asks for: {permission}"
+
+msgid "{source} demande un identifiant"
+msgstr "{source} asks for a credential"
+
+msgid "{source} demande un identifiant : {service}"
+msgstr "{source} asks for a credential: {service}"
 
 msgid "{speed} Mbit/s"
 msgstr "{speed} Mbit/s"
@@ -2797,17 +3168,29 @@ msgid_plural "{when} · {n} demandes"
 msgstr[0] "{when} · {n} request"
 msgstr[1] "{when} · {n} requests"
 
+msgid "{why}\nIl servira seulement vers : {hosts}. {source} ne verra pas le mot de passe."
+msgstr "{why}\nIt will only be used for: {hosts}. {source} will not see the password."
+
 msgid "« {title} » s'ouvre, depuis {source}."
 msgstr "“{title}” is opening, from {source}."
 
+msgid "À 10 km près"
+msgstr "Within 10 km"
+
 msgid "À autoriser"
 msgstr "Needs approval"
+
+msgid "À décider"
+msgstr "To decide"
 
 msgid "À lire"
 msgstr "To read"
 
 msgid "À propos"
 msgstr "About"
+
+msgid "À refaire"
+msgstr "To redo"
 
 msgid "ÉCHEC : {content}"
 msgstr "FAILED: {content}"
@@ -2853,3 +3236,6 @@ msgstr "listen again, history, microphone"
 
 msgid "écris --reglage clé=valeur"
 msgstr "write --reglage key=value"
+
+msgid "écriture du fichier {name}, {size} octets"
+msgstr "writing file {name}, {size} bytes"

@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS loans (
     module TEXT NOT NULL, need TEXT NOT NULL,
     credential TEXT NOT NULL REFERENCES credentials (id) ON DELETE CASCADE,
     hosts TEXT NOT NULL, scopes TEXT NOT NULL, PRIMARY KEY (module, need)) STRICT;
+CREATE TABLE IF NOT EXISTS refusals (
+    module TEXT NOT NULL, need TEXT NOT NULL, PRIMARY KEY (module, need)) STRICT;
 PRAGMA user_version = 1;
 ";
 
@@ -365,7 +367,43 @@ impl Vault {
                 params![module, need.name, id, hosts, scopes],
             )
             .map_err(broken)?;
+        connection
+            .execute(
+                "DELETE FROM refusals WHERE module = ? AND need = ?",
+                [module, &need.name],
+            )
+            .map_err(broken)?;
         Ok(())
+    }
+
+    /// Retient que la personne a refusé ce besoin : il ne sera plus demandé sans un geste.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn refuse(&self, module: &str, need: &str) -> Result<(), Error> {
+        self.lock()
+            .execute(
+                "INSERT OR IGNORE INTO refusals (module, need) VALUES (?, ?)",
+                [module, need],
+            )
+            .map_err(broken)?;
+        Ok(())
+    }
+
+    /// Vrai si la personne a refusé ce besoin.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base ne se lit pas.
+    pub fn is_refused(&self, module: &str, need: &str) -> Result<bool, Error> {
+        self.lock()
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM refusals WHERE module = ? AND need = ?)",
+                [module, need],
+                |row| row.get(0),
+            )
+            .map_err(broken)
     }
 
     /// Ce que `module` peut utiliser, et rien des autres.
@@ -490,6 +528,11 @@ impl Vault {
             }
             removed
         };
+        if id.is_none() {
+            change
+                .execute("DELETE FROM refusals WHERE module = ?", [module])
+                .map_err(broken)?;
+        }
         change.commit().map_err(broken)?;
         Ok(removed)
     }

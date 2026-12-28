@@ -18,6 +18,8 @@ use rusqlite::limits::Limit;
 use rusqlite::types::Value;
 use rusqlite::{Connection, ErrorCode, params_from_iter};
 
+use crate::files::{self, Folder};
+
 /// Nom de la base dans le dossier du module.
 const DATABASE: &str = "data.db";
 /// Mégaoctet, au sens de l'écran.
@@ -80,11 +82,11 @@ pub(crate) struct Answer {
 
 /// Fichiers des modules, un par identifiant.
 #[derive(Debug, Clone)]
-pub(crate) struct Vault {
+pub(crate) struct Shelves {
     folder: PathBuf,
 }
 
-impl Vault {
+impl Shelves {
     pub(crate) fn new(folder: impl Into<PathBuf>) -> Self {
         Self {
             folder: folder.into(),
@@ -108,10 +110,17 @@ impl Vault {
         }
     }
 
-    /// Place prise par le module `id`, en octets.
+    /// Dossier de fichiers du module `id`, limité à `megabytes`.
+    pub(crate) fn folder(&self, id: &str, megabytes: u32) -> Folder {
+        let most = u64::from(megabytes.clamp(1, MOST)) * MEGABYTE;
+        Folder::new(self.folder.join(id), most)
+    }
+
+    /// Place prise par le module `id`, base et fichiers, en octets.
     pub(crate) fn used(&self, id: &str) -> u64 {
         let size = |path: PathBuf| fs::metadata(path).map_or(0, |file| file.len());
-        companions(&self.file(id)).map(size).sum()
+        let base: u64 = companions(&self.file(id)).map(size).sum();
+        base + files::used(&self.folder.join(id))
     }
 
     /// Efface tout ce que le module `id` a gardé.
@@ -126,6 +135,9 @@ impl Vault {
                 _ => {}
             }
         }
+        files::erase(&self.folder.join(id)).map_err(|error| {
+            Error::tool(tr!("données du module non effacées")).with_source(error)
+        })?;
         // Reste le dossier s'il contient encore les réglages.
         drop(fs::remove_dir(self.folder.join(id)));
         Ok(())
@@ -492,7 +504,7 @@ mod tests {
     /// Un module, son voisin et ce que l'appareil garde de secret à côté.
     struct Bench {
         folder: tempfile::TempDir,
-        vault: Vault,
+        vault: Shelves,
         drawer: Drawer,
     }
 
@@ -505,7 +517,7 @@ mod tests {
                     "CREATE TABLE talks (words TEXT); INSERT INTO talks VALUES ('secret')",
                 )
                 .unwrap();
-            let vault = Vault::new(folder.path().join("storage"));
+            let vault = Shelves::new(folder.path().join("storage"));
             let drawer = vault.drawer("a.module", 1);
             Self {
                 folder,

@@ -132,6 +132,12 @@ impl Rule {
         }
     }
 
+    /// Vrai si l'autre règle désigne la même place, par quelque moyen que ce soit.
+    #[must_use]
+    pub fn is_beside(&self, other: &Self) -> bool {
+        self.place == other.place
+    }
+
     /// Moyens permis.
     #[must_use]
     pub fn means(&self) -> &BTreeSet<Means> {
@@ -165,6 +171,31 @@ impl Place {
     }
 }
 
+/// Vrai si la liste écrite `rules` permet déjà tout ce que permet `rule`.
+#[must_use]
+pub fn allows(rules: &[String], rule: &str) -> bool {
+    match Rule::parse(rule) {
+        Some(wanted) => Reach::new(rules).covers(&wanted),
+        None => rules.iter().any(|known| known == rule),
+    }
+}
+
+/// Retire de la liste écrite `rules` ce que permet `rule`, et garde le reste.
+pub fn withdraw(rules: &mut Vec<String>, rule: &str) {
+    let Some(gone) = Rule::parse(rule) else {
+        return rules.retain(|known| known != rule);
+    };
+    rules.retain_mut(|text| {
+        let Some(known) = Rule::parse(text).filter(|known| known.is_beside(&gone)) else {
+            return true;
+        };
+        let left: BTreeSet<Means> = known.means.difference(&gone.means).copied().collect();
+        let host = text.split_whitespace().next().unwrap_or_default();
+        *text = Rule::write(host, &left);
+        !left.is_empty()
+    });
+}
+
 /// Ce que la règle trouvée permet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Permit {
@@ -187,6 +218,26 @@ impl Reach {
                 .filter_map(|rule| Rule::parse(rule.as_ref()))
                 .collect(),
         )
+    }
+
+    /// Vrai si ces règles permettent déjà tout ce que permet `rule`. Une étoile ne compte que
+    /// pour elle-même : la personne a lu des adresses, pas ce qu'elles couvrent.
+    #[must_use]
+    pub fn covers(&self, rule: &Rule) -> bool {
+        rule.means.iter().all(|means| {
+            let mut known = self.0.iter();
+            known.any(|known| known.is_beside(rule) && known.means.contains(means))
+        })
+    }
+
+    /// Ces règles, pour les seuls moyens que garde `keep`.
+    #[must_use]
+    pub fn only(mut self, keep: impl Fn(Means) -> bool) -> Self {
+        for rule in &mut self.0 {
+            rule.means.retain(|means| keep(*means));
+        }
+        self.0.retain(|rule| !rule.means.is_empty());
+        self
     }
 
     /// Ces règles, et celles de `other`.
@@ -359,6 +410,27 @@ mod tests {
             let found = permits(&rules, means, url);
             assert_eq!(found, expected.then_some(Permit::Named), "{means:?} {url}");
         }
+    }
+
+    #[test]
+    fn une_regle_se_compare_par_ce_qu_elle_permet() {
+        let list = |rules: &[&str]| -> Vec<String> {
+            rules.iter().map(|rule| (*rule).to_owned()).collect()
+        };
+        // Accordée avant que chaque permission ait ses adresses, elle vaut encore.
+        assert!(allows(&list(&["a.ca"]), "a.ca http"));
+        assert!(allows(&list(&["a.ca http", "a.ca websocket"]), "a.ca"));
+        assert!(!allows(&list(&["a.ca http"]), "a.ca"));
+        assert!(!allows(&list(&["https://* http"]), "a.ca http"));
+        assert!(!allows(&list(&["a.ca:*"]), "a.ca"));
+
+        let mut rules = list(&["a.ca", "b.ca", "a.ca media"]);
+        withdraw(&mut rules, "a.ca http");
+        assert_eq!(rules, ["a.ca websocket", "b.ca", "a.ca media"]);
+        withdraw(&mut rules, "a.ca media");
+        assert_eq!(rules, ["a.ca websocket", "b.ca"]);
+        let only = Reach::new(["a.ca", "b.ca media"]).only(|means| means == Means::Http);
+        assert_eq!(only, Reach::new(["a.ca http"]));
     }
 
     #[test]

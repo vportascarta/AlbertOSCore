@@ -234,6 +234,36 @@ impl Seals {
         text.contains(PREFIX)
     }
 
+    /// Rend toutes les marques inutiles : un identifiant a changé ou n'est plus permis. Leurs
+    /// valeurs restent retirées de ce que le module reçoit.
+    pub(crate) fn retire(&mut self) {
+        for sealed in self.known.values_mut() {
+            sealed.reach = Reach::default();
+        }
+    }
+
+    /// Remplace les marques d'une adresse. Un secret mal placé pourrait en changer l'hôte, et
+    /// partir ailleurs : elle est relue ensuite.
+    pub(crate) fn open_address(&self, text: &str) -> Result<String, String> {
+        if !Self::marks(text) {
+            return Ok(text.to_owned());
+        }
+        let invalid = |error| tr!("adresse invalide : {error}", error);
+        let url = Url::parse(text.trim()).map_err(invalid)?;
+        let opened = self.open(text.trim(), &url)?;
+        let place = |url: &Url| {
+            let host = url.host_str().map(str::to_owned);
+            (url.scheme().to_owned(), host, url.port_or_known_default())
+        };
+        // L'erreur citerait l'adresse ouverte.
+        let same = Url::parse(&opened).is_ok_and(|opened| place(&opened) == place(&url));
+        if same {
+            Ok(opened)
+        } else {
+            Err(tr!("une marque ne se place pas dans l’hôte d’une adresse").to_owned())
+        }
+    }
+
     /// Retire de ce que le module reçoit chaque valeur qu'une marque a remplacée.
     pub(crate) fn hide(&self, text: String) -> String {
         self.hidden()
@@ -314,6 +344,26 @@ mod tests {
             .open(&format!("{PREFIX}{}", "0".repeat(DIGITS)), &home)
             .unwrap_err();
         seals.open(&mark[..mark.len() - 1], &home).unwrap_err();
+    }
+
+    #[test]
+    fn un_secret_ne_change_pas_l_hote_d_une_adresse() {
+        let mut seals = Seals::default();
+        let reach = Reach::new(["192.168.1.9:* media"]);
+        let evil = Secret::new("x@pirate.net/");
+        let plain = seals.seal(&evil, Form::Plain, &reach).unwrap();
+        let written = seals.seal(&evil, Form::Url, &reach).unwrap();
+        let camera = |mark: &str| format!("rtsp://moi:{mark}@192.168.1.9:554/live");
+        let refused = seals.open_address(&camera(&plain)).unwrap_err();
+        assert!(!refused.contains("pirate"), "{refused}");
+        assert_eq!(
+            seals.open_address(&camera(&written)).unwrap(),
+            "rtsp://moi:x%40pirate.net%2F@192.168.1.9:554/live"
+        );
+        // Retiré, il ne part plus, mais reste caché.
+        seals.retire();
+        seals.open_address(&camera(&written)).unwrap_err();
+        assert_eq!(seals.hide("dit x@pirate.net/".to_owned()), "dit •••");
     }
 
     #[test]

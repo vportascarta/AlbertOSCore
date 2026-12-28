@@ -11,7 +11,8 @@ use albertos_core::icon;
 use albertos_core::journal::Journal;
 use albertos_core::menu::MENU;
 use albertos_core::reminder::Action;
-use albertos_host::Gesture;
+use albertos_core::vault::Content;
+use albertos_host::{Gesture, Permission};
 use albertos_i18n::{Language, tr};
 use albertos_local::WORD_MOST;
 use axum::body::Bytes;
@@ -27,7 +28,7 @@ use tokio::net::TcpListener;
 use tokio::time::{Instant, sleep};
 
 use crate::secure::{Identity, Peer, SecureListener};
-use crate::{Backend, device, random, secrets};
+use crate::{Backend, Supply, device, random, secrets};
 
 /// Durée d'une tentative d'entrée : rend les essais en série inutiles.
 const LOGIN_DELAY: Duration = Duration::from_secs(1);
@@ -48,7 +49,7 @@ const MAX_MODULE: usize = 64 * 1024 * 1024;
 const COOKIE: &str = "albertos";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 14] = [
+const FILES: [(&str, &str, &str); 15] = [
     ("/", "text/html", include_str!("../web/index.html")),
     ("/style.css", "text/css", include_str!("../web/style.css")),
     (
@@ -72,6 +73,11 @@ const FILES: [(&str, &str, &str); 14] = [
         "/conversations.js",
         "text/javascript",
         include_str!("../web/conversations.js"),
+    ),
+    (
+        "/credentials.js",
+        "text/javascript",
+        include_str!("../web/credentials.js"),
     ),
     (
         "/tasks.js",
@@ -203,6 +209,17 @@ pub async fn serve(
         .route("/api/modules/{id}/lists/{list}/{gesture}", post(edit))
         .route("/api/store", get(store))
         .route("/api/store/{id}", post(install_from_store))
+        .route("/api/permissions", get(permissions))
+        .route("/api/credentials", get(credentials))
+        .route(
+            "/api/credentials/{id}",
+            put(replace_credential).delete(remove_credential),
+        )
+        .route(
+            "/api/credentials/{module}/{need}",
+            post(supply).delete(refuse),
+        )
+        .route("/api/places", post(places))
         .route("/api/voice", get(voices))
         .route("/api/voice/{id}", post(install_voice).delete(remove_voice))
         .route(
@@ -277,6 +294,62 @@ async fn menu() -> Json<Value> {
         })
     });
     Json(sections.collect())
+}
+
+/// Permissions qu'un module peut demander, avec leur explication : la même qu'à l'écran.
+async fn permissions() -> Json<Value> {
+    let known = Permission::ALL.into_iter();
+    let known =
+        known.map(|one| json!({ "name": one.name(), "title": one.title(), "about": one.about() }));
+    Json(known.collect())
+}
+
+async fn credentials(State(admin): Shared) -> Response {
+    let (kept, wanting) = (admin.backend.credentials(), admin.backend.wanting());
+    Json(json!({ "kept": kept, "wanting": wanting })).into_response()
+}
+
+fn told(result: Result<(), Error>) -> Response {
+    match result {
+        Ok(()) => Json(json!({})).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn supply(
+    State(admin): Shared,
+    Path((module, need)): Path<(String, String)>,
+    Json(given): Json<Supply>,
+) -> Response {
+    told(admin.backend.supply(&module, &need, given))
+}
+
+async fn refuse(State(admin): Shared, Path((module, need)): Path<(String, String)>) -> Response {
+    told(admin.backend.refuse(&module, &need))
+}
+
+async fn replace_credential(
+    State(admin): Shared,
+    Path(id): Path<String>,
+    Json(content): Json<Content>,
+) -> Response {
+    told(admin.backend.replace_credential(&id, &content))
+}
+
+async fn remove_credential(State(admin): Shared, Path(id): Path<String>) -> Response {
+    told(admin.backend.remove_credential(&id))
+}
+
+#[derive(Deserialize)]
+struct Lookup {
+    text: String,
+}
+
+async fn places(State(admin): Shared, Json(lookup): Json<Lookup>) -> Response {
+    match admin.backend.places(&lookup.text).await {
+        Ok(found) => Json(found).into_response(),
+        Err(error) => refused(&error),
+    }
 }
 
 async fn harden(request: Request, next: Next) -> Response {

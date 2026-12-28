@@ -9,7 +9,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use crate::view::glyph;
 
 /// Page de l'écran pour chaque identifiant du menu.
-const PAGES: [(&str, Section); 23] = [
+const PAGES: [(&str, Section); 26] = [
     ("modele", Section::Model),
     ("voix", Section::Voice),
     ("conversation", Section::Talk),
@@ -22,11 +22,14 @@ const PAGES: [(&str, Section); 23] = [
     ("fichiers", Section::Files),
     ("complements", Section::Online),
     ("modules", Section::Modules),
+    ("permissions", Section::Permissions),
+    ("identifiants", Section::Credentials),
     ("magasin", Section::Store),
     ("notifications", Section::Notices),
     ("taches", Section::Tasks),
     ("conversations", Section::Talks),
     ("journal", Section::Journal),
+    ("position", Section::Place),
     ("heure", Section::Time),
     ("reseau", Section::Network),
     ("mises-a-jour", Section::Update),
@@ -42,6 +45,12 @@ fn page(page: &Page) -> Option<MenuPage> {
         title: page.title().into(),
         glyph: glyph(page.icon),
     })
+}
+
+/// Page de l'écran pour l'identifiant `id` du menu.
+pub(crate) fn section(id: &str) -> Option<Section> {
+    let known = PAGES.iter().find(|(known, _)| *known == id);
+    known.map(|(_, section)| *section)
 }
 
 fn model<T: Clone + 'static>(items: impl Iterator<Item = T>) -> ModelRc<T> {

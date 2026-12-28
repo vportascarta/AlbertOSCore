@@ -32,7 +32,7 @@ use crate::avatar::Avatar;
 use crate::history::{History, Item};
 use crate::layout::{self, Place};
 use crate::notices::Notices;
-use crate::{sound, theme, welcome, zoom};
+use crate::{menu, notices, sound, theme, welcome, zoom};
 
 /// Côté maximal d'une image : borne la mémoire, une image plus grande est refusée.
 const MAX_IMAGE_SIDE: u32 = 4_096;
@@ -189,6 +189,29 @@ impl View {
         self.history = Some(history);
     }
 
+    /// Ajoute les widgets d'une réponse à la conversation.
+    fn answer(&mut self, window: &MainWindow, source: String, widgets: Vec<Widget>) {
+        self.asking = widgets.iter().any(Widget::asks);
+        if self.asking {
+            self.avatar.ask((self.clock)());
+        }
+        self.open_talk(window);
+        self.settle_all();
+        self.thread.push(Item::Cards {
+            source: source.clone(),
+            widgets: widgets.clone(),
+        });
+        self.push(Entry {
+            kind: EntryKind::Cards,
+            cards: model(cards(&source, &source, widgets)),
+            source: source.into(),
+            ..Entry::default()
+        });
+        if self.phase == CorePhase::Thinking {
+            self.await_reply();
+        }
+    }
+
     /// Répercute un événement du core sur `window`.
     pub fn apply(&mut self, window: &MainWindow, event: Event) {
         let Some(event) = self.attend(window, event) else {
@@ -207,7 +230,11 @@ impl View {
                 self.hear(text, trace);
             }
             // Déjà traités par `attend`.
-            Event::Microphone(_) | Event::Reminders(_) | Event::Rang(_) | Event::ShowPage(_) => {}
+            Event::Microphone(_)
+            | Event::Reminders(_)
+            | Event::Rang(_)
+            | Event::ShowPage(_)
+            | Event::OpenSettings(_) => {}
             Event::Turn => match self.live(EntryKind::Reply) {
                 Some(row) if !self.text(row).is_empty() => {
                     self.settle(row);
@@ -232,27 +259,7 @@ impl View {
             Event::ToolStarted => self.avatar.tool_started((self.clock)()),
             Event::ToolEnded { failed } => self.avatar.tool_ended(failed, (self.clock)()),
             Event::Acted => self.avatar.approve((self.clock)()),
-            Event::Widgets { source, widgets } => {
-                self.asking = widgets.iter().any(Widget::asks);
-                if self.asking {
-                    self.avatar.ask((self.clock)());
-                }
-                self.open_talk(window);
-                self.settle_all();
-                self.thread.push(Item::Cards {
-                    source: source.clone(),
-                    widgets: widgets.clone(),
-                });
-                self.push(Entry {
-                    kind: EntryKind::Cards,
-                    cards: model(cards(&source, &source, widgets)),
-                    source: source.into(),
-                    ..Entry::default()
-                });
-                if self.phase == CorePhase::Thinking {
-                    self.await_reply();
-                }
-            }
+            Event::Widgets { source, widgets } => self.answer(window, source, widgets),
             Event::Tile {
                 module,
                 source,
@@ -337,6 +344,11 @@ impl View {
             Event::ShowPage(rank) => {
                 self.show_board(window, rank);
                 self.asked = true;
+            }
+            Event::OpenSettings(id) => {
+                if let Some(section) = menu::section(id) {
+                    notices::open(window, section);
+                }
             }
             Event::Reminders(items) => {
                 self.notices.set(window, items, now);

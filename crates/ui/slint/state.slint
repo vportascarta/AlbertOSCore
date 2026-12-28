@@ -44,7 +44,7 @@ export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 // Une page de réglages. Le menu lui-même vient d'`albertos-core`, comme celui de
 // l'administration : voir `app/src/menu.rs`.
-export enum Section { model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, store, notices, tasks, talks, journal, time, network, update, access, hardware, about }
+export enum Section { model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, permissions, credentials, store, notices, tasks, talks, journal, place, time, network, update, access, hardware, about }
 export struct MenuPage { section: Section, title: string, glyph: IconGlyph }
 export struct MenuGroup { id: string, title: string, glyph: IconGlyph, pages: [MenuPage] }
 

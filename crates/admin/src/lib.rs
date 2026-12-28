@@ -11,14 +11,16 @@ mod server;
 pub mod store;
 
 use albertos_core::Error;
-use albertos_core::config::{Config, Secret};
+use albertos_core::config::{Config, Position, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder};
-use albertos_host::{Gesture, Installed, Status};
+use albertos_core::vault::{Content, Credential};
+use albertos_host::{Gesture, Installed, Status, Wanting};
 use albertos_local::Entry;
 use async_trait::async_trait;
 
 use device::{Device, Hardware, Load, Request};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use store::Offered;
 
@@ -26,6 +28,35 @@ use store::Offered;
 pub use secure::Identity;
 #[doc(inline)]
 pub use server::serve;
+
+/// Ville trouvée, à choisir comme position de la maison.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Place {
+    /// Région et pays, pour distinguer deux villes du même nom.
+    pub about: String,
+    /// Position à enregistrer.
+    pub position: Position,
+}
+
+/// Réponse à un module qui attend un identifiant.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum Supply {
+    /// Un identifiant déjà gardé.
+    Known {
+        /// Son numéro.
+        id: String,
+    },
+    /// Un nouveau.
+    New {
+        /// Nom donné par la personne.
+        #[serde(default)]
+        label: String,
+        /// Ce qu'il contient.
+        #[serde(flatten)]
+        content: Content,
+    },
+}
 
 /// Ce que la page peut lire et changer.
 #[async_trait]
@@ -116,6 +147,47 @@ pub trait Backend: Send + Sync {
     ///
     /// Échoue si le fichier n'est pas celui qui est annoncé, ou s'il est refusé.
     async fn install_from_store(&self, id: &str) -> Result<Installed, Error>;
+
+    /// Identifiants gardés dans le coffre, sans ce qu'ils contiennent.
+    fn credentials(&self) -> Vec<Credential>;
+
+    /// Identifiants que des modules attendent.
+    fn wanting(&self) -> Vec<Wanting>;
+
+    /// Répond au besoin `need` du module `module`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le module n'attend plus rien, ou si l'identifiant ne s'enregistre pas.
+    fn supply(&self, module: &str, need: &str, supply: Supply) -> Result<(), Error>;
+
+    /// Refuse au module `module` l'identifiant qu'il attend.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le refus ne s'enregistre pas.
+    fn refuse(&self, module: &str, need: &str) -> Result<(), Error>;
+
+    /// Remplace ce que contient l'identifiant `id`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'existe plus ou si l'écriture échoue.
+    fn replace_credential(&self, id: &str, content: &Content) -> Result<(), Error>;
+
+    /// Supprime l'identifiant `id`, pour tous les modules.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'existe plus ou si l'écriture échoue.
+    fn remove_credential(&self, id: &str) -> Result<(), Error>;
+
+    /// Villes dont le nom ressemble à `text`, cherchées sur Internet.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le service de recherche ne répond pas.
+    async fn places(&self, text: &str) -> Result<Vec<Place>, Error>;
 
     /// Modèles de la voix dans l'appareil, proposés ou ajoutés.
     fn voices(&self) -> Vec<Entry>;

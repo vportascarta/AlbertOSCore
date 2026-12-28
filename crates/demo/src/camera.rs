@@ -285,6 +285,9 @@ fn pretend(ui: &MainWindow, section: Section) {
         Section::Model
         | Section::Files
         | Section::Online
+        | Section::Permissions
+        | Section::Credentials
+        | Section::Place
         | Section::Store
         | Section::Tasks
         | Section::Talks

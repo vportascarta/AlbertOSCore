@@ -45,6 +45,10 @@ export function clock(ms) {
 const day = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
 export const date = (ms) => day.format(ms);
 
+/** Jour et heure d'un moment passé. */
+export const when = (ms) => moment.format(ms);
+const moment = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" });
+
 /** Met la page de base, écrite en français, dans la langue de l'appareil. */
 export function translate(root) {
   document.documentElement.lang = language;

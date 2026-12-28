@@ -5,9 +5,9 @@ use albertos_i18n::tr;
 use serde::Serialize;
 
 /// Contrat que lit cet hôte, celui de `wit/module.wit`.
-const CURRENT: &str = "1.0.0-beta.2";
+const CURRENT: &str = "1.0.0-beta.3";
 /// Première version d'AlbertOS qui le lit ; change avec lui.
-const SINCE: &str = "0.15.0";
+const SINCE: &str = "0.16.0";
 /// Début du nom de ce qu'un module exporte.
 const GUEST: &str = "albertos:module/guest@";
 /// Dernier contrat dont les fonctions n'étaient pas dans une interface.
@@ -133,11 +133,12 @@ mod tests {
         let guest = |version: &str| of(&format!("{GUEST}{version}")).unwrap();
         guest(CURRENT).check().unwrap();
         for (version, name, support) in [
-            (CURRENT, "v1.beta2", Support::Supported),
+            (CURRENT, "v1.beta3", Support::Supported),
             ("0.3.1", "0.3", Support::Outdated),
             ("1.0.0-beta.0", "v1.beta0", Support::Outdated),
             ("1.0.0-beta.1", "v1.beta1", Support::Outdated),
-            ("1.0.0-beta.3", "v1.beta3", Support::TooNew),
+            ("1.0.0-beta.2", "v1.beta2", Support::Outdated),
+            ("1.0.0-beta.4", "v1.beta4", Support::TooNew),
             ("1.0.0", "v1", Support::TooNew),
             ("2.3.0", "v2", Support::TooNew),
         ] {
@@ -147,7 +148,7 @@ mod tests {
         let message = |contract: Contract| contract.check().unwrap_err().to_string();
         assert!(message(of("describe").unwrap()).contains("ancienne API 0.2"));
         assert!(message(Contract::new("")).contains("ancienne API 0.2"));
-        assert!(message(guest("1.0.0-beta.3")).contains("API v1.beta3, trop récente"));
+        assert!(message(guest("1.0.0-beta.4")).contains("API v1.beta4, trop récente"));
         let other = of("wasi:cli/run@0.2.0").unwrap_err().to_string();
         assert!(other.contains("pas un module"), "{other}");
     }

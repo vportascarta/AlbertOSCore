@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use albertos_core::Event;
-use albertos_core::config::{Config, Display, Module, Secret, ToolMode};
+use albertos_core::config::{Config, Consent, Display, Module, Secret, ToolMode};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::reminder::Reminders;
@@ -231,6 +231,11 @@ async fn play(
     let module = Module {
         enabled: true,
         hosts: declared.chain(request.hosts.iter().cloned()).collect(),
+        permissions: manifest
+            .permissions
+            .iter()
+            .map(|wish| (wish.name.name().to_owned(), Consent::Granted))
+            .collect(),
         settings: request
             .settings
             .iter()
@@ -423,6 +428,16 @@ fn describe(manifest: &Manifest) {
             seconds = manifest.refresh_seconds
         )
     );
+    for wish in &manifest.permissions {
+        println!(
+            "{}",
+            tr!(
+                "Permission : {name} ({why})",
+                name = wish.name.name(),
+                why = wish.why
+            )
+        );
+    }
     for access in &manifest.hosts {
         println!(
             "{}",

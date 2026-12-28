@@ -4,13 +4,16 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
-use albertos_core::config::{Channel, Config, Grant, Module as Settings, Secret, ToolMode};
+use albertos_core::config::{
+    Channel, Config, Consent, Grant, Module as Settings, Position, Secret, ToolMode,
+};
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::provider::ToolSpec;
 use albertos_core::reach::Reach;
 use albertos_core::reminder::{Post, Reminders};
 use albertos_core::theme;
 use albertos_core::tool::{ToolOutput, ToolProvider};
+use albertos_core::vault::Vault;
 use albertos_core::widget::{Action, CONSENT, Tone, Widget};
 use albertos_core::{Error, Event};
 use albertos_i18n::tr;
@@ -25,8 +28,12 @@ use wasmtime::component::Component;
 
 use crate::contract::{Contract, Support};
 use crate::instance::{Limits, MAX_UNKNOWN, Notifier, Runtime, Stage};
-use crate::manifest::{FieldKind, List, Manifest, SettingKind, is_identifier, is_module_id};
-use crate::storage::Vault;
+use crate::keyring::{Choice, Keyring, Needs, Own, Wanting};
+use crate::manifest::{
+    FieldKind, List, Manifest, Setting, SettingKind, is_identifier, is_module_id,
+};
+use crate::permission::{Permission, Questions, Rights, Touch, Uses};
+use crate::storage::Shelves;
 use crate::worker::{Handle, Loan, Program, Request, spawn};
 
 /// Période de surveillance du dossier : un module déposé apparaît aussitôt, ou presque.
@@ -80,6 +87,8 @@ pub struct Status {
     pub digest: String,
     /// Place prise par les données que le module garde, en octets.
     pub used: u64,
+    /// Dernier usage de chaque permission, en millisecondes depuis 1970.
+    pub uses: BTreeMap<Permission, u64>,
 }
 
 /// Module qu'on vient d'installer.
@@ -179,6 +188,8 @@ struct Slot {
 pub(crate) struct Surroundings {
     language: String,
     theme: String,
+    /// Où est la maison ; relu à chaque demande.
+    pub(crate) position: Option<Position>,
 }
 
 impl Surroundings {
@@ -186,12 +197,16 @@ impl Surroundings {
         Self {
             language: config.language.clone(),
             theme: config.display.theme.clone(),
+            position: config.position.clone(),
         }
     }
 }
 
 /// Réglages voulus pour chaque module, et ce qui les entoure.
 pub(crate) type Wanted = Arc<Mutex<(BTreeMap<String, Settings>, Surroundings)>>;
+
+/// Enregistre la réponse d'une personne : module, permission, réponse.
+type Decide = Box<dyn Fn(&str, Permission, Consent) + Send + Sync>;
 
 struct Inner {
     folder: PathBuf,
@@ -203,7 +218,14 @@ struct Inner {
     changed: Notify,
     asked: Mutex<Vec<Asked>>,
     reminders: Reminders,
-    vault: Vault,
+    shelves: Shelves,
+    /// Coffre des identifiants, s'il s'est ouvert.
+    vault: OnceLock<Vault>,
+    uses: Uses,
+    questions: Questions,
+    needs: Needs,
+    /// Enregistre la réponse à une permission.
+    decide: OnceLock<Decide>,
     studio: OnceLock<Studio>,
 }
 
@@ -244,7 +266,12 @@ impl Modules {
         let folder = folder.into();
         Ok(Self {
             inner: Arc::new(Inner {
-                vault: Vault::new(&folder),
+                shelves: Shelves::new(&folder),
+                vault: OnceLock::new(),
+                uses: Uses::new(journal.database().cloned()),
+                questions: Questions::new(reminders.clone()),
+                needs: Needs::new(reminders.clone()),
+                decide: OnceLock::new(),
                 folder,
                 runtime: Runtime::new(limits)?,
                 events,
@@ -266,6 +293,102 @@ impl Modules {
     pub fn set_studio(&self, studio: Studio) {
         // Un seul appareil, un seul lecteur : le premier donné reste.
         drop(self.inner.studio.set(studio));
+    }
+
+    /// Donne aux modules le coffre des identifiants ; à faire avant [`Modules::watch`].
+    pub fn set_vault(&self, vault: Vault) {
+        // Un seul appareil, un seul coffre : le premier donné reste.
+        drop(self.inner.vault.set(vault));
+    }
+
+    /// Dit comment enregistrer une permission accordée ou refusée sur une notification.
+    pub fn on_consent(&self, decide: impl Fn(&str, Permission, Consent) + Send + Sync + 'static) {
+        drop(self.inner.decide.set(Box::new(decide)));
+    }
+
+    /// Identifiants que des modules attendent.
+    #[must_use]
+    pub fn wanting(&self) -> Vec<Wanting> {
+        self.inner.needs.list()
+    }
+
+    /// Prête l'identifiant `credential` au module qui l'attend pour `need`. À n'appeler que
+    /// d'un geste de la personne.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le module n'attend plus rien, ou si l'identifiant n'existe plus.
+    pub fn lend(&self, module: &str, need: &str, credential: &str) -> Result<(), Error> {
+        let gone = || Error::tool(tr!("ce module n’attend plus cet identifiant"));
+        let mut known = self.wanting().into_iter();
+        let wanting = known
+            .find(|wanting| wanting.module == module && wanting.need.name == need)
+            .ok_or_else(gone)?;
+        let vault = self.inner.vault.get().ok_or_else(gone)?;
+        vault.lend(credential, module, &wanting.need)?;
+        self.inner.needs.settle(module, need);
+        self.tell(
+            module,
+            Request::Credential(need.to_owned(), Some(credential.to_owned())),
+        );
+        Ok(())
+    }
+
+    /// Refuse au module l'identifiant qu'il attend pour `need`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le refus ne s'enregistre pas.
+    pub fn refuse(&self, module: &str, need: &str) -> Result<(), Error> {
+        if self.inner.needs.settle(module, need).is_none() {
+            return Ok(());
+        }
+        self.tell(module, Request::Credential(need.to_owned(), None));
+        let vault = self.inner.vault.get();
+        vault.map_or(Ok(()), |vault| vault.refuse(module, need))
+    }
+
+    /// Change l'identifiant `id` par `change`, puis prévient les modules qui s'en servaient :
+    /// leurs marques ne valent plus rien.
+    ///
+    /// # Errors
+    ///
+    /// Échoue comme `change`, ou si le coffre ne s'est pas ouvert.
+    pub fn alter(
+        &self,
+        id: &str,
+        change: impl FnOnce(&Vault) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        let missing = || Error::config(tr!("le coffre des identifiants ne répond pas"));
+        let vault = self.inner.vault.get().ok_or_else(missing)?;
+        let loans = |module: &str| -> BTreeMap<String, String> {
+            let loans = vault.loans(module).unwrap_or_default().into_iter();
+            loans
+                .map(|loan| (loan.need.name, loan.credential.id))
+                .collect()
+        };
+        let mut known = vault.list("")?.into_iter();
+        let known = known.find(|credential| credential.id == id);
+        let users = known.map_or_default(|credential| credential.modules);
+        let before: Vec<_> = users.iter().map(|module| loans(module)).collect();
+        change(vault)?;
+        for (module, before) in users.iter().zip(before) {
+            let now = loans(module);
+            for (need, _) in before.into_iter().filter(|(_, lent)| lent == id) {
+                let left = now.get(&need).cloned();
+                self.tell(module, Request::Credential(need, left));
+            }
+        }
+        Ok(())
+    }
+
+    /// Transmet une demande au module `id`, s'il est en marche.
+    fn tell(&self, id: &str, request: Request) {
+        let slots = lock(&self.inner.slots);
+        let handle = slots.get(id).and_then(|slot| slot.handle.as_ref());
+        if let Some(Err(error)) = handle.map(|handle| handle.requests.try_send(request)) {
+            tracing::warn!(module = id, %error, "{}", tr!("module trop occupé pour être prévenu"));
+        }
     }
 
     /// Surveille le dossier et la configuration, sans fin.
@@ -310,7 +433,8 @@ impl Modules {
                 error: slot.error.clone(),
                 contract: slot.contract.clone(),
                 manifest: slot.loaded.as_ref().map(|loaded| loaded.manifest.clone()),
-                used: self.inner.vault.used(id),
+                used: self.inner.shelves.used(id),
+                uses: self.inner.uses.of(id),
                 digest: slot
                     .loaded
                     .as_ref()
@@ -328,6 +452,21 @@ impl Modules {
         if let Some(token) = id.strip_prefix(DENY) {
             lock(&self.inner.asked).retain(|asked| asked.token != token);
             return;
+        }
+        match self.inner.questions.answer(id) {
+            Touch::Elsewhere => {}
+            Touch::Expired => return self.expired(),
+            Touch::Found((question, consent)) => {
+                if let Some(decide) = self.inner.decide.get() {
+                    decide(&question.module, question.permission, consent);
+                }
+                return;
+            }
+        }
+        match self.inner.needs.answer(id) {
+            Touch::Elsewhere => {}
+            Touch::Expired => return self.expired(),
+            Touch::Found((wanting, choice)) => return self.choose(&wanting, choice),
         }
         let slots = lock(&self.inner.slots);
         let handle = slots
@@ -348,6 +487,29 @@ impl Modules {
             // L'interface a pu se fermer entre-temps.
             drop(self.inner.events.send(Event::Failure(message)));
         }
+    }
+
+    /// Fait ce qu'un bouton dit d'un identifiant demandé.
+    fn choose(&self, wanting: &Wanting, choice: Choice) {
+        let (module, need) = (&wanting.module, &wanting.need.name);
+        let done = match choice {
+            Choice::Use(known) => self.lend(module, need, &known),
+            Choice::Refuse => self.refuse(module, need),
+            Choice::Open => {
+                // L'interface a pu se fermer entre-temps.
+                drop(self.inner.events.send(Event::OpenSettings("identifiants")));
+                Ok(())
+            }
+        };
+        if let Err(error) = done {
+            let message = error.message().to_owned();
+            drop(self.inner.events.send(Event::Failure(message)));
+        }
+    }
+
+    fn expired(&self) {
+        let message = tr!("Cette confirmation a expiré").to_owned();
+        drop(self.inner.events.send(Event::Failure(message)));
     }
 
     /// Écrit un module dans le dossier surveillé, sans l'approuver.
@@ -467,7 +629,7 @@ impl Modules {
             slot.handle.take()
         };
         self.clear(id, handle);
-        let erased = self.inner.vault.erase(id);
+        let erased = self.inner.shelves.erase(id);
         self.inner.changed.notify_one();
         erased
     }
@@ -490,8 +652,14 @@ impl Modules {
         }
         let slot = lock(&self.inner.slots).remove(id);
         self.clear(id, slot.and_then(|slot| slot.handle));
+        self.inner.questions.forget(id);
+        self.inner.needs.forget(id);
+        self.inner.uses.forget(id);
         // Arrêté, il ne peut plus rien y écrire.
-        self.inner.vault.erase(id)?;
+        self.inner.shelves.erase(id)?;
+        if let Some(vault) = self.inner.vault.get() {
+            vault.forget(id)?;
+        }
         self.inner.changed.notify_one();
         Ok(())
     }
@@ -539,21 +707,29 @@ impl Modules {
 
     /// Met un module à jour si son fichier ou ses réglages ont changé.
     async fn update(&self, id: &str, stamp: Stamp, settings: (Settings, Surroundings)) {
+        self.announce(id, &settings);
         let (new_file, known) = {
             let mut slots = lock(&self.inner.slots);
             let slot = slots.entry(id.to_owned()).or_default();
             let new_file = slot.stamp != Some(stamp);
-            let themed = slot
-                .loaded
-                .as_ref()
-                .is_some_and(|loaded| loaded.manifest.theme);
-            // Un changement de thème ne relance que les modules qui s'en servent.
+            let manifest = slot.loaded.as_ref().map(|loaded| &loaded.manifest);
+            let themed = manifest.is_some_and(|manifest| manifest.theme);
+            // Un changement de thème ne relance que les modules qui s'en servent, et une
+            // permission dont il se passe s'accorde en marche.
             let same = slot.settings.as_ref().is_some_and(|(known, around)| {
-                *known == settings.0
+                let refused =
+                    |settings: &Settings| manifest.and_then(|manifest| missing(manifest, settings));
+                let calm = Settings {
+                    permissions: settings.0.permissions.clone(),
+                    ..known.clone()
+                };
+                calm == settings.0
+                    && refused(known) == refused(&settings.0)
                     && around.language == settings.1.language
                     && (!themed || around.theme == settings.1.theme)
             });
             if !new_file && same {
+                slot.settings = Some(settings);
                 return;
             }
             // Noté d'emblée : une version fautive n'est pas réessayée en boucle.
@@ -611,6 +787,35 @@ impl Modules {
             .is_some_and(|slot| slot.handle.is_some());
         if !still_there {
             self.clear(id, replaced);
+        }
+    }
+
+    /// Prévient un module en marche que ses permissions, ou la position, ont changé.
+    fn announce(&self, id: &str, (settings, around): &(Settings, Surroundings)) {
+        let mut news = Vec::new();
+        let slots = lock(&self.inner.slots);
+        let Some(slot) = slots.get(id) else { return };
+        let (Some((known, before)), Some(handle)) = (&slot.settings, &slot.handle) else {
+            return;
+        };
+        for wish in &handle.manifest.permissions {
+            let consent = wish.consent(settings);
+            let moved = wish.name == Permission::Location && before.position != around.position;
+            if (consent != wish.consent(known) || moved)
+                && let Some(consent) = consent
+            {
+                let granted = consent != Consent::Denied;
+                news.push(Request::Permission(wish.name, granted));
+            }
+        }
+        let decided = |permission: Permission| {
+            let wish = handle.manifest.wish(permission);
+            wish.is_none_or(|wish| wish.consent(settings).is_some())
+        };
+        self.inner.questions.settle(id, decided);
+        drop(slots);
+        for request in news {
+            self.tell(id, request);
         }
     }
 
@@ -723,95 +928,55 @@ impl Modules {
         if !settings.enabled || settings.approved != *digest {
             return Ok(None);
         }
-        let mut values: serde_json::Map<String, Value> = manifest
-            .settings
-            .iter()
-            .map(|setting| (setting.key.clone(), setting.default.clone().into()))
-            .collect();
-        for (key, value) in &settings.settings {
-            if !value.is_empty() {
-                values.insert(key.clone(), value.reveal().into());
-            }
+        if let Some(refused) = missing(manifest, settings) {
+            return Err(Error::tool(tr!(
+                "ce module ne peut pas marcher sans la permission « {name} », que tu as refusée",
+                name = refused.title()
+            )));
         }
-        // Saisir une adresse vaut approbation de son hôte. Une valeur proposée par le
-        // module, que personne n'a enregistrée, n'approuve rien.
-        let mut hosts = settings.hosts.clone();
-        hosts.extend(
-            manifest
-                .settings
-                .iter()
-                .filter(|setting| setting.kind == SettingKind::Url)
-                .filter_map(|setting| {
-                    let address = settings.settings.get(&setting.key)?.reveal();
-                    setting.link.rule(address)
-                }),
-        );
-        hosts.extend(
-            settings
-                .grants
-                .values()
-                .flat_map(|grant| grant.hosts.clone()),
-        );
-        // Les mots de passe des listes, que le module ne garde pas.
-        let mut kept: BTreeMap<&str, BTreeMap<&str, BTreeMap<&str, &str>>> = BTreeMap::new();
-        for (key, grant) in &settings.grants {
-            if let Some((list, item)) = key.split_once('/') {
-                let secrets = grant.secrets.iter();
-                let secrets = secrets.map(|(key, secret)| (key.as_str(), secret.reveal()));
-                kept.entry(list)
-                    .or_default()
-                    .insert(item, secrets.collect());
-            }
-        }
-        if !manifest.lists.is_empty() {
-            values.insert("lists".to_owned(), json!(kept));
-        }
-        values.insert("language".to_owned(), json!(surroundings.language));
-        if manifest.theme {
-            let colors = theme::find(&surroundings.theme).colors();
-            values.insert("theme".to_owned(), colors);
-        }
-        // Un réglage que le module ne déclare pas pourrait être un ancien jeton.
-        let public = |key: &str| {
-            manifest
-                .settings
-                .iter()
-                .any(|setting| setting.key == key && setting.kind != SettingKind::Secret)
-        };
-        let secrets = settings
-            .settings
-            .iter()
-            .filter(|(key, _)| !public(key))
-            .map(|(_, value)| value.reveal().to_owned());
-        let lists = settings
-            .grants
-            .values()
-            .flat_map(|grant| grant.secrets.values());
-        let secrets = secrets.chain(lists.map(|value| value.reveal().to_owned()));
+        let reach = allowed(manifest, settings);
+        let secrets = hidden(manifest, settings);
+        let source = self.display_name(id, manifest);
         let program = Program {
+            folder: self.inner.shelves.folder(id, settings.storage),
+            rights: Rights {
+                module: id.to_owned(),
+                source: source.clone(),
+                wishes: manifest.permissions.clone(),
+                wanted: Arc::clone(&self.inner.wanted),
+                uses: self.inner.uses.clone(),
+                questions: self.inner.questions.clone(),
+            },
+            keyring: Keyring {
+                module: id.to_owned(),
+                source: source.clone(),
+                own: own_keys(manifest, settings, &reach),
+                vault: self.inner.vault.get().cloned(),
+                needs: self.inner.needs.clone(),
+            },
             recorder: self.inner.journal.recorder(id, secrets),
             runtime: self.inner.runtime.clone(),
             id: id.to_owned(),
             notifier: Notifier {
                 reminders: self.inner.reminders.clone(),
                 module: id.to_owned(),
-                source: self.display_name(id, manifest),
+                source: source.clone(),
                 topics: manifest.channels.clone(),
                 wanted: Arc::clone(&self.inner.wanted),
             },
             drawer: manifest
-                .database
-                .then(|| self.inner.vault.drawer(id, settings.storage)),
-            name: self.display_name(id, manifest),
+                .wish(Permission::Database)
+                .map(|_| self.inner.shelves.drawer(id, settings.storage)),
+            name: source.clone(),
             component: component.clone(),
-            reach: Reach::new(hosts),
+            reach,
             stage: self.inner.studio.get().map(|studio| Stage {
                 studio: studio.clone(),
                 owner: id.to_owned(),
-                name: self.display_name(id, manifest),
+                name: source,
                 opens: manifest.media.open,
             }),
-            settings: Value::Object(values).to_string(),
+            settings: given(manifest, settings, surroundings).to_string(),
         };
         spawn(program, manifest.clone(), self.inner.events.clone())
             .await
@@ -1035,14 +1200,25 @@ impl Modules {
             )?,
             Gesture::List | Gesture::Delete => Grant::default(),
         };
-        let lent = Loan {
-            reach: Reach::new(&grant.hosts),
-            secrets: grant
-                .secrets
-                .values()
-                .map(|secret| secret.reveal().to_owned())
-                .collect(),
-        };
+        let reach = Reach::new(&grant.hosts);
+        let mut keys = Vec::new();
+        for (field, secret) in &grant.secrets {
+            // Le module n'a que l'identifiant de ce qui vient d'être saisi, ou rien.
+            let given = if secret.is_empty() {
+                String::new()
+            } else {
+                let id = own_id(&["lent", field]);
+                keys.push(Own {
+                    id: id.clone(),
+                    label: field.clone(),
+                    secret: secret.clone(),
+                    reach: reach.clone(),
+                });
+                id
+            };
+            arguments["values"][field] = given.into();
+        }
+        let lent = Loan { reach, keys };
         let tool = format!("@{list}/{}", gesture.name());
         let mut answer = self.reserved(id, &tool, &arguments, lent).await?;
         let grant = match gesture {
@@ -1117,10 +1293,15 @@ impl Modules {
     pub fn reach(&self, id: &str) -> Reach {
         let wanted = lock(&self.inner.wanted);
         let settings = wanted.0.get(id).filter(|settings| settings.enabled);
-        settings.map_or_else(Reach::default, |settings| {
-            let grants = settings.grants.values().flat_map(|grant| &grant.hosts);
-            Reach::new(settings.hosts.iter().chain(grants))
-        })
+        let refused = |settings: &&Settings| {
+            settings.permissions.get(Permission::Media.name()) == Some(&Consent::Denied)
+        };
+        settings
+            .filter(|settings| !refused(settings))
+            .map_or_else(Reach::default, |settings| {
+                let grants = settings.grants.values().flat_map(|grant| &grant.hosts);
+                Reach::new(settings.hosts.iter().chain(grants))
+            })
     }
 
     /// Le nom sert à retrouver le module d'un bouton : il doit être unique.
@@ -1196,10 +1377,112 @@ fn fill(list: &List, arguments: &mut Value, known: Option<&Grant>) -> Result<Gra
         } else {
             Secret::new(typed)
         };
-        values[&field.key] = secret.reveal().into();
         grant.secrets.insert(field.key.clone(), secret);
     }
     Ok(grant)
+}
+
+/// Adresses permises par la personne, celles de ses réglages et de ses listes comprises.
+fn allowed(manifest: &Manifest, settings: &Settings) -> Reach {
+    // Saisir une adresse vaut approbation de son hôte. Une valeur proposée par le module, que
+    // personne n'a enregistrée, n'approuve rien.
+    let urls = manifest.settings.iter();
+    let urls = urls.filter(|setting| setting.kind == SettingKind::Url);
+    let typed = urls.filter_map(|setting| {
+        let address = settings.settings.get(&setting.key)?.reveal();
+        setting.link.rule(address)
+    });
+    let listed = settings.grants.values().flat_map(|grant| &grant.hosts);
+    Reach::new(settings.hosts.iter().chain(listed).cloned().chain(typed))
+}
+
+/// Valeurs à masquer dans le journal du module.
+fn hidden(manifest: &Manifest, settings: &Settings) -> Vec<String> {
+    // Un réglage que le module ne déclare pas pourrait être un ancien jeton.
+    let public = |key: &str| {
+        let mut known = manifest.settings.iter();
+        known.any(|setting| setting.key == key && setting.kind != SettingKind::Secret)
+    };
+    let own = settings.settings.iter().filter(|(key, _)| !public(key));
+    let listed = settings.grants.values();
+    let listed = listed.flat_map(|grant| grant.secrets.values());
+    let all = own.map(|(_, value)| value).chain(listed);
+    all.map(|value| value.reveal().to_owned()).collect()
+}
+
+/// Ce que `configure` donne au module : ses réglages, sans aucun secret, et ce qu'il doit
+/// savoir de l'appareil.
+fn given(manifest: &Manifest, settings: &Settings, around: &Surroundings) -> Value {
+    let mut values = serde_json::Map::new();
+    // Un réglage qu'il ne déclare plus ne le regarde pas.
+    for setting in &manifest.settings {
+        let kept = settings.settings.get(&setting.key);
+        let value = match kept.filter(|value| !value.is_empty()) {
+            None => setting.default.clone(),
+            Some(_) if setting.kind == SettingKind::Secret => own_id(&["settings", &setting.key]),
+            Some(value) => value.reveal().to_owned(),
+        };
+        values.insert(setting.key.clone(), value.into());
+    }
+    let mut lists = serde_json::Map::new();
+    for (key, grant) in &settings.grants {
+        if let Some((list, item)) = key.split_once('/') {
+            let ids = grant.secrets.keys();
+            let ids = ids.map(|field| (field.clone(), own_id(&["lists", key, field]).into()));
+            lists.entry(list).or_insert_with(|| json!({}))[item] = Value::Object(ids.collect());
+        }
+    }
+    if !manifest.lists.is_empty() {
+        values.insert("lists".to_owned(), lists.into());
+    }
+    values.insert("language".to_owned(), json!(around.language));
+    if manifest.theme {
+        let colors = theme::find(&around.theme).colors();
+        values.insert("theme".to_owned(), colors);
+    }
+    Value::Object(values)
+}
+
+/// Ce que le module reçoit à la place d'un secret de ses réglages.
+fn own_id(parts: &[&str]) -> String {
+    parts.join("/")
+}
+
+/// Secrets saisis dans les réglages du module et dans ses listes, avec leurs adresses.
+fn own_keys(manifest: &Manifest, settings: &Settings, reach: &Reach) -> Vec<Own> {
+    let secret = |setting: &&Setting| setting.kind == SettingKind::Secret;
+    let named = manifest
+        .settings
+        .iter()
+        .filter(secret)
+        .filter_map(|setting| {
+            let secret = settings.settings.get(&setting.key)?;
+            Some(Own {
+                id: own_id(&["settings", &setting.key]),
+                label: setting.label.clone(),
+                secret: secret.clone(),
+                reach: reach.clone(),
+            })
+        });
+    let listed = settings.grants.iter().flat_map(|(key, grant)| {
+        grant.secrets.iter().map(move |(field, secret)| Own {
+            id: own_id(&["lists", key, field]),
+            label: field.clone(),
+            secret: secret.clone(),
+            // Celui d'une caméra ne part pas vers une autre.
+            reach: Reach::new(&grant.hosts),
+        })
+    });
+    let all = named.chain(listed);
+    all.filter(|own| !own.secret.is_empty()).collect()
+}
+
+/// Permission nécessaire que la personne a refusée : le module ne peut pas marcher.
+fn missing(manifest: &Manifest, settings: &Settings) -> Option<Permission> {
+    let mut wishes = manifest.permissions.iter();
+    let refused =
+        wishes.find(|wish| !wish.optional && wish.consent(settings) == Some(Consent::Denied));
+    refused.map(|wish| wish.name)
 }
 
 /// Retire tout mot de passe qu'un module rendrait, et dit seulement lesquels sont gardés.

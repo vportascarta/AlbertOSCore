@@ -19,6 +19,7 @@ pub mod menu;
 pub mod notices;
 pub mod notify;
 pub mod past;
+mod places;
 pub mod remote;
 pub mod screen;
 pub mod settings;

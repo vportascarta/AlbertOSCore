@@ -2,9 +2,9 @@
 // avant « Enregistrer ».
 import { languages, locale } from "/lang.js";
 import { list } from "/lists.js";
-import { advanced, api, empty, every, group, h, icon, line, rows, say, start, t, tn } from "/ui.js";
+import { advanced, api, empty, every, group, h, icon, line, rows, say, start, t, tn, when } from "/ui.js";
 
-let saved = null, draft = null, installed = [];
+let saved = null, draft = null, installed = [], known = [];
 let notify = () => {};
 // Vrai dans l'image complète, faux pour le programme lancé sur un ordinateur.
 let os = true;
@@ -15,7 +15,8 @@ export const dirty = () => JSON.stringify(saved) !== JSON.stringify(draft);
 export function discard() { draft = structuredClone(saved); notify(false); }
 
 export async function load() {
-  const [config, modules, now] = await Promise.all([api("GET", "/api/config"), api("GET", "/api/modules"), api("GET", "/api/device")]);
+  const [config, modules, now, permissions] = await Promise.all([api("GET", "/api/config"), api("GET", "/api/modules"), api("GET", "/api/device"), api("GET", "/api/permissions")]);
+  known = permissions;
   os = now.mode === "os";
   installed = modules;
   const fresh = complete(config);
@@ -83,6 +84,7 @@ function complete(config) {
   for (const { id, manifest } of installed) {
     const entry = (config.modules[id] ??= { enabled: false, approved: "", hosts: (manifest?.hosts ?? []).map(({ host }) => host), settings: {}, tools: {}, channels: {} });
     entry.channels ??= {};
+    entry.permissions ??= {};
     entry.storage ??= STORAGE;
     for (const setting of manifest?.settings ?? []) {
       entry.settings[setting.key] ??= setting.kind === "secret" ? { set: false } : setting.default;
@@ -488,15 +490,77 @@ function setting(id, item, settings, draw) {
   return field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: t("Le module pourra joindre cette adresse. En changer efface le jeton enregistré."), ...moved(at, get(at), secrets, draw) } : {}) });
 }
 
+const wishOf = (manifest, name) => manifest?.permissions.find((wish) => wish.name === name);
+/** Vrai si le module garde des données ou des fichiers. */
+const keeps = (manifest) => Boolean(wishOf(manifest, "database") ?? wishOf(manifest, "files"));
+
+/** De quoi répondre à une permission. `label` et `about` disent laquelle, ou à qui. */
+function permission({ id, uses }, wish, label, about) {
+  const at = ["modules", id, "permissions"];
+  // Une permission nécessaire est accordée avec le module ; une autre attend une réponse.
+  const answer = get(at)[wish.name] ?? (wish.optional ? null : "granted");
+  const put = (value) => set(at, { ...get(at), [wish.name]: value });
+  const hint = [wish.why, about,
+    answer === null ? t("Pas encore décidé : il te la demandera au premier besoin.") : !wish.optional && t("Sans elle, ce module s’arrête."),
+    uses[wish.name] && t("Dernier usage : {time}", { time: when(uses[wish.name]) })].filter(Boolean).join(" ");
+  if (wish.name === "location") {
+    const exact = wish.level === "exact";
+    return choice(label, answer === "granted" && !exact ? "approximate" : answer ?? "",
+      [["denied", t("Non")], ["approximate", t("À 10 km près")], exact && ["granted", t("Exacte")]].filter(Boolean), put, { hint, placeholder: t("À décider") });
+  }
+  return h("wa-switch", { checked: answer !== null && answer !== "denied", hint, onchange: (event) => put(event.target.checked ? "granted" : "denied") }, label);
+}
+
+/** Chaque permission, et les modules autorisés qui la demandent. */
+export function permissions(root) {
+  const allowed = installed.filter(({ id, digest }) => { const entry = draft.modules[id]; return entry?.enabled && entry.approved === digest; });
+  const groups = known.map(({ name, title, about }) => {
+    const asking = allowed.filter(({ manifest }) => wishOf(manifest, name));
+    return asking.length > 0 && group(title, about, asking.map((module) => permission(module, wishOf(module.manifest, name), module.manifest.name)));
+  }).filter(Boolean);
+  if (groups.length) root.append(...groups);
+  else root.append(empty("puzzle-piece", t("Aucune permission"), t("Les modules que tu autorises et ce qu’ils demandent apparaîtront ici.")));
+}
+
+/** Où est la maison : une ville cherchée, ou des coordonnées. */
+export function position(root) {
+  let found = null;
+  live(root, (draw) => {
+    const at = ["position"], now = get(at);
+    const put = (part) => set(at, { place: "", country: "", latitude: 0, longitude: 0, ...get(at), ...part });
+    const search = h("wa-input", { label: t("Chercher une ville"), placeholder: t("Montréal"), hint: t("Le nom saisi part vers Open-Meteo, seulement quand tu cherches."), onkeydown: (event) => { if (event.key === "Enter") button.click(); } });
+    const button = h("wa-button", { appearance: "outlined", onclick: async () => {
+      button.loading = true;
+      try { found = await api("POST", "/api/places", { text: search.value ?? "" }); draw(); } catch (error) { say(error.message, true); } finally { button.loading = false; }
+    } }, start("magnifying-glass"), t("Chercher"));
+    const text = (key, label, props, read = (value) => value) => h("wa-input", { label, ...props, value: String(now?.[key] ?? ""), onchange: (event) => { const value = read((event.target.value ?? "").trim()); if (value !== null) put({ [key]: value }); draw(); } });
+    // « 45,5 » se lit comme « 45.5 » ; le reste ne change rien.
+    const degrees = (value) => (value && Number.isFinite(Number(value.replace(",", "."))) ? Number(value.replace(",", ".")) : null);
+    return [
+      group(t("Où est la maison"), t("Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."),
+        now ? line([now.place, now.country].filter(Boolean).join(", ") || t("Sans nom"), `${now.latitude}, ${now.longitude}`, h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: () => { set(at, null); draw(); } }, start("trash"), t("Effacer")))
+          : caution("globe", t("Pas encore indiquée. Les modules qui en ont besoin te demanderont une ville."))),
+      group(t("Choisir une ville"), null, search, h("div", { class: "line" }, button),
+        found?.map(({ about, position }) => line(position.place, about, h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Choisir")} : ${position.place}, ${about}`, onclick: () => { found = null; set(at, position); draw(); } }, t("Choisir")))),
+        found?.length === 0 && caution("circle-exclamation", t("Aucune ville de ce nom."))),
+      advanced(group(t("Saisir les coordonnées"), null,
+        text("place", t("Nom du lieu")), text("country", t("Pays, en deux lettres"), { maxlength: 2, placeholder: "CA" }, (value) => value.toUpperCase()),
+        text("latitude", t("Latitude"), { inputmode: "decimal", placeholder: "45.50884" }, degrees), text("longitude", t("Longitude"), { inputmode: "decimal", placeholder: "-73.58781" }, degrees))),
+    ];
+  });
+}
+
 /** Hôtes que le module demande, un interrupteur chacun, puis ceux ajoutés à la main. */
 function hosts(id, asked) {
   const at = ["modules", id, "hosts"];
-  const known = asked.map(({ host }) => host);
+  // Une adresse a pu être permise en entier, avant que chaque permission ait les siennes.
+  const whole = (host) => host.split(" ")[0];
+  const known = asked.flatMap(({ host }) => [host, whole(host)]);
   const extra = { read: () => get(at).filter((host) => !known.includes(host)).join(", "), write: (text) => [...get(at).filter((host) => known.includes(host)), ...LIST.write(text)] };
   return group(t("Adresses permises"), asked.length ? t("Tout le reste est bloqué.") : t("Ce module ne demande aucune adresse fixe."),
     asked.map((access) => h("wa-switch", {
-      checked: get(at).includes(access.host), hint: [warning(access), access.why || t("Le module ne dit pas à quoi sert cette adresse.")].filter(Boolean).join(" "),
-      onchange: (event) => set(at, event.target.checked ? [...get(at), access.host] : get(at).filter((other) => other !== access.host)),
+      checked: get(at).some((host) => host === access.host || host === whole(access.host)), hint: [warning(access), access.why || t("Le module ne dit pas à quoi sert cette adresse.")].filter(Boolean).join(" "),
+      onchange: (event) => set(at, event.target.checked ? [...get(at), access.host] : get(at).filter((other) => other !== access.host && other !== whole(access.host))),
     }, `${place(access)}${access.means.length === 1 ? ` · ${access.means[0]}` : ""}`)),
     field(at, t("Autres hôtes permis"), { placeholder: t("api.exemple.ca, serveur:8123"), hint: t("Séparés par des virgules.") }, extra));
 }
@@ -566,7 +630,9 @@ function wishes(manifest, entry) {
     manifest.media?.open && wish("play", t("à ouvrir des médias dans la page Média, quand tu le demandes")),
     manifest.media?.source && wish("music", t("à proposer des médias : {title}", manifest.media.source)),
     (settings.some(({ kind }) => kind === "url") || lists.some(({ fields }) => fields.some(({ kind }) => kind === "url"))) && wish("globe", t("à joindre l’adresse que tu saisiras")),
-    manifest.database && wish("cubes", t("à garder des données sur l’appareil, {storage} Mo au plus", { storage: entry.storage })),
+    keeps(manifest) && wish("cubes", t("à garder des données sur l’appareil, {storage} Mo au plus", { storage: entry.storage })),
+    ...["location", "credentials", "background"].map((name) => [wishOf(manifest, name), known.find((one) => one.name === name)]).filter(([asked]) => asked)
+      .map(([{ why, optional }, { title }]) => { const notes = [why, optional && t("facultatif")].filter(Boolean).join(", "); return wish("lock", notes ? `${title.toLowerCase()} (${notes})` : title.toLowerCase()); }),
     channels.length > 0 && wish("comments", t("à t’envoyer des notifications : {names}", { names: channels.map((item) => item.title || item.name).join(", ") })),
     wish("wrench", tools.length ? tn(tools.length, "à offrir {n} outil à l’assistant : {names}", "à offrir {n} outils à l’assistant : {names}", { names: tools.map((item) => item.title || item.name).join(", ") }) : t("aucun outil")),
   ].filter(Boolean));
@@ -595,7 +661,7 @@ function detail(module, next, { remove, erase, install }) {
     const approve = () => {
       // Comme à l'écran, accepter une version permet les adresses qu'elle vient d'annoncer.
       // Rallumer la même garde celles que la personne a choisies.
-      if (entry.approved !== digest) entry.hosts = [...new Set([...entry.hosts, ...asked.map(({ host }) => host)])];
+      if (entry.approved !== digest) entry.hosts = [...new Set([...entry.hosts.filter((host) => !asked.some((access) => access.host.split(" ")[0] === host)), ...asked.map(({ host }) => host)])];
       entry.enabled = true;
       set([...at, "approved"], digest);
       draw();
@@ -620,8 +686,9 @@ function detail(module, next, { remove, erase, install }) {
       ...(state === "running" ? lists.map((item) => group(item.title, item.hint, list(id, item))) : []),
       tools.length > 0 && group(t("Outils"), t("Quand l’assistant les utilise."), tools.map((item) => tool(id, item, settings, draw))),
       channels.length > 0 && group(t("Notifications"), t("Ce qu’il advient de chacune."), channels.map((item) => channel(id, item, draw))),
+      manifest.permissions.length > 0 && group(t("Permissions"), t("Ce qu’il peut faire. Tu peux changer d’avis à tout moment."), manifest.permissions.map((wish) => { const { title, about } = known.find(({ name }) => name === wish.name); return permission(module, wish, title, about); })),
       hosts(id, asked),
-      manifest.database && storage(id, name, used, erase)];
+      keeps(manifest) && storage(id, name, used, erase)];
   });
 }
 

@@ -2,10 +2,12 @@ use std::collections::BTreeSet;
 
 use albertos_core::Error;
 use albertos_core::config::{Channel, ChannelMode, ToolMode};
-use albertos_core::reach::{Means, Rule, Width};
+use albertos_core::reach::{Means, Reach, Rule, Width};
 use albertos_i18n::tr;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use crate::permission::{Permission, Wish};
 
 /// Un module trop bavard ralentit chaque demande : tous ses outils vont au modèle.
 const MAX_TOOLS: usize = 32;
@@ -63,21 +65,27 @@ enum AccessForm {
         host: String,
         #[serde(default)]
         why: String,
-        #[serde(default, rename = "for")]
-        means: BTreeSet<Means>,
     },
 }
 
 impl From<AccessForm> for Access {
     fn from(form: AccessForm) -> Self {
-        let (host, why, means) = match form {
-            AccessForm::Host(host) => (host, String::new(), BTreeSet::new()),
-            AccessForm::Full { host, why, means } => (host, why, means),
-        };
-        let host = Rule::write(&host, &means);
+        // Les moyens viennent de la permission où il est écrit.
+        match form {
+            AccessForm::Host(host) => Self::new(&host, String::new(), &BTreeSet::new()),
+            AccessForm::Full { host, why } => Self::new(&host, why, &BTreeSet::new()),
+        }
+    }
+}
+
+impl Access {
+    fn new(host: &str, why: String, means: &BTreeSet<Means>) -> Self {
+        let host = Rule::write(host, means);
         let rule = Rule::parse(&host);
         Self {
-            means: rule.as_ref().map_or(means, |rule| rule.means().clone()),
+            means: rule
+                .as_ref()
+                .map_or_else(|| means.clone(), |rule| rule.means().clone()),
             width: rule.map(|rule| rule.width()),
             host,
             why,
@@ -318,8 +326,11 @@ pub struct Manifest {
     /// Réglages à saisir.
     #[serde(default)]
     pub settings: Vec<Setting>,
-    /// Hôtes à approuver.
+    /// Tout ce qu'il demande, avec ses raisons.
     #[serde(default)]
+    pub permissions: Vec<Wish>,
+    /// Hôtes à approuver : ceux de ses permissions, réunis par [`Manifest::parse`].
+    #[serde(default, skip_deserializing)]
     pub hosts: Vec<Access>,
     /// Secondes entre deux rafraîchissements de la tuile.
     #[serde(default = "default_refresh")]
@@ -327,9 +338,6 @@ pub struct Manifest {
     /// Outils offerts au modèle.
     #[serde(default)]
     pub tools: Vec<Tool>,
-    /// Vrai si le module garde des données dans sa base privée.
-    #[serde(default)]
-    pub database: bool,
     /// Vrai si le module veut les couleurs du thème ; il est alors relancé quand il change.
     #[serde(default)]
     pub theme: bool,
@@ -350,12 +358,16 @@ fn default_refresh() -> u64 {
 
 impl Manifest {
     /// Lit une description et garde ses textes en `language`.
-    pub(crate) fn parse(json: &str, language: &str) -> Result<Self, Error> {
+    ///
+    /// # Errors
+    ///
+    /// Échoue si elle est illisible, incomplète, ou se sert de ce qu'elle ne demande pas.
+    pub fn parse(json: &str, language: &str) -> Result<Self, Error> {
         let unreadable =
             |error| Error::tool(tr!("description du module illisible")).with_source(error);
         let mut described: Value = serde_json::from_str(json).map_err(unreadable)?;
         choose(&mut described, language);
-        let manifest: Self = serde_json::from_value(described).map_err(unreadable)?;
+        let mut manifest: Self = serde_json::from_value(described).map_err(unreadable)?;
         if manifest.name.trim().is_empty() || manifest.tools.len() > MAX_TOOLS {
             return Err(Error::tool(tr!("module sans nom, ou avec trop d'outils")));
         }
@@ -393,18 +405,106 @@ impl Manifest {
                 )));
             }
         }
+        manifest.check_permissions()?;
+        manifest.hosts = manifest.gather();
         Ok(manifest)
     }
 
-    /// Vrai si cette version ne demande rien que `old` ne demandait déjà : ni adresse, ni
-    /// base, ni sorte de notification, ni outil, et aucun outil plus libre qu'avant.
+    /// Permission demandée, avec sa raison.
+    #[must_use]
+    pub fn wish(&self, permission: Permission) -> Option<&Wish> {
+        self.permissions.iter().find(|wish| wish.name == permission)
+    }
+
+    /// Vrai si le module garde quelque chose sur l'appareil.
+    #[must_use]
+    pub fn keeps(&self) -> bool {
+        self.wish(Permission::Database)
+            .or_else(|| self.wish(Permission::Files))
+            .is_some()
+    }
+
+    /// Un module qui oublie de demander ce dont il se sert échouerait plus tard, sans que son
+    /// auteur sache pourquoi.
+    fn check_permissions(&self) -> Result<(), Error> {
+        let mut seen = BTreeSet::new();
+        for wish in &self.permissions {
+            if !seen.insert(wish.name) {
+                return Err(Error::tool(tr!(
+                    "permission demandée deux fois : {name}",
+                    name = wish.name.name()
+                )));
+            }
+            if wish.name.means().is_none() && !wish.hosts.is_empty() {
+                return Err(Error::tool(tr!(
+                    "la permission {name} n’a pas d’adresses",
+                    name = wish.name.name()
+                )));
+            }
+        }
+        let mut needed = Vec::new();
+        if !self.channels.is_empty() {
+            needed.push(Permission::Notifications);
+        }
+        if self.media.open || self.media.source.is_some() {
+            needed.push(Permission::Media);
+        }
+        match needed.into_iter().find(|name| !seen.contains(name)) {
+            Some(missing) => Err(Error::tool(tr!(
+                "ce module se sert de {name} sans demander cette permission",
+                name = missing.name()
+            ))),
+            None => Ok(()),
+        }
+    }
+
+    /// Adresses de toutes les permissions. La même, demandée par `http` et `websocket`, n'en
+    /// fait qu'une : la personne la permet d'un geste.
+    fn gather(&self) -> Vec<Access> {
+        let mut hosts: Vec<Access> = Vec::new();
+        for wish in &self.permissions {
+            let Some(means) = wish.name.means() else {
+                continue;
+            };
+            for access in &wish.hosts {
+                let place = access.host.split_whitespace().next().unwrap_or_default();
+                let why = match access.why.as_str() {
+                    "" => &wish.why,
+                    why => why,
+                };
+                let same = hosts.iter_mut().find(|known| {
+                    means != Means::Media
+                        && !known.means.contains(&Means::Media)
+                        && known.host.split_whitespace().next() == Some(place)
+                });
+                match same {
+                    Some(known) => {
+                        let mut all = known.means.clone();
+                        all.insert(means);
+                        *known = Access::new(place, known.why.clone(), &all);
+                    }
+                    None => hosts.push(Access::new(place, why.to_owned(), &[means].into())),
+                }
+            }
+        }
+        hosts
+    }
+
+    /// Vrai si cette version ne demande rien que `old` ne demandait déjà : ni permission, ni
+    /// adresse, ni sorte de notification, ni outil, et aucun outil plus libre qu'avant.
     #[must_use]
     pub fn asks_no_more_than(&self, old: &Self) -> bool {
         let is_url = |setting: &&Setting| setting.kind == SettingKind::Url;
+        // Celle dont le module se passait devient nécessaire : la refuser l'arrêterait.
+        let permissions = self.permissions.iter().all(|wish| {
+            old.wish(wish.name)
+                .is_some_and(|known| known.level >= wish.level && known.optional <= wish.optional)
+        });
+        let known = Reach::new(old.hosts.iter().map(|access| &access.host));
         let hosts = self
             .hosts
             .iter()
-            .all(|access| old.hosts.iter().any(|known| known.host == access.host));
+            .all(|access| Rule::parse(&access.host).is_none_or(|rule| known.covers(&rule)));
         let addresses = self.settings.iter().filter(is_url).all(|setting| {
             let mut known = old.settings.iter().filter(is_url);
             known.any(|known| known.key == setting.key)
@@ -418,9 +518,21 @@ impl Manifest {
                 known.name == tool.name && known.mode == tool.mode && known.acts == tool.acts
             })
         });
-        let database = old.database || !self.database;
         let media = (old.media.open || !self.media.open)
             && (old.media.source.is_some() || self.media.source.is_none());
+        // Un secret devenu un simple texte lui serait donné en clair.
+        let secrets = |manifest: &Self| -> BTreeSet<String> {
+            let settings = manifest.settings.iter();
+            let settings = settings.filter(|setting| setting.kind == SettingKind::Secret);
+            settings.map(|setting| setting.key.clone()).collect()
+        };
+        let kept = secrets(self);
+        let mut shown = self
+            .settings
+            .iter()
+            .filter(|item| !kept.contains(&item.key));
+        let before = secrets(old);
+        let secrets = !shown.any(|setting| before.contains(&setting.key));
         // Une adresse saisie dans une liste permet son hôte, elle aussi.
         let links = |manifest: &Self| -> Vec<(String, Link)> {
             let settings = manifest.settings.iter().filter(is_url);
@@ -436,7 +548,7 @@ impl Manifest {
         };
         let known = links(old);
         let links = links(self).iter().all(|link| known.contains(link));
-        hosts && addresses && channels && tools && database && media && links
+        permissions && secrets && hosts && addresses && channels && tools && media && links
     }
 
     /// Titres des outils, tels que la personne les lit.
@@ -548,8 +660,13 @@ mod tests {
             r#"{"name":" "}"#,
             r#"{"name":"A","tools":[{"name":"é","description":"","parameters":{}}]}"#,
             r#"{"name":"A","tools":[{"name":"a","description":"","parameters":1}]}"#,
-            r#"{"name":"A","channels":[{"name":"mes événements"}]}"#,
+            r#"{"name":"A","permissions":[{"name":"notifications"}],"channels":[{"name":"mes événements"}]}"#,
             r#"{"name":"A","id":"meteo"}"#,
+            r#"{"name":"A","permissions":[{"name":"licorne"}]}"#,
+            r#"{"name":"A","permissions":[{"name":"files"},{"name":"files"}]}"#,
+            r#"{"name":"A","permissions":[{"name":"files","hosts":["a.ca"]}]}"#,
+            r#"{"name":"A","channels":[{"name":"infos"}]}"#,
+            r#"{"name":"A","media":{"open":true}}"#,
         ] {
             assert!(Manifest::parse(json, "fr").unwrap_err().is_tool(), "{json}");
         }
@@ -561,7 +678,8 @@ mod tests {
             let json = format!(r#"{{"name":"A","version":"2"{more}}}"#);
             Manifest::parse(&json, "fr").unwrap()
         };
-        let full = r#","database":true,"hosts":[{"host":"a.ca"}],
+        let full = r#","permissions":[{"name":"database"},{"name":"location"},{"name":"notifications"},
+                {"name":"http","hosts":["a.ca"]}],
             "settings":[{"key":"url","label":"U","kind":"url"},{"key":"ville","label":"V"}],
             "channels":[{"name":"c"}],
             "tools":[{"name":"t","description":"","parameters":{},"mode":"ask"}]"#;
@@ -571,17 +689,50 @@ mod tests {
         assert!(read("").asks_no_more_than(&old));
         assert!(read(r#","settings":[{"key":"pays","label":"P"}]"#).asks_no_more_than(&old));
         for more in [
-            r#","hosts":[{"host":"b.ca"}]"#,
+            r#","permissions":[{"name":"http","hosts":["b.ca"]}]"#,
+            r#","permissions":[{"name":"files"}]"#,
+            r#","permissions":[{"name":"location","level":"exact"}]"#,
+            r#","permissions":[{"name":"websocket","hosts":["a.ca"]}]"#,
             r#","settings":[{"key":"autre","label":"U","kind":"url"}]"#,
             r#","settings":[{"key":"ville","label":"V","kind":"url"}]"#,
-            r#","channels":[{"name":"d"}]"#,
+            r#","permissions":[{"name":"notifications"}],"channels":[{"name":"d"}]"#,
             r#","tools":[{"name":"u","description":"","parameters":{}}]"#,
             r#","tools":[{"name":"t","description":"","parameters":{}}]"#,
             r#","tools":[{"name":"t","description":"","parameters":{},"mode":"ask","acts":true}]"#,
         ] {
             assert!(!read(more).asks_no_more_than(&old), "{more}");
         }
-        assert!(!read(r#","database":true"#).asks_no_more_than(&read("")));
+        let secret = read(r#","settings":[{"key":"cle","label":"C","kind":"secret"}]"#);
+        let shown = read(r#","settings":[{"key":"cle","label":"C"}]"#);
+        assert!(!shown.asks_no_more_than(&secret));
+        assert!(secret.asks_no_more_than(&shown));
+        let optional = read(r#","permissions":[{"name":"files","optional":true}]"#);
+        let needed = read(r#","permissions":[{"name":"files"}]"#);
+        assert!(!needed.asks_no_more_than(&optional));
+        assert!(optional.asks_no_more_than(&needed));
+    }
+
+    #[test]
+    fn reunit_les_adresses_des_permissions() {
+        let json = r#"{"name":"A","permissions":[
+            {"name":"http","why":"Lire","hosts":["a.ca",{"host":"b.ca","why":"Images"}]},
+            {"name":"websocket","hosts":["a.ca"]},
+            {"name":"media","hosts":["a.ca","https://*"]}]}"#;
+        let hosts = Manifest::parse(json, "fr").unwrap().hosts;
+        let read: Vec<_> = hosts
+            .iter()
+            .map(|access| (access.host.as_str(), access.why.as_str()))
+            .collect();
+        // Sans moyen nommé, « a.ca » reste la règle que la personne a déjà acceptée.
+        assert_eq!(
+            read,
+            [
+                ("a.ca", "Lire"),
+                ("b.ca http", "Images"),
+                ("a.ca media", ""),
+                ("https://* media", "")
+            ]
+        );
     }
 
     #[test]

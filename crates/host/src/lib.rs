@@ -14,11 +14,13 @@
 
 mod bindings;
 mod contract;
+mod files;
 mod instance;
+mod keyring;
 mod manifest;
 mod modules;
 mod network;
-#[cfg_attr(not(test), expect(dead_code, reason = "branché avec la v1.beta3"))]
+mod permission;
 mod seal;
 mod sources;
 mod storage;
@@ -28,10 +30,14 @@ mod worker;
 pub use contract::{Contract, Support};
 #[doc(inline)]
 pub use instance::Limits;
+pub use keyring::Wanting;
 #[doc(inline)]
 pub use manifest::{
     Access, Choice, Field, FieldKind, List, Manifest, Setting, SettingKind, Tool, Topic,
 };
+#[doc(inline)]
 pub use modules::{Edited, Gesture};
 #[doc(inline)]
 pub use modules::{Installed, Modules, State, Status, digest, host_of};
+#[doc(inline)]
+pub use permission::{Level, Permission, Wish};

@@ -18,7 +18,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use bindings::albertos::module::http::Response;
 use bindings::albertos::module::notifications;
-use bindings::exports::albertos::module::guest::{Guest, Reply};
+use bindings::exports::albertos::module::guest::{Guest, Outcome, Reply};
 use serde_json::{Value, json};
 
 /// Image de la sonnette, dessinée pour la démonstration.
@@ -125,6 +125,7 @@ impl Guest for Demo {
             "version": env!("CARGO_PKG_VERSION"),
             "description": "Maison imaginaire qui montre chaque widget et chaque réponse.",
             "refresh_seconds": 60,
+            "permissions": [{ "name": "notifications", "why": "Montrer chaque sorte de notification" }],
             "channels": [
                 { "name": "courriel", "title": "Courriels", "description": "À chaque nouveau message.",
                   "prompt": "Dis-moi en une phrase si je dois répondre ou agir. Ignore les publicités." },
@@ -329,6 +330,22 @@ impl Guest for Demo {
 
     fn on_response(_request: u32, _answer: Result<Response, String>) -> bool {
         false
+    }
+
+    fn on_permission(_name: String, _granted: bool) -> bool {
+        false
+    }
+
+    fn on_credential(_need: String, _credential: Option<String>) -> bool {
+        false
+    }
+
+    fn on_task(_task: u32, _outcome: Outcome, _answer: String) -> bool {
+        false
+    }
+
+    fn run(_name: String, _args: String) -> Result<String, String> {
+        Err("rien à faire".to_owned())
     }
 }
 

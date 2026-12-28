@@ -185,6 +185,18 @@ pub const MENU: [Section; 7] = [
                 mark!("outils, permissions, adresses, jeton, retirer"),
             ),
             page(
+                "permissions",
+                mark!("Permissions"),
+                "shield-check",
+                mark!("autoriser, refuser, position, fichiers, notifications, vie privée"),
+            ),
+            page(
+                "identifiants",
+                mark!("Identifiants"),
+                "key-round",
+                mark!("mot de passe, clé, jeton, compte, coffre"),
+            ),
+            page(
                 "magasin",
                 mark!("Magasin"),
                 "store",
@@ -227,12 +239,20 @@ pub const MENU: [Section; 7] = [
         id: "maison",
         name: mark!("Maison"),
         icon: "house",
-        pages: &[page(
-            "heure",
-            mark!("Date et heure"),
-            "clock",
-            mark!("fuseau horaire, horloge"),
-        )],
+        pages: &[
+            page(
+                "position",
+                mark!("Position"),
+                "map-pin",
+                mark!("ville, pays, latitude, longitude, où est la maison, météo"),
+            ),
+            page(
+                "heure",
+                mark!("Date et heure"),
+                "clock",
+                mark!("fuseau horaire, horloge"),
+            ),
+        ],
     },
     Section {
         id: "appareil",

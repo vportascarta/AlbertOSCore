@@ -189,9 +189,8 @@ impl Network {
         method: &str,
         url: &str,
         headers: Vec<(String, String)>,
-        body: Option<String>,
+        body: Option<Vec<u8>>,
     ) -> Result<String, String> {
-        let body = body.map(String::into_bytes);
         let answer = self.fetch(method, url, headers, body).await?;
         let text = String::from_utf8_lossy(&answer.body).into_owned();
         if (200..300).contains(&answer.status) {

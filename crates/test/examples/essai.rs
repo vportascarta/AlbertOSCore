@@ -7,8 +7,11 @@ mod bindings {
 
 use std::cell::{Cell, RefCell};
 
-use bindings::albertos::module::{context, database, http, media, notifications, websocket};
-use bindings::exports::albertos::module::guest::{Guest, Reply};
+use bindings::albertos::module::{
+    context, credentials, database, files, http, location, log, media, notifications, websocket,
+};
+use bindings::exports::albertos::module::guest::{Guest, Outcome, Reply};
+use serde_json::{Value, json};
 
 thread_local! {
     static CONFIG: RefCell<String> = const { RefCell::new(String::new()) };
@@ -34,21 +37,70 @@ fn about() -> media::About {
     }
 }
 
-fn tool(name: &str) -> String {
-    format!(r#"{{"name":"{name}","description":"Essai","parameters":{{"type":"object"}}}}"#)
+fn needed(host: &str) -> credentials::Need {
+    credentials::Need {
+        name: "compte".to_owned(),
+        kind: credentials::Kind::Login,
+        service: "Essai".to_owned(),
+        hosts: vec![host.to_owned()],
+        scopes: Vec::new(),
+        why: "Pour essayer".to_owned(),
+    }
+}
+
+/// Fait une requête avec un secret qu'il ne connaît pas, puis essaie de l'apprendre.
+fn carry(args: &str) -> Result<String, String> {
+    let args: Value = serde_json::from_str(args).map_err(|error| error.to_string())?;
+    let word = |key: &str| args[key].as_str().unwrap_or_default().to_owned();
+    let form = match word("form").as_str() {
+        "basic" => credentials::Form::Basic,
+        "url" => credentials::Form::Url,
+        _ => credentials::Form::Plain,
+    };
+    let mark = credentials::marker(&word("id"), credentials::Part::Secret, form);
+    let mark = mark.map_err(|error| format!("{error:?}"))?;
+    log::write(&mark);
+    let headers = [("authorization".to_owned(), format!("Bearer {mark}"))];
+    http::request("GET", &word("url").replace("MARQUE", &mark), &headers, None)
 }
 
 impl Guest for Essai {
     fn describe() -> String {
         let tools = [
             "compte", "config", "http", "ws", "boucle", "memoire", "panique", "fichier", "notifie",
-            "sql", "lot", "connait", "octets", "attend", "image", "ouvre", "annonce",
+            "sql", "lot", "connait", "octets", "attend", "image", "ouvre", "annonce", "permission",
+            "range", "lieu", "demande", "porte", "rend",
         ]
-        .map(tool)
-        .join(",");
-        format!(
-            r#"{{"id":"albertos.essai","name":{{"fr":"Essai","en":"Trial"}},"settings":[{{"key":"mot","label":"Mot","default":"défaut"}},{{"key":"source","label":"Source","kind":"url"}}],"database":true,"theme":true,"lists":[{{"name":"mots","title":"Mots","fields":[{{"key":"mot","label":"Mot"}}]}},{{"name":"lieux","title":"Lieux","fields":[{{"key":"url","label":"Adresse","kind":"url","for":["http","media"],"ports":"all"}},{{"key":"pass","label":"Mot de passe","kind":"secret"}}]}}],"media":{{"open":true,"source":{{"title":"Essai","search":true}}}},"channels":[{{"name":"infos"}}],"tools":[{tools}]}}"#
-        )
+        .map(|name| {
+            json!({ "name": name, "description": "Essai", "parameters": { "type": "object" } })
+        });
+        json!({
+            "id": "albertos.essai",
+            "name": { "fr": "Essai", "en": "Trial" },
+            "permissions": [
+                { "name": "http" }, { "name": "websocket" }, { "name": "media" },
+                { "name": "notifications" }, { "name": "database" }, { "name": "files" },
+                { "name": "location", "level": "exact", "optional": true, "why": "Savoir où" },
+                { "name": "credentials", "optional": true },
+            ],
+            "settings": [
+                { "key": "mot", "label": "Mot", "default": "défaut" },
+                { "key": "source", "label": "Source", "kind": "url" },
+                { "key": "cle", "label": "Clé", "kind": "secret" },
+            ],
+            "theme": true,
+            "lists": [
+                { "name": "mots", "title": "Mots", "fields": [{ "key": "mot", "label": "Mot" }] },
+                { "name": "lieux", "title": "Lieux", "fields": [
+                    { "key": "url", "label": "Adresse", "kind": "url", "for": ["http", "media"], "ports": "all" },
+                    { "key": "pass", "label": "Mot de passe", "kind": "secret" },
+                ] },
+            ],
+            "media": { "open": true, "source": { "title": "Essai", "search": true } },
+            "channels": [{ "name": "infos" }],
+            "tools": tools,
+        })
+        .to_string()
     }
 
     fn configure(config: String) -> Result<(), String> {
@@ -59,6 +111,10 @@ impl Guest for Essai {
         Ok(())
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "un outil par limite, l'un après l'autre"
+    )]
     fn call(tool: String, args: String) -> Result<Reply, String> {
         let summary = match tool.as_str() {
             "@mots/list" => r#"[{"id":"1","title":"Un"}]"#.to_owned(),
@@ -71,8 +127,14 @@ impl Guest for Essai {
                     .split(r#""url":""#)
                     .nth(1)
                     .and_then(|rest| rest.split('"').next());
-                let answer = http::request("GET", url.unwrap_or_default(), &[], None)?;
-                format!(r#"{{"note":"{answer}"}}"#)
+                let given: Value = serde_json::from_str(&args).unwrap_or_default();
+                let pass = given["values"]["pass"].as_str().unwrap_or_default();
+                let mark =
+                    credentials::marker(pass, credentials::Part::Secret, credentials::Form::Plain);
+                let mark = mark.map_err(|error| format!("{error:?}"))?;
+                let headers = [("x-pass".to_owned(), mark)];
+                let answer = http::request("GET", url.unwrap_or_default(), &headers, None)?;
+                json!({ "note": answer, "vu": pass }).to_string()
             }
             "@lieux/save" => r#"{"id":"7"}"#.to_owned(),
             "@lieux/delete" => "{}".to_owned(),
@@ -152,6 +214,27 @@ impl Guest for Essai {
                 format!("{} {kind:?} {:?} {}", got.status, got.body, sent.status)
             }
             "connait" => context::supports(args.trim_matches('"')).to_string(),
+            "permission" => format!("{:?}", context::permission(args.trim_matches('"'))),
+            "range" => {
+                let name = args.trim_matches('"');
+                let kept = files::write(name, b"abc").and_then(|()| files::read(name));
+                let kept = kept.map_err(|error| format!("{error:?}"))?;
+                format!("{} {:?}", kept.len(), files::list())
+            }
+            "lieu" => match location::current() {
+                Ok(place) => format!(
+                    "{} {} {} {}",
+                    place.latitude, place.longitude, place.name, place.exact
+                ),
+                Err(error) => return Err(format!("{error:?}")),
+            },
+            "demande" => credentials::request(&needed(args.trim_matches('"')))
+                .map_err(|error| format!("{error:?}"))?,
+            "porte" => carry(&args)?,
+            "rend" => {
+                let ids = credentials::granted().into_iter().map(|known| known.id);
+                ids.collect::<Vec<_>>().join(" ")
+            }
             "panique" => panic!("volontaire"),
             "fichier" => std::fs::read_to_string("/etc/passwd").map_err(|e| e.to_string())?,
             _ => return Err("inconnu".to_owned()),
@@ -201,6 +284,27 @@ impl Guest for Essai {
             Err(error) => format!("échec {request} {error}"),
         });
         true
+    }
+
+    fn on_permission(name: String, granted: bool) -> bool {
+        HEARD.set(format!("{name} {granted}"));
+        true
+    }
+
+    fn on_credential(need: String, credential: Option<String>) -> bool {
+        HEARD.set(format!(
+            "{need} {}",
+            credential.as_deref().unwrap_or("rien")
+        ));
+        true
+    }
+
+    fn on_task(_task: u32, _outcome: Outcome, _answer: String) -> bool {
+        false
+    }
+
+    fn run(_name: String, _args: String) -> Result<String, String> {
+        Err("rien à faire".to_owned())
     }
 }
 

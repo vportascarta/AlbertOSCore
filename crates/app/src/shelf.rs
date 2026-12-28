@@ -7,8 +7,10 @@ use albertos_admin::Backend;
 use albertos_admin::store::Offered;
 use albertos_core::Error;
 use albertos_core::config::Module as Settings;
-use albertos_core::reach::{Means, Width};
-use albertos_host::{Access, Contract, FieldKind, Manifest, SettingKind, Status, Support};
+use albertos_core::reach::{Means, Width, allows};
+use albertos_host::{
+    Access, Contract, FieldKind, Manifest, Permission, SettingKind, Status, Support,
+};
 use albertos_i18n::tr;
 
 use crate::control::Control;
@@ -137,7 +139,7 @@ pub fn asks(manifest: &Manifest, settings: &Settings) -> String {
     let (known, new): (Vec<_>, Vec<_>) = manifest
         .hosts
         .iter()
-        .partition(|access| settings.hosts.contains(&access.host));
+        .partition(|access| allows(&settings.hosts, &access.host));
     let listed = |hosts: &[&Access]| {
         let hosts = hosts.iter().map(|access| match access.why.as_str() {
             "" => place(access),
@@ -168,11 +170,28 @@ pub fn asks(manifest: &Manifest, settings: &Settings) -> String {
     {
         points.push(tr!("joindre l’adresse saisie dans ses réglages").to_owned());
     }
-    if manifest.database {
+    if manifest.keeps() {
         points.push(tr!(
             "garder des données sur l’appareil, {storage} Mo au plus",
             storage = settings.storage
         ));
+    }
+    let personal = [
+        Permission::Location,
+        Permission::Credentials,
+        Permission::Background,
+    ];
+    for wish in personal.iter().filter_map(|one| manifest.wish(*one)) {
+        // Elle ne s'accorde pas avec le module : il la demandera.
+        let later = wish.optional.then(|| tr!("facultatif").to_owned());
+        let why = Some(wish.why.clone()).filter(|why| !why.is_empty());
+        let notes: Vec<String> = why.into_iter().chain(later).collect();
+        let title = wish.name.title().to_lowercase();
+        points.push(if notes.is_empty() {
+            title
+        } else {
+            format!("{title} ({})", notes.join(", "))
+        });
     }
     if !manifest.channels.is_empty() {
         let names = manifest.channels.iter().map(|channel| {
@@ -246,6 +265,20 @@ fn numbers(version: &str) -> Vec<u32> {
     parts.filter_map(|part| part.parse().ok()).collect()
 }
 
+/// Permet les adresses `asked`. Une adresse permise en entier avant que chaque permission ait
+/// les siennes ne garde que ce qui est demandé maintenant.
+pub(crate) fn permit(hosts: &mut Vec<String>, asked: &[Access]) {
+    for access in asked {
+        let whole = access.host.split(' ').next().unwrap_or_default();
+        hosts.retain(|host| host != whole);
+    }
+    for access in asked {
+        if !hosts.contains(&access.host) {
+            hosts.push(access.host.clone());
+        }
+    }
+}
+
 /// Accepte le fichier d'empreinte `digest`, et permet les adresses qu'il demande.
 ///
 /// # Errors
@@ -258,25 +291,24 @@ pub fn accept(settings: &mut Settings, status: &Status, digest: &str) -> Result<
             "Ce module vient de changer : relis ce qu’il demande"
         )));
     };
-    for access in &manifest.hosts {
-        if !settings.hosts.contains(&access.host) {
-            settings.hosts.push(access.host.clone());
-        }
-    }
+    permit(&mut settings.hosts, &manifest.hosts);
     digest.clone_into(&mut settings.approved);
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use albertos_host::State as Condition;
 
     use super::*;
 
     fn status(id: &str, version: &str, digest: &str, contract: &str) -> Status {
         let described = format!(
-            r#"{{"id":"{id}","name":"Bus","version":"{version}","database":true,
-                "hosts":[{{"host":"a.ca","why":"Lire"}},{{"host":"b.ca"}}]}}"#
+            r#"{{"id":"{id}","name":"Bus","version":"{version}","permissions":[
+                {{"name":"http","hosts":[{{"host":"a.ca","why":"Lire"}},"b.ca"]}},
+                {{"name":"database"}}]}}"#
         );
         let contract = Contract::new(contract);
         let readable = contract.support == Support::Supported;
@@ -290,9 +322,10 @@ mod tests {
             },
             error: (!readable).then(|| "refusé".to_owned()),
             contract: Some(contract),
-            manifest: readable.then(|| serde_json::from_str(&described).unwrap()),
+            manifest: readable.then(|| Manifest::parse(&described, "fr").unwrap()),
             digest: digest.to_owned(),
             used: 0,
+            uses: BTreeMap::new(),
         }
     }
 
@@ -370,7 +403,7 @@ mod tests {
         assert_eq!(settings, approved("vieux"));
         accept(&mut settings, &new, "neuf").unwrap();
         assert_eq!(settings.approved, "neuf");
-        assert_eq!(settings.hosts, ["a.ca", "b.ca"]);
+        assert_eq!(settings.hosts, ["a.ca http", "b.ca http"]);
         accept(&mut Settings::default(), &new, "neuf").unwrap_err();
     }
 }

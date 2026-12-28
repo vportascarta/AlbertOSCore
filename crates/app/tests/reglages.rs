@@ -14,8 +14,10 @@ use albertos::view::View;
 use albertos::zoom;
 use albertos_admin::Backend;
 use albertos_core::Event;
-use albertos_core::config::{LlmKind, Secret};
+use albertos_core::config::{Consent, LlmKind, Secret};
+use albertos_core::tool::ToolProvider;
 use albertos_ui::{FormKind, Logic, MainWindow, Page, Section, State};
+use serde_json::{Value, json};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
@@ -25,7 +27,7 @@ use slint::{
 use tokio::sync::mpsc;
 
 /// Pages dessinées par l'écran ; les conversations ont la leur, à côté du visage.
-const SECTIONS: [Section; 22] = [
+const SECTIONS: [Section; 25] = [
     Section::Model,
     Section::Voice,
     Section::Talk,
@@ -38,10 +40,13 @@ const SECTIONS: [Section; 22] = [
     Section::Files,
     Section::Online,
     Section::Modules,
+    Section::Permissions,
+    Section::Credentials,
     Section::Store,
     Section::Notices,
     Section::Tasks,
     Section::Journal,
+    Section::Place,
     Section::Time,
     Section::Network,
     Section::Update,
@@ -207,6 +212,7 @@ fn chaque_page_de_reglages() {
     }
     modele(&bench);
     acces(&bench);
+    position(&bench);
     tailles(&bench);
 }
 
@@ -297,6 +303,28 @@ fn acces(bench: &Bench) {
     assert_eq!(code(), Secret::new("MAISON27"));
 }
 
+/// La position se saisit à la main, une valeur illisible ne change rien, et elle s'oublie.
+fn position(bench: &Bench) {
+    bench.open(Section::Place);
+    let known = || bench.control.config().position;
+    assert_eq!(known(), None);
+    bench.act("Latitude", "45,50884", 0);
+    bench.act("Longitude", "nord", 0);
+    bench.act("Longitude", "-73.58781", 0);
+    bench.act("Pays, en deux lettres", "ca", 0);
+    bench.act("Nom du lieu", "Montréal", 0);
+    let found = known().unwrap();
+    assert_eq!(
+        (found.place.as_str(), found.country.as_str()),
+        ("Montréal", "CA")
+    );
+    assert_eq!(f64::from(found.latitude).to_string(), "45.50884");
+    assert_eq!(f64::from(found.longitude).to_string(), "-73.58781");
+    bench.draw("place-montreal");
+    bench.act("Oublier la position", "", 1);
+    assert_eq!(known(), None);
+}
+
 /// Un module installé à l'écran : son accord, ses réglages, puis une de ses listes.
 #[test]
 #[ignore = "demande les modules compilés"]
@@ -352,6 +380,10 @@ fn un_module_se_regle_a_l_ecran() {
         bench.size(width, height);
         bench.draw("module");
     }
+    demandes(&bench, &id, &until);
+    bench.open(Section::Modules);
+    logic.invoke_open_module(0);
+    until("son retour", &|| shows("Un"));
     // Changer un élément : le module vérifie, puis refuse, et la page dit pourquoi.
     bench.act("Un", "", 2);
     assert!(shows("Mot") && !shows("Ses échanges"));
@@ -367,6 +399,68 @@ fn un_module_se_regle_a_l_ecran() {
     bench.act("Retirer ce module", "", 1);
     assert!(own().is_none());
     until("son départ", &|| state.get_modules().row_count() == 0);
+}
+
+/// Une permission demandée au premier besoin, puis un identifiant : la personne répond, et la
+/// page dit ce qu'il en est.
+fn demandes(bench: &Bench, id: &str, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
+    let modules = bench.control.modules();
+    let call = |tool: &str, args: Value| {
+        let name = format!("{id}__{tool}");
+        let done = tokio::runtime::Handle::current().block_on(modules.call(&name, &args));
+        done.map(|done| done.summary)
+    };
+    let press = |label: &str| {
+        let find = || {
+            let all = bench.control.alarms().list().into_iter();
+            let mut buttons = all.flat_map(|item| item.buttons);
+            buttons.find(|button| button.label == label)
+        };
+        until(label, &|| find().is_some());
+        let button = find().unwrap();
+        modules.action("albertos", &button.id);
+        bench.pass(50);
+        // Répondue, elle s'en va d'elle-même ; « Choisir » la laisse jusqu'à la réponse.
+        if label == "Autoriser" {
+            until("son retrait", &|| {
+                find().is_none_or(|other| other.id != button.id)
+            });
+        }
+    };
+    let state = bench.ui.global::<State>();
+    call("lieu", json!({})).unwrap_err();
+    press("Autoriser");
+    let own = || bench.control.config().modules[id].clone();
+    assert_eq!(own().permissions["location"], Consent::Granted);
+    bench.open(Section::Permissions);
+    bench.draw("permissions-module");
+
+    call("demande", json!("api.exemple")).unwrap_err();
+    press("Autoriser");
+    assert_eq!(own().permissions["credentials"], Consent::Granted);
+    call("demande", json!("api.exemple")).unwrap_err();
+    // Rien ne convient encore : la notification mène à la page.
+    press("Choisir ou ajouter");
+    assert_eq!(state.get_section(), Section::Credentials);
+    bench.draw("identifiants-demande");
+    bench.act("Essai : Essai", "", 1);
+    bench.act("Mot de passe", "secret-1", 0);
+    bench.act("", "", 1);
+    assert_eq!(bench.control.credentials().len(), 0, "sans compte");
+    bench.act("Compte", "léa", 0);
+    bench.draw("identifiants-saisie");
+    bench.act("", "", 1);
+    let kept = bench.control.credentials();
+    assert_eq!(kept[0].modules, [id]);
+    assert_eq!(kept[0].label, "léa");
+    until("le prêt", &|| {
+        call("demande", json!("api.exemple")).is_ok_and(|lent| lent == kept[0].id)
+    });
+    assert_eq!(bench.control.wanting().len(), 0);
+    bench.act("léa", "", 1);
+    bench.draw("identifiants-un");
+    bench.act("Supprimer cet identifiant", "", 1);
+    assert_eq!(bench.control.credentials().len(), 0);
 }
 
 /// Les réglages ont leur propre taille, et la page de repos retrouve la sienne.

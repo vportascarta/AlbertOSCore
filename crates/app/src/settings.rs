@@ -226,6 +226,9 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
         | Section::Files
         | Section::Online
         | Section::Modules
+        | Section::Permissions
+        | Section::Credentials
+        | Section::Place
         | Section::Store
         | Section::Tasks
         | Section::Talks

@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS media (
     source TEXT NOT NULL, item TEXT NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL,
     cover TEXT NOT NULL, kind TEXT NOT NULL,
     favorite INTEGER, opened INTEGER, position REAL, PRIMARY KEY (source, item)) STRICT;
+CREATE TABLE IF NOT EXISTS uses (
+    module TEXT NOT NULL, permission TEXT NOT NULL, time INTEGER NOT NULL,
+    PRIMARY KEY (module, permission)) STRICT;
 PRAGMA user_version = 2;
 ";
 
@@ -231,6 +234,47 @@ impl Database {
 
     fn lock(&self) -> MutexGuard<'_, Connection> {
         self.inner.connection()
+    }
+
+    /// Note que `module` vient de se servir de `permission`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn note_use(&self, module: &str, permission: &str, time: u64) -> Result<(), Error> {
+        self.lock()
+            .execute(
+                "INSERT OR REPLACE INTO uses (module, permission, time) VALUES (?, ?, ?)",
+                params![module, permission, signed(time)],
+            )
+            .map_err(failed)?;
+        Ok(())
+    }
+
+    /// Dernier usage de chaque permission : module, permission, moment.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn uses(&self) -> Result<Vec<(String, String, u64)>, Error> {
+        let connection = self.lock();
+        let mut query = connection
+            .prepare("SELECT module, permission, time FROM uses")
+            .map_err(failed)?;
+        let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?, number(row, 2)?)));
+        rows.and_then(Iterator::collect).map_err(failed)
+    }
+
+    /// Oublie les usages d'un module retiré.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn forget_uses(&self, module: &str) -> Result<(), Error> {
+        self.lock()
+            .execute("DELETE FROM uses WHERE module = ?", [module])
+            .map_err(failed)?;
+        Ok(())
     }
 
     pub(crate) fn add_entry(&self, entry: Entry) {

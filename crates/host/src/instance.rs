@@ -1,29 +1,38 @@
+use std::collections::HashMap;
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
 use albertos_core::journal::{Kind, Recorder};
 use albertos_core::media::{Picture, State};
-use albertos_core::reach::Reach;
+use albertos_core::reach::{Means, Reach, Rule};
 use albertos_core::reminder::{Button, Post, Reminders};
+use albertos_core::vault::{Kind as Sort, Need};
 use albertos_core::{Error, widget};
 use albertos_i18n::tr;
 use albertos_media::player::{About, Item};
 use albertos_media::source::Source;
 use albertos_media::studio::Studio;
+use serde_json::{Value, json};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
+use url::Url;
 use wasmtime::component::{Component, HasSelf, Linker, ResourceTable};
 use wasmtime::{Config, Engine, ResourceLimiter, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
 use crate::bindings::Module;
 use crate::bindings::albertos::module::{
-    context, database, http, log, media, notifications, websocket,
+    context, credentials, database, files, http, location, log, media, notifications, tasks,
+    websocket,
 };
 use crate::contract::Contract;
+use crate::files::{Failure as Unkept, Folder};
+use crate::keyring::{Keyring, Own, Refusal};
 use crate::manifest::Topic;
 use crate::modules::Wanted;
 use crate::network::{Fetched, Incoming, Network};
+use crate::permission::{Level, Permission, Rights, Standing, denied};
+use crate::seal::{Algorithm, Encoding, Form, Seals};
 use crate::storage::{self, Drawer};
 use crate::worker::Loan;
 
@@ -41,12 +50,14 @@ const TICK: Duration = Duration::from_millis(20);
 const MAX_LOG: usize = 1_000;
 /// Longueur de l'identifiant d'une notification.
 const MAX_ID: usize = 200;
-/// Interfaces offertes aux modules, pour `context.supports`.
 /// Image d'une notification, en octets.
 const MAX_IMAGE: usize = 1024 * 1024;
 /// Boutons d'une notification.
 const MAX_BUTTONS: usize = 3;
-const INTERFACES: [&str; 7] = [
+/// Droits et adresses d'un même besoin d'identifiant.
+const MAX_NEED: usize = 20;
+/// Interfaces offertes aux modules, pour `context.supports`.
+const INTERFACES: [&str; 10] = [
     "log",
     "http",
     "websocket",
@@ -54,6 +65,9 @@ const INTERFACES: [&str; 7] = [
     "database",
     "media",
     "context",
+    "files",
+    "location",
+    "credentials",
 ];
 
 /// Compte toute la mémoire d'un module : la limite de Wasmtime vaut pour chaque bloc,
@@ -117,9 +131,63 @@ struct Host {
     drawer: Option<Drawer>,
     /// Absent aussi quand l'appareil n'a pas de lecteur.
     stage: Option<Stage>,
+    /// Dossier du module.
+    folder: Option<Folder>,
+    /// Ce qu'il a le droit de faire ; absent pendant `describe`.
+    rights: Option<Rights>,
+    keyring: Option<Keyring>,
+    /// Secrets prêtés le temps d'un appel.
+    lent: Vec<Own>,
+    seals: Seals,
+    /// Adresse de chaque connexion ouverte : une marque n'y part que si elle lui est liée.
+    sockets: HashMap<u32, Url>,
     /// Vrai pendant un appel que la personne a demandé.
     asked: bool,
 }
+
+impl Host {
+    /// Demande à se servir d'une permission ; un refus est une réponse normale.
+    fn demand(&self, permission: Permission) -> Result<Level, String> {
+        match &self.rights {
+            Some(rights) => rights.demand(permission, self.asked),
+            None => Err(denied(tr!("module non approuvé"))),
+        }
+    }
+
+    /// Met les secrets à la place des marques, seulement vers leurs adresses.
+    fn unseal(&self, url: &str, headers: Headers, body: Option<Vec<u8>>) -> Result<Sent, String> {
+        let url = self.seals.open_address(url)?;
+        let target = Url::parse(&url).map_err(|error| tr!("adresse invalide : {error}", error))?;
+        let headers = headers
+            .into_iter()
+            .map(|(name, value)| Ok((name, self.seals.open(&value, &target)?)))
+            .collect::<Result<_, String>>()?;
+        let body = body
+            .map(|body| self.seals.open_bytes(body, &target))
+            .transpose()?;
+        Ok((url, headers, body))
+    }
+
+    /// Retire les secrets de ce qu'un serveur a répondu.
+    fn hide(&self, answer: Result<Fetched, String>) -> Result<Fetched, String> {
+        match answer {
+            Ok(answer) => Ok(Fetched {
+                status: answer.status,
+                headers: answer
+                    .headers
+                    .into_iter()
+                    .map(|(name, value)| (name, self.seals.hide(value)))
+                    .collect(),
+                body: self.seals.hide_bytes(answer.body),
+            }),
+            Err(error) => Err(self.seals.hide(error)),
+        }
+    }
+}
+
+type Headers = Vec<(String, String)>;
+/// Requête prête à partir : adresse, en-têtes et corps.
+type Sent = (String, Headers, Option<Vec<u8>>);
 
 /// Accès d'un module approuvé aux médias.
 #[derive(Debug, Clone)]
@@ -173,9 +241,11 @@ impl notifications::Host for Host {
         let (channel, id) = (&notification.channel, &notification.id);
         let summary = tr!("notification {channel}/{id}", channel, id);
         let detail = format!("{}\n{}", notification.title, notification.body);
-        let result = match &self.notifier {
-            Some(notifier) => notifier.post(notification).await,
-            None => Err(tr!("module non approuvé").to_owned()),
+        let allowed = self.demand(Permission::Notifications);
+        let result = match (&self.notifier, allowed) {
+            (Some(notifier), Ok(_)) => notifier.post(notification).await,
+            (_, Err(refused)) => Err(refused),
+            (None, _) => Err(tr!("module non approuvé").to_owned()),
         };
         let failed = result.is_err();
         let detail = match &result {
@@ -209,7 +279,19 @@ impl http::Host for Host {
     ) -> Result<String, String> {
         let start = Instant::now();
         let sent = body.clone().unwrap_or_default();
-        let result = self.network.request(&method, &url, headers, body).await;
+        let ready = self
+            .demand(Permission::Http)
+            .and_then(|_| self.unseal(&url, headers, body.map(String::into_bytes)));
+        let result = match ready {
+            Ok((url, headers, body)) => {
+                let result = self.network.request(&method, &url, headers, body).await;
+                match result {
+                    Ok(text) => Ok(self.seals.hide(text)),
+                    Err(error) => Err(self.seals.hide(error)),
+                }
+            }
+            Err(refused) => Err(refused),
+        };
         let (Ok(answer) | Err(answer)) = &result;
         // Les en-têtes portent souvent un jeton : la page ne les montre pas.
         let detail = if sent.is_empty() {
@@ -236,7 +318,16 @@ impl http::Host for Host {
     ) -> Result<http::Response, String> {
         let start = Instant::now();
         let sent = body.as_ref().map_or(0, Vec::len);
-        let result = self.network.fetch(&method, &url, headers, body).await;
+        let ready = self
+            .demand(Permission::Http)
+            .and_then(|_| self.unseal(&url, headers, body));
+        let result = match ready {
+            Ok((url, headers, body)) => {
+                let answer = self.network.fetch(&method, &url, headers, body).await;
+                self.hide(answer)
+            }
+            Err(refused) => Err(refused),
+        };
         // Des octets ne se lisent pas : leur nombre suffit au journal.
         let answer = match &result {
             Ok(answer) => tr!(
@@ -264,7 +355,10 @@ impl http::Host for Host {
         headers: Vec<(String, String)>,
         body: Option<Vec<u8>>,
     ) -> Result<u32, String> {
-        let result = self.network.start(&method, &url, headers, body);
+        let result = self
+            .demand(Permission::Http)
+            .and_then(|_| self.unseal(&url, headers, body))
+            .and_then(|(url, headers, body)| self.network.start(&method, &url, headers, body));
         let detail = match &result {
             Ok(request) => tr!("demande {request}, la réponse suivra", request),
             Err(error) => error.clone(),
@@ -307,7 +401,7 @@ impl media::Host for Host {
                 .await
                 .map_err(said)
         };
-        let result = result.await;
+        let result = result.await.map_err(|error: String| self.seals.hide(error));
         let detail = match &result {
             Ok(image) => tr!("image de {size} octets", size = image.len()),
             Err(error) => error.clone(),
@@ -331,7 +425,7 @@ impl media::Host for Host {
             let (stage, source) = ready?;
             stage.studio.decoder.probe(&source).await.map_err(said)
         };
-        let result = result.await;
+        let result = result.await.map_err(|error: String| self.seals.hide(error));
         let detail = result
             .as_ref()
             .map_or_else(Clone::clone, |info| info.codec.clone());
@@ -408,6 +502,35 @@ fn said(error: Error) -> String {
     error.message().to_owned()
 }
 
+fn is_sealed(url: &str, headers: &[(String, String)]) -> bool {
+    Seals::marks(url) || headers.iter().any(|(_, value)| Seals::marks(value))
+}
+
+/// Source permise par `reach`. Porteuse d'un secret, elle ne joint que son propre hôte : une
+/// redirection emmènerait ses en-têtes ailleurs.
+pub(crate) fn open_source(
+    url: &str,
+    headers: Headers,
+    reach: Reach,
+    sealed: bool,
+) -> Result<Source, Error> {
+    let source = Source::address(url, headers, reach)?;
+    match source {
+        Source::Address { url, headers, .. } if sealed => {
+            let host = url.host_str().unwrap_or_default();
+            let port = albertos_core::reach::usual_port(url.scheme());
+            let port = url.port().or(port).unwrap_or_default();
+            let only = Rule::write(&format!("{host}:{port}"), &[Means::Media].into());
+            Ok(Source::Address {
+                url,
+                headers,
+                reach: Reach::new([only]),
+            })
+        }
+        source => Ok(source),
+    }
+}
+
 /// Hôte d'une adresse, pour le journal : elle peut porter un mot de passe.
 fn place_of(url: &str) -> String {
     let url = url::Url::parse(url).ok();
@@ -422,14 +545,19 @@ impl Host {
     }
 
     fn source(&self, stream: media::Origin) -> Result<Source, String> {
+        self.demand(Permission::Media)?;
+        let sealed = is_sealed(&stream.url, &stream.headers);
+        let (url, headers, _) = self.unseal(&stream.url, stream.headers, None)?;
         let reach = self.network.media_reach();
-        Source::address(&stream.url, stream.headers, reach).map_err(said)
+        open_source(&url, headers, reach, sealed).map_err(said)
     }
 
     /// Couverture ; une mauvaise adresse ne doit pas empêcher le son.
     fn cover(&self, url: Option<&str>) -> Option<Source> {
         let url = url.filter(|url| !url.is_empty())?;
-        Source::address(url, Vec::new(), self.network.media_reach()).ok()
+        let opened = self.seals.open_address(url).ok()?;
+        let reach = self.network.media_reach();
+        open_source(&opened, Vec::new(), reach, Seals::marks(url)).ok()
     }
 
     fn open_media(&self, source: media::Origin, about: media::About) -> Result<u32, String> {
@@ -444,7 +572,11 @@ impl Host {
         let item = Item {
             source: self.source(source)?,
             cover: self.cover(about.cover.as_deref()),
-            cover_url: about.cover.unwrap_or_default(),
+            // Une marque ne vaudrait plus rien au prochain démarrage.
+            cover_url: about
+                .cover
+                .filter(|url| !Seals::marks(url))
+                .unwrap_or_default(),
             title: about.title,
             subtitle: about.subtitle,
             fallback: String::new(),
@@ -474,7 +606,19 @@ impl Host {
 impl websocket::Host for Host {
     async fn connect(&mut self, url: String) -> Result<u32, String> {
         let start = Instant::now();
-        let result = self.network.connect(&url).await;
+        let ready = self
+            .demand(Permission::Websocket)
+            .and_then(|_| self.unseal(&url, Vec::new(), None));
+        let result = match ready {
+            Ok((opened, ..)) => {
+                let result = self.network.connect(&opened).await;
+                if let (Ok(socket), Ok(url)) = (&result, Url::parse(&opened)) {
+                    self.sockets.insert(*socket, url);
+                }
+                result.map_err(|error| self.seals.hide(error))
+            }
+            Err(refused) => Err(refused),
+        };
         let detail = match &result {
             Ok(socket) => tr!("connexion {socket}", socket),
             Err(error) => error.clone(),
@@ -492,7 +636,13 @@ impl websocket::Host for Host {
     async fn send(&mut self, socket: u32, message: String) -> Result<(), String> {
         let summary = tr!("envoi sur la connexion {socket}", socket);
         let detail = message.clone();
-        let result = self.network.send(socket, message);
+        let result = self
+            .demand(Permission::Websocket)
+            .and_then(|_| match self.sockets.get(&socket) {
+                Some(url) => self.seals.open(&message, url),
+                None => Ok(message),
+            })
+            .and_then(|message| self.network.send(socket, message));
         let failed = result.is_err();
         self.recorder
             .record(Kind::Socket, &summary, &detail, failed, None);
@@ -507,6 +657,346 @@ impl websocket::Host for Host {
 impl context::Host for Host {
     async fn supports(&mut self, name: String) -> bool {
         INTERFACES.contains(&name.as_str()) || widget::KINDS.contains(&name.as_str())
+    }
+
+    async fn permission(&mut self, name: String) -> context::Access {
+        let permission = Permission::parse(&name);
+        let standing = self.rights.as_ref().zip(permission);
+        match standing.map(|(rights, permission)| rights.standing(permission)) {
+            Some(Standing::Granted(_)) => context::Access::Granted,
+            Some(Standing::Undecided) => context::Access::Undecided,
+            Some(Standing::Denied) | None => context::Access::Denied,
+        }
+    }
+
+    async fn serves(&mut self) -> context::Owner {
+        context::Owner::House
+    }
+}
+
+impl Host {
+    /// Travaille dans le dossier du module, hors des fils de tokio.
+    async fn ask_folder<T: Send + 'static>(
+        &mut self,
+        what: String,
+        work: impl FnOnce(Folder) -> Result<T, Unkept> + Send + 'static,
+    ) -> Result<T, files::Error> {
+        let start = Instant::now();
+        let allowed = self.demand(Permission::Files);
+        let (result, answer) = match (self.folder.clone(), allowed) {
+            (Some(folder), Ok(_)) => {
+                let done = tokio::task::spawn_blocking(move || work(folder)).await;
+                let done = done.unwrap_or_else(|error| Err(Unkept::Other(error.to_string())));
+                let answer = match &done {
+                    Ok(_) => String::new(),
+                    Err(Unkept::Full) => tr!("la place accordée au module est pleine").to_owned(),
+                    Err(Unkept::Missing) => tr!("fichier absent").to_owned(),
+                    Err(Unkept::Other(reason)) => reason.clone(),
+                };
+                (done.map_err(Into::into), answer)
+            }
+            (_, Err(refused)) => (Err(files::Error::Denied), refused),
+            (None, _) => (Err(files::Error::Denied), String::new()),
+        };
+        let duration = Some(start.elapsed());
+        self.recorder
+            .record(Kind::Database, &what, &answer, result.is_err(), duration);
+        result
+    }
+}
+
+impl From<Unkept> for files::Error {
+    fn from(failure: Unkept) -> Self {
+        match failure {
+            Unkept::Full => Self::Full,
+            Unkept::Missing => Self::Missing,
+            Unkept::Other(reason) => Self::Failed(reason),
+        }
+    }
+}
+
+impl files::Host for Host {
+    async fn list(&mut self) -> Result<Vec<files::Entry>, files::Error> {
+        let found = self.ask_folder(tr!("liste des fichiers").to_owned(), |folder| folder.list());
+        let entries = found.await?.into_iter();
+        Ok(entries
+            .map(|(name, size)| files::Entry { name, size })
+            .collect())
+    }
+
+    async fn write(&mut self, name: String, data: Vec<u8>) -> Result<(), files::Error> {
+        let what = tr!(
+            "écriture du fichier {name}, {size} octets",
+            name,
+            size = data.len()
+        );
+        self.ask_folder(what, move |folder| folder.write(&name, &data))
+            .await
+    }
+
+    async fn read(&mut self, name: String) -> Result<Vec<u8>, files::Error> {
+        let what = tr!("lecture du fichier {name}", name);
+        self.ask_folder(what, move |folder| folder.read(&name))
+            .await
+    }
+
+    async fn delete(&mut self, name: String) -> Result<(), files::Error> {
+        let what = tr!("suppression du fichier {name}", name);
+        self.ask_folder(what, move |folder| folder.delete(&name))
+            .await
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "le contrat rend toutes les fonctions asynchrones"
+)]
+impl location::Host for Host {
+    async fn current(&mut self) -> Result<location::Place, location::Error> {
+        let level = self.demand(Permission::Location);
+        let position = self.rights.as_ref().and_then(|rights| {
+            let wanted = rights.wanted.lock().unwrap_or_else(PoisonError::into_inner);
+            wanted.1.position.clone()
+        });
+        let result = match (level, position) {
+            (Err(_), _) => Err(location::Error::Denied),
+            (Ok(_), None) => Err(location::Error::Unknown),
+            (Ok(level), Some(position)) => {
+                let exact = level == Level::Exact;
+                let place = |degrees: albertos_core::config::Degrees| {
+                    f64::from(if exact { degrees } else { degrees.coarse() })
+                };
+                Ok(location::Place {
+                    latitude: place(position.latitude),
+                    longitude: place(position.longitude),
+                    country: position.country,
+                    name: position.place,
+                    exact,
+                })
+            }
+        };
+        // Le journal dit qu'elle est partie, pas où est la maison.
+        let answer = match &result {
+            Ok(place) if place.exact => tr!("position exacte donnée"),
+            Ok(_) => tr!("position approximative donnée"),
+            Err(location::Error::Denied) => tr!("position refusée"),
+            Err(location::Error::Unknown) => tr!("position non indiquée"),
+        };
+        self.recorder
+            .record(Kind::Log, answer, "", result.is_err(), None);
+        result
+    }
+}
+
+impl From<Refusal> for credentials::Error {
+    fn from(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::Denied => Self::Denied,
+            Refusal::Pending => Self::Pending,
+            Refusal::Unknown => Self::Unknown,
+            Refusal::Expired => Self::Expired,
+            Refusal::Failed(reason) => Self::Failed(reason),
+        }
+    }
+}
+
+impl From<Sort> for credentials::Kind {
+    fn from(kind: Sort) -> Self {
+        match kind {
+            Sort::Token => Self::Token,
+            Sort::Login => Self::Login,
+            Sort::Account => Self::Account,
+        }
+    }
+}
+
+impl Host {
+    /// Travaille avec le trousseau, hors des fils de tokio : le coffre est sur le disque.
+    async fn ask_keys<T: Send + 'static>(
+        &mut self,
+        work: impl FnOnce(Keyring) -> Result<T, Refusal> + Send + 'static,
+    ) -> Result<T, credentials::Error> {
+        let keyring = self.keyring.clone().ok_or(credentials::Error::Denied)?;
+        let done = tokio::task::spawn_blocking(move || work(keyring)).await;
+        done.unwrap_or_else(|error| Err(Refusal::Failed(error.to_string())))
+            .map_err(Into::into)
+    }
+
+    /// Fait une marque avec l'identifiant `id`. Ceux des réglages du module sont à lui ; ceux
+    /// du coffre demandent la permission.
+    async fn mark(
+        &mut self,
+        id: String,
+        make: impl FnOnce(&mut Seals, &crate::keyring::Found) -> Result<String, Error>,
+    ) -> Result<String, credentials::Error> {
+        let lent = self.lent.clone();
+        let own = self.keyring.iter().flat_map(|ring| &ring.own);
+        if !own.chain(&lent).any(|own| own.id == id) {
+            self.demand(Permission::Credentials)
+                .map_err(|_denied| credentials::Error::Denied)?;
+        }
+        let shown = id.clone();
+        let found = self.ask_keys(move |ring| ring.find(&id, &lent)).await;
+        let result = found.and_then(|found| {
+            make(&mut self.seals, &found)
+                .map_err(|error| credentials::Error::Failed(error.message().to_owned()))
+        });
+        if let Err(error) = &result {
+            let summary = tr!("identifiant {id}", id = shown);
+            self.recorder
+                .record(Kind::Log, &summary, &format!("{error:?}"), true, None);
+        }
+        result
+    }
+}
+
+impl credentials::Host for Host {
+    async fn request(&mut self, need: credentials::Need) -> Result<String, credentials::Error> {
+        self.demand(Permission::Credentials)
+            .map_err(|_denied| credentials::Error::Denied)?;
+        let bounded = |texts: &[String]| {
+            texts.len() <= MAX_NEED && texts.iter().all(|text| text.len() <= MAX_ID)
+        };
+        // Une étoile ne dit pas où le secret ira.
+        let named = |host: &String| {
+            Rule::parse(host).is_some_and(|rule| {
+                use albertos_core::reach::Width;
+                matches!(rule.width(), Width::Narrow | Width::Device)
+            })
+        };
+        if need.name.is_empty()
+            || need.hosts.is_empty()
+            || !need.hosts.iter().all(named)
+            || !bounded(&[need.name.clone(), need.service.clone()])
+            || !bounded(&need.hosts)
+            || !bounded(&need.scopes)
+        {
+            let wrong = tr!("besoin mal décrit : un nom, un service et des adresses précises");
+            return Err(credentials::Error::Failed(wrong.to_owned()));
+        }
+        let why: String = need.why.chars().take(MAX_LOG).collect();
+        let need = Need {
+            name: need.name,
+            kind: match need.kind {
+                credentials::Kind::Token => Sort::Token,
+                credentials::Kind::Login => Sort::Login,
+                credentials::Kind::Account => Sort::Account,
+            },
+            service: need.service,
+            hosts: need.hosts,
+            scopes: need.scopes,
+        };
+        let summary = tr!(
+            "demande d’un identifiant : {service}",
+            service = need.service
+        );
+        let gesture = self.asked;
+        let result = self
+            .ask_keys(move |ring| ring.request(need, why, gesture))
+            .await;
+        let detail = result
+            .as_ref()
+            .map_or_else(|error| format!("{error:?}"), Clone::clone);
+        self.recorder
+            .record(Kind::Log, &summary, &detail, false, None);
+        result
+    }
+
+    async fn granted(&mut self) -> Vec<credentials::Summary> {
+        let found = self.ask_keys(|ring| Ok(ring.granted())).await;
+        let found = found.unwrap_or_default().into_iter();
+        found
+            .map(|known| credentials::Summary {
+                id: known.id,
+                name: known.name,
+                kind: known.kind.into(),
+                service: known.service,
+                ready: known.ready,
+            })
+            .collect()
+    }
+
+    async fn marker(
+        &mut self,
+        credential: String,
+        part: credentials::Part,
+        form: credentials::Form,
+    ) -> Result<String, credentials::Error> {
+        self.mark(credential, move |seals, found| {
+            let (content, reach) = (&found.content, &found.reach);
+            let form = match form {
+                credentials::Form::Basic => {
+                    return seals.basic(&content.username, &content.secret, reach);
+                }
+                credentials::Form::Plain => Form::Plain,
+                credentials::Form::Url => Form::Url,
+                credentials::Form::Json => Form::Json,
+                credentials::Form::Xml => Form::Xml,
+            };
+            if part == credentials::Part::Username {
+                let name = albertos_core::config::Secret::new(content.username.as_str());
+                seals.seal(&name, form, reach)
+            } else {
+                seals.seal(&content.secret, form, reach)
+            }
+        })
+        .await
+    }
+
+    async fn digest(
+        &mut self,
+        credential: String,
+        algorithm: credentials::Algorithm,
+        before: Vec<u8>,
+        after: Vec<u8>,
+        encoding: credentials::Encoding,
+    ) -> Result<String, credentials::Error> {
+        let algorithm = match algorithm {
+            credentials::Algorithm::Sha1 => Algorithm::Sha1,
+            credentials::Algorithm::Sha256 => Algorithm::Sha256,
+            credentials::Algorithm::HmacSha1 => Algorithm::HmacSha1,
+            credentials::Algorithm::HmacSha256 => Algorithm::HmacSha256,
+        };
+        let encoding = match encoding {
+            credentials::Encoding::Hex => Encoding::Hex,
+            credentials::Encoding::Base64 => Encoding::Base64,
+        };
+        self.mark(credential, move |seals, found| {
+            let around = (before.as_slice(), after.as_slice());
+            let secret = &found.content.secret;
+            seals.digest(secret, algorithm, around, encoding, &found.reach)
+        })
+        .await
+    }
+
+    async fn release(&mut self, credential: String) -> Result<(), credentials::Error> {
+        self.demand(Permission::Credentials)
+            .map_err(|_denied| credentials::Error::Denied)?;
+        self.seals.retire();
+        self.ask_keys(move |ring| ring.release(&credential)).await
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "le contrat rend toutes les fonctions asynchrones"
+)]
+impl tasks::Host for Host {
+    async fn start(
+        &mut self,
+        _name: String,
+        _args: String,
+        _title: String,
+    ) -> Result<u32, tasks::Error> {
+        Err(tasks::Error::Denied)
+    }
+
+    async fn stop(&mut self, _task: u32) -> Result<(), tasks::Error> {
+        Err(tasks::Error::Denied)
+    }
+
+    async fn progress(&mut self, _part: Option<f32>, _message: String) -> bool {
+        true
     }
 }
 
@@ -559,11 +1049,13 @@ impl Host {
         show: impl FnOnce(&T) -> String,
     ) -> Result<T, database::Error> {
         let start = Instant::now();
-        let result = match self.drawer.clone() {
-            Some(drawer) => tokio::task::spawn_blocking(move || work(drawer))
+        let allowed = self.demand(Permission::Database);
+        let result = match (self.drawer.clone(), allowed) {
+            (Some(drawer), Ok(_)) => tokio::task::spawn_blocking(move || work(drawer))
                 .await
                 .unwrap_or_else(|error| Err(storage::Failure::Sql(error.to_string()))),
-            None => Err(storage::Failure::Forbidden(
+            (Some(_), Err(refused)) => Err(storage::Failure::Forbidden(refused)),
+            (None, _) => Err(storage::Failure::Forbidden(
                 tr!("ce module n’a pas demandé de base de données, ou n’est pas approuvé")
                     .to_owned(),
             )),
@@ -723,6 +1215,9 @@ pub(crate) struct Granted {
     pub(crate) notifier: Notifier,
     pub(crate) drawer: Option<Drawer>,
     pub(crate) stage: Option<Stage>,
+    pub(crate) folder: Folder,
+    pub(crate) rights: Rights,
+    pub(crate) keyring: Keyring,
 }
 
 /// Délais appliqués aux modules.
@@ -811,13 +1306,10 @@ impl Runtime {
         access: Option<Granted>,
     ) -> Result<(Instance, mpsc::Receiver<Incoming>), Error> {
         self.contract(component)?.check()?;
-        let (notifier, drawer, stage) = access.map_or((None, None, None), |granted| {
-            (Some(granted.notifier), granted.drawer, granted.stage)
-        });
         let (network, inbox) = Network::new(reach).map_err(|error| {
             Error::tool(tr!("réseau du module indisponible")).with_source(error)
         })?;
-        let host = Host {
+        let mut host = Host {
             name: name.to_owned(),
             recorder: recorder.clone(),
             // Contexte vide : ni fichiers, ni réseau, ni variables d'environnement.
@@ -825,11 +1317,25 @@ impl Runtime {
             table: ResourceTable::new(),
             limits: Budget { left: memory },
             network,
-            notifier,
-            drawer,
-            stage,
+            notifier: None,
+            drawer: None,
+            stage: None,
+            folder: None,
+            rights: None,
+            keyring: None,
+            lent: Vec::new(),
+            seals: Seals::default(),
+            sockets: HashMap::new(),
             asked: false,
         };
+        if let Some(granted) = access {
+            host.notifier = Some(granted.notifier);
+            host.drawer = granted.drawer;
+            host.stage = granted.stage;
+            host.folder = Some(granted.folder);
+            host.rights = Some(granted.rights);
+            host.keyring = Some(granted.keyring);
+        }
         let mut store = Store::new(&self.engine, host);
         store.limiter(|host| &mut host.limits);
         store.set_epoch_deadline(1);
@@ -856,6 +1362,9 @@ impl Runtime {
         Ok((instance, inbox))
     }
 }
+
+/// Question posée à une source de médias : ce qu'il faut pour jouer un élément.
+const RESOLVE: &str = "@media/resolve";
 
 /// Module en mémoire. Après une erreur [`Failure::Crash`], il faut le recréer.
 pub(crate) struct Instance {
@@ -923,10 +1432,12 @@ impl Instance {
     ) -> Result<Reply, Failure> {
         let start = Instant::now();
         let usual = self.recorder.clone();
-        self.recorder = usual.hiding(lent.secrets);
+        let secrets = lent.keys.iter().map(|own| own.secret.reveal().to_owned());
+        self.recorder = usual.hiding(secrets);
         self.store.data_mut().recorder = self.recorder.clone();
         self.store.data_mut().asked = asked;
         self.store.data_mut().network.lend(lent.reach);
+        self.store.data_mut().lent = lent.keys;
         let call = self
             .module
             .albertos_module_guest()
@@ -934,12 +1445,96 @@ impl Instance {
         let result = flatten(guard(self.limit, call).await);
         self.store.data_mut().asked = false;
         self.store.data_mut().network.lend(Reach::default());
+        self.store.data_mut().lent = Vec::new();
         let summary = tr!("outil {tool}", tool);
         self.note(Kind::Tool, &summary, args, start, &result, |reply| {
             format!("{}\n{}", reply.summary, reply.widgets)
         });
         self.store.data_mut().recorder = usual.clone();
         self.recorder = usual;
+        if tool == RESOLVE {
+            return result.and_then(|reply| self.unseal_media(reply));
+        }
+        result
+    }
+
+    /// Met les secrets dans ce qu'une source donne à jouer : cette réponse va au lecteur de
+    /// l'appareil, jamais au modèle ni au journal.
+    fn unseal_media(&self, reply: Reply) -> Result<Reply, Failure> {
+        fn open(host: &Host, value: &mut Value) -> Result<(), String> {
+            let url = value["url"].as_str().unwrap_or_default().to_owned();
+            let headers: Headers =
+                serde_json::from_value(value["headers"].clone()).unwrap_or_default();
+            // Un module ne dit pas lui-même qu'une adresse porte un secret.
+            let sealed = is_sealed(&url, &headers);
+            if let Some(fields) = value.as_object_mut() {
+                fields.insert("sealed".to_owned(), json!(sealed));
+            }
+            if sealed {
+                let (url, headers, _) = host.unseal(&url, headers, None)?;
+                value["url"] = json!(url);
+                value["headers"] = json!(headers);
+            }
+            Ok(())
+        }
+        // Illisible, l'appelant le dira.
+        let Ok(mut answer) = serde_json::from_str::<Value>(&reply.summary) else {
+            return Ok(reply);
+        };
+        let host = self.store.data();
+        let queue = answer["queue"].as_array_mut().into_iter().flatten();
+        let mut done = Ok(());
+        for track in queue {
+            done = done.and_then(|()| open(host, track));
+        }
+        done.and_then(|()| open(host, &mut answer))
+            .map_err(Failure::Refused)?;
+        Ok(Reply {
+            summary: answer.to_string(),
+            ..reply
+        })
+    }
+
+    /// Dit au module ce que la personne a répondu à une permission ; vrai si la tuile doit
+    /// changer.
+    pub(crate) async fn permitted(&mut self, name: &str, granted: bool) -> Result<bool, Failure> {
+        let start = Instant::now();
+        let call =
+            self.module
+                .albertos_module_guest()
+                .call_on_permission(&mut self.store, name, granted);
+        let result = guard(self.limit, call).await.map_err(Failure::Crash);
+        let summary = if granted {
+            tr!("permission {name} accordée", name)
+        } else {
+            tr!("permission {name} refusée", name)
+        };
+        self.note(Kind::Lifecycle, &summary, "", start, &result, |_| {
+            String::new()
+        });
+        result
+    }
+
+    /// Dit au module quel identifiant répond à un besoin, ou qu'il n'y en a plus.
+    pub(crate) async fn supplied(
+        &mut self,
+        need: &str,
+        credential: Option<String>,
+    ) -> Result<bool, Failure> {
+        let start = Instant::now();
+        // Celui d'avant a pu être retiré ou remplacé : ses marques ne valent plus rien.
+        self.store.data_mut().seals.retire();
+        let call = self.module.albertos_module_guest().call_on_credential(
+            &mut self.store,
+            need,
+            credential.as_ref(),
+        );
+        let result = guard(self.limit, call).await.map_err(Failure::Crash);
+        let summary = tr!("identifiant pour « {need} »", need);
+        let detail = credential.as_deref().unwrap_or_else(|| tr!("aucun"));
+        self.note(Kind::Lifecycle, &summary, detail, start, &result, |_| {
+            String::new()
+        });
         result
     }
 
@@ -975,9 +1570,13 @@ impl Instance {
         let start = Instant::now();
         let event = match event {
             Incoming::Response(request, answer) => {
+                let answer = self.store.data().hide(answer);
                 return self.respond(start, request, answer).await;
             }
-            event => event,
+            Incoming::Message(socket, text, room) => {
+                Incoming::Message(socket, self.store.data().seals.hide(text), room)
+            }
+            event @ Incoming::Closed(_) => event,
         };
         let (summary, sent, result) = match &event {
             Incoming::Response(..) => return Ok(false),
@@ -996,6 +1595,7 @@ impl Instance {
             }
             Incoming::Closed(socket) => {
                 self.store.data_mut().network.forget(*socket);
+                self.store.data_mut().sockets.remove(socket);
                 let call = self
                     .module
                     .albertos_module_guest()

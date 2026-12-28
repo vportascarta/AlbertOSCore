@@ -9,9 +9,12 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
 use wasmtime::component::Component;
 
+use crate::files::Folder;
 use crate::instance::{Failure, Granted, Instance, MAX_MEMORY, Notifier, Runtime, Stage};
+use crate::keyring::{Keyring, Own};
 use crate::manifest::Manifest;
 use crate::network::{Incoming, ready};
+use crate::permission::{Permission, Rights};
 use crate::storage::Drawer;
 
 /// Écart minimal entre deux tuiles : regroupe une rafale de changements d'état.
@@ -31,15 +34,15 @@ const QUEUE: usize = 16;
 pub(crate) struct Loan {
     /// Adresses qu'il peut joindre.
     pub(crate) reach: Reach,
-    /// Mots de passe à masquer dans le journal.
-    pub(crate) secrets: Vec<String>,
+    /// Mots de passe saisis : le module n'en reçoit que l'identifiant.
+    pub(crate) keys: Vec<Own>,
 }
 
 impl std::fmt::Debug for Loan {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Loan")
             .field("reach", &self.reach)
-            .field("secrets", &self.secrets.len())
+            .field("keys", &self.keys.len())
             .finish()
     }
 }
@@ -57,6 +60,10 @@ pub(crate) enum Request {
         reply: oneshot::Sender<Result<ToolOutput, Error>>,
     },
     Action(String),
+    /// La personne a répondu à une permission.
+    Permission(Permission, bool),
+    /// Un identifiant répond à un besoin, ou n'y répond plus.
+    Credential(String, Option<String>),
 }
 
 /// Ce qu'il faut pour lancer, et relancer, un module.
@@ -74,6 +81,9 @@ pub(crate) struct Program {
     pub(crate) drawer: Option<Drawer>,
     /// Médias de l'appareil, s'il en a.
     pub(crate) stage: Option<Stage>,
+    pub(crate) folder: Folder,
+    pub(crate) rights: Rights,
+    pub(crate) keyring: Keyring,
 }
 
 type Running = (Instance, mpsc::Receiver<Incoming>);
@@ -90,6 +100,9 @@ impl Program {
                 notifier: self.notifier.clone(),
                 drawer: self.drawer.clone(),
                 stage: self.stage.clone(),
+                folder: self.folder.clone(),
+                rights: self.rights.clone(),
+                keyring: self.keyring.clone(),
             }),
         );
         let (mut instance, inbox) = start.await?;
@@ -282,6 +295,14 @@ impl Worker {
                 drop(reply.send(answer));
                 outcome
             }
+            Request::Permission(permission, granted) => {
+                let changed = instance.permitted(permission.name(), granted).await;
+                self.told(changed)
+            }
+            Request::Credential(need, id) => {
+                let changed = instance.supplied(&need, id).await;
+                self.told(changed)
+            }
             Request::Action(id) => {
                 let result = instance.action(&id).await;
                 if let Err(failure) = &result {
@@ -301,6 +322,14 @@ impl Worker {
                 result
             }
         }
+    }
+
+    /// Avance la tuile si le module dit qu'elle doit changer.
+    fn told(&mut self, changed: Result<bool, Failure>) -> Result<(), Failure> {
+        if changed? {
+            self.soon();
+        }
+        Ok(())
     }
 
     fn emit(&self, event: Event) {

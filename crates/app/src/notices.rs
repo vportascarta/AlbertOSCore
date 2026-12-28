@@ -282,7 +282,7 @@ fn elapsed(left: u64, length: u64) -> f32 {
 }
 
 /// Ouvre la page de réglages où la mise à jour attend un accord.
-fn open(window: &MainWindow, section: Section) {
+pub(crate) fn open(window: &MainWindow, section: Section) {
     let state = window.global::<State>();
     state.set_shade(false);
     // Sur un petit écran, la page passe devant le menu.
@@ -411,6 +411,10 @@ fn connect_buttons(window: &MainWindow, control: &Control) {
             }
             let (id, control) = (item.id, control.clone());
             std::thread::spawn(move || {
+                // Une permission ou un identifiant répondus retirent eux-mêmes leur demande.
+                if control.alarms().list().iter().all(|item| item.id != id) {
+                    return;
+                }
                 if let Err(error) = control.alarms().act(id, Action::Dismiss) {
                     control.report(&error);
                 }

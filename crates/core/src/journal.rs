@@ -87,6 +87,12 @@ pub struct Journal {
 }
 
 impl Journal {
+    /// Base où il écrit, s'il en a une.
+    #[must_use]
+    pub fn database(&self) -> Option<&Database> {
+        self.database.as_ref()
+    }
+
     /// Reprend le journal et les conversations de `database`, puis y écrit la suite.
     #[must_use]
     pub fn open(database: Database) -> Self {

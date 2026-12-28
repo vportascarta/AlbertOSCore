@@ -4,6 +4,7 @@ import * as settings from "/settings.js";
 import { conversations } from "/conversations.js";
 import { hardware } from "/hardware.js";
 import { journal } from "/journal.js";
+import { credentials } from "/credentials.js";
 import { tasks } from "/tasks.js";
 
 translate(document.body);
@@ -26,11 +27,14 @@ const pages = {
   fichiers: { render: settings.files },
   complements: { render: settings.online },
   modules: { render: settings.modules, alone: true },
+  permissions: { render: settings.permissions },
+  identifiants: { render: credentials },
   magasin: { render: settings.store, alone: true },
   notifications: { render: settings.notices },
   taches: { render: tasks },
   conversations: { render: conversations, alone: true },
   journal: { render: journal, alone: true },
+  position: { render: settings.position },
   heure: { render: settings.time },
   reseau: { render: settings.network },
   "mises-a-jour": { render: settings.updates },
