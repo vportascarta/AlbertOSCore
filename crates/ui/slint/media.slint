@@ -707,7 +707,7 @@ export component MediaPage inherits VerticalLayout {
             }
             if State.media-open && !State.media-browsing: ActionButton {
                 joined: true;
-                intent: ButtonIntent.destructive-soft;
+                intent: ButtonIntent.destructive;
                 glyph: LucideIcons.square();
                 label: @tr("Arrêter");
                 activated => { Logic.media(MediaOrder.stop, 0); }

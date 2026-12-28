@@ -178,7 +178,7 @@ component Upcoming inherits Rectangle {
             alignment: center;
             KitIconButton {
                 control-size: ControlSize.comfortable;
-                intent: ButtonIntent.destructive-soft;
+                intent: ButtonIntent.destructive;
                 glyph: LucideIcons.trash();
                 accessible-name: @tr("Annuler : {}", root.notice.title);
                 activated => { Logic.notice(root.notice.id, NoticeAction.dismiss); }
