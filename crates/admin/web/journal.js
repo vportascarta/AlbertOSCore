@@ -34,14 +34,16 @@ export function journal(root, _argument, query) {
   };
 
   function draw(entry) {
+    // Un avertissement du programme n'est pas une panne : il se dit autrement.
+    const warned = entry.failed && entry.detail?.startsWith("WARN ");
     const line = [
       h("time", { class: "when" }, `${new Date(entry.time).toDateString() === new Date().toDateString() ? "" : `${date(entry.time)} `}${clock(entry.time)}`),
       h("span", { class: "from" }, entry.source), h("span", { class: "kind" }, KINDS[entry.kind] ?? entry.kind),
-      h("span", { class: "what" }, entry.failed && icon("circle-exclamation", { label: t("Échec") }), entry.summary),
+      h("span", { class: "what" }, warned ? icon("triangle-exclamation", { label: t("Avertissement") }) : entry.failed && icon("circle-exclamation", { label: t("Échec") }), entry.summary),
       h("span", { class: "long" }, entry.duration === null ? "" : duration(entry.duration)),
     ];
     const row = h("span", { class: "row" }, line);
-    const item = h("li", { hidden: !matches(entry), class: entry.failed ? "failed" : "" });
+    const item = h("li", { hidden: !matches(entry), class: warned ? "warned" : entry.failed ? "failed" : "" });
     item.append(entry.detail ? lazy(row, () => h("pre", { class: "text raw", tabindex: "0" }, pretty(entry.detail))) : h("div", { class: "plain" }, row));
     return item;
   }

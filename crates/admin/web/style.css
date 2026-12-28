@@ -138,6 +138,7 @@ progress { width: 100%; accent-color: var(--wa-color-brand-60); }
 .entries wa-details:not([open]) .what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .what wa-icon { margin-inline-end: var(--wa-space-2xs); }
 .failed .what { color: var(--wa-color-danger-on-quiet); }
+.warned .what { color: var(--wa-color-warning-on-quiet); }
 .long { text-align: end; }
 
 @media (hover: hover) {
