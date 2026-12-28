@@ -1,5 +1,6 @@
 import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitScrollArea, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
+import { Fade } from "fade.slint";
 import { Look } from "look.slint";
 import { Card, CardView } from "cards.slint";
 import { Grip, Swipe } from "controls.slint";
@@ -187,17 +188,6 @@ component Beside inherits Rectangle {
         glyph: root.by < 0 ? LucideIcons.chevron-left() : LucideIcons.chevron-right();
         ink: KitThemeContext.current.on-accent;
     }
-}
-
-// Bord où les widgets qui défilent se fondent dans l'écran, au lieu d'être coupés net.
-component Fade inherits Rectangle {
-    in property <angle> toward;
-    // Ce qui reste à voir de ce côté : au bout de la page, rien ne voile le dernier widget.
-    in property <length> hidden;
-    private property <color> canvas: KitThemeContext.current.canvas;
-    height: 32px;
-    opacity: clamp(root.hidden / self.height, 0, 1);
-    background: @linear-gradient(root.toward, root.canvas 0%, root.canvas.with-alpha(0) 100%);
 }
 
 // Page de repos : les widgets choisis, à la place qu'on leur a donnée.

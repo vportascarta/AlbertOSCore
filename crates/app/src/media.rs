@@ -3,13 +3,14 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use albertos_core::media::{Kind, Now, Order, Origin, Picture, Playing, State as Progress};
+use albertos_core::media::{
+    Kept, Kind, Line, Now, Order, Origin, Picture, Playing, State as Progress,
+};
 use albertos_i18n::tr;
 use albertos_media::catalog::{Catalog, Entry, Listing, Shop, kind_of};
-use albertos_media::shelf::Kept;
 use albertos_ui::{
-    Logic, MainWindow, MediaKind, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, Page,
-    State,
+    Logic, MainWindow, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource,
+    MediaStep, Page, State,
 };
 use slint::{
     Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel, Weak,
@@ -158,6 +159,7 @@ impl Desk {
             MediaOrder::Stop => Order::Stop,
             MediaOrder::Next => Order::Next,
             MediaOrder::Previous => Order::Previous,
+            MediaOrder::Pick => Order::Pick(rank(value)),
             MediaOrder::Seek => {
                 let length = playing.front().and_then(|now| now.length);
                 Order::Seek(f64::from(value) * length.unwrap_or(0.0))
@@ -476,6 +478,7 @@ pub fn show(window: &MainWindow, playing: &Playing, pixels: [Option<Pixels>; 2],
     let [sound, view] =
         pixels.map(|pixels| pixels.map(|pixels| (glow(&pixels), Image::from_rgba8(pixels))));
     state.set_sound_open(playing.sound.is_some());
+    list(&state, playing.sound.as_ref());
     if let Some(now) = &playing.sound {
         state.set_sound(describe(now, sound.clone()));
     }
@@ -552,7 +555,33 @@ fn describe(now: &Now, picture: Option<(Color, Image)>) -> MediaNow {
         muted: now.muted,
         savable: now.origin.is_some(),
         favorite: now.favorite,
+        place: i32::try_from(now.place).unwrap_or(i32::MAX),
     }
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "un rang, donné par l'écran"
+)]
+fn rank(value: f32) -> usize {
+    value.max(0.0) as usize
+}
+
+/// Refait la liste de lecture si elle a changé, pour ne pas la ramener en haut chaque seconde.
+fn list(state: &State<'_>, now: Option<&Now>) {
+    let queue = now.map_or_default(|now| Arc::clone(&now.queue));
+    let known = state.get_media_queue();
+    let same = |(known, line): (MediaLine, &Line)| {
+        known.title == line.title.as_str() && known.subtitle == line.subtitle.as_str()
+    };
+    if known.row_count() == queue.len() && known.iter().zip(queue.iter()).all(same) {
+        return;
+    }
+    state.set_media_queue(model(queue.iter().map(|line| MediaLine {
+        title: line.title.as_str().into(),
+        subtitle: line.subtitle.as_str().into(),
+    })));
 }
 
 /// « 4:05 », ou « 1:04:05 » au-delà d'une heure.

@@ -5,7 +5,7 @@ import { Card } from "cards.slint";
 export enum Page { home, talk, settings, welcome, history, media }
 export enum MediaKind { sound, photo, film }
 export enum MediaStep { opening, playing, paused, reconnecting, failed }
-export enum MediaOrder { toggle, toggle-sound, stop, next, previous, seek, mute, favorite }
+export enum MediaOrder { toggle, toggle-sound, stop, next, previous, pick, seek, mute, favorite }
 // Ce qui est ouvert dans la page Média.
 export struct MediaNow {
     kind: MediaKind,
@@ -31,7 +31,10 @@ export struct MediaNow {
     // Peut être un favori ; puis l'est.
     savable: bool,
     favorite: bool,
+    // Rang dans la liste de lecture.
+    place: int,
 }
+export struct MediaLine { title: string, subtitle: string }
 export struct MediaSource { id: string, title: string, glyph: IconGlyph }
 export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, glyph: IconGlyph }
 export struct PastTalk { id: string, title: string, about: string }
@@ -263,6 +266,8 @@ export global State {
     // Au premier plan de la page Média, puis le son, même derrière une photo.
     in property <bool> media-open;
     in property <MediaNow> media;
+    // Liste de lecture du son.
+    in property <[MediaLine]> media-queue;
     in property <bool> sound-open;
     in property <MediaNow> sound;
     // Cherche autre chose pendant que ça joue.

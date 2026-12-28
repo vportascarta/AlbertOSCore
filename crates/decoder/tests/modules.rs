@@ -103,12 +103,12 @@ async fn un_module_montre_une_image_et_ouvre_un_media() {
         Limits::default(),
         sender.clone(),
         &Journal::default(),
-        Reminders::open(database, sender).unwrap(),
+        Reminders::open(database.clone(), sender).unwrap(),
     )
     .unwrap();
     let decoder = Decoder::new(folder.path().join("cameras.json"))
         .with_program(PathBuf::from(env!("CARGO_BIN_EXE_albertos-decoder")));
-    let shelf = Shelf::open(folder.path().join("favoris.json"));
+    let shelf = Shelf::new(database);
     let player = Player::new(decoder.clone(), Arc::new(Mute), shelf.clone());
     modules.set_studio(Studio {
         decoder,

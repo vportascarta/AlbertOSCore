@@ -6,7 +6,7 @@ import { Card, CardAction, CardKind, Step, Tone } from "cards.slint";
 import { ControlGroup, Grip, IconAction, SliderItem } from "controls.slint";
 import { HomePage } from "home.slint";
 import { SettingsPage } from "settings.slint";
-import { Board, BoardIcon, Channel, Entry, EntryKind, Fact, FactGroup, FollowUp, LocalModel, Logic, MediaKind, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, ModuleRow, Notice, NoticeAction, NoticeKind, Page, PastTalk, RestMode, Section, SoundLevel, SoundStep, State, ThemeChoice, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
+import { Board, BoardIcon, Channel, Entry, EntryKind, Fact, FactGroup, FollowUp, LocalModel, Logic, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, ModuleRow, Notice, NoticeAction, NoticeKind, Page, PastTalk, RestMode, Section, SoundLevel, SoundStep, State, ThemeChoice, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
 import { TalkPage } from "talk.slint";
 import { VoicePanel } from "voice.slint";
 import { EntryPanel, Typing } from "entry.slint";
@@ -16,7 +16,7 @@ import { HistoryPage } from "history.slint";
 import { Banner, Shade } from "notices.slint";
 import { MediaPage, PictureView } from "media.slint";
 
-export { Board, BoardIcon, Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, ControlGroup, Entry, EntryKind, Fact, FactGroup, FollowUp, Grip, IconAction, LocalModel, Logic, Look, MediaKind, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, ModuleRow, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, RestMode, Section, SliderItem, SoundLevel, SoundStep, State, Step, ThemeChoice, Tint, Tone, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
+export { Board, BoardIcon, Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, ControlGroup, Entry, EntryKind, Fact, FactGroup, FollowUp, Grip, IconAction, LocalModel, Logic, Look, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, ModuleRow, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, RestMode, Section, SliderItem, SoundLevel, SoundStep, State, Step, ThemeChoice, Tint, Tone, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
 
 export component MainWindow inherits Window {
     private property <bool> compact: root.width < 1000px;

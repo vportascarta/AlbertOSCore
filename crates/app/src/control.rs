@@ -132,7 +132,7 @@ impl Control {
             reminders.clone(),
         )?;
         let audio = Alsa::new(config.audio.clone(), recorder);
-        let studio = studio(folder, &audio, &modules);
+        let studio = studio(folder, database.clone(), &audio, &modules);
         let assistant = Assistant::new(
             model,
             vec![
@@ -853,6 +853,9 @@ impl Backend for Control {
 
     fn uninstall(&self, id: &str) -> Result<(), Error> {
         self.inner.modules.remove(id)?;
+        // Ce qu'il jouait s'arrête, et ce qu'on en gardait part avec lui.
+        self.studio().player.leave(id);
+        self.studio().catalog.shelf().forget(id);
         self.change(|config| {
             config.modules.remove(id);
             config.display.hidden.remove(id);
@@ -932,10 +935,10 @@ pub fn check_code(code: &str) -> Result<(), Error> {
 const SHARED: &str = "/data/media";
 
 /// Prépare le lecteur et ses sources : le dossier de l'appareil, puis les modules.
-fn studio(folder: &Path, audio: &Alsa, modules: &Modules) -> Studio {
+fn studio(folder: &Path, database: Database, audio: &Alsa, modules: &Modules) -> Studio {
     let own = folder.join("media");
     let decoder = Decoder::new(own.join("cameras.json"));
-    let shelf = Shelf::open(own.join("favoris.json"));
+    let shelf = Shelf::new(database);
     let player = Player::new(decoder.clone(), Arc::new(audio.clone()), shelf.clone());
     let catalog = Catalog::new(player.clone(), shelf);
     let files = match system::mode() {

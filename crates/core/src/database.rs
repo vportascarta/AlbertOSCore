@@ -1,5 +1,5 @@
-//! Base SQLite de l'appareil : conversations relues à l'écran, traces de débogage et
-//! journal des échanges.
+//! Base SQLite de l'appareil : conversations relues à l'écran, traces de débogage, journal
+//! des échanges, favoris et derniers médias écoutés.
 //!
 //! Les traces y arrivent par lots, toutes les quelques secondes : écrire à chaque
 //! message d'un module userait la carte mémoire. Ce qui est effacé est écrasé.
@@ -19,6 +19,7 @@ use serde_json::Value;
 use crate::Error;
 use crate::conversation::Conversation;
 use crate::journal::Entry;
+use crate::media::{Kept, Kind, Origin};
 
 /// Attente avant d'écrire ce qui s'est accumulé.
 const DELAY: Duration = Duration::from_secs(5);
@@ -34,6 +35,10 @@ const MAX_TALKS: u32 = 1_000;
 const MAX_TRACE: usize = 512 * 1024;
 /// Échanges en attente ; plus loin, la base est en panne et les plus vieux partent.
 const MAX_PENDING: usize = 5_000;
+/// Favoris au plus.
+const MAX_FAVORITES: u32 = 200;
+/// Derniers médias gardés.
+const MAX_OPENED: u32 = 20;
 /// Résultats rendus d'un coup.
 const MAX_RESULTS: u32 = 200;
 
@@ -55,6 +60,10 @@ CREATE TABLE IF NOT EXISTS reminders (
     id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS seen (
     key TEXT PRIMARY KEY, mark INTEGER NOT NULL, time INTEGER NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS media (
+    source TEXT NOT NULL, item TEXT NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL,
+    cover TEXT NOT NULL, kind TEXT NOT NULL,
+    favorite INTEGER, opened INTEGER, PRIMARY KEY (source, item)) STRICT;
 PRAGMA user_version = 1;
 ";
 
@@ -466,6 +475,133 @@ impl Database {
             .map_err(failed)
     }
 
+    /// Médias favoris, du plus ancien au plus récent.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn favorites(&self) -> Result<Vec<Kept>, Error> {
+        self.kept("favorite IS NOT NULL ORDER BY favorite")
+    }
+
+    /// Derniers médias ouverts, le plus récent d'abord.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn opened(&self) -> Result<Vec<Kept>, Error> {
+        self.kept("opened IS NOT NULL ORDER BY opened DESC")
+    }
+
+    /// Médias qui répondent à `which`, écrit dans ce fichier.
+    fn kept(&self, which: &str) -> Result<Vec<Kept>, Error> {
+        let connection = self.lock();
+        let mut query = connection
+            .prepare_cached(&format!(
+                "SELECT source, item, title, subtitle, cover, kind FROM media WHERE {which}"
+            ))
+            .map_err(failed)?;
+        let rows = query.query_map([], |row| {
+            Ok(Kept {
+                origin: Origin {
+                    source: row.get(0)?,
+                    item: row.get(1)?,
+                },
+                title: row.get(2)?,
+                subtitle: row.get(3)?,
+                cover: row.get(4)?,
+                kind: Kind::from_name(row.get_ref(5)?.as_str()?),
+            })
+        });
+        rows.and_then(Iterator::collect).map_err(failed)
+    }
+
+    /// Vrai si `origin` est un favori.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn is_favorite(&self, origin: &Origin) -> Result<bool, Error> {
+        self.lock()
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM media
+                 WHERE source = ?1 AND item = ?2 AND favorite IS NOT NULL)",
+                [&origin.source, &origin.item],
+                |row| row.get(0),
+            )
+            .map_err(failed)
+    }
+
+    /// Ajoute un favori, ou le retire. Rend faux s'il y en a déjà trop.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn set_favorite(&self, kept: &Kept, favorite: bool) -> Result<bool, Error> {
+        self.durably(|connection| {
+            if !favorite {
+                connection.execute(
+                    "UPDATE media SET favorite = NULL WHERE source = ?1 AND item = ?2",
+                    [&kept.origin.source, &kept.origin.item],
+                )?;
+                return forget_unkept(connection).map(|()| true);
+            }
+            let count: u32 =
+                connection.query_row("SELECT count(favorite) FROM media", [], |row| row.get(0))?;
+            if count >= MAX_FAVORITES {
+                return Ok(false);
+            }
+            note_media(connection, kept)?;
+            connection.execute(
+                "UPDATE media SET favorite = (SELECT coalesce(max(favorite), 0) + 1 FROM media)
+                 WHERE source = ?1 AND item = ?2 AND favorite IS NULL",
+                [&kept.origin.source, &kept.origin.item],
+            )?;
+            Ok(true)
+        })
+    }
+
+    /// Note le média qui vient de s'ouvrir.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn note_opened(&self, kept: &Kept) -> Result<(), Error> {
+        let mut connection = self.lock();
+        let work = |connection: &Connection| {
+            note_media(connection, kept)?;
+            connection.execute(
+                "UPDATE media SET opened = (SELECT coalesce(max(opened), 0) + 1 FROM media)
+                 WHERE source = ?1 AND item = ?2",
+                [&kept.origin.source, &kept.origin.item],
+            )?;
+            connection.execute(
+                "UPDATE media SET opened = NULL WHERE opened <=
+                 (SELECT opened FROM media WHERE opened IS NOT NULL
+                  ORDER BY opened DESC LIMIT 1 OFFSET ?1)",
+                [MAX_OPENED],
+            )?;
+            forget_unkept(connection)
+        };
+        let transaction = connection.transaction().map_err(failed)?;
+        work(&transaction)
+            .and_then(|()| transaction.commit())
+            .map_err(failed)
+    }
+
+    /// Oublie tout ce qui vient de `source`, parce que son module est supprimé.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn forget_media(&self, source: &str) -> Result<(), Error> {
+        let connection = self.lock();
+        connection
+            .execute("DELETE FROM media WHERE source = ?1", [source])
+            .and_then(|_| wipe(&connection))
+            .map_err(failed)
+    }
+
     /// Écrit jusqu'au disque avant de rendre la main : une coupure de courant ne doit
     /// pas faire perdre un rappel que l'on vient de confirmer.
     fn durably<T>(
@@ -606,6 +742,34 @@ fn connect(path: &Path) -> Result<Connection, Error> {
         })
         .map_err(failed)?;
     Ok(connection)
+}
+
+/// Ajoute un média, ou met ses textes à jour.
+fn note_media(connection: &Connection, kept: &Kept) -> rusqlite::Result<()> {
+    connection.execute(
+        "INSERT INTO media (source, item, title, subtitle, cover, kind)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT (source, item) DO UPDATE
+         SET title = ?3, subtitle = ?4, cover = ?5, kind = ?6",
+        params![
+            kept.origin.source,
+            kept.origin.item,
+            kept.title,
+            kept.subtitle,
+            kept.cover,
+            kept.kind.name()
+        ],
+    )?;
+    Ok(())
+}
+
+/// Efface les médias qui ne sont plus ni favoris, ni récents.
+fn forget_unkept(connection: &Connection) -> rusqlite::Result<()> {
+    connection.execute(
+        "DELETE FROM media WHERE favorite IS NULL AND opened IS NULL",
+        [],
+    )?;
+    Ok(())
 }
 
 /// Vide aussi le journal d'écriture de SQLite, où l'effacé resterait lisible.

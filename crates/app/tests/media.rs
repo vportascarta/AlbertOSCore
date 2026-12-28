@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use albertos::media::{Pixels, show};
 use albertos::view::{View, glyph};
-use albertos_core::media::{Kind, Now, Origin, Playing, State as Progress};
+use albertos_core::media::{Kind, Line, Now, Origin, Playing, State as Progress};
 use albertos_ui::{Logic, MainWindow, MediaOrder, MediaRow, MediaSource, Page, State};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -86,6 +86,18 @@ fn picture(width: u32, height: u32) -> Pixels {
     pixels
 }
 
+const ALBUM: [&str; 9] = [
+    "Freddie Freeloader",
+    "So What",
+    "Blue in Green",
+    "All Blues",
+    "Flamenco Sketches",
+    "Flamenco Sketches, autre prise",
+    "Milestones",
+    "Un titre de morceau bien trop long pour tenir sur une seule ligne de cette liste",
+    "Stella by Starlight",
+];
+
 fn now(kind: Kind) -> Now {
     Now {
         id: 1,
@@ -107,6 +119,14 @@ fn now(kind: Kind) -> Now {
             item: "x".to_owned(),
         }),
         favorite: true,
+        queue: ALBUM
+            .iter()
+            .map(|title| Line {
+                title: (*title).to_owned(),
+                subtitle: "Miles Davis".to_owned(),
+            })
+            .collect(),
+        place: 1,
     }
 }
 
@@ -163,6 +183,7 @@ fn la_page_media_se_lit_a_chaque_etat() {
     let radio = playing.sound.as_mut().unwrap();
     radio.live = true;
     radio.length = None;
+    radio.queue = radio.queue.iter().take(1).cloned().collect();
     radio.title =
         "Un très long titre de morceau qui ne tient jamais sur une seule ligne".to_owned();
     radio.state = Progress::Reconnecting;
@@ -239,10 +260,10 @@ fn la_page_media_se_lit_a_chaque_etat() {
         true,
     );
     bench.draw("son-2");
-    let (mut found, mut y) = (false, 500.0);
-    while !found && y < 800.0 {
-        let mut x = 1_200.0;
-        while !found && x < 1_600.0 {
+    let (mut found, mut y) = (false, 240.0);
+    while !found && y < 420.0 {
+        let mut x = 700.0;
+        while !found && x < 1_000.0 {
             bench.click(x, y);
             found = orders.borrow().contains(&MediaOrder::Toggle);
             x += 45.0;

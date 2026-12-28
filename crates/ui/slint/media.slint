@@ -1,10 +1,11 @@
-import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitScrollArea, KitSpinner, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitScrollArea, ListView, KitSpinner, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { EntryField } from "entry.slint";
+import { Fade } from "fade.slint";
 import { Look } from "look.slint";
 import { Reach } from "reach.slint";
-import { Logic, MediaKind, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, Page, SoundLevel, State } from "state.slint";
+import { Logic, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, Page, SoundLevel, State } from "state.slint";
 
 // Espaces de la page : dans un groupe, entre deux groupes, et autour du tout. Un groupe se
 // voit parce que ce qui l'entoure est au moins deux fois plus loin.
@@ -24,7 +25,7 @@ component Knob inherits Rectangle {
     // Sur une image, l'encre ne suit pas le thème.
     in property <bool> bare;
     callback activated();
-    width: root.main ? 72px : 56px;
+    width: root.main ? 64px : 52px;
     height: self.width;
     border-radius: self.width / 2;
     opacity: root.enabled ? 1 : 0.35;
@@ -107,10 +108,13 @@ component Track inherits Rectangle {
 }
 
 // Avancement ; un direct n'en a pas.
-component Progress inherits VerticalLayout {
+component Progress inherits HorizontalLayout {
     in property <MediaNow> now;
     in property <bool> bare;
     private property <color> ink: root.bare ? #ffffff : KitThemeContext.current.text-secondary;
+    spacing: 16px;
+    if root.now.live: Text { text: @tr("En direct"); color: root.ink; font-size: 15px; height: 44px; vertical-alignment: center; }
+    if !root.now.live: Text { text: root.now.elapsed; color: root.ink; font-size: 15px; vertical-alignment: center; }
     if root.now.part >= 0: Track {
         part: root.now.part;
         ink: root.ink;
@@ -118,10 +122,7 @@ component Progress inherits VerticalLayout {
         reading: root.now.elapsed;
         chosen(part) => { Logic.media(MediaOrder.seek, part); }
     }
-    HorizontalLayout {
-        Text { text: root.now.live ? @tr("En direct") : root.now.elapsed; color: root.ink; font-size: 15px; horizontal-stretch: 1; }
-        if root.now.part >= 0: Text { text: root.now.total; color: root.ink; font-size: 15px; }
-    }
+    if root.now.part >= 0: Text { text: root.now.total; color: root.ink; font-size: 15px; vertical-alignment: center; }
 }
 
 // Ce qui se passe quand rien ne joue : ouverture, panne, nouvel essai.
@@ -166,99 +167,201 @@ component Cover inherits Rectangle {
     }
 }
 
-// Musique et radio : une carte teintée par la pochette, qui tient au centre de la page.
-component SoundView inherits Rectangle {
+// Ce qui joue ; le cœur va avec le titre.
+component Titles inherits HorizontalLayout {
     in property <MediaNow> now;
-    private property <length> inset: Look.compact ? 24px : 48px;
-    private property <length> gap: Look.compact ? 24px : 48px;
-    private property <length> side: min(min(root.width, 1200px) * (Look.compact ? 0.29 : 0.36), root.height - 2 * root.inset);
+    // Lignes du titre, au plus : la suite se coupe, et rien ne bouge dessous.
+    in property <int> lines: 2;
     private property <bool> troubled: root.now.step == MediaStep.opening || root.now.step == MediaStep.reconnecting || root.now.step == MediaStep.failed;
-    private property <color> glow: root.now.pictured ? root.now.glow : KitThemeContext.current.surface;
-    card := Rectangle {
-        width: min(root.width, 1200px);
-        height: min(root.height, max(texts.preferred-height, root.side) + 2 * root.inset);
-        border-radius: Look.compact ? 24px : 32px;
-        border-width: 1px;
-        border-color: KitThemeContext.current.border-subtle;
-        background: @linear-gradient(120deg,
-            KitThemeContext.current.surface.mix(root.glow, 0.7) 0%,
-            KitThemeContext.current.surface 75%);
-        Cover {
-            x: root.inset;
-            width: root.side;
-            height: root.side;
-            now: root.now;
+    spacing: 16px;
+    VerticalLayout {
+        spacing: Look.compact ? 4px : Air.inside;
+        horizontal-stretch: 1;
+        alignment: center;
+        Text {
+            text: root.now.source;
+            color: KitThemeContext.current.accent-ink;
+            font-size: 15px;
+            font-weight: 600;
+            overflow: elide;
         }
-        texts := VerticalLayout {
-            x: root.inset + root.side + root.gap;
-            width: parent.width - self.x - root.inset;
-            height: parent.height;
-            alignment: center;
-            spacing: Look.compact ? 12px : 24px;
-            // Ce qui joue ; le cœur va avec le titre.
-            HorizontalLayout {
-                spacing: 16px;
-                VerticalLayout {
-                    spacing: Air.inside;
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    Text {
-                        text: root.now.source;
-                        color: KitThemeContext.current.accent-ink;
-                        font-size: 15px;
-                        font-weight: 600;
-                        overflow: elide;
-                    }
-                    // Deux lignes au plus : la suite se coupe, et rien ne bouge dessous.
-                    Rectangle {
-                        height: min(title.preferred-height, 2 * title.font-size * 1.25);
-                        title := Text {
-                            width: 100%;
-                            height: 100%;
-                            text: root.now.title;
-                            color: KitThemeContext.current.text-primary;
-                            font-size: Look.compact ? 22px : 32px;
-                            font-weight: 700;
-                            wrap: word-wrap;
-                            overflow: elide;
-                        }
-                    }
-                    if root.now.subtitle != "" && !root.troubled: Text {
-                        text: root.now.subtitle;
-                        color: KitThemeContext.current.text-secondary;
-                        font-size: Look.compact ? 16px : 20px;
-                        overflow: elide;
-                    }
-                    // Une panne prend la place du sous-titre.
-                    if root.troubled: Trouble { now: root.now; }
-                }
-                // Son dessin, et non sa cible, s'aligne sur le bord des autres lignes.
-                if root.now.savable: Rectangle { width: 41px; Heart { x: 0px; now: root.now; } }
+        Rectangle {
+            height: min(title.preferred-height, root.lines * title.font-size * 1.25);
+            title := Text {
+                width: 100%;
+                height: 100%;
+                text: root.now.title;
+                color: KitThemeContext.current.text-primary;
+                font-size: Look.compact ? 22px : 30px;
+                font-weight: 700;
+                wrap: word-wrap;
+                overflow: elide;
             }
-            Progress { now: root.now; }
-            HorizontalLayout {
-                alignment: center;
-                spacing: Look.compact ? 16px : 32px;
-                VerticalLayout { alignment: center; Knob { glyph: LucideIcons.skip-back(); label: @tr("Précédent"); enabled: root.now.has-previous || root.now.part >= 0; activated => { Logic.media(MediaOrder.previous, 0); } } }
-                PlayKnob { now: root.now; }
-                VerticalLayout { alignment: center; Knob { glyph: LucideIcons.skip-forward(); label: @tr("Suivant"); enabled: root.now.has-next; activated => { Logic.media(MediaOrder.next, 0); } } }
-            }
-            // Le volume reste discret : un pictogramme et un trait.
-            HorizontalLayout {
-                spacing: 16px;
-                VerticalLayout { alignment: center; KitIcon { width: 22px; height: 22px; glyph: LucideIcons.volume-1(); ink: KitThemeContext.current.text-secondary; } }
-                Track {
-                    part: State.sound-music-volume / 100;
-                    ink: KitThemeContext.current.text-secondary;
-                    fill: KitThemeContext.current.text-secondary;
-                    label: @tr("Volume de la musique");
-                    reading: State.sound-music-volume + " %";
-                    chosen(part) => { Logic.choose-volume(SoundLevel.music, round(part * 20) * 5); }
-                }
-                VerticalLayout { alignment: center; KitIcon { width: 22px; height: 22px; glyph: LucideIcons.volume-2(); ink: KitThemeContext.current.text-secondary; } }
+        }
+        if root.now.subtitle != "" && !root.troubled: Text {
+            text: root.now.subtitle;
+            color: KitThemeContext.current.text-secondary;
+            font-size: Look.compact ? 16px : 19px;
+            overflow: elide;
+        }
+        // Une panne prend la place du sous-titre.
+        if root.troubled: Trouble { now: root.now; }
+    }
+    // Son dessin, et non sa cible, s'aligne sur le bord des autres lignes.
+    if root.now.savable: Rectangle { width: 39px; Heart { x: 0px; now: root.now; } }
+}
+
+// Les trois commandes, puis un volume discret.
+component Controls inherits HorizontalLayout {
+    in property <MediaNow> now;
+    spacing: Look.compact ? 8px : 16px;
+    // Le dessin du premier bouton s'aligne sur le bord, comme le cœur.
+    Rectangle {
+        width: 39px;
+        Knob { x: parent.width - self.width; glyph: LucideIcons.skip-back(); label: @tr("Précédent"); enabled: root.now.has-previous || root.now.part >= 0; activated => { Logic.media(MediaOrder.previous, 0); } }
+    }
+    PlayKnob { now: root.now; }
+    VerticalLayout { alignment: center; Knob { glyph: LucideIcons.skip-forward(); label: @tr("Suivant"); enabled: root.now.has-next; activated => { Logic.media(MediaOrder.next, 0); } } }
+    Rectangle { width: Look.compact ? 16px : 32px; }
+    VerticalLayout { alignment: center; KitIcon { width: 22px; height: 22px; glyph: LucideIcons.volume-2(); ink: KitThemeContext.current.text-secondary; } }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Track {
+            part: State.sound-music-volume / 100;
+            ink: KitThemeContext.current.text-secondary;
+            fill: KitThemeContext.current.text-secondary;
+            label: @tr("Volume de la musique");
+            reading: State.sound-music-volume + " %";
+            chosen(part) => { Logic.choose-volume(SoundLevel.music, round(part * 20) * 5); }
+        }
+    }
+}
+
+// Un titre de la liste de lecture.
+component LineView inherits Rectangle {
+    in property <MediaLine> line;
+    in property <int> rank;
+    in property <bool> current;
+    border-radius: 14px;
+    background: touch.pressed ? KitThemeContext.current.pressed : root.current ? KitThemeContext.current.accent-subtle : transparent;
+    accessible-role: button;
+    accessible-label: root.line.title;
+    accessible-description: root.line.subtitle;
+    accessible-checked: root.current;
+    accessible-action-default => { touch.clicked(); }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 20px;
+        spacing: 16px;
+        Rectangle {
+            width: 28px;
+            if root.current: KitIcon { width: 22px; height: 22px; glyph: LucideIcons.audio-lines(); ink: KitThemeContext.current.accent-ink; }
+            if !root.current: Text { text: root.rank + 1; color: KitThemeContext.current.text-secondary; font-size: 15px; }
+        }
+        Text {
+            text: root.line.title;
+            color: root.current ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: root.current ? 600 : 500;
+            vertical-alignment: center;
+            horizontal-stretch: 2;
+            min-width: 0px;
+            overflow: elide;
+        }
+        if root.line.subtitle != "": Text {
+            text: root.line.subtitle;
+            color: KitThemeContext.current.text-secondary;
+            font-size: 15px;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+        }
+    }
+    Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
+    touch := TouchArea { clicked => { Logic.touched(); Logic.media(MediaOrder.pick, root.rank); } }
+}
+
+// Liste de lecture, qui se fond aux deux bouts et suit le morceau en cours.
+component QueueView inherits Rectangle {
+    in property <int> place;
+    private property <length> step: 56px;
+    private property <length> total: State.media-queue.length * root.step;
+    // Celui qui joue ; le précédent se voit aussi quand la place le permet.
+    function follow() {
+        list.content-y = -clamp((root.place - (Look.compact ? 0 : 1)) * root.step, 0px, max(0px, root.total - list.height));
+    }
+    changed place => { root.follow(); }
+    changed height => { root.follow(); }
+    init => { root.follow(); }
+    list := ListView {
+        width: parent.width + Look.margin;
+        x: 0px;
+        height: parent.height;
+        for line[i] in State.media-queue: Rectangle {
+            height: root.step;
+            LineView {
+                x: 0px;
+                width: parent.width - Look.margin;
+                line: line;
+                rank: i;
+                current: i == root.place;
             }
         }
     }
+    Fade { y: 0px; toward: 180deg; hidden: -list.content-y; }
+    Fade { y: parent.height - self.height; toward: 0deg; hidden: root.total + list.content-y - list.height; }
+}
+
+// Musique et radio : une carte teintée par la pochette, et la liste de lecture dessous.
+component SoundView inherits VerticalLayout {
+    in property <MediaNow> now;
+    private property <length> inset: Look.compact ? 16px : 32px;
+    private property <length> side: Look.compact ? 84px : 208px;
+    private property <color> glow: root.now.pictured ? root.now.glow : KitThemeContext.current.surface;
+    private property <bool> listed: State.media-queue.length > 1;
+    // Seule, la carte tient au centre ; avec sa liste, elle est en haut.
+    alignment: root.listed ? stretch : center;
+    spacing: Look.compact ? 12px : 24px;
+    Rectangle {
+        border-radius: Look.compact ? 24px : 32px;
+        border-width: 1px;
+        border-color: KitThemeContext.current.border-subtle;
+        vertical-stretch: 0;
+        background: @linear-gradient(120deg,
+            KitThemeContext.current.surface.mix(root.glow, 0.7) 0%,
+            KitThemeContext.current.surface 75%);
+        // La carte prend sa hauteur d'une disposition toujours là, et non de celles qui changent.
+        VerticalLayout {
+            if Look.compact: VerticalLayout {
+                padding: root.inset;
+                spacing: Air.inside;
+                HorizontalLayout {
+                    spacing: 16px;
+                    Cover { width: root.side; height: root.side; border-radius: 14px; now: root.now; }
+                    Titles { now: root.now; lines: 1; }
+                }
+                Progress { now: root.now; }
+                Controls { now: root.now; }
+            }
+            if !Look.compact: HorizontalLayout {
+                padding: root.inset;
+                spacing: 40px;
+                VerticalLayout { alignment: center; Cover { width: root.side; height: root.side; now: root.now; } }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 16px;
+                    horizontal-stretch: 1;
+                    Titles { now: root.now; }
+                    Progress { now: root.now; }
+                    Controls { now: root.now; }
+                }
+            }
+        }
+    }
+    if root.listed: QueueView { place: root.now.place; vertical-stretch: 1; }
 }
 
 // Photo ou vidéo : l'image prend toute la place, les commandes se posent dessus.

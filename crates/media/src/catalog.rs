@@ -5,7 +5,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use albertos_core::Error;
-use albertos_core::media::{Kind, Origin};
+use albertos_core::media::{Kept, Kind, Origin};
 use albertos_i18n::tr;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -13,7 +13,7 @@ use tokio::task::JoinSet;
 use tokio::time::timeout;
 
 use crate::player::{Item, Player};
-use crate::shelf::{Kept, Shelf};
+use crate::shelf::Shelf;
 
 /// Attente d'une source quand on cherche dans toutes : une lente ne retarde pas les autres.
 const PATIENCE: Duration = Duration::from_secs(6);

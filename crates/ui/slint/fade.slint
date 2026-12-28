@@ -1,0 +1,12 @@
+import { KitThemeContext } from "@kit";
+
+// Bord où ce qui défile se fond dans l'écran, au lieu d'être coupé net.
+export component Fade inherits Rectangle {
+    in property <angle> toward;
+    // Ce qui reste à voir de ce côté : au bout, rien ne voile le dernier élément.
+    in property <length> hidden;
+    private property <color> canvas: KitThemeContext.current.canvas;
+    height: 32px;
+    opacity: clamp(root.hidden / self.height, 0, 1);
+    background: @linear-gradient(root.toward, root.canvas 0%, root.canvas.with-alpha(0) 100%);
+}

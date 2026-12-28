@@ -20,6 +20,24 @@ pub enum Kind {
     Film,
 }
 
+impl Kind {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Sound => "sound",
+            Self::Photo => "photo",
+            Self::Film => "film",
+        }
+    }
+
+    pub(crate) fn from_name(name: &str) -> Self {
+        match name {
+            "photo" => Self::Photo,
+            "film" => Self::Film,
+            _ => Self::Sound,
+        }
+    }
+}
+
 /// Avancement d'un média.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase", tag = "is", content = "why")]
@@ -43,6 +61,21 @@ pub struct Origin {
     pub source: String,
     /// Identifiant du média dans cette source.
     pub item: String,
+}
+
+/// Média que l'on peut rouvrir. L'adresse n'y est pas : elle peut expirer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Kept {
+    /// Où le retrouver.
+    pub origin: Origin,
+    /// Titre.
+    pub title: String,
+    /// Artiste, station ou lieu.
+    pub subtitle: String,
+    /// Adresse de la couverture, vide s'il n'y en a pas.
+    pub cover: String,
+    /// Sorte.
+    pub kind: Kind,
 }
 
 /// Image encodée, partagée sans copie.
@@ -94,6 +127,19 @@ pub struct Now {
     pub origin: Option<Origin>,
     /// Vrai s'il est dans les favoris.
     pub favorite: bool,
+    /// File entière, lui compris.
+    pub queue: Arc<[Line]>,
+    /// Son rang dans la file.
+    pub place: usize,
+}
+
+/// Un média de la file, tel qu'il se lit dans la liste.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Line {
+    /// Titre.
+    pub title: String,
+    /// Artiste, station ou lieu.
+    pub subtitle: String,
 }
 
 /// Ce que montre la page Média. Une photo ou une caméra n'arrête pas la musique.
@@ -129,6 +175,8 @@ pub enum Order {
     Next,
     /// Revient au début, ou au précédent.
     Previous,
+    /// Passe à ce rang de la file.
+    Pick(usize),
     /// Va à ce moment, en secondes.
     Seek(f64),
     /// Avance, ou recule si le nombre est négatif, en secondes.

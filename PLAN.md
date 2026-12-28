@@ -809,7 +809,8 @@ interface media {
 
 - **Couverture :** celle du morceau, sinon celle de la source, sinon la recherche en ligne si elle est activée (18.11), sinon un dessin de l'appareil. Le core la télécharge, avec les mêmes contrôles que le flux.
 - **Titre en cours d'une radio :** lu dans le flux (ICY), quand la station l'envoie.
-- **Un favori retient la source et l'identifiant,** pas l'adresse, qui peut expirer. Module retiré : le favori reste, grisé.
+- **Un favori retient la source et l'identifiant,** pas l'adresse, qui peut expirer. Il est dans la base SQLite, comme les derniers écoutés. **Décidé le 27 décembre 2026 :** module supprimé, ses favoris partent avec lui ; module arrêté, ils restent, grisés.
+- **Liste de lecture,** sous la carte : elle défile, se fond aux deux bouts, suit le morceau en cours, et toucher un titre y passe.
 
 **Qui passe devant :**
 

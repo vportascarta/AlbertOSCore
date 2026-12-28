@@ -9,7 +9,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use albertos_core::Error;
-use albertos_core::media::{Kind, Now, Order, Origin, Picture, Playing, State};
+use albertos_core::media::{Kept, Kind, Line, Now, Order, Origin, Picture, Playing, State};
 use albertos_core::voice::{Lane, Speaker};
 use albertos_i18n::tr;
 use albertos_link::media::{RATE, Work};
@@ -19,7 +19,7 @@ use tokio::time::{Instant, sleep};
 use wyoming::AudioFormat;
 
 use crate::decoder::{Decoder, Info, Output};
-use crate::shelf::{Kept, Shelf};
+use crate::shelf::Shelf;
 use crate::source::Source;
 
 /// Octets d'une seconde de son.
@@ -191,6 +191,14 @@ impl Player {
         self.check(owner, id)?;
         self.send(Command::Close(id));
         Ok(())
+    }
+
+    /// Ferme tout ce que `owner` a ouvert, parce qu'il quitte l'appareil.
+    pub fn leave(&self, owner: &str) {
+        let owners = self.owners.read().unwrap_or_else(PoisonError::into_inner);
+        for (id, _) in owners.iter().flatten().filter(|known| known.1 == owner) {
+            self.send(Command::Close(*id));
+        }
     }
 
     /// Avancement du média `id` ouvert par `owner` ; rien s'il est fermé.
@@ -370,11 +378,7 @@ impl Desk {
         let now = Now {
             id,
             kind,
-            title: if item.title.is_empty() {
-                item.fallback.clone()
-            } else {
-                item.title.clone()
-            },
+            title: name_of(item).to_owned(),
             subtitle: item.subtitle.clone(),
             source: name.clone(),
             picture: None,
@@ -391,6 +395,8 @@ impl Desk {
                 .as_ref()
                 .is_some_and(|origin| self.shelf.is_favorite(origin)),
             origin: item.origin.clone(),
+            queue: queue_of(&items),
+            place: start,
         };
         let (decoder, source, cover) = (
             self.decoder.clone(),
@@ -549,7 +555,10 @@ impl Desk {
                 let to = deck.place + 1;
                 self.turn(place, to);
             }
-            Order::Next | Order::Resume => {}
+            Order::Pick(to) if to != deck.place && to < deck.items.len() => self.turn(place, to),
+            // Toucher celui qui joue ne le recommence pas, mais relance celui qui s'est arrêté.
+            Order::Pick(to) if to == deck.place && stopped => self.play(place),
+            Order::Next | Order::Resume | Order::Pick(_) => {}
             Order::Previous if deck.now.has_previous && deck.now.position < RESTART => {
                 let to = deck.place - 1;
                 self.turn(place, to);
@@ -575,8 +584,10 @@ impl Desk {
             }
             Order::Favorite(favorite) => {
                 if let Some(kept) = kept(deck) {
-                    deck.now.favorite = favorite;
-                    self.shelf.set_favorite(kept, favorite);
+                    // Pas enregistré, le cœur ne prétend pas le contraire.
+                    if self.shelf.set_favorite(&kept, favorite) {
+                        deck.now.favorite = favorite;
+                    }
                 }
             }
         }
@@ -668,7 +679,7 @@ impl Desk {
             self.own(right, owner.map(|owner| (id, owner)));
         }
         if let Some(kept) = kept(&deck) {
-            self.shelf.note(kept);
+            self.shelf.note(&kept);
         }
         let waits = deck.now.state == State::Paused;
         self.decks[right] = Some(deck);
@@ -676,6 +687,23 @@ impl Desk {
             self.play(right);
         }
     }
+}
+
+/// Titre donné par la source, ou celui qui le remplace.
+fn name_of(item: &Item) -> &str {
+    if item.title.is_empty() {
+        &item.fallback
+    } else {
+        &item.title
+    }
+}
+
+fn queue_of(items: &[Item]) -> Arc<[Line]> {
+    let line = |item: &Item| Line {
+        title: name_of(item).to_owned(),
+        subtitle: item.subtitle.clone(),
+    };
+    items.iter().map(line).collect()
 }
 
 /// Ce qu'il faut retenir d'un média pour le rouvrir.

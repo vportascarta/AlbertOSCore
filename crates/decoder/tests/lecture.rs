@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use albertos_core::Error;
+use albertos_core::database::Database;
 use albertos_core::media::{Kind, Order, Origin, Playing, State};
 use albertos_core::reach::Reach;
 use albertos_core::voice::{Lane, Speaker};
@@ -386,7 +387,7 @@ async fn le_lecteur_joue_sa_file_et_montre_une_photo() {
         &[&FILM[..], &["-frames:v", "1"]].concat(),
     );
     let ear = Arc::new(Ear::default());
-    let shelf = Shelf::open(file("favoris.json"));
+    let shelf = Shelf::new(Database::open(&file("history.db")).unwrap());
     let player = Player::new(
         decoder(folder.path()),
         Arc::clone(&ear) as Arc<dyn Speaker>,
@@ -466,7 +467,17 @@ async fn le_lecteur_joue_sa_file_et_montre_une_photo() {
     until!(|p| p.sound.as_ref().is_some_and(|now| now.favorite));
     assert_eq!(shelf.favorites()[0].title, "Deux");
     assert_eq!(shelf.recent().len(), 3);
-    player.order(Order::Stop);
+    // Un titre touché dans la liste ; un rang absent ne fait rien.
+    player.order(Order::Pick(7));
+    player.order(Order::Pick(0));
+    let picked = until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.place == 0 && now.state == State::Playing));
+    let queue = &picked.sound.as_ref().unwrap().queue;
+    assert_eq!((queue.len(), queue[1].title.as_str()), (2, "Deux"));
+    player.leave("autre");
+    player.leave("a");
     until!(|p| p.sound.is_none());
 
     // Illisible : une phrase, pas un silence.

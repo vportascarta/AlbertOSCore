@@ -1,124 +1,86 @@
-//! Favoris et derniers écoutés, gardés dans un fichier.
+//! Favoris et derniers écoutés, gardés dans la base de l'appareil.
+//!
+//! La musique ne s'arrête pas pour une base en panne : un échec va dans le journal, et la
+//! liste est vide.
 
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
-
-use albertos_core::config::write_private;
-use albertos_core::media::{Kind, Origin};
+use albertos_core::Error;
+use albertos_core::database::Database;
+use albertos_core::media::{Kept, Origin};
 use albertos_i18n::tr;
-use serde::{Deserialize, Serialize};
 
-/// Derniers médias gardés.
-const RECENT: usize = 20;
-/// Favoris au plus.
-const FAVORITES: usize = 200;
-
-/// Média que l'on peut rouvrir. L'adresse n'y est pas : elle peut expirer.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Kept {
-    /// Où le retrouver.
-    pub origin: Origin,
-    /// Titre.
-    pub title: String,
-    /// Artiste, station ou lieu.
-    #[serde(default)]
-    pub subtitle: String,
-    /// Adresse de la couverture, vide s'il n'y en a pas.
-    #[serde(default)]
-    pub cover: String,
-    /// Sorte.
-    pub kind: Kind,
-}
-
-#[derive(Debug, Default, Serialize, Deserialize)]
-#[serde(default)]
-struct Content {
-    favorites: Vec<Kept>,
-    recent: Vec<Kept>,
-}
-
-/// Favoris et derniers écoutés. Les clones désignent le même fichier.
+/// Favoris et derniers écoutés. Les clones désignent la même base.
 #[derive(Debug, Clone)]
 pub struct Shelf {
-    content: Arc<Mutex<Content>>,
-    file: PathBuf,
+    database: Database,
+}
+
+fn or_empty<T: Default>(read: Result<T, Error>) -> T {
+    read.unwrap_or_else(|error| {
+        tracing::warn!(%error, "{}", tr!("favoris illisibles"));
+        T::default()
+    })
+}
+
+fn told<T>(written: Result<T, Error>) -> Option<T> {
+    let failed = |error| tracing::warn!(%error, "{}", tr!("favoris non enregistrés"));
+    written.map_err(failed).ok()
 }
 
 impl Shelf {
-    /// Lit `file` ; absent ou illisible, tout est vide.
+    /// Garde les médias dans `database`.
     #[must_use]
-    pub fn open(file: PathBuf) -> Self {
-        let read = std::fs::read_to_string(&file).ok();
-        let content = read.and_then(|text| serde_json::from_str(&text).ok());
-        Self {
-            content: Arc::new(Mutex::new(content.unwrap_or_default())),
-            file,
-        }
-    }
-
-    fn edit(&self, change: impl FnOnce(&mut Content)) {
-        let mut content = self.content.lock().unwrap_or_else(PoisonError::into_inner);
-        change(&mut content);
-        let written = serde_json::to_vec_pretty(&*content)
-            .map_err(std::io::Error::other)
-            .and_then(|text| write_private(&self.file, &text));
-        if let Err(error) = written {
-            tracing::warn!(%error, "{}", tr!("favoris non enregistrés"));
-        }
+    pub fn new(database: Database) -> Self {
+        Self { database }
     }
 
     /// Favoris, du plus ancien au plus récent.
     #[must_use]
     pub fn favorites(&self) -> Vec<Kept> {
-        let content = self.content.lock().unwrap_or_else(PoisonError::into_inner);
-        content.favorites.clone()
+        or_empty(self.database.favorites())
     }
 
     /// Derniers écoutés, le plus récent d'abord.
     #[must_use]
     pub fn recent(&self) -> Vec<Kept> {
-        let content = self.content.lock().unwrap_or_else(PoisonError::into_inner);
-        content.recent.clone()
+        or_empty(self.database.opened())
     }
 
     /// Vrai si `origin` est un favori.
     #[must_use]
     pub fn is_favorite(&self, origin: &Origin) -> bool {
-        let content = self.content.lock().unwrap_or_else(PoisonError::into_inner);
-        content.favorites.iter().any(|kept| kept.origin == *origin)
+        or_empty(self.database.is_favorite(origin))
     }
 
-    /// Ajoute ou retire un favori.
-    pub fn set_favorite(&self, kept: Kept, favorite: bool) {
-        self.edit(|content| {
-            content
-                .favorites
-                .retain(|known| known.origin != kept.origin);
-            if favorite && content.favorites.len() < FAVORITES {
-                content.favorites.push(kept);
-            }
-        });
+    /// Ajoute ou retire un favori, et dit si c'est enregistré.
+    #[must_use]
+    pub fn set_favorite(&self, kept: &Kept, favorite: bool) -> bool {
+        told(self.database.set_favorite(kept, favorite)).unwrap_or(false)
     }
 
     /// Note ce qui vient de s'ouvrir.
-    pub fn note(&self, kept: Kept) {
-        self.edit(|content| {
-            content.recent.retain(|known| known.origin != kept.origin);
-            content.recent.insert(0, kept);
-            content.recent.truncate(RECENT);
-        });
+    pub fn note(&self, kept: &Kept) {
+        told(self.database.note_opened(kept));
+    }
+
+    /// Oublie tout ce qui vient de `source`, supprimée de l'appareil.
+    pub fn forget(&self, source: &str) {
+        told(self.database.forget_media(source));
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use albertos_core::media::Kind;
+
     use super::*;
 
-    fn kept(item: &str) -> Kept {
-        let (source, item) = ("radio".to_owned(), item.to_owned());
+    fn kept(source: &str, item: &str) -> Kept {
         Kept {
-            title: item.clone(),
-            origin: Origin { source, item },
+            title: item.to_owned(),
+            origin: Origin {
+                source: source.to_owned(),
+                item: item.to_owned(),
+            },
             subtitle: String::new(),
             cover: String::new(),
             kind: Kind::Sound,
@@ -128,21 +90,38 @@ mod tests {
     #[test]
     fn garde_les_favoris_et_les_derniers() {
         let folder = tempfile::tempdir().unwrap();
-        let file = folder.path().join("favoris.json");
-        let shelf = Shelf::open(file.clone());
-        shelf.set_favorite(kept("a"), true);
-        shelf.set_favorite(kept("a"), true);
-        shelf.set_favorite(kept("b"), true);
-        shelf.set_favorite(kept("a"), false);
-        for item in 0..30 {
-            shelf.note(kept(&item.to_string()));
+        let open = || Shelf::new(Database::open(&folder.path().join("history.db")).unwrap());
+        let shelf = open();
+        let radio = |item: &str| kept("radio", item);
+        for (item, favorite) in [("a", true), ("a", true), ("b", true), ("a", false)] {
+            assert!(shelf.set_favorite(&radio(item), favorite));
         }
-        shelf.note(kept("25"));
-        let shelf = Shelf::open(file);
-        assert_eq!(shelf.favorites(), [kept("b")]);
-        assert!(shelf.is_favorite(&kept("b").origin) && !shelf.is_favorite(&kept("a").origin));
+        for item in 0..30 {
+            shelf.note(&radio(&item.to_string()));
+        }
+        shelf.note(&radio("25"));
+        // Écouté, un favori reste à sa place et le demeure une fois sorti des derniers.
+        shelf.note(&radio("b"));
+        drop(shelf);
+        let shelf = open();
+        assert_eq!(shelf.favorites(), [radio("b")]);
+        assert!(shelf.is_favorite(&radio("b").origin) && !shelf.is_favorite(&radio("a").origin));
         let recent = shelf.recent();
-        assert_eq!((recent.len(), recent[0].title.as_str()), (RECENT, "25"));
-        assert_eq!(recent[1].title, "29");
+        let first = recent.iter().take(3).map(|kept| kept.title.as_str());
+        assert_eq!(first.collect::<Vec<_>>(), ["b", "25", "29"]);
+        assert_eq!(recent.len(), 20);
+    }
+
+    #[test]
+    fn un_module_supprime_emporte_ses_favoris() {
+        let folder = tempfile::tempdir().unwrap();
+        let shelf = Shelf::new(Database::open(&folder.path().join("history.db")).unwrap());
+        for one in [kept("radio", "a"), kept("files", "a")] {
+            assert!(shelf.set_favorite(&one, true));
+            shelf.note(&one);
+        }
+        shelf.forget("radio");
+        assert_eq!(shelf.favorites(), [kept("files", "a")]);
+        assert_eq!(shelf.recent(), [kept("files", "a")]);
     }
 }

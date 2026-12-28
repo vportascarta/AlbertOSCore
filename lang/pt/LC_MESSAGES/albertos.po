@@ -1294,6 +1294,9 @@ msgstr "espanhol"
 msgid "examen de {place}"
 msgstr "exame de {place}"
 
+msgid "favoris illisibles"
+msgstr "favoritos ilegíveis"
+
 msgid "favoris non enregistrés"
 msgstr "favoritos não salvos"
 

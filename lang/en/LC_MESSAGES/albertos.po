@@ -1294,6 +1294,9 @@ msgstr "Spanish"
 msgid "examen de {place}"
 msgstr "examining {place}"
 
+msgid "favoris illisibles"
+msgstr "unreadable favorites"
+
 msgid "favoris non enregistrés"
 msgstr "favorites not saved"
 
