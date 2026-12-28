@@ -245,6 +245,15 @@ def main():
             attendre("la nouvelle version ne tient pas après une coupure", lambda: appareil.entrer()["version"] == version, 90)
             if appareil.emplacement() != ["A", "B", "B"]:
                 sys.exit(f"ÉCHEC : démarrages {appareil.emplacement()}, attendu A, B, B")
+            # Sa partition de données, faite par une version d'avant, a reçu les quotas en passant.
+            neufs = appareil.api("GET", "/api/config")
+            neufs["share"] = {"enabled": True, "password": "essai-mise-a-jour", "limit": 1}
+            appareil.api("PUT", "/api/config", neufs)
+            partage = attendre("le dossier partagé ne répond pas", lambda: (
+                lambda e: (e["open"] or e["message"]) and e)(appareil.api("GET", "/api/device")["share"]), 40)
+            if not partage["open"] or partage["limit"] != 1 << 20:
+                sys.exit(f"ÉCHEC : dossier partagé sur un appareil mis à jour : {partage}")
+            dire("  dossier partagé ouvert, avec sa limite")
             appareil.photo("essai-mise-a-jour.png")
         serveur.shutdown()
     dire(f"RÉUSSI : la {version} peut être publiée")
