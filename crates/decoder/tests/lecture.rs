@@ -636,8 +636,8 @@ async fn une_video_suit_son_son() {
     );
     player.set_screen(320, 240);
     let (mut frames, mut watch) = (player.frames(), player.watch());
-    let film = item(Source::File(file("film.mp4")), "Film");
-    player.open("a", "Essai", vec![film], 0).unwrap();
+    let movie = item(Source::File(file("film.mp4")), "Film");
+    player.open("a", "Essai", vec![movie], 0).unwrap();
     let limit = Duration::from_secs(10);
     let first = tokio::time::timeout(limit, frames.wait_for(Option::is_some)).await;
     let first = first.expect("une image").unwrap().clone().unwrap();

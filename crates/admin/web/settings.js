@@ -850,6 +850,7 @@ export function device(root) {
   const read = async () => {
     const now = await api("GET", "/api/device");
     if (os) showShare(now.share);
+    else files.textContent = t("Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur : {folder}", { folder: now.files });
     const { update } = now, view = JSON.stringify([update, now.version, saved.update.url]);
     if (view !== shown) {
       shown = view;
@@ -874,6 +875,7 @@ export function device(root) {
   };
   const settings = h("div", { class: "wa-stack" });
   const system = h("div", { class: "wa-stack wa-gap-l" });
+  const files = h("p", { class: "about" });
   const share = h("div", { class: "wa-stack wa-gap-s", role: "status" });
   const size = (kilos) => t("{size} Go", { size: (kilos / 1048576).toLocaleString(locale, { maximumFractionDigits: 1 }) });
   const showShare = ({ open, limit, used, message, host }) => {
@@ -891,6 +893,7 @@ export function device(root) {
     group(t("Compléments en ligne"), t("Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."),
       toggle(["online", "covers"], t("Chercher les pochettes manquantes"), t("Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste.")),
       toggle(["online", "recognize"], t("Reconnaître les morceaux sans titre"), t("Pour une radio ou une entrée ligne. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."))),
+    !os && group(t("Mes fichiers"), null, files),
     os && group(t("Dossier partagé"), t("Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."),
       toggle(["share", "enabled"], t("Ouvrir le dossier sur le réseau de la maison")),
       secret(["share", "password"], t("Mot de passe du dossier"), t("Au moins 8 signes. Le compte s’appelle « media ».")),

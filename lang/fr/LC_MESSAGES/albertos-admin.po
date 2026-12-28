@@ -400,6 +400,9 @@ msgstr "Démarre"
 msgid "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
 msgstr "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
 
+msgid "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur : {folder}"
+msgstr "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur : {folder}"
+
 msgid "Dépôt des modules sur GitHub"
 msgstr "Dépôt des modules sur GitHub"
 
@@ -678,6 +681,9 @@ msgstr "Manqué, prévu le {when}"
 
 msgid "Matériel"
 msgstr "Matériel"
+
+msgid "Mes fichiers"
+msgstr "Mes fichiers"
 
 msgid "Message"
 msgstr "Message"

@@ -400,6 +400,9 @@ msgstr "In avvio"
 msgid "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
 msgstr "Metti musica, foto e video da un computer: appaiono nella pagina Media, sotto «I miei file»."
 
+msgid "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur : {folder}"
+msgstr "Metti la tua musica, le tue foto e i tuoi video in questa cartella del computer: {folder}"
+
 msgid "Dépôt des modules sur GitHub"
 msgstr "Repository dei moduli su GitHub"
 
@@ -678,6 +681,9 @@ msgstr "Mancato, previsto il {when}"
 
 msgid "Matériel"
 msgstr "Hardware"
+
+msgid "Mes fichiers"
+msgstr "I miei file"
 
 msgid "Message"
 msgstr "Messaggio"

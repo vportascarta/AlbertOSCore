@@ -415,6 +415,9 @@ msgstr "Cronologia"
 msgid "Icône de {}"
 msgstr "Icona di {}"
 
+msgid "Il manque « {} » sur cet ordinateur pour lire de la musique et des vidéos. Le guide dit comment l’installer."
+msgstr "Su questo computer manca «{}» per riprodurre musica e video. La guida spiega come installarlo."
+
 msgid "Il reste à me régler"
 msgstr "Resta da configurarmi"
 

@@ -400,6 +400,9 @@ msgstr "Starting"
 msgid "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
 msgstr "Drop music, photos and videos from a computer: they appear in the Media page, under “My files”."
 
+msgid "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur : {folder}"
+msgstr "Put your music, photos and videos in this folder on the computer: {folder}"
+
 msgid "Dépôt des modules sur GitHub"
 msgstr "Module repository on GitHub"
 
@@ -678,6 +681,9 @@ msgstr "Missed, was due on {when}"
 
 msgid "Matériel"
 msgstr "Hardware"
+
+msgid "Mes fichiers"
+msgstr "My files"
 
 msgid "Message"
 msgstr "Message"

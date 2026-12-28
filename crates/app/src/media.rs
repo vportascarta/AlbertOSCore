@@ -265,7 +265,12 @@ impl Desk {
                 last.map(|place| place.source.clone()),
             )
         };
-        let shops = self.catalog().shops();
+        let missing = self.control.studio().decoder.missing();
+        // Rien ne se lirait : ne rien proposer, et dire quoi installer.
+        let shops = match missing {
+            Some(_) => Vec::new(),
+            None => self.catalog().shops(),
+        };
         let searchable = shops
             .iter()
             .any(|shop| shop.search && source.as_ref().is_none_or(|id| *id == shop.id));
@@ -277,6 +282,7 @@ impl Desk {
             state.set_media_place(title.into());
             state.set_media_search("".into());
             state.set_media_sources(model(shops.iter().map(source_tile)));
+            state.set_media_missing(missing.unwrap_or_default().into());
         });
         self.load(false, Duration::ZERO);
     }

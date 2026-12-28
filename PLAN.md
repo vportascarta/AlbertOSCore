@@ -936,7 +936,9 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 
 Demandé au premier démarrage, puis réglable à l'écran (Réseau) et dans l'administration. « Cuisine » répond à `cuisine.local`. Deux appareils du même nom : `systemd-resolved` ajoute un numéro à l'un des deux, et la page Réseau le dit. **Reste :** l'essai dans QEMU avec deux appareils sur le même réseau.
 
-#### Mode application seule (demandé le 27 décembre 2026)
+#### Mode application seule (demandé et fait le 27 décembre 2026)
+
+**Revu :** le nom de l'appareil, le dossier partagé et le Bluetooth n'apparaissent que dans l'OS. La page Média marche avec le `ffmpeg` de l'ordinateur et `albertos-decoder` ; s'il en manque un, elle le dit, ne propose aucune source, et l'assistant n'en parle pas. L'administration montre le dossier où déposer ses fichiers. L'entrée ligne et l'autre sortie marchent si `PipeWire` ne tient pas la carte.
 
 En dernier, une fois le reste fini : passer en revue chaque fonction hors de l'OS (dossier partagé, Bluetooth, entrée ligne, autre sortie, décodeur sans isolation), désactiver et masquer ce qui n'y marche pas, puis l'écrire dans `docs/core.md` et dans le guide d'utilisation, en cinq langues.
 

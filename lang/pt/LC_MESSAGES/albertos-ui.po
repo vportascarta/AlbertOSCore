@@ -415,6 +415,9 @@ msgstr "Histórico"
 msgid "Icône de {}"
 msgstr "Ícone de {}"
 
+msgid "Il manque « {} » sur cet ordinateur pour lire de la musique et des vidéos. Le guide dit comment l’installer."
+msgstr "Falta “{}” neste computador para tocar músicas e vídeos. O guia explica como instalá-lo."
+
 msgid "Il reste à me régler"
 msgstr "Falta me configurar"
 

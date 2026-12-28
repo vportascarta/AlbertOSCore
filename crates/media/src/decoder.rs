@@ -88,6 +88,19 @@ pub struct Decoder {
 }
 
 impl Decoder {
+    /// Ce qui manque pour lire un média. L'image a tout ; un ordinateur, pas toujours.
+    #[must_use]
+    pub fn missing(&self) -> Option<&'static str> {
+        if self.program.is_none() && Path::new(SOCKET).exists() {
+            return None;
+        }
+        let names = ["ffmpeg", "ffprobe"];
+        if !names.iter().all(|name| exists(Path::new(name))) {
+            return Some("ffmpeg");
+        }
+        (!exists(&program(self.program.as_deref()))).then_some(PROGRAM)
+    }
+
     /// Prépare l'accès ; `certificates` retient les caméras déjà vues.
     #[must_use]
     pub fn new(certificates: PathBuf) -> Self {
@@ -355,19 +368,32 @@ async fn next(read: &mut OwnedReadHalf) -> std::io::Result<Message<FromDecoder>>
     decode(&header, sound)
 }
 
+/// Programme à lancer : à côté d'AlbertOS s'il y est, sinon parmi ceux de l'ordinateur.
+fn program(named: Option<&Path>) -> PathBuf {
+    let beside = std::env::current_exe()
+        .ok()
+        .map(|path| path.with_file_name(PROGRAM));
+    named
+        .map(Path::to_owned)
+        .or_else(|| beside.filter(|path| path.is_file()))
+        .unwrap_or_else(|| PROGRAM.into())
+}
+
+/// Vrai si `program` est un fichier, ou un nom que l'ordinateur connaît.
+fn exists(program: &Path) -> bool {
+    if program.components().count() > 1 {
+        return program.is_file();
+    }
+    let folders = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&folders).any(|folder| folder.join(program).is_file())
+}
+
 /// Rejoint le service de l'image, ou lance le programme.
 async fn reach_program(named: Option<&Path>) -> std::io::Result<(UnixStream, Option<Child>)> {
     if named.is_none() && Path::new(SOCKET).exists() {
         return Ok((UnixStream::connect(SOCKET).await?, None));
     }
-    // À côté d'AlbertOS s'il y est, sinon parmi les programmes de l'ordinateur.
-    let beside = std::env::current_exe()
-        .ok()
-        .map(|path| path.with_file_name(PROGRAM));
-    let program = named
-        .map(Path::to_owned)
-        .or_else(|| beside.filter(|path| path.is_file()))
-        .unwrap_or_else(|| PROGRAM.into());
+    let program = program(named);
     let (ours, theirs) = std::os::unix::net::UnixStream::pair()?;
     // Le fermer suffit : il voit la fin de la socket et arrête `ffmpeg` avec lui.
     let child = Command::new(program)

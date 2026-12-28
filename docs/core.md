@@ -76,6 +76,8 @@ Deux autres dépôts vont à côté de celui-ci, dans le même dossier : `Albert
 
 **Le dossier partagé :** l'interface dépose la demande `share`, et `albertos-system` règle le compte Samba, le quota et le service. `albertos-partage.service` ouvre le port 445 dans le pare-feu et l'annonce, puis les referme.
 
+**Application seule :** `system::mode()` décide. Le nom de l'appareil, le partage et le Bluetooth n'existent que dans l'OS. `Decoder::missing` dit si l'ordinateur a de quoi lire un média : `cargo build -p albertos-decoder` et `ffmpeg`. Sans eux, la page Média et l'assistant ne proposent rien.
+
 **Le nom de l'appareil :** `host_name` en tire le nom sur le réseau, la demande `hostname` l'applique, et `albertos-data` le remet au démarrage. `systemd-resolved` y ajoute un numéro si un autre appareil l'a déjà ; l'interface montre alors le nom vraiment annoncé.
 
 Compiler `engines/` demande g++ et l'archive `linux-x64-static-lib` de sherpa-onnx, téléchargée d'elle-même ou donnée par `SHERPA_ONNX_LIB_DIR` ; `ORT_LIB_PATH` désigne le même dossier, pour que tout partage un seul ONNX Runtime. Un changement de version se fait aussi dans `br2-external/package/sherpa-onnx`. Les essais sur de vrais modèles sont décrits en tête d'`engines/tests/moteurs.rs` et de `crates/local/tests/moteurs.rs`.

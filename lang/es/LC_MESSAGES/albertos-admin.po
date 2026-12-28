@@ -400,6 +400,9 @@ msgstr "Arrancando"
 msgid "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
 msgstr "Deja música, fotos y vídeos desde un ordenador: aparecen en la página Multimedia, en «Mis archivos»."
 
+msgid "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur : {folder}"
+msgstr "Deja tu música, tus fotos y tus vídeos en esta carpeta del ordenador: {folder}"
+
 msgid "Dépôt des modules sur GitHub"
 msgstr "Repositorio de los módulos en GitHub"
 
@@ -678,6 +681,9 @@ msgstr "Perdido, previsto el {when}"
 
 msgid "Matériel"
 msgstr "Hardware"
+
+msgid "Mes fichiers"
+msgstr "Mis archivos"
 
 msgid "Message"
 msgstr "Mensaje"

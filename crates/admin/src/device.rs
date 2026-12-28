@@ -133,6 +133,8 @@ pub struct Device {
     pub update: Update,
     /// Dossier partagé.
     pub share: Share,
+    /// Dossier des médias, à remplir sur l'ordinateur lui-même ; vide dans l'image.
+    pub files: String,
     /// Façon dont AlbertOS tourne ; elle décide des réglages offerts.
     pub mode: Mode,
 }

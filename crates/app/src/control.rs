@@ -17,7 +17,7 @@ use albertos_core::database::{Database, Search};
 use albertos_core::journal::Journal;
 use albertos_core::page::Pages;
 use albertos_core::reminder::{Action, Reminder, Reminders};
-use albertos_core::tool::Builtin;
+use albertos_core::tool::{Builtin, ToolProvider};
 use albertos_core::voice::{Session, Voice};
 use albertos_core::volume::{Change, Target, Volumes};
 use albertos_core::widget::Widget;
@@ -136,19 +136,18 @@ impl Control {
         )?;
         let audio = Alsa::new(config.audio.clone(), recorder);
         let studio = studio(folder, database.clone(), &audio, &modules);
-        let assistant = Assistant::new(
-            model,
-            vec![
-                Arc::new(Builtin),
-                Arc::new(volumes.clone()),
-                Arc::new(pages.clone()),
-                Arc::new(reminders.clone()),
-                Arc::new(MediaTools::new(studio.catalog.clone())),
-                Arc::new(modules.clone()),
-            ],
-            events.clone(),
-            &journal,
-        );
+        let mut tools: Vec<Arc<dyn ToolProvider>> = vec![
+            Arc::new(Builtin),
+            Arc::new(volumes.clone()),
+            Arc::new(pages.clone()),
+            Arc::new(reminders.clone()),
+            Arc::new(modules.clone()),
+        ];
+        // Sans de quoi lire un média, l'assistant n'en propose pas.
+        if studio.decoder.missing().is_none() {
+            tools.push(Arc::new(MediaTools::new(studio.catalog.clone())));
+        }
+        let assistant = Assistant::new(model, tools, events.clone(), &journal);
         let session = Session::new(
             assistant.clone(),
             Voice::default(),
@@ -775,6 +774,10 @@ impl Backend for Control {
             brightness: screen::brightness(&Helper::default()),
             update: update::status(&Helper::default()),
             share: share(&Helper::default()),
+            files: match system::mode() {
+                Mode::Os => String::new(),
+                Mode::App => files(&self.inner.folder).display().to_string(),
+            },
             mode: system::mode(),
         }
     }
@@ -1000,18 +1003,28 @@ pub fn check_code(code: &str) -> Result<(), Error> {
 /// Dossier de médias de l'appareil, que l'on remplit depuis un ordinateur.
 const SHARED: &str = "/data/media";
 
+/// Dossier des médias : partagé sur un appareil, simple dossier sur un ordinateur.
+fn files(folder: &Path) -> PathBuf {
+    match system::mode() {
+        Mode::Os => PathBuf::from(SHARED),
+        Mode::App => folder.join("media/fichiers"),
+    }
+}
+
 /// Prépare le lecteur et ses sources : le dossier de l'appareil, puis les modules.
 fn studio(folder: &Path, database: Database, audio: &Alsa, modules: &Modules) -> Studio {
+    // La personne doit le trouver avant d'y mettre quelque chose.
+    if system::mode() == Mode::App
+        && let Err(error) = fs::create_dir_all(files(folder))
+    {
+        tracing::warn!(%error, "{}", tr!("dossier illisible"));
+    }
     let own = folder.join("media");
     let decoder = Decoder::new(own.join("cameras.json"));
     let shelf = Shelf::new(database);
     let player = Player::new(decoder.clone(), Arc::new(audio.clone()), shelf.clone());
     let catalog = Catalog::new(player.clone(), shelf);
-    let files = match system::mode() {
-        Mode::Os => PathBuf::from(SHARED),
-        Mode::App => own.join("fichiers"),
-    };
-    catalog.add(Arc::new(Folder::new(files)));
+    catalog.add(Arc::new(Folder::new(files(folder))));
     catalog.add(Arc::new(LineIn(audio.clone())));
     catalog.add(Arc::new(modules.clone()));
     let studio = Studio {

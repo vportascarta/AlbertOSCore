@@ -670,7 +670,7 @@ component BrowseView inherits VerticalLayout {
                     for source in State.media-sources: SourceTile { source: source; }
                 }
                 if path == "" && State.media-sources.length == 0: Text {
-                    text: @tr("Aucune source pour l’instant. Installe un module de radio dans l’administration, ou dépose des fichiers dans le dossier partagé.");
+                    text: State.media-missing != "" ? @tr("Il manque « {} » sur cet ordinateur pour lire de la musique et des vidéos. Le guide dit comment l’installer.", State.media-missing) : @tr("Aucune source pour l’instant. Installe un module de radio dans l’administration, ou dépose des fichiers dans le dossier partagé.");
                     color: KitThemeContext.current.text-secondary;
                     font-size: 17px;
                     wrap: word-wrap;

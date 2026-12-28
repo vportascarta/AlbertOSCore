@@ -22,6 +22,7 @@ use albertos_ui::{BluetoothAction, BluetoothDevice, Logic, MainWindow, State};
 use async_trait::async_trait;
 use futures_util::StreamExt;
 use slint::{ComponentHandle, ModelRc, VecModel, Weak};
+use tokio::runtime::Handle;
 use tokio::sync::{Notify, oneshot, watch};
 use tokio::time::{sleep, timeout};
 use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
@@ -172,7 +173,10 @@ impl Bluetooth {
     /// `catalog` quand il se met à jouer.
     pub async fn run(self, bus: Connection, catalog: Catalog) {
         *lock(&self.0.connection) = Some(bus.clone());
-        let agent = Agent(self.clone());
+        let agent = Agent {
+            bluetooth: self.clone(),
+            runtime: Handle::current(),
+        };
         if let Err(error) = bus.object_server().at(AGENT, agent).await {
             tracing::warn!(%error, "{}", tr!("Bluetooth indisponible"));
             return;
@@ -575,6 +579,17 @@ async fn set(
         .map(drop)
 }
 
+/// Nom que se donne un appareil.
+async fn alias(bus: &Connection, device: &ObjectPath<'_>) -> zbus::Result<String> {
+    let properties = Some("org.freedesktop.DBus.Properties");
+    let body = ("org.bluez.Device1", "Alias");
+    let answer = bus
+        .call_method(Some(BLUEZ), device, properties, "Get", &body)
+        .await?;
+    let name: OwnedValue = answer.body().deserialize()?;
+    Ok(String::try_from(name)?)
+}
+
 async fn call(bus: &Connection, path: &str, face: &str, method: &str) -> zbus::Result<()> {
     bus.call_method(Some(BLUEZ), path, Some(face), method, &())
         .await
@@ -737,30 +752,35 @@ impl Provider for Bluetooth {
 }
 
 /// Répond à `BlueZ` pendant une association.
-struct Agent(Bluetooth);
+///
+/// D-Bus l'appelle depuis son propre fil : attendre se fait dans `tokio`, par `runtime`.
+struct Agent {
+    bluetooth: Bluetooth,
+    runtime: Handle,
+}
 
 impl Agent {
     async fn ask(&self, device: &ObjectPath<'_>, code: String) -> zbus::fdo::Result<()> {
         let refused = || zbus::fdo::Error::AccessDenied("refusé".to_owned());
         let (sender, answer) = oneshot::channel();
-        *lock(&self.0.0.answer) = Some(sender);
-        let name = {
-            let view = self.0.0.view.borrow();
-            let mut devices = view.devices.iter();
-            let known = devices.find(|one| one.path == device.as_str());
-            known.map_or_else(String::new, |one| one.name.clone())
+        let inner = &self.bluetooth.0;
+        *lock(&inner.answer) = Some(sender);
+        // Pas encore associé, il n'est pas dans la liste : son nom se demande.
+        let bus = lock(&inner.connection).clone();
+        let name = match &bus {
+            Some(bus) => alias(bus, device).await.unwrap_or_default(),
+            None => String::new(),
         };
-        self.0
+        self.bluetooth
             .0
             .view
             .send_modify(|view| view.asked = Some((name, code)));
-        let yes = timeout(CONFIRM, answer).await;
-        self.0.0.view.send_modify(|view| view.asked = None);
-        if matches!(yes, Ok(Ok(true))) {
-            Ok(())
-        } else {
-            Err(refused())
-        }
+        let waiting = self
+            .runtime
+            .spawn(async move { matches!(timeout(CONFIRM, answer).await, Ok(Ok(true))) });
+        let yes = waiting.await.unwrap_or(false);
+        self.bluetooth.0.view.send_modify(|view| view.asked = None);
+        if yes { Ok(()) } else { Err(refused()) }
     }
 }
 
@@ -786,7 +806,7 @@ impl Agent {
     /// Un service d'un appareil déjà associé.
     #[expect(clippy::needless_pass_by_value, reason = "la signature de D-Bus")]
     fn authorize_service(&self, device: ObjectPath<'_>, uuid: &str) -> zbus::fdo::Result<()> {
-        let view = self.0.0.view.borrow();
+        let view = self.bluetooth.0.view.borrow();
         let known = view
             .devices
             .iter()
@@ -800,6 +820,6 @@ impl Agent {
     }
 
     fn cancel(&self) {
-        self.0.answer(false);
+        self.bluetooth.answer(false);
     }
 }
