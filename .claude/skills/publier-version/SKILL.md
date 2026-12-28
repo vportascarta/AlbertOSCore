@@ -60,6 +60,7 @@ git diff --stat "$(git describe --tags --abbrev=0 --exclude '*-*')" -- crates/ui
 | `scripts/essayer-chargeur.py` | Quelques secondes | Toujours : une coupure n'abîme jamais `grub.cfg` |
 | `scripts/essayer-image.py` | 5 min | Toujours : appareil neuf, mise à jour de la version publiée, coupure de courant |
 | `scripts/essayer-son.py` | 2 min | Toujours : une notification s'entend sur un haut-parleur USB choisi, puis la voix de l'appareil la lit |
+| `scripts/essayer-partage.py` | 3 min | Nom de l'appareil ou dossier partagé changé ; demande `smbprotocol` |
 | `scripts/essayer-adresse.py` | 1 min | Toujours : le routeur reconnaît l'appareil d'un démarrage à l'autre |
 | `scripts/essayer-voix.py` | 2 min | Si la voix dans l'appareil a changé ; `--complet` ajoute la transcription |
 | `scripts/essayer-ffmpeg.py` | 1 min | Si `ffmpeg` ou ses formats ont changé : HTTP, HTTPS, RTSP et RTSPS, sans démarrer l'image |
