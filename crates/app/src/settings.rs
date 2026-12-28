@@ -235,6 +235,7 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
         Section::Notices => notices::show(window, control),
         Section::Network => {
             state.set_network(groups(system::network()));
+            welcome::check_name();
             window.global::<Logic>().invoke_scan_wifi();
         }
         Section::About => {

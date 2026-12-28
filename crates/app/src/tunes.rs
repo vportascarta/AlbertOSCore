@@ -462,7 +462,7 @@ mod tests {
             asked_wait(&HeaderMap::from_iter([(RETRY_AFTER, value)]))
         };
         assert_eq!(asked("7"), Duration::from_secs(7));
-        assert_eq!(asked("bientôt"), Duration::ZERO);
+        assert_eq!(asked("plus tard"), Duration::ZERO);
         assert_eq!(asked_wait(&HeaderMap::new()), Duration::ZERO);
     }
 

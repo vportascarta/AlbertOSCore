@@ -7,7 +7,7 @@
 #   restart shutdown                redémarrage et arrêt
 #   wifi-scan wifi-join             réseaux, par iwd
 #   clock ssh reset                 heure, accès de dépannage, retour à l'usine
-#   hostname                        nom sur le réseau
+#   hostname hostname-status        nom sur le réseau, et celui qui est vraiment annoncé
 #   share share-status              dossier partagé : ouverture, mot de passe et place
 #   screen brightness               rétroéclairage éteint au repos, et luminosité
 #   usb PARTITION, usb-off          clé branchée ou retirée (appelé par udev)
@@ -470,6 +470,11 @@ nommer() {
     printf 'name=%s\n' "$nom" | publier hostname
     # Le temps que les autres appareils répondent.
     sleep 5
+    montrer_nom
+}
+# Un conflit peut venir bien après, quand un autre appareil s'allume : relu à chaque visite.
+montrer_nom() {
+    nom=$(cat /proc/sys/kernel/hostname)
     annonce=$(busctl get-property org.freedesktop.resolve1 /org/freedesktop/resolve1 \
         org.freedesktop.resolve1.Manager LLMNRHostname 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p')
     printf 'name=%s\nshown=%s\n' "$nom" "$annonce" | publier hostname
@@ -496,9 +501,10 @@ case $demande in
     brightness) regler_luminosite ;;
     ssh) regler_ssh ;;
     hostname) nommer ;;
+    hostname-status) montrer_nom ;;
     share) partager ;;
     # À part : une page qui regarde ne doit pas effacer une demande qui attend.
-    share-status) montrer_partage "$(sed -n 's/^message=//p' "$run/share" 2>/dev/null)" ;;
+    share-status) montrer_nom; montrer_partage "$(sed -n 's/^message=//p' "$run/share" 2>/dev/null)" ;;
     reset)
         # albertos-data efface tout au prochain démarrage, avant que quoi que ce soit
         # n'utilise /data.

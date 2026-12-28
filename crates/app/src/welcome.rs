@@ -126,6 +126,12 @@ fn connect_name(window: &MainWindow, control: &Control) {
     show_name(window, control);
 }
 
+/// Relit le nom annoncé : un autre appareil du même nom a pu s'allumer depuis.
+pub fn check_name() {
+    // Sur un ordinateur, il n'y a rien à relire.
+    drop(Helper::default().ask("hostname-status", &[]));
+}
+
 /// Montre le nom, et l'adresse à laquelle l'appareil répond.
 fn show_name(window: &MainWindow, control: &Control) {
     let state = window.global::<State>();

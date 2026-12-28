@@ -62,7 +62,7 @@ impl Guest for Essai {
     fn call(tool: String, args: String) -> Result<Reply, String> {
         let summary = match tool.as_str() {
             "@mots/list" => r#"[{"id":"1","title":"Un"}]"#.to_owned(),
-            "@mots/check" => args,
+            "@mots/check" | "@media/search" => args,
             "@mots/save" => return Err("mot refusé".to_owned()),
             // Rend le mot de passe reçu : l'hôte ne doit pas le laisser passer.
             "@lieux/list" => r#"[{"id":"7","values":{"url":"x","pass":"fuite"}}]"#.to_owned(),
@@ -76,7 +76,6 @@ impl Guest for Essai {
             }
             "@lieux/save" => r#"{"id":"7"}"#.to_owned(),
             "@lieux/delete" => "{}".to_owned(),
-            "@media/search" => args,
             "attend" => http::start("GET", args.trim_matches('"'), &[], None)?.to_string(),
             "image" => {
                 let image = media::snapshot(&stream(&args), 100)?;
