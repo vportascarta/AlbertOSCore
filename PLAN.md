@@ -616,6 +616,11 @@ Une page, un lecteur et une pile `ffmpeg` pour le son, les photos, la vidéo et 
 
 Les 18.0 à 18.11 font la 0.15.0 (décidé le 27 décembre 2026). Elles sortent en bêtas, et l'API n'est figée qu'à la fin : les modules publiés ne changent qu'une fois. La 18.12 suivra.
 
+**Où en est la 0.15 :** la 0.15.0-beta.4 est publiée sur le canal bêta, avec six modules, le 27 décembre 2026. À faire dans la suivante :
+
+- **`essayer-partage.py` échoue** quand deux appareils ont le même nom : le changement de nom n'arrive jamais jusqu'à l'administration, relue chaque seconde. Relue toutes les 4 s, elle le montre. Cause probable, à confirmer : systemd bloque une demande répétée plus de cinq fois en dix secondes, donc `StartLimitIntervalSec=0` sur `albertos-request@`.
+- **La fin de cet essai n'a pas tourné** depuis la beta.2 : fermer le partage juste après une copie de 1 Go, corrigé par `60-albertos.conf`, reste à vérifier.
+
 #### Vue d'ensemble
 
 ```mermaid
