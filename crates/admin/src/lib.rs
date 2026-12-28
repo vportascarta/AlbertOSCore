@@ -143,6 +143,13 @@ pub trait Backend: Send + Sync {
     /// Échoue si aucune adresse n'est réglée ou si le magasin est illisible.
     async fn store(&self) -> Result<Vec<Offered>, Error>;
 
+    /// Image du magasin, en PNG.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si elle n'arrive pas.
+    async fn store_image(&self, file: &str) -> Result<Vec<u8>, Error>;
+
     /// Télécharge le module d'identifiant `id` du magasin et l'installe, sans l'approuver.
     ///
     /// # Errors

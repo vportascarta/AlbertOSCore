@@ -21,7 +21,7 @@ use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use tokio::time::{Instant, sleep};
@@ -222,6 +222,7 @@ pub async fn serve(
         .route("/api/modules/{id}/lists/{list}", get(list))
         .route("/api/modules/{id}/lists/{list}/{gesture}", post(edit))
         .route("/api/store", get(store))
+        .route("/api/store/images/{file}", get(store_image))
         .route("/api/store/{id}", post(install_from_store))
         .route("/api/permissions", get(permissions))
         .route("/api/credentials", get(credentials))
@@ -637,7 +638,12 @@ async fn load(State(admin): Shared) -> Response {
 }
 
 async fn modules(State(admin): Shared) -> Response {
-    Json(admin.backend.modules()).into_response()
+    let all = admin.backend.modules();
+    let all = all.iter().map(|status| {
+        let icon = status.manifest.as_ref().map_or("", |found| &found.icon);
+        drawn(status, icon)
+    });
+    Json(all.collect::<Vec<_>>()).into_response()
 }
 
 #[derive(Deserialize)]
@@ -795,9 +801,30 @@ async fn touch(
     }
 }
 
+/// Ajoute à `item` le dessin de son icône : la page n'a pas la liste entière.
+fn drawn(item: impl Serialize, name: &str) -> Value {
+    let mut item = serde_json::to_value(item).unwrap_or_default();
+    let shape = icon::find(name);
+    item["drawing"] = shape.map_or(
+        Value::Null,
+        |icon| json!({ "stroke": icon.stroke, "fill": icon.fill }),
+    );
+    item
+}
+
 async fn store(State(admin): Shared) -> Response {
     match admin.backend.store().await {
-        Ok(offered) => Json(offered).into_response(),
+        Ok(offered) => {
+            let offered = offered.iter().map(|offer| drawn(offer, &offer.icon));
+            Json(offered.collect::<Vec<_>>()).into_response()
+        }
+        Err(error) => refused(&error),
+    }
+}
+
+async fn store_image(State(admin): Shared, Path(file): Path<String>) -> Response {
+    match admin.backend.store_image(&file).await {
+        Ok(content) => ([(header::CONTENT_TYPE, "image/png")], content).into_response(),
         Err(error) => refused(&error),
     }
 }

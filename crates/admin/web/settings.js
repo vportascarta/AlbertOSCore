@@ -2,7 +2,7 @@
 // avant « Enregistrer ».
 import { languages, locale } from "/lang.js";
 import { list } from "/lists.js";
-import { advanced, api, empty, every, group, h, icon, line, rows, say, start, t, tn, when } from "/ui.js";
+import { advanced, api, drawing, empty, every, fold, group, h, icon, line, rows, say, start, t, tn, when } from "/ui.js";
 
 let saved = null, draft = null, installed = [], known = [];
 let notify = () => {};
@@ -646,7 +646,7 @@ function wishes(manifest, entry) {
     (settings.some(({ kind }) => kind === "url") || lists.some(({ fields }) => fields.some(({ kind }) => kind === "url"))) && wish("globe", t("à joindre l’adresse que tu saisiras")),
     keeps(manifest) && wish("cubes", t("à garder des données sur l’appareil, {storage} Mo au plus", { storage: entry.storage })),
     ...["location", "credentials", "background"].map((name) => [wishOf(manifest, name), known.find((one) => one.name === name)]).filter(([asked]) => asked)
-      .map(([{ why, optional }, { title }]) => { const notes = [why, optional && t("facultatif")].filter(Boolean).join(", "); return wish("lock", notes ? `${title.toLowerCase()} (${notes})` : title.toLowerCase()); }),
+      .map(([{ why, optional }, { title }]) => { const notes = [why?.toLowerCase(), optional && t("facultatif")].filter(Boolean).join(", "); return wish("lock", notes ? `${title.toLowerCase()} (${notes})` : title.toLowerCase()); }),
     channels.length > 0 && wish("comments", t("à t’envoyer des notifications : {names}", { names: channels.map((item) => item.title || item.name).join(", ") })),
     wish("wrench", tools.length ? tn(tools.length, "à offrir {n} outil à l’assistant : {names}", "à offrir {n} outils à l’assistant : {names}", { names: tools.map((item) => item.title || item.name).join(", ") }) : t("aucun outil")),
   ].filter(Boolean));
@@ -661,7 +661,7 @@ function situation({ id, state, digest }) {
 const dot = ([tone, text]) => h("span", { class: `state ${tone}` }, text);
 
 /** Page d'un module. `next` : fiche plus récente du magasin, à installer par `install`. */
-function detail(module, next, { remove, erase, install }) {
+function detail(module, next, offer, { remove, erase, install }) {
   const { id, state, error, manifest, digest, used, contract } = module;
   const at = ["modules", id];
   const { settings = [], tools = [], hosts: asked = [], channels = [], lists = [] } = manifest ?? {};
@@ -688,11 +688,11 @@ function detail(module, next, { remove, erase, install }) {
       error && !unread && caution("circle-exclamation", error),
       enabled && !unread && h("wa-switch", { checked: true, hint: t("Il peut joindre les adresses permises et offrir ses outils à l’assistant."), onchange: () => { set([...at, "enabled"], false); draw(); } }, t("Autoriser ce module")),
       line(t("Ses échanges"), t("Ce qu’il envoie et reçoit."), h("wa-button", { size: "s", appearance: "outlined", href: `#/journal?source=${encodeURIComponent(id)}` }, t("Ouvrir le journal"))),
-      line(t("Retirer ce module"), t("Ses réglages, ses jetons et ses données partent avec lui."), h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: (event) => remove(id, name, event.currentTarget) }, start("trash"), t("Retirer"))));
+      line(t("Retirer ce module"), t("Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."), h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: (event) => remove(id, name, event.currentTarget) }, start("trash"), t("Retirer"))));
     if (unread || !manifest) return [head];
     if (!enabled) return [group(changed ? t("Une nouvelle version attend ton accord") : t("Ce module demande"),
       changed && (used ? t("Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
-      wishes(manifest, entry), h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: approve }, start("check"), changed ? t("Accepter cette version") : t("Autoriser ce module")))), head];
+      wishes(manifest, entry), h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: approve }, start("check"), changed ? t("Accepter cette version") : t("Autoriser ce module")))), head, ...presented(offer)];
     const own = settings.filter((item) => !tools.some(({ name: tool }) => tool === item.tool));
     return [head,
       own.length > 0 && group(t("Réglages"), null, own.map((item) => setting(id, item, settings, draw))),
@@ -702,7 +702,8 @@ function detail(module, next, { remove, erase, install }) {
       channels.length > 0 && group(t("Notifications"), t("Ce qu’il advient de chacune."), channels.map((item) => channel(id, item, draw))),
       manifest.permissions.length > 0 && group(t("Permissions"), t("Ce qu’il peut faire. Tu peux changer d’avis à tout moment."), manifest.permissions.map((wish) => { const { title, about } = known.find(({ name }) => name === wish.name); return permission(module, wish, title, about); })),
       hosts(id, asked),
-      keeps(manifest) && storage(id, name, used, erase)];
+      keeps(manifest) && storage(id, name, used, erase),
+      ...presented(offer)];
   });
 }
 
@@ -719,6 +720,33 @@ const newer = (offered) => (module) => offered?.find((item) => isSame(module, it
 async function reread() {
   installed = await api("GET", "/api/modules");
   await refresh();
+}
+
+const CATEGORIES = { home: t("Maison"), media: t("Médias"), info: t("Infos et trajets"), organize: t("Organisation"), security: t("Sécurité"), other: t("Autres") };
+/** Icône d'un module, dans un carré à sa couleur. */
+const badge = ({ drawing: shape }) => h("span", { class: "badge" }, shape ? drawing(shape) : icon("puzzle-piece"));
+
+/** Ce que le magasin dit de plus d'un module, installé ou non. */
+function presented(offer) {
+  if (!offer) return [];
+  return [
+    offer.images.length > 0 && group(t("À l’écran"), null, h("div", { class: "pictures" }, offer.images.map((file) => h("img", { src: `/api/store/images/${encodeURIComponent(file)}`, alt: t("Widgets de {name}", offer), loading: "lazy", onerror: (event) => event.target.remove() })))),
+    offer.history.length > 0 && group(t("Nouveautés"), null, offer.history.map(([version, notes]) => h("div", { class: "news" }, h("strong", {}, version), h("ul", {}, notes.map((note) => h("li", {}, note)))))),
+  ].filter(Boolean);
+}
+
+/** Page d'un module que l'appareil n'a pas encore. */
+function offerPage(offer, install) {
+  const { name, description, manifest, signed, version, contract, author, size, guide } = offer;
+  return h("div", { class: "groups" },
+    group(name, description,
+      line(signed ? t("Signé par AlbertOS") : t("Non signé"), signed ? author : [author, t("Installe-le seulement si tu connais son auteur.")].filter(Boolean).join(". "), dot(signed ? ["success", t("Vérifié")] : ["warning", t("À vérifier")])),
+      contract.support === "supported"
+        ? line(t("Version {version}", { version }), megabytes.format(size / 1e6), h("wa-button", { variant: "brand", onclick: (event) => install(offer, event.currentTarget) }, start("download"), t("Installer")))
+        : contractLine(contract),
+      guide && line(t("Mode d’emploi"), t("Sur le site de son auteur."), h("wa-button", { size: "s", appearance: "outlined", href: guide, target: "_blank", rel: "noopener noreferrer" }, t("Ouvrir")))),
+    manifest && group(t("Ce module demande"), t("Rien ne démarre avant ton accord, une fois installé."), wishes(manifest, { hosts: [], storage: 10 })),
+    ...presented(offer));
 }
 
 /** Installe par `send`, attend que l'appareil ait lu le module, puis le dit. */
@@ -775,10 +803,10 @@ export function modules(root, { argument }) {
     const shown = installed.find(({ id }) => id === decoded) ?? installed[0];
     const update = newer(offered);
     side.replaceChildren(h("div", { class: "sheet" }, installed.map((module) => h("a", { class: "line pick", href: `#/modules/${encodeURIComponent(module.id)}`, "aria-current": module === shown ? "true" : undefined },
-      h("div", { class: "line-text" }, h("div", { class: "line-label" }, module.manifest?.name ?? module.id),
+      badge(module), h("div", { class: "line-text" }, h("div", { class: "line-label" }, module.manifest?.name ?? module.id),
         h("div", { class: "about" }, update(module) ? t("Version {version} disponible", update(module)) : module.manifest?.version ? t("Version {version}", { version: module.manifest.version }) : "")),
       dot(situation(module))))));
-    view.replaceChildren(h("wa-button", { class: "back", size: "s", appearance: "plain", href: "#/modules" }, start("arrow-left"), t("Modules installés")), detail(shown, update(shown), actions));
+    view.replaceChildren(h("wa-button", { class: "back", size: "s", appearance: "plain", href: "#/modules" }, start("arrow-left"), t("Modules installés")), detail(shown, update(shown), offered?.find((item) => isSame(shown, item)), actions));
     if (!box.isConnected) root.replaceChildren(box);
   };
   draw();
@@ -801,8 +829,8 @@ export function modules(root, { argument }) {
   return () => clearInterval(timer);
 }
 
-export function store(root, { actions }) {
-  let offered = null, trouble = "";
+export function store(root, { actions, argument }) {
+  let offered = null, trouble = "", text = "", category = "";
   const show = (id) => { location.hash = `#/modules/${encodeURIComponent(id ?? "")}`; };
   const file = h("input", {
     type: "file", accept: ".wasm", hidden: true,
@@ -818,13 +846,35 @@ export function store(root, { actions }) {
     const known = installed.find((module) => isSame(module, item));
     const fresh = known && isNewer(known, item);
     const readable = item.contract.support === "supported";
+    const page = known ? `#/modules/${encodeURIComponent(known.id)}` : `#/magasin/${encodeURIComponent(item.id)}`;
     return h("section", { class: "sheet shop" },
-      h("div", { class: "shop-text" }, h("h2", {}, item.name), h("p", { class: "about" }, item.description),
+      h("a", { class: "shop-text", href: page }, h("div", { class: "shop-name" }, badge(item), h("h2", {}, item.name)), h("p", { class: "about" }, item.description),
         fresh && item.notes.length > 0 && h("ul", { class: "about" }, item.notes.map((note) => h("li", {}, note))),
         !readable && contractLine(item.contract)),
       h("div", { class: "line" }, h("div", { class: "about" }, [item.signed ? t("Signé par AlbertOS") : t("Non signé"), item.version, megabytes.format(item.size / 1e6)].join(" · ")),
         h("div", { class: "line-end" }, known && !fresh ? [dot(["success", t("Installé")]), h("wa-button", { size: "s", appearance: "plain", "aria-label": `${t("Régler")} : ${item.name}`, href: `#/modules/${encodeURIComponent(known.id)}` }, t("Régler"))]
-          : readable && h("wa-button", { size: "s", variant: fresh ? "brand" : "neutral", appearance: fresh ? "accent" : "outlined", "aria-label": `${fresh ? t("Mettre à jour") : t("Installer")} : ${item.name}`, onclick: (event) => add(fromStore(item), event.currentTarget, show) }, start("download"), fresh ? t("Mettre à jour") : t("Installer")))));
+          : !readable ? null
+            : fresh ? h("wa-button", { size: "s", variant: "brand", "aria-label": `${t("Mettre à jour")} : ${item.name}`, onclick: (event) => add(fromStore(item), event.currentTarget, show) }, start("download"), t("Mettre à jour"))
+              // Ce qu'il demande se lit avant de l'installer.
+              : h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Voir")} : ${item.name}`, href: page }, t("Voir")))));
+  };
+  const shelf = h("div", { class: "shops" });
+  const fill = () => {
+    const words = fold(text).split(/\s+/).filter(Boolean);
+    const found = offered.filter((item) => (!category || item.category === category) && words.every((word) => fold(`${item.name} ${item.description}`).includes(word)));
+    shelf.replaceChildren(...(found.length ? found.map(card) : [h("p", { class: "about" }, t("Aucun module ne correspond."))]));
+  };
+  const finder = () => {
+    fill();
+    const present = Object.keys(CATEGORIES).filter((key) => offered.some((item) => item.category === key));
+    return h("div", { class: "groups" }, h("div", { class: "finder" },
+      h("wa-input", { type: "search", label: t("Chercher"), placeholder: t("météo, radio…"), value: text, "with-clear": "", oninput: (event) => { text = event.target.value ?? ""; fill(); } }),
+      h("wa-select", { label: t("Catégorie"), value: category || "all", onchange: (event) => { category = event.target.value === "all" ? "" : event.target.value; fill(); } }, h("wa-option", { value: "all" }, t("Toutes")), present.map((key) => h("wa-option", { value: key }, CATEGORIES[key])))), shelf);
+  };
+  const opened = () => {
+    const wanted = decodeURIComponent(argument || ""), item = offered.find(({ id }) => id === wanted);
+    if (!item) return null;
+    return h("div", { class: "view" }, h("wa-button", { class: "back shown", size: "s", appearance: "plain", href: "#/magasin" }, start("arrow-left"), t("Magasin")), offerPage(item, (chosen, trigger) => add(fromStore(chosen), trigger, show)));
   };
   const visit = async () => {
     offered = null;
@@ -833,15 +883,19 @@ export function store(root, { actions }) {
     try { offered = await api("GET", "/api/store"); } catch (error) { trouble = error.message; }
     draw();
   };
-  const draw = () => root.replaceChildren(
+  const draw = () => {
+    const one = argument && offered && opened();
+    if (one) { root.replaceChildren(one); return; }
+    root.replaceChildren(
     trouble ? empty("circle-exclamation", t("Magasin injoignable"), trouble, h("wa-button", { appearance: "outlined", onclick: visit }, start("rotate-right"), t("Réessayer")))
       : offered === null ? h("wa-spinner", {})
-        : offered.length ? h("div", { class: "shops" }, offered.map(card)) : empty("puzzle-piece", t("Le magasin est vide."), t("Reviens plus tard, ou installe un fichier .wasm.")),
+        : offered.length ? finder() : empty("puzzle-piece", t("Le magasin est vide."), t("Reviens plus tard, ou installe un fichier .wasm.")),
     h("div", { class: "narrow" }, group(t("Mises à jour des modules"), t("Un module téléchargé attend ton accord avant de démarrer."),
       !os && field(["update", "url"], t("Adresse des versions"), { type: "url", placeholder: t("https://exemple.ca/albertos") }),
       toggle(["update", "modules"], t("Mettre à jour la nuit"), t("Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord.")),
       line(t("Écrire un module"), t("Le code de ces modules est public, avec un guide pour écrire le tien."),
         h("wa-button", { size: "s", appearance: "outlined", href: "https://github.com/vportascarta/AlbertOSModules", target: "_blank", rel: "noopener noreferrer" }, t("Dépôt des modules sur GitHub"))))));
+  };
   visit();
 }
 

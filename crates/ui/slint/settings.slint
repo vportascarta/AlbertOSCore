@@ -797,6 +797,8 @@ component ModulesPage inherits HorizontalLayout {
                 hint: module.about;
                 status: module.status;
                 tone: module.tone;
+                glyph: module.glyph;
+                drawn: true;
                 current: !Look.compact && index == State.module-current;
                 chosen => { Logic.open-module(index); }
             }

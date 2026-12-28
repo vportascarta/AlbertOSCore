@@ -179,6 +179,12 @@ pub const MENU: [Section; 7] = [
         icon: "blocks",
         pages: &[
             page(
+                "magasin",
+                mark!("Magasin"),
+                "store",
+                mark!("installer un module, mettre à jour un module"),
+            ),
+            page(
                 "modules",
                 mark!("Installés"),
                 "blocks",
@@ -195,12 +201,6 @@ pub const MENU: [Section; 7] = [
                 mark!("Identifiants"),
                 "key-round",
                 mark!("mot de passe, clé, jeton, compte, coffre"),
-            ),
-            page(
-                "magasin",
-                mark!("Magasin"),
-                "store",
-                mark!("installer un module, mettre à jour un module"),
             ),
         ],
     },

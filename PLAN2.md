@@ -313,6 +313,7 @@ Choix faits en l'écrivant :
 - **Comptes en ligne : un numéro d'application se saisit dans Identifiants.** Un numéro commun à AlbertOS remplacera le champ vide quand il existera.
 - **Un jeton de Microsoft ne part que chez Microsoft** (`graph.microsoft.com`, `outlook.office.com`, `outlook.office365.com`), quoi que demande le module.
 - **Un compte s'élargit par « Compléter ».** Le relier de nouveau avec moins de droits est refusé : cela couperait les autres modules.
+- **Magasin (étape 3), fait :** page unique avant et après l'installation, recherche, catégories, icônes, nouveautés, images, code demandé à l'écran. Le module dit lui-même `author`, `category` et `icon`. La météo a ses images ; les autres modules en auront quand un vrai service sera branché. Une permission accordée depuis une notification ne demande pas encore le code : les profils s'en chargeront.
 - **Le téléphone est coupé dès que l'écran quitte la page.** Tant qu'il est relié, l'écran reste donc allumé sur elle, quinze minutes au plus.
 
 **Ordre de travail :** attaques à empêcher, contrat complet, permissions et filtres, position, coffre et partage, les six modules et les exemples, code QR vers l'administration, puis OAuth avec Microsoft.

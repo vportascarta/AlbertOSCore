@@ -125,13 +125,15 @@ impl Backend for Fake {
         Ok(vec![Offered {
             id: "albertos.meteo".to_owned(),
             name: "Météo".to_owned(),
-            description: String::new(),
             version: "0.2.0".to_owned(),
             contract: Contract::current(),
             signed: true,
-            size: 0,
-            notes: Vec::new(),
+            ..Offered::default()
         }])
+    }
+
+    async fn store_image(&self, file: &str) -> Result<Vec<u8>, Error> {
+        Err(Error::config(file))
     }
 
     async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {

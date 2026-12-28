@@ -36,6 +36,12 @@ pub struct Contract {
     pub support: Support,
 }
 
+impl Default for Contract {
+    fn default() -> Self {
+        Self::current()
+    }
+}
+
 impl Contract {
     /// Contrat que lit cet appareil.
     #[must_use]

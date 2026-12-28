@@ -158,6 +158,20 @@ button.section-title { cursor: pointer; }
   .view .groups > .group:last-child:nth-child(odd of .group) { grid-column: 1 / -1; }
 }
 .shops { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; }
+.finder { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; max-width: 60rem; }
+@media (max-width: 40rem) { .finder { grid-template-columns: minmax(0, 1fr); } }
+.badge { flex-shrink: 0; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; background: var(--wa-color-brand-fill-quiet); color: var(--wa-color-brand-on-quiet); }
+.badge .drawing { width: 1.375rem; height: 1.375rem; }
+.shop-name { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 12px; padding: 8px var(--row-pad); }
+.pictures img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.news { padding: 8px var(--row-pad); }
+.news ul { margin: 4px 0 0; padding-inline-start: 1.1em; }
+.back.shown { display: inline-flex; margin-bottom: 12px; }
+.sheet .asks { padding: 10px var(--row-pad); }
+#page .shops + .narrow, #page .groups + .narrow { margin-inline: 0; }
+.shop-text { color: inherit; text-decoration: none; border-radius: var(--wa-border-radius-m); }
+@media (hover: hover) { a.shop-text:hover { background: var(--hover); } }
 .shop-text { flex: 1; padding: 8px var(--row-pad); display: flex; flex-direction: column; gap: 4px; }
 .shop h2 { margin: 0; font-size: var(--wa-font-size-m); font-weight: var(--strong); }
 .shop-text ul { margin: 0; padding-inline-start: 1.1em; }

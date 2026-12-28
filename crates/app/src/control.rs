@@ -324,6 +324,25 @@ impl Control {
         Ok(())
     }
 
+    /// Vrai si un code protège l'administration.
+    #[must_use]
+    pub fn is_locked(&self) -> bool {
+        !self.config().admin.code.is_empty()
+    }
+
+    /// Accepte le code d'administration saisi à l'écran.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si ce n'est pas le bon.
+    pub fn unlock(&self, code: &str) -> Result<(), Error> {
+        let good = self.config().admin.code;
+        if code.trim().eq_ignore_ascii_case(good.reveal()) {
+            return Ok(());
+        }
+        Err(Error::config(tr!("Ce n’est pas le bon code.")))
+    }
+
     fn accounts(&self) -> Result<&Accounts, Error> {
         let missing = || Error::config(tr!("le coffre des identifiants ne répond pas"));
         self.inner.accounts.as_ref().ok_or_else(missing)
@@ -915,6 +934,10 @@ impl Backend for Control {
     async fn store(&self) -> Result<Vec<Offered>, Error> {
         let config = self.config();
         store::list(&config.update.url, &config.language).await
+    }
+
+    async fn store_image(&self, file: &str) -> Result<Vec<u8>, Error> {
+        store::image(&self.config().update.url, file).await
     }
 
     async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {

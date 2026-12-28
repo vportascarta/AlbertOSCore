@@ -308,6 +308,51 @@ pub struct Offer {
     pub browse: bool,
 }
 
+/// Rayon du magasin où ranger un module.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Category {
+    /// Appareils de la maison.
+    Home,
+    /// Musique, vidéo et images.
+    Media,
+    /// Météo, trajets, nouvelles.
+    Info,
+    /// Agenda, courriel, listes.
+    Organize,
+    /// Caméras, alarmes.
+    Security,
+    /// Le reste, et ce qu'un `AlbertOS` plus récent saura ranger.
+    #[default]
+    #[serde(other)]
+    Other,
+}
+
+impl Category {
+    /// Chaque rayon, dans l'ordre du magasin.
+    pub const ALL: [Self; 6] = [
+        Self::Home,
+        Self::Media,
+        Self::Info,
+        Self::Organize,
+        Self::Security,
+        Self::Other,
+    ];
+
+    /// Nom affiché.
+    #[must_use]
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Home => tr!("Maison"),
+            Self::Media => tr!("Médias"),
+            Self::Info => tr!("Infos et trajets"),
+            Self::Organize => tr!("Organisation"),
+            Self::Security => tr!("Sécurité"),
+            Self::Other => tr!("Autres"),
+        }
+    }
+}
+
 /// Ce qu'un module dit de lui-même.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
@@ -323,6 +368,15 @@ pub struct Manifest {
     /// Phrase de présentation.
     #[serde(default)]
     pub description: String,
+    /// Qui l'a écrit, tel que le module le dit : rien ne le prouve.
+    #[serde(default)]
+    pub author: String,
+    /// Rayon du magasin.
+    #[serde(default)]
+    pub category: Category,
+    /// Icône, par son nom.
+    #[serde(default)]
+    pub icon: String,
     /// Réglages à saisir.
     #[serde(default)]
     pub settings: Vec<Setting>,

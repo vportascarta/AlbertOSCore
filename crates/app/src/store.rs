@@ -3,23 +3,31 @@
 //! L'empreinte prouve que le fichier est celui du catalogue, pas qui l'a écrit : comme un
 //! fichier choisi à la main, un module téléchargé attend l'accord de la personne.
 
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::fmt::Write;
+use std::path::Path;
 use std::time::Duration;
 
 use albertos_admin::store::Offered;
 use albertos_core::Error;
-use albertos_host::Contract;
+use albertos_host::{Category, Contract, Manifest};
 use albertos_i18n::tr;
 use reqwest::{Client, StatusCode};
 use serde::Deserialize;
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+use crate::shelf::numbers;
 use crate::signature::{Proof, Signed, Trust};
 
 /// Tailles maximales du catalogue et d'un module, celle de la page d'administration.
 const MAX_CATALOGUE: usize = 4 * 1024 * 1024;
 const MAX_MODULE: usize = 64 * 1024 * 1024;
+const MAX_IMAGE: usize = 2 * 1024 * 1024;
+/// Images et versions montrées pour un module.
+const MAX_IMAGES: usize = 4;
+const MAX_HISTORY: usize = 5;
 /// Attente d'une connexion, puis d'une réponse entière.
 const CONNECT: Duration = Duration::from_secs(10);
 const WHOLE: Duration = Duration::from_mins(3);
@@ -51,6 +59,13 @@ struct Sheet {
     signature: String,
     #[serde(default, rename = "nouveautes")]
     notes: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    #[serde(default)]
+    images: Vec<String>,
+    #[serde(default, rename = "guide")]
+    guide: Texts,
+    /// Ce que le module dit de lui-même, dans toutes les langues ; absent d'une ancienne fiche.
+    #[serde(default, rename = "manifeste")]
+    manifest: Value,
 }
 
 impl Sheet {
@@ -78,27 +93,74 @@ pub async fn list(base: &str, language: &str) -> Result<Vec<Offered>, Error> {
     let sheets = catalogue(base).await?;
     let trust = Trust::of_device();
     Ok(sheets
-        .into_iter()
-        .map(|(id, sheet)| Offered {
-            name: choose(&sheet.name, language)
-                .cloned()
-                .unwrap_or_else(|| id.clone()),
-            description: choose(&sheet.description, language)
-                .cloned()
-                .unwrap_or_default(),
-            notes: sheet
-                .notes
-                .get(&sheet.version)
-                .and_then(|notes| choose(notes, language))
-                .cloned()
-                .unwrap_or_default(),
-            contract: Contract::new(&sheet.contract),
-            signed: sheet.is_signed(&trust),
-            id,
-            version: sheet.version,
-            size: sheet.size,
-        })
+        .into_values()
+        .map(|sheet| offered(sheet, &trust, language))
         .collect())
+}
+
+fn offered(sheet: Sheet, trust: &Trust, language: &str) -> Offered {
+    let text = |texts: &Texts| choose(texts, language).cloned();
+    let mut history: Vec<(String, Vec<String>)> = sheet
+        .notes
+        .iter()
+        .filter_map(|(version, notes)| Some((version.clone(), choose(notes, language)?.clone())))
+        .collect();
+    history.sort_by_key(|(version, _)| Reverse(numbers(version)));
+    history.truncate(MAX_HISTORY);
+    let latest = history
+        .iter()
+        .find(|(version, _)| *version == sheet.version);
+    // Une fiche mal décrite n'empêche pas d'installer : elle en dit seulement moins.
+    let manifest = Manifest::parse(&sheet.manifest.to_string(), language).ok();
+    let manifest = manifest.filter(|manifest| manifest.id == sheet.id);
+    let images = sheet.images.iter().filter(|file| is_image(file));
+    let shown = manifest.as_ref();
+    Offered {
+        name: text(&sheet.name).unwrap_or_else(|| sheet.id.clone()),
+        description: text(&sheet.description).unwrap_or_default(),
+        notes: latest.map_or_else(Vec::new, |(_, notes)| notes.clone()),
+        contract: Contract::new(&sheet.contract),
+        signed: sheet.is_signed(trust),
+        author: shown.map_or_else(String::new, |it| it.author.clone()),
+        category: shown.map_or(Category::Other, |it| it.category),
+        icon: shown.map_or_else(String::new, |it| it.icon.clone()),
+        images: images.take(MAX_IMAGES).cloned().collect(),
+        // Ouverte par un lien : rien d'autre qu'une page Web.
+        guide: text(&sheet.guide)
+            .filter(|address| address.starts_with("https://"))
+            .unwrap_or_default(),
+        id: sheet.id,
+        version: sheet.version,
+        size: sheet.size,
+        history,
+        manifest,
+    }
+}
+
+/// Image du magasin nommée `file`, en PNG.
+///
+/// # Errors
+///
+/// Échoue si le nom n'est pas celui d'une image, ou si elle n'arrive pas.
+pub async fn image(base: &str, file: &str) -> Result<Vec<u8>, Error> {
+    if !is_image(file) {
+        return Err(unreadable());
+    }
+    let content = download(base, file, MAX_IMAGE).await?;
+    if !content.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err(unreadable());
+    }
+    Ok(content)
+}
+
+/// Un nom, jamais un chemin ni une autre adresse.
+fn is_plain(file: &str) -> bool {
+    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b".-_".contains(&byte);
+    file.bytes().all(plain) && !file.starts_with('.')
+}
+
+fn is_image(file: &str) -> bool {
+    is_plain(file) && Path::new(file).extension().is_some_and(|end| end == "png")
 }
 
 /// Télécharge le module d'identifiant `id` ; rend le contenu dont l'empreinte est celle du catalogue.
@@ -131,9 +193,7 @@ fn gone() -> Error {
 }
 
 async fn get(base: &str, sheet: &Sheet) -> Result<Vec<u8>, Error> {
-    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b".-_".contains(&byte);
-    // Un nom, jamais un chemin ni une autre adresse.
-    if !sheet.file.bytes().all(plain) || sheet.file.starts_with('.') {
+    if !is_plain(&sheet.file) {
         return Err(unreadable());
     }
     let content = download(base, &sheet.file, MAX_MODULE).await?;
@@ -252,6 +312,8 @@ mod tests {
         format!(
             r#""{id}":{{"id":"{id}","nom":{{"fr":"Météo","en":"Weather"}},"description":{{"fr":"Le temps"}},
                 "version":"0.2.0","contrat":"{contract}","fichier":"{file}","octets":3,"sha256":"{sha256}",
+                "images":["meteo-1.png","../x.png","a.svg"],"guide":{{"fr":"https://a.ca/fr","en":"javascript:x"}},
+                "manifeste":{{"id":"{id}","name":{{"fr":"Météo","en":"Weather"}},"author":"Albert","category":"info","icon":"sun"}},
                 "nouveautes":{{"0.2.0":{{"fr":["Neige"],"en":["Snow"]}},"0.1.0":{{"fr":["Début"]}}}}}}"#
         )
     }
@@ -276,6 +338,8 @@ mod tests {
             ("modules.json", catalogue.into_bytes()),
             ("meteo-0.2.0.wasm", b"abc".to_vec()),
             ("abime.wasm", b"abd".to_vec()),
+            ("meteo-1.png", b"<svg>".to_vec()),
+            ("bon.png", b"\x89PNG\r\n\x1a\nsuite".to_vec()),
         ])
         .await;
         let offered = list(&base, "en-US").await.unwrap();
@@ -287,6 +351,21 @@ mod tests {
             ("Weather", "Le temps")
         );
         assert_eq!(meteo.notes, ["Snow"]);
+        // La plus récente d'abord ; sans traduction, le français.
+        let versions: Vec<_> = meteo.history.iter().map(|(version, _)| version).collect();
+        assert_eq!(versions, ["0.2.0", "0.1.0"]);
+        assert_eq!(
+            (meteo.category, meteo.icon.as_str()),
+            (Category::Info, "sun")
+        );
+        assert_eq!(meteo.manifest.as_ref().unwrap().name, "Weather");
+        // Ni un chemin, ni une autre sorte de fichier, ni un lien piégé.
+        assert_eq!(
+            (meteo.images.as_slice(), meteo.guide.as_str()),
+            (&["meteo-1.png".to_owned()][..], "")
+        );
+        image(&base, "meteo-1.png").await.unwrap_err();
+        assert!(image(&base, "bon.png").await.unwrap().ends_with(b"suite"));
         assert_eq!(meteo.contract, Contract::current());
         assert_eq!(find("a.futur").contract.support, Support::TooNew);
         // Une fiche d'avant les contrats en a un trop ancien.

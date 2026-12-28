@@ -68,7 +68,7 @@ fn line(label: &str, about: &str, status: &Status, wish: &Wish, settings: &Modul
             );
         })
     };
-    row.hint(notes.join("\n"))
+    row.hint(notes.join("\n")).guarded(&status.identity)
 }
 
 /// Permissions d'un module autorisé.

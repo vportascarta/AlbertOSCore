@@ -166,6 +166,9 @@ export component Pick inherits Rectangle {
     in property <bool> leads;
     in property <string> status;
     in property <FormTone> tone;
+    // Icône à gauche, si `drawn`.
+    in property <IconGlyph> glyph;
+    in property <bool> drawn;
     callback chosen();
     private property <string> spoken: root.status == "" ? root.label : root.label + ", " + root.status;
     min-height: 60px;
@@ -193,6 +196,16 @@ export component Pick inherits Rectangle {
             padding-top: 6px;
             padding-bottom: 6px;
             spacing: 14px;
+            if root.drawn: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 12px;
+                    background: KitThemeContext.current.accent-subtle;
+                    KitIcon { control-size: ControlSize.comfortable; glyph: root.glyph; ink: KitThemeContext.current.accent-ink; }
+                }
+            }
             Caption { label: root.label; hint: root.hint; }
             if root.status != "": Status { text: root.status; tone: root.tone; }
             if root.current && !root.leads: VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.check(); ink: KitThemeContext.current.accent-ink; } }
@@ -286,6 +299,8 @@ component FormLine inherits VerticalLayout {
         hint: root.item.hint;
         status: root.item.value;
         tone: root.item.tone;
+        glyph: root.item.glyph;
+        drawn: root.item.drawn;
         chosen => { root.tell("", 0); }
     }
     if root.kind == FormKind.button: Line {
@@ -344,6 +359,18 @@ component FormLine inherits VerticalLayout {
                 horizontal-stretch: 1;
                 Text { text: root.item.label; color: KitThemeContext.current.text-primary; font-size: 17px; wrap: word-wrap; }
             }
+        }
+    }
+    if root.kind == FormKind.picture: Full {
+        inset: 6px;
+        // Un écran de l'appareil, dans ses proportions.
+        Image {
+            source: root.item.picture;
+            width: 100%;
+            height: root.item.on ? self.width * self.source.height / max(1, self.source.width) : 120px;
+            image-fit: contain;
+            accessible-role: image;
+            accessible-label: root.item.label;
         }
     }
     if root.kind == FormKind.note: Full {

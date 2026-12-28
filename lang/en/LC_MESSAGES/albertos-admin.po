@@ -142,6 +142,9 @@ msgstr "No messages."
 msgid "Aucun module"
 msgstr "No modules"
 
+msgid "Aucun module ne correspond."
+msgstr "No matching module."
+
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
 msgstr "No module shows a widget yet. Allow one under Modules."
 
@@ -205,6 +208,9 @@ msgstr "Other account service"
 msgid "Autre sortie pour la musique"
 msgstr "Separate output for music"
 
+msgid "Autres"
+msgstr "Other"
+
 msgid "Autres hôtes permis"
 msgstr "Other allowed hosts"
 
@@ -234,6 +240,9 @@ msgstr "Bus"
 
 msgid "Cartes affichées à l’écran"
 msgstr "Cards shown on the screen"
+
+msgid "Catégorie"
+msgstr "Category"
 
 msgid "Ce code ne sert plus"
 msgstr "This code no longer works"
@@ -691,11 +700,17 @@ msgstr "It will use it without ever seeing the password, and only for these addr
 msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
 msgstr "Only that module uses them, and it cannot see them either."
 
+msgid "Infos et trajets"
+msgstr "Info and travel"
+
 msgid "Inscrit dans Microsoft Entra, pour Outlook et les autres."
 msgstr "Registered in Microsoft Entra, for Outlook and the others."
 
 msgid "Installation de la version {version}…"
 msgstr "Installing version {version}…"
+
+msgid "Installe-le seulement si tu connais son auteur."
+msgstr "Install it only if you know its author."
 
 msgid "Installer"
 msgstr "Install"
@@ -853,11 +868,17 @@ msgstr "The device is back in under a minute."
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "The assistant does them alone, silently, and only notifies you if there is something to report."
 
+msgid "Magasin"
+msgstr "Store"
+
 msgid "Magasin injoignable"
 msgstr "Store unreachable"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Now, until I turn it off"
+
+msgid "Maison"
+msgstr "Home"
 
 msgid "Manqué, prévu le {when}"
 msgstr "Missed, was due on {when}"
@@ -903,6 +924,9 @@ msgstr "Timers, reminders and what scheduled tasks find."
 
 msgid "Mises à jour des modules"
 msgstr "Module updates"
+
+msgid "Mode d’emploi"
+msgstr "How to use it"
 
 msgid "Modifications non enregistrées"
 msgstr "Unsaved changes"
@@ -970,6 +994,9 @@ msgstr "Motion"
 msgid "Musique"
 msgstr "Music"
 
+msgid "Médias"
+msgstr "Media"
+
 msgid "Mémoire"
 msgstr "Memory"
 
@@ -1006,6 +1033,9 @@ msgstr "Analyzed notification"
 msgid "Notifications"
 msgstr "Notifications"
 
+msgid "Nouveautés"
+msgstr "What’s new"
+
 msgid "Numéro"
 msgstr "ID"
 
@@ -1021,6 +1051,9 @@ msgstr "Ocean"
 msgid "Ollama (local)"
 msgstr "Ollama (local)"
 
+msgid "Organisation"
+msgstr "Organisation"
+
 msgid "Outil"
 msgstr "Tool"
 
@@ -1032,6 +1065,9 @@ msgstr "Tools offered to the model"
 
 msgid "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
 msgstr "Opens the microphone without touching the screen. Listening stays in your home."
+
+msgid "Ouvrir"
+msgstr "Open"
 
 msgid "Ouvrir SSH"
 msgstr "Open SSH"
@@ -1071,6 +1107,9 @@ msgstr "Talk to the device or write it a request: each step will appear here."
 
 msgid "Part du volume général, en pourcentage."
 msgstr "Share of the main volume, as a percentage."
+
+msgid "Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."
+msgstr "Removed with it: its settings, data and files, permissions, favourites and widgets. So is a credential that only it uses."
 
 msgid "Pas encore décidé : il te la demandera au premier besoin."
 msgstr "Not decided yet: it will ask you when it first needs it."
@@ -1252,6 +1291,9 @@ msgstr "Nothing older matches."
 msgid "Rien de programmé"
 msgstr "Nothing scheduled"
 
+msgid "Rien ne démarre avant ton accord, une fois installé."
+msgstr "Once installed, nothing starts before you agree."
+
 msgid "Rien pour l’instant."
 msgstr "Nothing yet."
 
@@ -1342,9 +1384,6 @@ msgstr "Service"
 msgid "Services"
 msgstr "Services"
 
-msgid "Ses réglages, ses jetons et ses données partent avec lui."
-msgstr "Its settings, tokens and data go with it."
-
 msgid "Ses échanges"
 msgstr "Its exchanges"
 
@@ -1384,6 +1423,9 @@ msgstr "Delete"
 msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
 msgstr "Delete this credential? The modules using it will lose access."
 
+msgid "Sur le site de son auteur."
+msgstr "On its author’s site."
+
 msgid "Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."
 msgstr "On the AlbertOS screen, show a new code, then scan it."
 
@@ -1398,6 +1440,9 @@ msgstr "On a Mac or Linux"
 
 msgid "Synthèse et lecture"
 msgstr "Synthesis and reading"
+
+msgid "Sécurité"
+msgstr "Security"
 
 msgid "Séparés par des virgules."
 msgstr "Separated by commas."
@@ -1585,6 +1630,9 @@ msgstr "Version {version} installed."
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Empty, the service chooses its default voice."
 
+msgid "Voir"
+msgstr "View"
+
 msgid "Voir les conversations"
 msgstr "See conversations"
 
@@ -1606,8 +1654,14 @@ msgstr "Checking the file, one more moment"
 msgid "Vérifier"
 msgstr "Check"
 
+msgid "Vérifié"
+msgstr "Verified"
+
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+msgid "Widgets de {name}"
+msgstr "{name} widgets"
 
 msgid "ajouté par toi"
 msgstr "added by you"
@@ -1650,6 +1704,9 @@ msgstr "https://example.com/albertos"
 
 msgid "italien"
 msgstr "Italian"
+
+msgid "météo, radio…"
+msgstr "weather, radio…"
 
 msgid "portugais"
 msgstr "Portuguese"
@@ -1751,8 +1808,14 @@ msgstr "To be saved"
 msgid "À lire sur l’écran"
 msgstr "To read on the screen"
 
+msgid "À l’écran"
+msgstr "On screen"
+
 msgid "À refaire"
 msgstr "To redo"
+
+msgid "À vérifier"
+msgstr "To verify"
 
 msgid "Écarter"
 msgstr "Dismiss"

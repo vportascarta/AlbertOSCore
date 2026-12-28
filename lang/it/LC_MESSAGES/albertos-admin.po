@@ -142,6 +142,9 @@ msgstr "Nessun messaggio."
 msgid "Aucun module"
 msgstr "Nessun modulo"
 
+msgid "Aucun module ne correspond."
+msgstr "Nessun modulo corrisponde."
+
 msgid "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
 msgstr "Nessun modulo mostra widget per ora. Autorizzane uno in Moduli."
 
@@ -205,6 +208,9 @@ msgstr "Altro servizio di account"
 msgid "Autre sortie pour la musique"
 msgstr "Un'altra uscita per la musica"
 
+msgid "Autres"
+msgstr "Altri"
+
 msgid "Autres hôtes permis"
 msgstr "Altri host consentiti"
 
@@ -234,6 +240,9 @@ msgstr "Bus"
 
 msgid "Cartes affichées à l’écran"
 msgstr "Schede mostrate sullo schermo"
+
+msgid "Catégorie"
+msgstr "Categoria"
 
 msgid "Ce code ne sert plus"
 msgstr "Questo codice non serve più"
@@ -691,11 +700,17 @@ msgstr "La userà senza mai vedere la password, e solo verso questi indirizzi."
 msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
 msgstr "Servono solo a lui, e nemmeno lui le vede."
 
+msgid "Infos et trajets"
+msgstr "Informazioni e tragitti"
+
 msgid "Inscrit dans Microsoft Entra, pour Outlook et les autres."
 msgstr "Registrato in Microsoft Entra, per Outlook e gli altri."
 
 msgid "Installation de la version {version}…"
 msgstr "Installazione della versione {version}…"
+
+msgid "Installe-le seulement si tu connais son auteur."
+msgstr "Installalo solo se conosci il suo autore."
 
 msgid "Installer"
 msgstr "Installa"
@@ -853,11 +868,17 @@ msgstr "Il dispositivo torna in meno di un minuto."
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "L’assistente le esegue da solo, in silenzio, e avvisa solo se c’è qualcosa da segnalare."
 
+msgid "Magasin"
+msgstr "Negozio"
+
 msgid "Magasin injoignable"
 msgstr "Negozio irraggiungibile"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Adesso, finché non lo disattivo"
+
+msgid "Maison"
+msgstr "Casa"
 
 msgid "Manqué, prévu le {when}"
 msgstr "Mancato, previsto il {when}"
@@ -903,6 +924,9 @@ msgstr "Timer, promemoria e ciò che trovano le attività programmate."
 
 msgid "Mises à jour des modules"
 msgstr "Aggiornamenti dei moduli"
+
+msgid "Mode d’emploi"
+msgstr "Istruzioni per l’uso"
 
 msgid "Modifications non enregistrées"
 msgstr "Modifiche non salvate"
@@ -970,6 +994,9 @@ msgstr "Movimento"
 msgid "Musique"
 msgstr "Musica"
 
+msgid "Médias"
+msgstr "Contenuti multimediali"
+
 msgid "Mémoire"
 msgstr "Memoria"
 
@@ -1006,6 +1033,9 @@ msgstr "Notifica analizzata"
 msgid "Notifications"
 msgstr "Notifiche"
 
+msgid "Nouveautés"
+msgstr "Novità"
+
 msgid "Numéro"
 msgstr "Numero"
 
@@ -1021,6 +1051,9 @@ msgstr "Oceano"
 msgid "Ollama (local)"
 msgstr "Ollama (locale)"
 
+msgid "Organisation"
+msgstr "Organizzazione"
+
 msgid "Outil"
 msgstr "Strumento"
 
@@ -1032,6 +1065,9 @@ msgstr "Strumenti offerti al modello"
 
 msgid "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
 msgstr "Apre il microfono senza toccare lo schermo. L’ascolto resta in casa tua."
+
+msgid "Ouvrir"
+msgstr "Apri"
 
 msgid "Ouvrir SSH"
 msgstr "Apri SSH"
@@ -1071,6 +1107,9 @@ msgstr "Parla al dispositivo o scrivigli una richiesta: ogni passaggio apparirà
 
 msgid "Part du volume général, en pourcentage."
 msgstr "Parte del volume generale, in percentuale."
+
+msgid "Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."
+msgstr "Se ne vanno con lui: impostazioni, dati e file, autorizzazioni, preferiti e widget. Anche una credenziale usata solo da lui."
 
 msgid "Pas encore décidé : il te la demandera au premier besoin."
 msgstr "Non ancora deciso: te lo chiederà al primo bisogno."
@@ -1252,6 +1291,9 @@ msgstr "Nulla di più vecchio corrisponde."
 msgid "Rien de programmé"
 msgstr "Nulla di programmato"
 
+msgid "Rien ne démarre avant ton accord, une fois installé."
+msgstr "Una volta installato, nulla si avvia senza il tuo consenso."
+
 msgid "Rien pour l’instant."
 msgstr "Niente per ora."
 
@@ -1342,9 +1384,6 @@ msgstr "Servizio"
 msgid "Services"
 msgstr "Servizi"
 
-msgid "Ses réglages, ses jetons et ses données partent avec lui."
-msgstr "Le sue impostazioni, i suoi token e i suoi dati se ne vanno con lui."
-
 msgid "Ses échanges"
 msgstr "I suoi scambi"
 
@@ -1384,6 +1423,9 @@ msgstr "Elimina"
 msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
 msgstr "Eliminare questa credenziale? I moduli che la usano non vi avranno più accesso."
 
+msgid "Sur le site de son auteur."
+msgstr "Sul sito del suo autore."
+
 msgid "Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."
 msgstr "Sullo schermo di AlbertOS, mostra un nuovo codice, poi inquadralo."
 
@@ -1398,6 +1440,9 @@ msgstr "Su Mac o Linux"
 
 msgid "Synthèse et lecture"
 msgstr "Sintesi e lettura"
+
+msgid "Sécurité"
+msgstr "Sicurezza"
 
 msgid "Séparés par des virgules."
 msgstr "Separati da virgole."
@@ -1585,6 +1630,9 @@ msgstr "Versione {version} installata."
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Vuoto, il servizio sceglie la sua voce predefinita."
 
+msgid "Voir"
+msgstr "Vedi"
+
 msgid "Voir les conversations"
 msgstr "Vedi le conversazioni"
 
@@ -1606,8 +1654,14 @@ msgstr "Verifica del file, ancora un attimo"
 msgid "Vérifier"
 msgstr "Verifica"
 
+msgid "Vérifié"
+msgstr "Verificato"
+
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+msgid "Widgets de {name}"
+msgstr "Widget di {name}"
 
 msgid "ajouté par toi"
 msgstr "aggiunta da te"
@@ -1650,6 +1704,9 @@ msgstr "https://esempio.it/albertos"
 
 msgid "italien"
 msgstr "italiano"
+
+msgid "météo, radio…"
+msgstr "meteo, radio…"
 
 msgid "portugais"
 msgstr "portoghese"
@@ -1751,8 +1808,14 @@ msgstr "Da salvare"
 msgid "À lire sur l’écran"
 msgstr "Da leggere sullo schermo"
 
+msgid "À l’écran"
+msgstr "Sullo schermo"
+
 msgid "À refaire"
 msgstr "Da rifare"
+
+msgid "À vérifier"
+msgstr "Da verificare"
 
 msgid "Écarter"
 msgstr "Ignora"

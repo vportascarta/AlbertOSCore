@@ -8,6 +8,7 @@
 mod assistant;
 mod credentials;
 mod device;
+mod gate;
 mod lists;
 mod modules;
 mod permissions;
@@ -22,11 +23,14 @@ use albertos_admin::pass::{Field, Task};
 use albertos_core::clock;
 use albertos_core::config::{Config, Secret};
 use albertos_i18n::tr;
-use albertos_ui::{FormGroup, FormKind, FormRow, FormTone, Logic, MainWindow, Section, State};
+use albertos_ui::{
+    FormGroup, FormKind, FormRow, FormTone, IconGlyph, Logic, MainWindow, Section, State,
+};
 use jiff::Timestamp;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::control::Control;
+use crate::view::glyph;
 use crate::{dates, shelf};
 
 /// Ce que la personne vient de faire sur une ligne.
@@ -74,6 +78,10 @@ struct Shown {
     part: f32,
     tone: Tone,
     phone: bool,
+    /// Icône, par son nom.
+    icon: String,
+    /// Image du magasin, par son nom de fichier ; `on` dit qu'elle est là.
+    picture: String,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -90,6 +98,7 @@ enum Kind {
     Progress,
     Note,
     Code,
+    Picture,
 }
 
 /// Couleur d'un état.
@@ -151,6 +160,20 @@ impl Row {
         let mut row = Self::new(Kind::Code, about);
         row.shown.value = link;
         row
+    }
+
+    /// Image `file` du magasin, sur toute la largeur.
+    pub(crate) fn picture(control: &Control, file: &str, name: &str) -> Self {
+        let mut row = Self::new(Kind::Picture, name);
+        file.clone_into(&mut row.shown.picture);
+        row.shown.on = shelf::picture(control, file).is_some();
+        row
+    }
+
+    /// Icône à gauche du nom, sur une ligne qui mène ailleurs.
+    pub(crate) fn icon(mut self, name: &str) -> Self {
+        name.clone_into(&mut self.shown.icon);
+        self
     }
 
     /// Retire le bouton qui ouvre ce champ sur un téléphone.
@@ -348,6 +371,7 @@ impl Shown {
                 Kind::Progress => FormKind::Progress,
                 Kind::Note => FormKind::Note,
                 Kind::Code => FormKind::Code,
+                Kind::Picture => FormKind::Picture,
             },
             label: self.label.as_str().into(),
             hint: self.hint.as_str().into(),
@@ -363,6 +387,13 @@ impl Shown {
             part: self.part,
             tone: tone(self.tone),
             phone: self.phone,
+            glyph: if self.icon.is_empty() {
+                IconGlyph::default()
+            } else {
+                glyph(&self.icon)
+            },
+            drawn: !self.icon.is_empty(),
+            picture: shelf::shown(&self.picture),
         }
     }
 
@@ -431,6 +462,8 @@ struct Open {
     stale: bool,
     /// Champ attendu d'un téléphone : son code QR prend la place de la page.
     phone: Option<phone::Phone>,
+    /// Geste qui attend le code d'administration, à la place de la page lui aussi.
+    gate: Option<gate::Gate>,
 }
 
 thread_local! {
@@ -549,7 +582,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
         }
     });
     logic.on_leave_form(move || {
-        if phone::close(&context.control) {
+        if gate::close() || phone::close(&context.control) {
             return context.redraw();
         }
         let mut path = inside();
@@ -589,6 +622,7 @@ fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
 /// Ouvre une page de réglages.
 pub fn open(window: &MainWindow, control: &Control, section: Section) {
     phone::close(control);
+    gate::forget();
     OPEN.with_borrow_mut(|open| {
         *open = Open {
             section: Some(section),
@@ -611,7 +645,20 @@ pub fn refresh(window: &MainWindow, control: &Control) {
 
 /// Lignes de la page `section`, et le nom de ce qui y est ouvert.
 fn build(window: &MainWindow, control: &Control, section: Section) -> (Vec<Group>, String) {
-    if let Some(page) = phone::page(control) {
+    let (mut groups, title) = content(window, control, section);
+    // Le nom de ce qui est ouvert est déjà en haut de la page, sauf à côté d'une liste.
+    if section != Section::Modules {
+        for group in &mut groups {
+            if group.title == title {
+                group.title.clear();
+            }
+        }
+    }
+    (groups, title)
+}
+
+fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Group>, String) {
+    if let Some(page) = gate::page().or_else(|| phone::page(control)) {
         return page;
     }
     let config = draft(control);
@@ -631,7 +678,7 @@ fn build(window: &MainWindow, control: &Control, section: Section) -> (Vec<Group
         Section::Permissions => (permissions::page(control, &config), String::new()),
         Section::Credentials => credentials::page(control, &config),
         Section::Place => (place::page(&config), String::new()),
-        Section::Store => (modules::store(control, &config, os), String::new()),
+        Section::Store => modules::store(control, &config, os),
         _ => (Vec::new(), String::new()),
     }
 }

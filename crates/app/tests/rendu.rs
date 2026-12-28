@@ -1185,6 +1185,7 @@ fn modules_a_mettre_a_jour(state: &State<'_>) {
         about: about.into(),
         status: status.into(),
         tone,
+        glyph: albertos::view::glyph("puzzle"),
     };
     state.set_modules(ModelRc::from([
         pick(

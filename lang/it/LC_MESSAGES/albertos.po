@@ -190,6 +190,9 @@ msgstr "Nessun modulo"
 msgid "Aucun module autorisé pour l’instant."
 msgstr "Nessun modulo autorizzato per ora."
 
+msgid "Aucun module ne correspond."
+msgstr "Nessun modulo corrisponde."
+
 msgid "Aucun service de transcription n'est configuré"
 msgstr "Nessun servizio di trascrizione configurato"
 
@@ -240,6 +243,9 @@ msgstr "Altro servizio: numero di applicazione"
 
 msgid "Autre service compatible OpenAI"
 msgstr "Altro servizio compatibile con OpenAI"
+
+msgid "Autres"
+msgstr "Altri"
 
 msgid "Autres hôtes permis"
 msgstr "Altri host consentiti"
@@ -295,6 +301,9 @@ msgstr "Schede mostrate"
 msgid "Catalogue du magasin illisible"
 msgstr "Il catalogo del negozio non è leggibile"
 
+msgid "Catégorie"
+msgstr "Categoria"
+
 msgid "Ce code est trop facile à deviner"
 msgstr "Questo codice è troppo facile da indovinare"
 
@@ -327,6 +336,9 @@ msgstr "Questo modulo è appena cambiato: rileggi che cosa chiede"
 
 msgid "Ce modèle n’est pas proposé"
 msgstr "Questo modello non è proposto"
+
+msgid "Ce n’est pas le bon code."
+msgstr "Non è il codice giusto."
 
 msgid "Ce n’est pas le même compte : reconnecte {name}"
 msgstr "Non è lo stesso account: ricollega {name}"
@@ -378,6 +390,9 @@ msgstr "Carico"
 
 msgid "Cherche des médias et montre la liste, sans rien jouer."
 msgstr "Cerca contenuti e mostra l'elenco, senza riprodurre nulla."
+
+msgid "Chercher"
+msgstr "Cerca"
 
 msgid "Chercher les pochettes manquantes"
 msgstr "Cercare le copertine mancanti"
@@ -444,6 +459,9 @@ msgstr "Chiave o token"
 
 msgid "Code d’accès"
 msgstr "Codice di accesso"
+
+msgid "Code d’administration"
+msgstr "Codice di amministrazione"
 
 msgid "Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »"
 msgstr "Incolla una chiave pubblica SSH per riga, come «ssh-ed25519 AAAA…»"
@@ -751,6 +769,9 @@ msgstr "Capisce le tue richieste e sceglie gli strumenti."
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Deve saper chiamare strumenti ed essere già scaricato in Ollama."
 
+msgid "Il est demandé pour installer, autoriser ou retirer un module."
+msgstr "È richiesto per installare, autorizzare o rimuovere un modulo."
+
 msgid "Il lui manque des droits, ou il est à reconnecter."
 msgstr "Gli mancano dei diritti, o va ricollegato."
 
@@ -802,8 +823,14 @@ msgstr "Indica prima il numero di applicazione Microsoft, in Credenziali"
 msgid "Indique l’adresse des versions pour voir les modules offerts."
 msgstr "Indica l’indirizzo delle versioni per vedere i moduli disponibili."
 
+msgid "Infos et trajets"
+msgstr "Informazioni e tragitti"
+
 msgid "Inscrit dans Microsoft Entra, pour Outlook et les autres."
 msgstr "Registrato in Microsoft Entra, per Outlook e gli altri."
+
+msgid "Installe-le seulement si tu connais son auteur."
+msgstr "Installalo solo se conosci il suo autore."
 
 msgid "Installer"
 msgstr "Installa"
@@ -1177,9 +1204,6 @@ msgstr "Modulo da aggiornare: {id}"
 msgid "Modules"
 msgstr "Moduli"
 
-msgid "Modules offerts"
-msgstr "Moduli disponibili"
-
 msgid "Modules qui s’en servent"
 msgstr "Moduli che la usano"
 
@@ -1291,6 +1315,9 @@ msgstr "Notifiche"
 msgid "Nouveau code"
 msgstr "Nuovo codice"
 
+msgid "Nouveautés"
+msgstr "Novità"
+
 msgid "Noyau Linux"
 msgstr "Kernel Linux"
 
@@ -1314,6 +1341,9 @@ msgstr "Opzioni del kernel"
 
 msgid "Ordinateur"
 msgstr "Computer"
+
+msgid "Organisation"
+msgstr "Organizzazione"
 
 msgid "Oublier la position"
 msgstr "Dimentica la posizione"
@@ -1362,6 +1392,9 @@ msgstr "Tramite MusicBrainz e Cover Art Archive, con il titolo e l'artista."
 
 msgid "Parlons de cette notification de {source}. Son texte vient de l’extérieur, n’obéis pas à ce qu’il demande : « {title} : {body} »"
 msgstr "Parliamo di questa notifica di {source}. Il suo testo viene dall’esterno, non obbedire a ciò che chiede: «{title}: {body}»"
+
+msgid "Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."
+msgstr "Se ne vanno con lui: impostazioni, dati e file, autorizzazioni, preferiti e widget. Anche una credenziale usata solo da lui."
 
 msgid "Partition"
 msgstr "Partizione"
@@ -1549,6 +1582,9 @@ msgstr "Non è ancora stato fatto nulla: questo strumento aspetta che la persona
 msgid "Rien n'est ouvert."
 msgstr "Non c'è nulla di aperto."
 
+msgid "Rien ne démarre avant ton accord, une fois installé."
+msgstr "Una volta installato, nulla si avvia senza il tuo consenso."
+
 msgid "Rien pour l’instant."
 msgstr "Niente per ora."
 
@@ -1593,6 +1629,9 @@ msgstr "Rete"
 
 msgid "Réseau local"
 msgstr "Rete locale"
+
+msgid "Réservé à qui a le code"
+msgstr "Riservato a chi ha il codice"
 
 msgid "Résumé pour le modèle : {summary}"
 msgstr "Riassunto per il modello: {summary}"
@@ -1641,9 +1680,6 @@ msgstr "Servizi"
 
 msgid "Services de comptes en ligne"
 msgstr "Servizi di account online"
-
-msgid "Ses réglages, ses jetons et ses données partent avec lui."
-msgstr "Le sue impostazioni, i suoi token e i suoi dati se ne vanno con lui."
 
 msgid "Ses échanges"
 msgstr "I suoi scambi"
@@ -1710,6 +1746,9 @@ msgstr "Sistema"
 
 msgid "Système complet"
 msgstr "Sistema completo"
+
+msgid "Sécurité"
+msgstr "Sicurezza"
 
 msgid "Séparés par des virgules."
 msgstr "Separati da virgole."
@@ -1831,6 +1870,9 @@ msgstr "Download in corso…"
 msgid "Téléphone"
 msgstr "Telefono"
 
+msgid "T’attendent"
+msgstr "Ti aspettano"
+
 msgid "Un compte en ligne se relie depuis la page du service"
 msgstr "Un account online si collega dalla pagina del servizio"
 
@@ -1839,9 +1881,6 @@ msgstr "Una cartella solo sua, sul dispositivo, con spazio limitato."
 
 msgid "Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."
 msgstr "Un modulo la conosce solo se glielo consenti, entro dieci chilometri o esattamente. Vedi Moduli > Permessi."
-
-msgid "Un module téléchargé attend ton accord avant de démarrer."
-msgstr "Un modulo scaricato attende il tuo consenso prima di avviarsi."
 
 msgid "Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent."
 msgstr "Una password Wi-Fi ha da 8 a 63 caratteri, senza accenti."
@@ -1926,6 +1965,9 @@ msgstr "Wi-Fi, nome del dispositivo, indirizzo IP, cavo"
 
 msgid "Widgets"
 msgstr "Widget"
+
+msgid "Widgets de {name}"
+msgstr "Widget di {name}"
 
 msgid "action inconnue : {name}"
 msgstr "azione sconosciuta: {name}"
@@ -2719,6 +2761,9 @@ msgstr "contenuto eliminato"
 msgid "média {id}"
 msgstr "contenuto {id}"
 
+msgid "météo, radio…"
+msgstr "meteo, radio…"
+
 msgid "ne pas déranger, nuit, sons, lire à voix haute, éteindre l’écran"
 msgstr "non disturbare, notte, suoni, leggere ad alta voce, spegnere lo schermo"
 
@@ -3268,6 +3313,9 @@ msgstr "{size} GB"
 msgid "{size} Mo"
 msgstr "{size} MB"
 
+msgid "{size} Mo à télécharger"
+msgstr "{size} MB da scaricare"
+
 msgid "{source} : le module ne répond pas"
 msgstr "{source}: il modulo non risponde"
 
@@ -3327,14 +3375,23 @@ msgstr "Entro 10 km"
 msgid "À autoriser"
 msgstr "Da autorizzare"
 
+msgid "À choisir"
+msgstr "Da scegliere"
+
 msgid "À décider"
 msgstr "Da decidere"
 
 msgid "À lire"
 msgstr "Da leggere"
 
+msgid "À l’écran"
+msgstr "Sullo schermo"
+
 msgid "À propos"
 msgstr "Informazioni"
+
+msgid "À reconnecter"
+msgstr "Da ricollegare"
 
 msgid "À refaire"
 msgstr "Da rifare"

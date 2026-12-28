@@ -3,6 +3,7 @@
 //! `ALBERTOS_APERCUS=dossier cargo test -p albertos --test reglages` enregistre les images.
 
 use std::cell::{Cell, RefCell};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
@@ -403,10 +404,15 @@ fn un_module_se_regle_a_l_ecran() {
     let folder = tempfile::tempdir().unwrap();
     let modules = folder.path().join("modules");
     std::fs::create_dir(&modules).unwrap();
-    std::fs::copy(albertos_test::module("essai"), modules.join("essai.wasm")).unwrap();
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let _context = runtime.enter();
     let bench = Bench::new(folder.path());
+    let site = shop();
+    let change = bench.control.change(|config| {
+        config.update.url = site;
+        config.admin.code = Secret::new("ABCD2345");
+    });
+    change.unwrap();
     let watched = bench.control.modules().clone();
     tokio::spawn(async move { watched.watch().await });
     let state = bench.ui.global::<State>();
@@ -428,6 +434,7 @@ fn un_module_se_regle_a_l_ecran() {
         form.iter()
             .any(|group| group.rows.iter().any(|row| row.label == label))
     };
+    magasin(&bench, &until);
     bench.open(Section::Modules);
     let status = || {
         let first = state.get_modules().row_data(0);
@@ -441,6 +448,8 @@ fn un_module_se_regle_a_l_ecran() {
     assert!(own().is_none_or(|own| !own.enabled));
     // Le bouton de l'accord est la seconde ligne du premier groupe.
     logic.invoke_form(0, 1, "".into(), 1);
+    assert!(own().is_none_or(|own| !own.enabled), "sans le code");
+    bench.act("Code d’administration", "abcd2345", 0);
     assert_eq!(bench.message(), "");
     assert!(own().unwrap().enabled);
     until("sa marche", &|| status() == "En marche" && shows("Un"));
@@ -468,8 +477,114 @@ fn un_module_se_regle_a_l_ecran() {
     bench.pass(50);
     // Retiré, il ne laisse ni réglage ni fichier.
     bench.act("Retirer ce module", "", 1);
+    if own().is_some() {
+        bench.act("Code d’administration", "ABCD2345", 0);
+    }
     assert!(own().is_none());
     until("son départ", &|| state.get_modules().row_count() == 0);
+}
+
+/// Sert un magasin d'un seul module, et rend son adresse.
+fn shop() -> String {
+    let wasm = std::fs::read(albertos_test::module("essai")).unwrap();
+    let mut picture = std::io::Cursor::new(Vec::new());
+    let drawn = image::RgbImage::from_pixel(400, 240, image::Rgb([98, 168, 255]));
+    drawn
+        .write_to(&mut picture, image::ImageFormat::Png)
+        .unwrap();
+    let sheet = |id: &str, name: &str, category: &str| {
+        json!({
+            "id": id, "nom": { "fr": name }, "description": { "fr": "Un module d’essai" },
+            "version": "0.1.0", "contrat": albertos_host::Contract::current().version,
+            "fichier": "essai.wasm", "octets": wasm.len(), "sha256": albertos_host::digest(&wasm),
+            "nouveautes": { "0.1.0": { "fr": ["Premier essai"] } }, "images": ["essai-1.png"],
+            "manifeste": { "id": id, "name": name, "category": category, "icon": "flask-conical",
+                "author": "Albert", "permissions": [
+                    { "name": "http", "hosts": [{ "host": "api.exemple.ca", "why": "Lire" }] }] },
+        })
+    };
+    let catalogue = json!({
+        "albertos.essai": sheet("albertos.essai", "Essai", "info"),
+        "albertos.lampes": sheet("albertos.lampes", "Lampes", "home"),
+    });
+    let files = [
+        ("/modules.json", catalogue.to_string().into_bytes()),
+        ("/essai.wasm", wasm),
+        ("/essai-1.png", picture.into_inner()),
+    ];
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut request = [0; 2_048];
+            let length = stream.read(&mut request).unwrap();
+            let line = String::from_utf8_lossy(&request[..length]).into_owned();
+            let path = line.split(' ').nth(1).unwrap_or_default();
+            let found = files.iter().find(|(name, _)| *name == path);
+            let body = found.map_or(&b""[..], |(_, body)| body);
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            stream.write_all(head.as_bytes()).unwrap();
+            drop(stream.write_all(body));
+        }
+    });
+    format!("http://{address}")
+}
+
+/// Chercher un module, lire ce qu'il demande, et l'installer avec le code.
+fn magasin(bench: &Bench, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
+    let state = bench.ui.global::<State>();
+    let shows = |label: &str| {
+        let form = state.get_form();
+        form.iter()
+            .any(|group| group.rows.iter().any(|row| row.label.contains(label)))
+    };
+    bench.open(Section::Store);
+    until("le magasin", &|| shows("Essai") && shows("Lampes"));
+    bench.draw("magasin-plein");
+    bench.act("Chercher", "lampe", 0);
+    assert!(shows("Lampes") && !shows("Essai"));
+    bench.act("Chercher", "", 0);
+    bench.act("Catégorie", "", 2);
+    assert!(shows("Essai") && !shows("Lampes"));
+    bench.act("Catégorie", "", 0);
+    bench.act("Essai", "", 0);
+    assert_eq!(state.get_form_inside(), "Essai");
+    assert!(shows("api.exemple.ca (lire)") && shows("Premier essai"));
+    until("son image", &|| {
+        let form = state.get_form();
+        let mut rows = form
+            .iter()
+            .flat_map(|group| group.rows.iter().collect::<Vec<_>>());
+        rows.any(|row| row.kind == FormKind::Picture && row.on)
+    });
+    for (width, height) in [(1920, 1080), (800, 480)] {
+        bench.size(width, height);
+        bench.draw("magasin-fiche");
+    }
+    // Sans le code, rien ne se télécharge.
+    bench.act("Version 0.1.0", "", 1);
+    bench.act("Code d’administration", "mauvais", 0);
+    assert!(shows("Ce n’est pas le bon code."));
+    bench.draw("magasin-code");
+    bench.ui.global::<Logic>().invoke_leave_form();
+    bench.pass(50);
+    assert!(shows("Premier essai"));
+    assert_eq!(bench.control.modules().status().len(), 0);
+    bench.act("Version 0.1.0", "", 1);
+    bench.act("Code d’administration", "abcd2345", 0);
+    // La même page montre ensuite ce que le fichier reçu demande.
+    until("son installation", &|| shows("joindre"));
+    until("sa lecture", &|| {
+        let all = bench.control.modules().status();
+        all.iter()
+            .any(|one| one.identity == "albertos.essai" && one.manifest.is_some())
+    });
+    settings::refresh(&bench.ui, &bench.control);
+    assert!(shows("Retirer ce module") && shows("Premier essai"));
+    bench.draw("magasin-installe");
 }
 
 /// Une permission demandée au premier besoin, puis un identifiant : la personne répond, et la
@@ -477,7 +592,7 @@ fn un_module_se_regle_a_l_ecran() {
 fn demandes(bench: &Bench, id: &str, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
     let modules = bench.control.modules();
     let call = |tool: &str, args: Value| {
-        let name = format!("{id}__{tool}");
+        let name = format!("{}__{tool}", id.replace('.', "_"));
         let done = tokio::runtime::Handle::current().block_on(modules.call(&name, &args));
         done.map(|done| done.summary)
     };

@@ -1,6 +1,7 @@
 //! Modules et magasin : versions, contrats, mises à jour et accords.
 
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use albertos_admin::Backend;
@@ -13,7 +14,10 @@ use albertos_host::{
 };
 use albertos_i18n::tr;
 
+use slint::Image;
+
 use crate::control::Control;
+use crate::view::decode_bytes;
 
 /// Ce que l'écran sait du magasin.
 #[derive(Debug, Clone, Default)]
@@ -26,6 +30,8 @@ pub struct Shelf {
     pub searching: bool,
     /// Modules en cours de téléchargement.
     pub busy: BTreeSet<String>,
+    /// Images demandées, vides tant qu'elles n'arrivent pas.
+    images: BTreeMap<String, Arc<[u8]>>,
 }
 
 type Shared = Arc<Mutex<Shelf>>;
@@ -33,6 +39,8 @@ type Shared = Arc<Mutex<Shelf>>;
 thread_local! {
     /// Une seule page, dans le fil de l'interface ; les téléchargements en gardent un clone.
     static SHELF: Shared = Shared::default();
+    /// Images déjà décodées.
+    static PICTURES: RefCell<BTreeMap<String, Image>> = RefCell::default();
 }
 
 fn lock(shelf: &Shared) -> MutexGuard<'_, Shelf> {
@@ -68,6 +76,35 @@ pub fn search(control: &Control) {
             Err(error) => error.message().clone_into(&mut shelf.message),
         }
     });
+}
+
+/// Image `file` du magasin, demandée la première fois ; rien tant qu'elle n'est pas là.
+pub fn picture(control: &Control, file: &str) -> Option<Image> {
+    if let Some(known) = PICTURES.with_borrow(|known| known.get(file).cloned()) {
+        return Some(known);
+    }
+    let shelf = SHELF.with(Arc::clone);
+    let kept = lock(&shelf).images.get(file).cloned();
+    if let Some(content) = kept {
+        let image = decode_bytes(&content).ok()?;
+        PICTURES.with_borrow_mut(|known| known.insert(file.to_owned(), image.clone()));
+        return Some(image);
+    }
+    lock(&shelf).images.insert(file.to_owned(), Arc::from([]));
+    let (control, file) = (control.clone(), file.to_owned());
+    tokio::spawn(async move {
+        // Une image absente laisse la page sans elle.
+        if let Ok(content) = control.store_image(&file).await {
+            lock(&shelf).images.insert(file, content.into());
+        }
+    });
+    None
+}
+
+/// Image déjà arrivée, sinon une image vide.
+#[must_use]
+pub fn shown(file: &str) -> Image {
+    PICTURES.with_borrow(|known| known.get(file).cloned().unwrap_or_default())
 }
 
 /// Télécharge un module, ou sa nouvelle version ; il attend ensuite un accord.
@@ -139,7 +176,8 @@ pub fn asks(manifest: &Manifest, settings: &Settings) -> String {
     let (known, new): (Vec<_>, Vec<_>) = manifest
         .hosts
         .iter()
-        .partition(|access| allows(&settings.hosts, &access.host));
+        // Rien n'a encore été permis à un module qu'on installe : tout y est nouveau.
+        .partition(|access| settings.approved.is_empty() || allows(&settings.hosts, &access.host));
     let listed = |hosts: &[&Access]| {
         let hosts = hosts.iter().map(|access| match access.why.as_str() {
             "" => place(access),
@@ -184,7 +222,7 @@ pub fn asks(manifest: &Manifest, settings: &Settings) -> String {
     for wish in personal.iter().filter_map(|one| manifest.wish(*one)) {
         // Elle ne s'accorde pas avec le module : il la demandera.
         let later = wish.optional.then(|| tr!("facultatif").to_owned());
-        let why = Some(wish.why.clone()).filter(|why| !why.is_empty());
+        let why = Some(wish.why.to_lowercase()).filter(|why| !why.is_empty());
         let notes: Vec<String> = why.into_iter().chain(later).collect();
         let title = wish.name.title().to_lowercase();
         points.push(if notes.is_empty() {
@@ -260,7 +298,7 @@ pub fn lines(points: &[String]) -> String {
 }
 
 /// Nombres d'une version, pour ranger 0.10.0 après 0.9.2.
-fn numbers(version: &str) -> Vec<u32> {
+pub(crate) fn numbers(version: &str) -> Vec<u32> {
     let parts = version.split(['.', '-']);
     parts.filter_map(|part| part.parse().ok()).collect()
 }
@@ -298,8 +336,6 @@ pub fn accept(settings: &mut Settings, status: &Status, digest: &str) -> Result<
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use albertos_host::State as Condition;
 
     use super::*;
@@ -333,12 +369,10 @@ mod tests {
         Offered {
             id: id.to_owned(),
             name: "Bus de ville".to_owned(),
-            description: String::new(),
             version: version.to_owned(),
             contract: Contract::new(contract),
-            signed: false,
-            size: 0,
             notes: vec!["Plus vite".to_owned()],
+            ..Offered::default()
         }
     }
 

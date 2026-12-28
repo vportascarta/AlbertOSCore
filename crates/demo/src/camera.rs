@@ -319,6 +319,7 @@ fn pretend(ui: &MainWindow, section: Section) {
                 about: format!("Version {version}").into(),
                 status: "En marche".into(),
                 tone: FormTone::Good,
+                glyph: albertos::view::glyph("puzzle"),
             };
             state.set_modules(ModelRc::from([
                 row("Météo", "0.4.0"),

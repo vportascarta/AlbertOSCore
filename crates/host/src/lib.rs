@@ -36,7 +36,7 @@ pub use instance::Limits;
 pub use keyring::Wanting;
 #[doc(inline)]
 pub use manifest::{
-    Access, Choice, Field, FieldKind, List, Manifest, Setting, SettingKind, Tool, Topic,
+    Access, Category, Choice, Field, FieldKind, List, Manifest, Setting, SettingKind, Tool, Topic,
 };
 #[doc(inline)]
 pub use modules::{Edited, Gesture};
