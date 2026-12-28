@@ -270,6 +270,9 @@ async fn play(
 
     if let Some((tool, arguments)) = &request.tool {
         println!("\n{}", tr!("== Outil {tool} {arguments}", tool, arguments));
+        if let Some(question) = tool.strip_prefix("@media/") {
+            return ask_source(modules, id, question, arguments).await;
+        }
         let output = modules
             .call(&format!("{id}__{tool}"), arguments)
             .await
@@ -311,6 +314,24 @@ async fn play(
             shown.push((source, widgets));
         }
     }
+    Ok(())
+}
+
+/// Interroge une source de médias, qui répond à la page Média et non à l'assistant.
+async fn ask_source(
+    modules: &Modules,
+    id: &str,
+    question: &str,
+    arguments: &serde_json::Value,
+) -> anyhow::Result<()> {
+    let answer = modules.ask_source(id, question, arguments).await;
+    let answer = answer.map_err(|error| {
+        anyhow::anyhow!(
+            "{}",
+            tr!("l'outil a échoué : {message}", message = error.message())
+        )
+    })?;
+    println!("{}", serde_json::to_string_pretty(&answer)?);
     Ok(())
 }
 
