@@ -70,10 +70,12 @@ ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/blk-availability.service"
 # Signe des rapports, ce qui ne sert pas ici ; sa condition échoue à chaque démarrage.
 ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/systemd-report-sign-tpm2.socket"
 # De Samba, seul le serveur de fichiers sert, par notre propre unité.
-rm -f "$TARGET_DIR"/usr/lib/systemd/system/smb.service "$TARGET_DIR"/usr/lib/systemd/system/nmb.service \
-    "$TARGET_DIR"/usr/lib/systemd/system/winbind.service "$TARGET_DIR"/usr/lib/systemd/system/samba.service \
-    "$TARGET_DIR"/usr/lib/systemd/system/samba-bgqd.service "$TARGET_DIR"/usr/lib/systemd/system/ctdb.service \
-    "$TARGET_DIR"/usr/sbin/nmbd "$TARGET_DIR"/usr/sbin/winbindd "$TARGET_DIR"/usr/lib/tmpfiles.d/samba.conf
+for unite in smb nmb winbind samba samba-bgqd ctdb; do
+    rm -f "$TARGET_DIR/usr/lib/systemd/system/$unite.service" "$TARGET_DIR"/etc/systemd/system/*.wants/$unite.service
+done
+# BlueALSA jouerait lui-même le téléphone ; ici, c'est le mélangeur qui le fait.
+ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/bluealsa-aplay.service"
+rm -f "$TARGET_DIR"/usr/sbin/nmbd "$TARGET_DIR"/usr/sbin/winbindd "$TARGET_DIR"/usr/lib/tmpfiles.d/samba.conf
 # Reste d'une construction précédente.
 rm -f "$TARGET_DIR/etc/systemd/system/paths.target.wants/albertos-request.path" \
     "$TARGET_DIR/etc/systemd/system/timers.target.wants/albertos-update.timer" \
