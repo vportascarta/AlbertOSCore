@@ -1,4 +1,4 @@
-import { InterFont } from "@kit-fonts/inter.slint";
+import { Font } from "fonts.slint";
 import { KitThemeContext } from "@kit";
 import { ChartEngine, ChartTheme } from "@slintplot";
 import { Look, Phase, Tint } from "look.slint";
@@ -29,7 +29,7 @@ export component MainWindow inherits Window {
     private property <int> card-columns: max(1, floor((root.content + Look.margin) / 370px));
 
     title: "AlbertOS";
-    default-font-family: InterFont.family;
+    default-font-family: Font.family;
     background: KitThemeContext.current.canvas;
     preferred-width: 1280px;
     preferred-height: 720px;

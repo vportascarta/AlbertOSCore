@@ -11,7 +11,7 @@ AlbertOS repose sur le travail de ces projets. Leurs licences restent les leurs 
 | [SlintPlot](https://github.com/trondegil/slintplot) | Graphiques | GPL-3.0, ou licences SlintPlot |
 | [BoopFace](https://github.com/CX-ArtLab/BoopFace) | Expressions du visage, portées en Rust dans `crates/face` | MIT, © 2026 CX ART Lab |
 | [Lucide](https://lucide.dev) | Icônes de l'écran et des modules, par slint-kit | ISC |
-| [Inter](https://rsms.me/inter/) | Police de l'écran, par slint-kit | SIL OFL 1.1 |
+| [Inter](https://rsms.me/inter/) | Police de l’écran, dont `scripts/chiffres-fixes.py` rend les chiffres de même largeur | SIL OFL 1.1 |
 
 ## Page d'administration
 
