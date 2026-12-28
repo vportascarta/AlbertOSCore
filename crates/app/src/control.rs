@@ -1049,7 +1049,9 @@ fn studio(folder: &Path, database: Database, audio: &Alsa, modules: &Modules) ->
 /// Prépare le Bluetooth. Sur un ordinateur, c'est l'affaire de son système.
 fn start_bluetooth(catalog: &Catalog) -> Bluetooth {
     let bluetooth = Bluetooth::default();
-    if system::mode() == Mode::Os {
+    // La démonstration se dit appareil pour ses images, mais tourne sur un ordinateur : elle
+    // y éteindrait la puce, et la souris avec.
+    if system::mode() == Mode::Os && Helper::default().is_available() {
         catalog.add(Arc::new(bluetooth.clone()));
         let (bluetooth, catalog) = (bluetooth.clone(), catalog.clone());
         tokio::spawn(async move {
