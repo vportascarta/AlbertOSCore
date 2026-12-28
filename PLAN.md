@@ -810,6 +810,7 @@ interface media {
 - **Couverture :** celle du morceau, sinon celle de la source, sinon la recherche en ligne si elle est activée (18.11), sinon un dessin de l'appareil. Le core la télécharge, avec les mêmes contrôles que le flux.
 - **Titre en cours d'une radio :** lu dans le flux (ICY), quand la station l'envoie.
 - **Un favori retient la source et l'identifiant,** pas l'adresse, qui peut expirer. Il est dans la base SQLite, comme les derniers écoutés. **Décidé le 27 décembre 2026 :** module supprimé, ses favoris partent avec lui ; module arrêté, ils restent, grisés.
+- **Genre (décidé et fait le 27 décembre 2026) :** chaque source dit ce qu'elle donne, dans `resolve` : `song`, `radio`, `podcast`, `book` ou `film`. Le dossier partagé le déduit du fichier. Un balado, un livre ou un film reprend où l'on s'était arrêté (dans la base), sauf dans les trente dernières secondes, et a des boutons −30 s et +30 s s'ils ne serrent rien.
 - **Liste de lecture,** sous la carte : elle défile, se fond aux deux bouts, suit le morceau en cours, et toucher un titre y passe.
 
 **Qui passe devant :**
@@ -847,7 +848,8 @@ interface media {
 - **Lecture :** `resolve` demande l'adresse au service, qui compte ainsi une écoute, comme il le souhaite. Les redirections et le HLS passent par le relais : ICI Musique a besoin des deux.
 - **Adresse saisie à la main :** une liste du module, pour une station absente du service.
 - **Vie privée :** le mode d'emploi dit que le service voit les recherches, et la station l'adresse de la maison.
-- **Sources suivantes possibles, chacune son module :** balados par RSS, puis Jellyfin ou Subsonic.
+- **Module Balados (demandé le 27 décembre 2026) :** des liens RSS dans une liste de l'administration ; chacun devient un dossier, avec ses épisodes et leurs chapitres.
+- **Sources suivantes possibles, chacune son module :** Jellyfin, Subsonic, PeerTube. YouTube, non : pas d'adresse de flux officielle, et l'extraire va contre ses conditions.
 
 #### 18.6 Dossier partagé et photos
 
@@ -867,7 +869,8 @@ interface media {
 
 #### 18.7 Vidéo
 
-- **Chapitres (demandé le 27 décembre 2026) :** sans liste de lecture, ils prennent sa place sous la carte ; toucher un chapitre y va, et des repères le montrent sur l'avancement. Ceux d'un fichier (MP3, M4B, MP4, MKV) sont lus par `ffmpeg`, dans le core. Ceux d'un balado (`<podcast:chapters>`, un JSON à part) sont lus par son module, qui les donne dans `resolve`, champ `chapters`. « Passe au chapitre suivant » marche à la voix.
+- **Plein écran (demandé) :** le bouton de la vue photo sert aussi à la vidéo ; à essayer dans les trois tailles.
+- **Chapitres (demandé et fait pour le son le 27 décembre 2026) :** ils prennent la place de la liste de lecture sous la carte ; toucher un chapitre y va, et des encoches les montrent sur l'avancement. Ceux d'un fichier (MP3, M4B, MP4, MKV) sont lus par `ffmpeg`, dans le core. Ceux d'un balado (`<podcast:chapters>`, un JSON à part) sont lus par son module, qui les donne dans `resolve`, champ `chapters`. « Suivant » et « précédent » passent d'un chapitre à l'autre, au doigt comme à la voix, puis d'un média à l'autre.
 - **Images :** réduites par `ffmpeg` à la taille affichée, puis passées par mémoire partagée. À 720p et 30 images par seconde, c'est plus de 100 Mo par seconde, trop pour une socket.
 - **Son et image ensemble :** le mélangeur connaît l'heure de sortie de chaque bloc. L'image suit le son, et saute plutôt que de prendre du retard.
 - **Direct :** l'écart avec la réalité compte plus que la fluidité ; pas de longue réserve.

@@ -38,6 +38,33 @@ impl Kind {
     }
 }
 
+/// Genre d'un média, dit par sa source. Il décide de la reprise et des sauts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Genre {
+    /// Chanson ou pièce de musique.
+    Song,
+    /// Radio, sans début ni fin.
+    Radio,
+    /// Épisode de balado.
+    Podcast,
+    /// Livre audio.
+    Book,
+    /// Film ou vidéo.
+    Film,
+    /// Photo.
+    Photo,
+}
+
+impl Genre {
+    /// Vrai s'il s'écoute en plusieurs fois : il reprend où l'on s'était arrêté, et l'on y
+    /// avance ou recule de trente secondes.
+    #[must_use]
+    pub fn is_long(self) -> bool {
+        matches!(self, Self::Podcast | Self::Book | Self::Film)
+    }
+}
+
 /// Avancement d'un média.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase", tag = "is", content = "why")]
@@ -99,6 +126,8 @@ pub struct Now {
     pub id: u32,
     /// Sorte.
     pub kind: Kind,
+    /// Genre.
+    pub genre: Genre,
     /// Titre.
     pub title: String,
     /// Artiste, station ou lieu.
@@ -131,6 +160,34 @@ pub struct Now {
     pub queue: Arc<[Line]>,
     /// Son rang dans la file.
     pub place: usize,
+    /// Chapitres, dans l'ordre ; vide s'il n'en a pas au moins deux.
+    pub chapters: Arc<[Chapter]>,
+}
+
+impl Now {
+    /// Rang du chapitre en cours.
+    #[must_use]
+    pub fn chapter(&self) -> Option<usize> {
+        let started = |chapter: &Chapter| chapter.start <= self.position + 0.5;
+        self.chapters.iter().rposition(started)
+    }
+
+    /// Début du chapitre suivant.
+    #[must_use]
+    pub fn next_chapter(&self) -> Option<f64> {
+        let next = self.chapter().map_or(0, |place| place + 1);
+        self.chapters.get(next).map(|chapter| chapter.start)
+    }
+}
+
+/// Partie d'un balado, d'un livre ou d'un film.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Chapter {
+    /// Titre ; vide, l'écran montre son numéro.
+    #[serde(default)]
+    pub title: String,
+    /// Début, en secondes.
+    pub start: f64,
 }
 
 /// Un média de la file, tel qu'il se lit dans la liste.
@@ -171,12 +228,14 @@ pub enum Order {
     Toggle,
     /// Ferme.
     Stop,
-    /// Passe au suivant.
+    /// Passe au chapitre suivant, sinon au média suivant.
     Next,
-    /// Revient au début, ou au précédent.
+    /// Revient au début du chapitre ou du média, ou au précédent.
     Previous,
     /// Passe à ce rang de la file.
     Pick(usize),
+    /// Va à ce chapitre.
+    Chapter(usize),
     /// Va à ce moment, en secondes.
     Seek(f64),
     /// Avance, ou recule si le nombre est négatif, en secondes.

@@ -78,7 +78,13 @@ fn result(command: &mut Command, work: &Work, sound: Option<u16>) {
     let pcm = ["-c:a", "pcm_s16le", "-ac", "2", "-ar", &rate, "-f", "s16le"];
     match work {
         Work::Probe => {
-            command.args(["-show_format", "-show_streams", "-of", "json"]);
+            command.args([
+                "-show_format",
+                "-show_streams",
+                "-show_chapters",
+                "-of",
+                "json",
+            ]);
         }
         Work::Still { width, height, .. } => {
             let fit = format!(

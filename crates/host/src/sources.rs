@@ -1,7 +1,7 @@
 //! Modules qui proposent des médias, vus comme des sources par la page Média.
 
 use albertos_core::Error;
-use albertos_core::media::Origin;
+use albertos_core::media::{Chapter, Genre, Origin};
 use albertos_i18n::tr;
 use albertos_media::catalog::{Entry, Listing, Provider, Queue, Shop};
 use albertos_media::player::Item;
@@ -36,6 +36,8 @@ struct Track {
     subtitle: String,
     cover: String,
     live: bool,
+    genre: Option<Genre>,
+    chapters: Vec<Chapter>,
 }
 
 fn wrong(error: serde_json::Error) -> Error {
@@ -100,7 +102,9 @@ impl Provider for Modules {
                 fallback: String::new(),
                 cover,
                 cover_url: track.cover,
-                live: track.live,
+                live: track.live || track.genre == Some(Genre::Radio),
+                genre: track.genre,
+                chapters: track.chapters,
                 origin: Some(track.id)
                     .filter(|id| !id.is_empty())
                     .map(|item| Origin {

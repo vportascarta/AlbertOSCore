@@ -4,12 +4,15 @@
 //! chacun leur place : regarder une caméra n'arrête pas la musique.
 
 use std::fmt;
+use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use albertos_core::Error;
-use albertos_core::media::{Kept, Kind, Line, Now, Order, Origin, Picture, Playing, State};
+use albertos_core::media::{
+    Chapter, Genre, Kept, Kind, Line, Now, Order, Origin, Picture, Playing, State,
+};
 use albertos_core::voice::{Lane, Speaker};
 use albertos_i18n::tr;
 use albertos_link::media::{RATE, Work};
@@ -37,6 +40,12 @@ const TRIES: u32 = 4;
 const STEADY: Duration = Duration::from_secs(30);
 /// Moment après lequel « précédent » revient au début.
 const RESTART: f64 = 5.0;
+/// Secondes écoutées entre deux notes du moment atteint.
+const SAVED: f64 = 30.0;
+/// Si près de la fin, un média repart du début.
+const NEARLY: f64 = 30.0;
+/// Chapitres gardés.
+const CHAPTERS: usize = 500;
 /// Côté d'une couverture, en pixels.
 const COVER: (u32, u32) = (720, 720);
 /// Taille d'une photo affichée, au plus.
@@ -59,6 +68,10 @@ pub struct Item {
     pub cover_url: String,
     /// Vrai pour un direct.
     pub live: bool,
+    /// Genre dit par la source ; absent, le contenu le laisse deviner.
+    pub genre: Option<Genre>,
+    /// Chapitres donnés par la source ; vide, ceux du fichier servent.
+    pub chapters: Vec<Chapter>,
     /// Pour le retrouver plus tard.
     pub origin: Option<Origin>,
 }
@@ -260,6 +273,8 @@ struct Deck {
     info: Info,
     /// Lecture en cours ; absente en pause ou pour une photo.
     task: Option<JoinHandle<()>>,
+    /// Moment retenu en dernier, pour reprendre là.
+    saved: f64,
     /// Vrai si le son a été mis en pause par ce qui est venu devant.
     yielded: bool,
 }
@@ -378,6 +393,9 @@ impl Desk {
         let now = Now {
             id,
             kind,
+            genre: item
+                .genre
+                .unwrap_or(if item.live { Genre::Radio } else { Genre::Song }),
             title: name_of(item).to_owned(),
             subtitle: item.subtitle.clone(),
             source: name.clone(),
@@ -397,6 +415,7 @@ impl Desk {
             origin: item.origin.clone(),
             queue: queue_of(&items),
             place: start,
+            chapters: Arc::default(),
         };
         let (decoder, source, cover) = (
             self.decoder.clone(),
@@ -439,6 +458,7 @@ impl Desk {
             place: start,
             info: Info::default(),
             task: None,
+            saved: 0.0,
             yielded: false,
         }
     }
@@ -450,8 +470,40 @@ impl Desk {
         }
     }
 
+    /// Retient où l'on en est dans ce qui s'écoute en plusieurs fois.
+    fn save(&mut self, place: usize) {
+        if let Some(deck) = &mut self.decks[place]
+            && deck.now.genre.is_long()
+            && let Some(origin) = &deck.now.origin
+            && (deck.now.position - deck.saved).abs() > 1.0
+        {
+            deck.saved = deck.now.position;
+            self.shelf.set_position(origin, Some(deck.now.position));
+        }
+    }
+
+    /// Passe au suivant après la fin. Écouté jusqu'au bout, un média repartira du début.
+    fn finish(&mut self, place: usize) {
+        let Some(deck) = &mut self.decks[place] else {
+            return;
+        };
+        deck.saved = deck.now.position;
+        if deck.now.genre.is_long()
+            && let Some(origin) = &deck.now.origin
+        {
+            self.shelf.set_position(origin, None);
+        }
+        if deck.now.has_next {
+            let to = deck.place + 1;
+            self.turn(place, to);
+        } else {
+            self.close(place);
+        }
+    }
+
     /// Ferme une place. La musique mise de côté pour elle reprend.
     fn close(&mut self, place: usize) {
+        self.save(place);
         self.decks[place] = None;
         self.own(place, None);
         if place == VIEW
@@ -510,6 +562,7 @@ impl Desk {
     }
 
     fn turn(&mut self, place: usize, to: usize) {
+        self.save(place);
         let Some(mut deck) = self.decks[place].take() else {
             return;
         };
@@ -549,8 +602,15 @@ impl Desk {
                     deck.now.state = State::Paused;
                 }
                 deck.yielded = false;
+                self.save(place);
             }
             Order::Stop => self.close(place),
+            Order::Next if let Some(start) = deck.now.next_chapter() => self.seek(place, start),
+            Order::Chapter(rank) => {
+                if let Some(start) = deck.now.chapters.get(rank).map(|chapter| chapter.start) {
+                    self.seek(place, start);
+                }
+            }
             Order::Next if deck.now.has_next => {
                 let to = deck.place + 1;
                 self.turn(place, to);
@@ -559,6 +619,7 @@ impl Desk {
             // Toucher celui qui joue ne le recommence pas, mais relance celui qui s'est arrêté.
             Order::Pick(to) if to == deck.place && stopped => self.play(place),
             Order::Next | Order::Resume | Order::Pick(_) => {}
+            Order::Previous if let Some(start) = back(&deck.now) => self.seek(place, start),
             Order::Previous if deck.now.has_previous && deck.now.position < RESTART => {
                 let to = deck.place - 1;
                 self.turn(place, to);
@@ -627,7 +688,13 @@ impl Desk {
             }
             News::Playing => deck.now.state = State::Playing,
             News::Reconnecting => deck.now.state = State::Reconnecting,
-            News::Position(position) => deck.now.position = position,
+            News::Position(position) => {
+                deck.now.position = position;
+                // Une coupure de courant ne fait perdre que ces quelques secondes.
+                if (position - deck.saved).abs() > SAVED {
+                    self.save(place);
+                }
+            }
             News::Title(title) => {
                 // La station garde son nom, le morceau prend le titre.
                 let station = deck.item().title.clone();
@@ -637,11 +704,7 @@ impl Desk {
                     (title, station)
                 };
             }
-            News::Ended(None) if deck.now.has_next => {
-                let to = deck.place + 1;
-                self.turn(place, to);
-            }
-            News::Ended(None) => self.close(place),
+            News::Ended(None) => self.finish(place),
             News::Ended(Some(why)) => {
                 deck.stop();
                 deck.now.state = State::Failed(why);
@@ -669,6 +732,8 @@ impl Desk {
         }
         deck.now.length = if deck.now.live { None } else { info.seconds };
         deck.now.has_sound = info.sound;
+        deck.now.chapters = chapters_of(deck.item(), &info, deck.now.length);
+        deck.now.genre = genre_of(deck.item(), deck.now.kind, !deck.now.chapters.is_empty());
         deck.now.muted &= right == VIEW;
         deck.info = info;
         if right != place {
@@ -681,12 +746,74 @@ impl Desk {
         if let Some(kept) = kept(&deck) {
             self.shelf.note(&kept);
         }
+        // Ouvert de nouveau, il reprend où l'on s'était arrêté.
+        if deck.now.genre.is_long()
+            && deck.now.position <= 0.0
+            && let Some(origin) = &deck.now.origin
+            && let Some(position) = self.shelf.position(origin)
+            && deck
+                .now
+                .length
+                .is_some_and(|length| position < length - NEARLY)
+        {
+            (deck.now.position, deck.saved) = (position, position);
+        }
         let waits = deck.now.state == State::Paused;
         self.decks[right] = Some(deck);
         if !waits {
             self.play(right);
         }
     }
+}
+
+/// Genre dit par la source, sinon celui que le contenu laisse deviner.
+fn genre_of(item: &Item, kind: Kind, chapters: bool) -> Genre {
+    let book = |path: &Path| {
+        let end = path.extension();
+        end.is_some_and(|end| end.eq_ignore_ascii_case("m4b"))
+    };
+    match (item.genre, kind, &item.source) {
+        (Some(genre), ..) => genre,
+        (None, Kind::Photo, _) => Genre::Photo,
+        _ if item.live => Genre::Radio,
+        (None, Kind::Film, _) => Genre::Film,
+        (None, Kind::Sound, Source::File(path)) if chapters || book(path) => Genre::Book,
+        (None, Kind::Sound, _) => Genre::Song,
+    }
+}
+
+/// Où « précédent » mène parmi les chapitres : au début de celui en cours, ou au précédent si
+/// l'on y est déjà. Rien au début du premier.
+fn back(now: &Now) -> Option<f64> {
+    let place = now.chapter()?;
+    let start = now.chapters[place].start;
+    if now.position - start >= RESTART {
+        return Some(start);
+    }
+    let before = place.checked_sub(1)?;
+    Some(now.chapters[before].start)
+}
+
+/// Chapitres utiles, dans l'ordre : un seul n'apprend rien, et un moment hors du média mène
+/// nulle part.
+fn chapters_of(item: &Item, info: &Info, length: Option<f64>) -> Arc<[Chapter]> {
+    let known = if item.chapters.is_empty() {
+        &info.chapters
+    } else {
+        &item.chapters
+    };
+    let Some(length) = length else {
+        return Arc::default();
+    };
+    let inside = known
+        .iter()
+        .filter(|chapter| (0.0..length).contains(&chapter.start));
+    let mut chapters: Vec<Chapter> = inside.take(CHAPTERS).cloned().collect();
+    chapters.sort_by(|one, other| one.start.total_cmp(&other.start));
+    if chapters.len() < 2 {
+        return Arc::default();
+    }
+    chapters.into()
 }
 
 /// Titre donné par la source, ou celui qui le remplace.

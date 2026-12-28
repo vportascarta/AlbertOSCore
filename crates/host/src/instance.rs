@@ -448,6 +448,8 @@ impl Host {
             subtitle: about.subtitle,
             fallback: String::new(),
             live: about.live,
+            genre: None,
+            chapters: Vec::new(),
             origin: None,
         };
         let player = &stage.studio.player;

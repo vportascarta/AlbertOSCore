@@ -217,6 +217,9 @@ msgstr "This conversation is no longer kept"
 msgid "Cette version n’a pas tenu au dernier essai."
 msgstr "This version didn’t hold up on the last try."
 
+msgid "Chapitre {number}"
+msgstr "Chapter {number}"
+
 msgid "Cherche des médias et montre la liste, sans rien jouer."
 msgstr "Searches media and shows the list, without playing anything."
 

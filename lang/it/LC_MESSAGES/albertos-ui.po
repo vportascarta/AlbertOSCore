@@ -115,6 +115,9 @@ msgstr "Autorizza un modulo nella pagina di amministrazione, o scegli i widget i
 msgid "Avancement"
 msgstr "Avanzamento"
 
+msgid "Avancer de 30 secondes"
+msgstr "Avanti di 30 secondi"
+
 msgid "Bonjour, je suis Albert."
 msgstr "Ciao, sono Albert."
 
@@ -639,6 +642,9 @@ msgstr "Cerca aggiornamenti"
 
 msgid "Reconnexion"
 msgstr "Riconnessione"
+
+msgid "Reculer de 30 secondes"
+msgstr "Indietro di 30 secondi"
 
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Riavvia per usarla. Se non regge, il dispositivo torna da solo alla versione attuale."

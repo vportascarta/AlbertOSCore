@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use albertos_core::Error;
+use albertos_core::media::Chapter;
 use albertos_core::reach::Reach;
 use albertos_i18n::tr;
 use albertos_link::media::{FromDecoder, Input, ToDecoder, Work};
@@ -71,6 +72,8 @@ pub struct Info {
     pub artist: String,
     /// Album inscrit dans le fichier.
     pub album: String,
+    /// Chapitres inscrits dans le fichier.
+    pub chapters: Vec<Chapter>,
 }
 
 /// Accès au programme qui décode. Les clones partagent leurs limites.
@@ -370,6 +373,15 @@ struct Described {
     streams: Vec<Stream>,
     #[serde(default)]
     format: Format,
+    #[serde(default)]
+    chapters: Vec<Mark>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Mark {
+    start_time: String,
+    tags: HashMap<String, String>,
 }
 
 #[derive(Default, Deserialize)]
@@ -401,7 +413,11 @@ struct SideData {
 
 impl From<Described> for Info {
     fn from(described: Described) -> Self {
-        let Described { streams, format } = described;
+        let Described {
+            streams,
+            format,
+            chapters,
+        } = described;
         let kind = |kind: &str| streams.iter().find(|stream| stream.codec_type == kind);
         let (video, audio) = (kind("video"), kind("audio"));
         let tag = |name: &str| {
@@ -444,6 +460,14 @@ impl From<Described> for Info {
             title: tag("title"),
             artist: tag("artist"),
             album: tag("album"),
+            chapters: chapters
+                .into_iter()
+                .filter_map(|mut mark| {
+                    let start = mark.start_time.parse().ok()?;
+                    let title = mark.tags.remove("title").unwrap_or_default();
+                    Some(Chapter { title, start })
+                })
+                .collect(),
         }
     }
 }
@@ -462,8 +486,11 @@ mod tests {
             r#"{"streams":[{"codec_type":"audio","codec_name":"mp3"},
             {"codec_type":"video","codec_name":"mjpeg","width":500,"height":500,
              "avg_frame_rate":"0/0","disposition":{"attached_pic":1}}],
+            "chapters":[{"start_time":"0.000000","tags":{"title":"Thème"}},{"start_time":"61.5"}],
             "format":{"duration":"183.5","tags":{"TITLE":"So What","artist":"Miles Davis"}}}"#,
         );
+        assert_eq!(song.chapters[0].title, "Thème");
+        assert!((song.chapters[1].start - 61.5).abs() < 1e-9);
         assert!(song.sound && song.cover && song.rate.is_none());
         assert_eq!(
             (song.title.as_str(), song.seconds),

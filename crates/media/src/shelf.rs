@@ -62,6 +62,17 @@ impl Shelf {
         told(self.database.note_opened(kept));
     }
 
+    /// Moment où l'on s'est arrêté dans `origin`, en secondes.
+    #[must_use]
+    pub fn position(&self, origin: &Origin) -> Option<f64> {
+        or_empty(self.database.position(origin))
+    }
+
+    /// Retient ce moment ; rien l'oublie.
+    pub fn set_position(&self, origin: &Origin, position: Option<f64>) {
+        told(self.database.set_position(origin, position));
+    }
+
     /// Oublie tout ce qui vient de `source`, supprimée de l'appareil.
     pub fn forget(&self, source: &str) {
         told(self.database.forget_media(source));
@@ -102,6 +113,9 @@ mod tests {
         shelf.note(&radio("25"));
         // Écouté, un favori reste à sa place et le demeure une fois sorti des derniers.
         shelf.note(&radio("b"));
+        shelf.set_position(&radio("25").origin, Some(61.5));
+        // Sorti de la liste montrée, un média garde quand même le moment atteint.
+        shelf.set_position(&radio("0").origin, Some(5.0));
         drop(shelf);
         let shelf = open();
         assert_eq!(shelf.favorites(), [radio("b")]);
@@ -110,6 +124,11 @@ mod tests {
         let first = recent.iter().take(3).map(|kept| kept.title.as_str());
         assert_eq!(first.collect::<Vec<_>>(), ["b", "25", "29"]);
         assert_eq!(recent.len(), 20);
+        shelf.note(&radio("25"));
+        assert_eq!(shelf.position(&radio("25").origin), Some(61.5));
+        assert_eq!(shelf.position(&radio("0").origin), Some(5.0));
+        shelf.set_position(&radio("25").origin, None);
+        assert_eq!(shelf.position(&radio("25").origin), None);
     }
 
     #[test]

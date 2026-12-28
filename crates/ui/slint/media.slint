@@ -24,6 +24,7 @@ component Knob inherits Rectangle {
     in property <bool> enabled: true;
     // Sur une image, l'encre ne suit pas le thème.
     in property <bool> bare;
+    in property <length> size: root.main ? 32px : 26px;
     callback activated();
     width: root.main ? 64px : 52px;
     height: self.width;
@@ -36,7 +37,7 @@ component Knob inherits Rectangle {
     accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.activated(); } }
     KitIcon {
-        width: root.main ? 32px : 26px;
+        width: root.size;
         height: self.width;
         glyph: root.glyph;
         ink: root.main ? KitThemeContext.current.on-accent
@@ -55,6 +56,23 @@ component Heart inherits Knob {
     activated => { Logic.media(MediaOrder.favorite, root.now.favorite ? 0 : 1); }
 }
 
+// Avance ou recule de trente secondes, écrites dans la flèche.
+component SkipKnob inherits Knob {
+    in property <int> by;
+    glyph: root.by < 0 ? LucideIcons.rotate-ccw() : LucideIcons.rotate-cw();
+    label: root.by < 0 ? @tr("Reculer de 30 secondes") : @tr("Avancer de 30 secondes");
+    size: 32px;
+    activated => { Logic.media(MediaOrder.skip, root.by); }
+    Text {
+        y: (parent.height - self.height) / 2 + 1px;
+        text: "30";
+        color: root.bare ? #ffffff : KitThemeContext.current.text-primary;
+        font-size: 10px;
+        font-weight: 700;
+        accessible-role: none;
+    }
+}
+
 component PlayKnob inherits Knob {
     in property <MediaNow> now;
     private property <bool> stopped: root.now.step == MediaStep.paused || root.now.step == MediaStep.failed;
@@ -69,12 +87,18 @@ component Track inherits Rectangle {
     in property <float> part;
     in property <color> ink;
     in property <color> fill: KitThemeContext.current.accent;
+    in property <color> notch: KitThemeContext.current.surface;
     in property <string> label;
     in property <string> reading;
+    // Repères le long du trait, entre 0 et 1.
+    in property <[float]> marks;
     // Au fil du doigt, puis quand il se lève.
     callback moved(float);
     callback chosen(float);
-    private property <float> held: clamp(grab.mouse-x / grab.width, 0, 1);
+    // Tout près d'un repère, le doigt s'y cale ; ailleurs, il va où il veut.
+    private property <float> magnet: -1;
+    private property <float> finger: clamp(grab.mouse-x / grab.width, 0, 1);
+    private property <float> held: root.magnet >= 0 ? root.magnet : root.finger;
     private property <float> shown: grab.pressed ? root.held : clamp(root.part, 0, 1);
     height: 44px;
     horizontal-stretch: 1;
@@ -92,6 +116,16 @@ component Track inherits Rectangle {
             width: parent.width * root.shown;
             border-radius: 3px;
             background: root.fill;
+        }
+        // Une encoche : le trait se coupe là où un chapitre commence.
+        for mark in root.marks: Rectangle {
+            x: (parent.width - self.width) * mark;
+            width: mark > 0 ? 3px : 0px;
+            private property <bool> near: grab.pressed && abs(root.finger - mark) * grab.width < 10px;
+            changed near => {
+                if self.near { root.magnet = mark; } else if root.magnet == mark { root.magnet = -1; }
+            }
+            background: root.notch;
         }
     }
     Rectangle {
@@ -119,6 +153,8 @@ component Progress inherits HorizontalLayout {
         part: root.now.part;
         ink: root.ink;
         label: @tr("Avancement");
+        marks: State.media-marks;
+        notch: root.bare ? #000000 : KitThemeContext.current.surface;
         reading: root.now.elapsed;
         chosen(part) => { Logic.media(MediaOrder.seek, part); }
     }
@@ -214,15 +250,23 @@ component Titles inherits HorizontalLayout {
 // Les trois commandes, puis un volume discret.
 component Controls inherits HorizontalLayout {
     in property <MediaNow> now;
+    // Place de la rangée. Les sauts ne s'ajoutent que s'ils ne serrent ni les autres boutons, ni le volume.
+    in property <length> room;
+    private property <bool> skips: root.now.long && root.room >= 540px;
     spacing: Look.compact ? 8px : 16px;
     // Le dessin du premier bouton s'aligne sur le bord, comme le cœur.
     Rectangle {
         width: 39px;
         Knob { x: parent.width - self.width; glyph: LucideIcons.skip-back(); label: @tr("Précédent"); enabled: root.now.has-previous || root.now.part >= 0; activated => { Logic.media(MediaOrder.previous, 0); } }
     }
+    if root.skips: VerticalLayout { alignment: center; SkipKnob { by: -30; } }
     PlayKnob { now: root.now; }
-    VerticalLayout { alignment: center; Knob { glyph: LucideIcons.skip-forward(); label: @tr("Suivant"); enabled: root.now.has-next; activated => { Logic.media(MediaOrder.next, 0); } } }
-    Rectangle { width: Look.compact ? 16px : 32px; }
+    if root.skips: VerticalLayout { alignment: center; SkipKnob { by: 30; } }
+    Rectangle {
+        width: 52px;
+        Knob { x: 0px; glyph: LucideIcons.skip-forward(); label: @tr("Suivant"); enabled: root.now.has-next; activated => { Logic.media(MediaOrder.next, 0); } }
+    }
+    Rectangle { width: Look.compact ? 0px : 16px; }
     VerticalLayout { alignment: center; KitIcon { width: 22px; height: 22px; glyph: LucideIcons.volume-2(); ink: KitThemeContext.current.text-secondary; } }
     VerticalLayout {
         alignment: center;
@@ -243,6 +287,7 @@ component LineView inherits Rectangle {
     in property <MediaLine> line;
     in property <int> rank;
     in property <bool> current;
+    in property <bool> chapter;
     border-radius: 14px;
     background: touch.pressed ? KitThemeContext.current.pressed : root.current ? KitThemeContext.current.accent-subtle : transparent;
     accessible-role: button;
@@ -281,17 +326,18 @@ component LineView inherits Rectangle {
         }
     }
     Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
-    touch := TouchArea { clicked => { Logic.touched(); Logic.media(MediaOrder.pick, root.rank); } }
+    touch := TouchArea { clicked => { Logic.touched(); Logic.media(root.chapter ? MediaOrder.chapter : MediaOrder.pick, root.rank); } }
 }
 
-// Liste de lecture, qui se fond aux deux bouts et suit le morceau en cours.
+// Liste de lecture ou chapitres, qui se fond aux deux bouts et suit le morceau en cours.
 component QueueView inherits Rectangle {
     in property <int> place;
+    in property <bool> chapters;
     private property <length> step: 56px;
     private property <length> total: State.media-queue.length * root.step;
-    // Celui qui joue ; le précédent se voit aussi quand la place le permet.
+    // Celui qui joue, sous le fondu ; le précédent se voit aussi quand la place le permet.
     function follow() {
-        list.content-y = -clamp((root.place - (Look.compact ? 0 : 1)) * root.step, 0px, max(0px, root.total - list.height));
+        list.content-y = -clamp(root.place * root.step - (Look.compact ? 32px : root.step), 0px, max(0px, root.total - list.height));
     }
     changed place => { root.follow(); }
     changed height => { root.follow(); }
@@ -308,6 +354,7 @@ component QueueView inherits Rectangle {
                 line: line;
                 rank: i;
                 current: i == root.place;
+                chapter: root.chapters;
             }
         }
     }
@@ -420,7 +467,7 @@ component SoundView inherits VerticalLayout {
                     Titles { now: root.now; lines: 1; }
                 }
                 Progress { now: root.now; }
-                Controls { now: root.now; }
+                Controls { now: root.now; room: root.width - 2 * root.inset; }
             }
             if !Look.compact: HorizontalLayout {
                 padding: root.inset;
@@ -432,12 +479,12 @@ component SoundView inherits VerticalLayout {
                     horizontal-stretch: 1;
                     Titles { now: root.now; }
                     Progress { now: root.now; }
-                    Controls { now: root.now; }
+                    Controls { now: root.now; room: root.width - 2 * root.inset - root.side - 40px; }
                 }
             }
         }
     }
-    if root.listed: QueueView { place: root.now.place; vertical-stretch: 1; }
+    if root.listed: QueueView { place: root.now.place; chapters: root.now.chaptered; vertical-stretch: 1; }
     if root.kept: KeptView { vertical-stretch: 1; }
 }
 

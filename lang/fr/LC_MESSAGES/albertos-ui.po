@@ -115,6 +115,9 @@ msgstr "Autorise un module dans la page d’administration, ou choisis des widge
 msgid "Avancement"
 msgstr "Avancement"
 
+msgid "Avancer de 30 secondes"
+msgstr "Avancer de 30 secondes"
+
 msgid "Bonjour, je suis Albert."
 msgstr "Bonjour, je suis Albert."
 
@@ -639,6 +642,9 @@ msgstr "Rechercher une mise à jour"
 
 msgid "Reconnexion"
 msgstr "Reconnexion"
+
+msgid "Reculer de 30 secondes"
+msgstr "Reculer de 30 secondes"
 
 msgid "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."
 msgstr "Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle."

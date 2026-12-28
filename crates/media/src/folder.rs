@@ -166,6 +166,8 @@ impl Folder {
                 cover: None,
                 cover_url: String::new(),
                 live: false,
+                genre: None,
+                chapters: Vec::new(),
                 origin: Some(Origin {
                     source: ID.to_owned(),
                     item: entry.id,

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use albertos_core::Error;
 use albertos_core::database::Database;
-use albertos_core::media::{Kind, Order, Origin, Playing, State};
+use albertos_core::media::{Genre, Kind, Order, Origin, Playing, State};
 use albertos_core::reach::Reach;
 use albertos_core::voice::{Lane, Speaker};
 use albertos_link::media::Work;
@@ -364,6 +364,8 @@ fn item(source: Source, title: &str) -> Item {
         cover: None,
         cover_url: String::new(),
         live: false,
+        genre: None,
+        chapters: Vec::new(),
         origin: Some(Origin {
             source: "essai".to_owned(),
             item: title.to_owned(),
@@ -373,6 +375,7 @@ fn item(source: Source, title: &str) -> Item {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "demande ffmpeg"]
+#[expect(clippy::too_many_lines, reason = "une seule histoire, dans l'ordre")]
 async fn le_lecteur_joue_sa_file_et_montre_une_photo() {
     let folder = tempfile::tempdir().unwrap();
     let file = |name: &str| folder.path().join(name);
@@ -489,4 +492,96 @@ async fn le_lecteur_joue_sa_file_et_montre_une_photo() {
         .sound
         .as_ref()
         .is_some_and(|now| matches!(now.state, State::Failed(_))));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande ffmpeg"]
+async fn un_livre_se_parcourt_par_chapitres() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = |name: &str| folder.path().join(name);
+    let player = Player::new(
+        decoder(folder.path()),
+        Arc::new(Ear::default()),
+        Shelf::new(Database::open(&file("history.db")).unwrap()),
+    );
+    let mut watch = player.watch();
+    let source = |name: &str| Source::File(file(name));
+    macro_rules! until {
+        ($test:expr) => {{
+            let found = tokio::time::timeout(Duration::from_secs(10), watch.wait_for($test)).await;
+            let playing: Playing = found.expect("à temps").unwrap().clone();
+            playing
+        }};
+    }
+    // Un livre : « suivant » mène au chapitre suivant, « précédent » au début du sien.
+    std::fs::write(
+        file("chapitres.txt"),
+        ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=40000\ntitle=Départ\n\
+         [CHAPTER]\nTIMEBASE=1/1000\nSTART=40000\nEND=90000\ntitle=Arrivée\n",
+    )
+    .unwrap();
+    let marks = file("chapitres.txt");
+    make(
+        &file("livre.m4b"),
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=duration=90",
+            "-i",
+            marks.to_str().unwrap(),
+            "-map",
+            "0:a",
+            "-map_metadata",
+            "1",
+            "-c:a",
+            "aac",
+            "-f",
+            "mp4",
+        ],
+    );
+    player
+        .open("a", "Essai", vec![item(source("livre.m4b"), "Livre")], 0)
+        .unwrap();
+    let book = until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.title == "Livre" && now.state == State::Playing))
+    .sound
+    .unwrap();
+    let titles: Vec<_> = book.chapters.iter().map(|one| one.title.as_str()).collect();
+    assert_eq!(
+        (titles, book.chapter()),
+        (vec!["Départ", "Arrivée"], Some(0))
+    );
+    player.order(Order::Next);
+    until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.chapter() == Some(1) && now.state == State::Playing));
+    player.order(Order::Previous);
+    until!(|p| p
+        .sound
+        .as_ref()
+        .is_some_and(|now| now.chapter() == Some(0) && now.state == State::Playing));
+    // Fermé puis rouvert, il reprend où l'on s'était arrêté, et au début près de la fin.
+    assert_eq!(book.genre, Genre::Book);
+    for (at, from) in [(45.0, 45.0), (75.0, 0.0)] {
+        player.order(Order::Seek(at));
+        until!(|p| p
+            .sound
+            .as_ref()
+            .is_some_and(|now| now.position > at + 0.5 && now.state == State::Playing));
+        player.order(Order::Stop);
+        until!(|p| p.sound.is_none());
+        player
+            .open("a", "Essai", vec![item(source("livre.m4b"), "Livre")], 0)
+            .unwrap();
+        let again = until!(|p| p
+            .sound
+            .as_ref()
+            .is_some_and(|now| now.state == State::Playing));
+        let position = again.sound.unwrap().position;
+        assert!((from..from + 3.0).contains(&position), "{at} : {position}");
+    }
 }

@@ -131,7 +131,7 @@ impl MediaTools {
             "pause" => Order::Pause,
             "resume" => Order::Resume,
             "stop" => Order::Stop,
-            "next" if now.has_next => Order::Next,
+            "next" if now.has_next || now.next_chapter().is_some() => Order::Next,
             "next" => return Err(Error::tool(tr!("rien ne suit"))),
             "previous" => Order::Previous,
             "forward" | "back" if now.live => {

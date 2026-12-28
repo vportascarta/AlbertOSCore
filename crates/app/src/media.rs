@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use albertos_core::media::{
-    Kept, Kind, Line, Now, Order, Origin, Picture, Playing, State as Progress,
+    Chapter, Kept, Kind, Line, Now, Order, Origin, Picture, Playing, State as Progress,
 };
 use albertos_i18n::tr;
 use albertos_media::catalog::{Catalog, Entry, Listing, Shop, kind_of};
@@ -160,6 +160,8 @@ impl Desk {
             MediaOrder::Next => Order::Next,
             MediaOrder::Previous => Order::Previous,
             MediaOrder::Pick => Order::Pick(rank(value)),
+            MediaOrder::Chapter => Order::Chapter(rank(value)),
+            MediaOrder::Skip => Order::Skip(f64::from(value)),
             MediaOrder::Seek => {
                 let length = playing.front().and_then(|now| now.length);
                 Order::Seek(f64::from(value) * length.unwrap_or(0.0))
@@ -496,6 +498,7 @@ pub fn show(window: &MainWindow, playing: &Playing, pixels: [Option<Pixels>; 2],
         pixels.map(|pixels| pixels.map(|pixels| (glow(&pixels), Image::from_rgba8(pixels))));
     state.set_sound_open(playing.sound.is_some());
     list(&state, playing.sound.as_ref());
+    marks(&state, playing.front());
     if let Some(now) = &playing.sound {
         state.set_sound(describe(now, sound.clone()));
     }
@@ -536,6 +539,11 @@ fn glow(pixels: &Pixels) -> Color {
 
 fn describe(now: &Now, picture: Option<(Color, Image)>) -> MediaNow {
     let (glow, picture) = picture.unzip();
+    let place = if now.chapters.is_empty() {
+        now.place
+    } else {
+        now.chapter().unwrap_or(0)
+    };
     let length = now.length.filter(|length| *length > 0.0);
     #[expect(clippy::cast_possible_truncation, reason = "une part entre 0 et 1")]
     let part = length.map_or(-1.0, |length| {
@@ -566,13 +574,15 @@ fn describe(now: &Now, picture: Option<(Color, Image)>) -> MediaNow {
         part,
         elapsed: time(now.position).into(),
         total: length.map_or_default(time).into(),
-        has_next: now.has_next,
-        has_previous: now.has_previous,
+        has_next: now.has_next || now.next_chapter().is_some(),
+        has_previous: now.has_previous || !now.chapters.is_empty(),
         has_sound: now.has_sound,
         muted: now.muted,
         savable: now.origin.is_some(),
         favorite: now.favorite,
-        place: i32::try_from(now.place).unwrap_or(i32::MAX),
+        place: i32::try_from(place).unwrap_or(i32::MAX),
+        chaptered: !now.chapters.is_empty(),
+        long: now.genre.is_long(),
     }
 }
 
@@ -587,18 +597,41 @@ fn rank(value: f32) -> usize {
 
 /// Refait la liste de lecture si elle a changé, pour ne pas la ramener en haut chaque seconde.
 fn list(state: &State<'_>, now: Option<&Now>) {
-    let queue = now.map_or_default(|now| Arc::clone(&now.queue));
-    let known = state.get_media_queue();
-    let same = |(known, line): (MediaLine, &Line)| {
-        known.title == line.title.as_str() && known.subtitle == line.subtitle.as_str()
-    };
-    if known.row_count() == queue.len() && known.iter().zip(queue.iter()).all(same) {
-        return;
-    }
-    state.set_media_queue(model(queue.iter().map(|line| MediaLine {
+    let line = |line: &Line| MediaLine {
         title: line.title.as_str().into(),
         subtitle: line.subtitle.as_str().into(),
-    })));
+    };
+    let part = |(rank, chapter): (usize, &Chapter)| MediaLine {
+        title: if chapter.title.trim().is_empty() {
+            tr!("Chapitre {number}", number = rank + 1).into()
+        } else {
+            chapter.title.trim().into()
+        },
+        subtitle: time(chapter.start).into(),
+    };
+    let lines: Vec<MediaLine> = match now {
+        Some(now) if !now.chapters.is_empty() => {
+            now.chapters.iter().enumerate().map(part).collect()
+        }
+        Some(now) => now.queue.iter().map(line).collect(),
+        None => Vec::new(),
+    };
+    if !state.get_media_queue().iter().eq(lines.iter().cloned()) {
+        state.set_media_queue(model(lines.into_iter()));
+    }
+}
+
+/// Repères des chapitres sur l'avancement.
+fn marks(state: &State<'_>, now: Option<&Now>) {
+    #[expect(clippy::cast_possible_truncation, reason = "une part entre 0 et 1")]
+    let marks: Vec<f32> = now.map_or_default(|now| {
+        let length = now.length.unwrap_or(f64::INFINITY);
+        let starts = now.chapters.iter().map(|chapter| chapter.start / length);
+        starts.map(|part| part as f32).collect()
+    });
+    if !state.get_media_marks().iter().eq(marks.iter().copied()) {
+        state.set_media_marks(model(marks.into_iter()));
+    }
 }
 
 /// « 4:05 », ou « 1:04:05 » au-delà d'une heure.

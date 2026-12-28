@@ -5,17 +5,18 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use albertos::media::{Pixels, show};
 use albertos::view::{View, glyph};
-use albertos_core::media::{Kind, Line, Now, Origin, Playing, State as Progress};
+use albertos_core::media::{Chapter, Genre, Kind, Line, Now, Origin, Playing, State as Progress};
 use albertos_ui::{Logic, MainWindow, MediaOrder, MediaRow, MediaSource, Page, State};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
-    ComponentHandle, LogicalPosition, ModelRc, PhysicalSize, PlatformError, Rgb8Pixel, Rgba8Pixel,
-    SharedPixelBuffer,
+    ComponentHandle, LogicalPosition, Model, ModelRc, PhysicalSize, PlatformError, Rgb8Pixel,
+    Rgba8Pixel, SharedPixelBuffer,
 };
 
 struct Offscreen(Rc<MinimalSoftwareWindow>, Rc<Cell<Duration>>);
@@ -102,6 +103,7 @@ fn now(kind: Kind) -> Now {
     Now {
         id: 1,
         kind,
+        genre: Genre::Song,
         title: "So What".to_owned(),
         subtitle: "Miles Davis, Kind of Blue".to_owned(),
         source: "Mes fichiers".to_owned(),
@@ -127,6 +129,7 @@ fn now(kind: Kind) -> Now {
             })
             .collect(),
         place: 1,
+        chapters: Arc::default(),
     }
 }
 
@@ -247,6 +250,25 @@ fn la_page_media_se_lit_a_chaque_etat() {
         ("Jazz Radio", "France, MP3 128 kbit/s", false, "disc-3"),
     ]));
     bench.draw("dossier");
+    // Des chapitres, à la place de la liste de lecture.
+    let mut book = now(Kind::Sound);
+    book.chapters = [("Introduction", 0.0), ("", 90.0), ("La suite", 300.0)]
+        .map(|(title, start)| Chapter {
+            title: title.to_owned(),
+            start,
+        })
+        .into();
+    book.genre = Genre::Book;
+    playing.sound = Some(book);
+    playing.view = None;
+    show(&ui, &playing, [Some(picture(400, 400)), None], true);
+    let second = state.get_media_queue().row_data(1).unwrap();
+    assert_eq!(
+        (second.title.as_str(), second.subtitle.as_str()),
+        ("Chapitre 2", "1:30")
+    );
+    assert_eq!(state.get_media().place, 1);
+    bench.draw("chapitres");
     // Une radio n'a pas de suite : les favoris prennent la place.
     let mut station = now(Kind::Sound);
     (station.live, station.length) = (true, None);

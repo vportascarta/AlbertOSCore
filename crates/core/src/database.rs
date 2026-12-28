@@ -37,8 +37,10 @@ const MAX_TRACE: usize = 512 * 1024;
 const MAX_PENDING: usize = 5_000;
 /// Favoris au plus.
 const MAX_FAVORITES: u32 = 200;
-/// Derniers médias gardés.
+/// Derniers médias montrés.
 const MAX_OPENED: u32 = 20;
+/// Médias ouverts dont on retient le moment où l'on s'est arrêté.
+const MAX_MEDIA: u32 = 500;
 /// Résultats rendus d'un coup.
 const MAX_RESULTS: u32 = 200;
 
@@ -63,7 +65,7 @@ CREATE TABLE IF NOT EXISTS seen (
 CREATE TABLE IF NOT EXISTS media (
     source TEXT NOT NULL, item TEXT NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL,
     cover TEXT NOT NULL, kind TEXT NOT NULL,
-    favorite INTEGER, opened INTEGER, PRIMARY KEY (source, item)) STRICT;
+    favorite INTEGER, opened INTEGER, position REAL, PRIMARY KEY (source, item)) STRICT;
 PRAGMA user_version = 1;
 ";
 
@@ -490,7 +492,9 @@ impl Database {
     ///
     /// Échoue si la base est illisible.
     pub fn opened(&self) -> Result<Vec<Kept>, Error> {
-        self.kept("opened IS NOT NULL ORDER BY opened DESC")
+        self.kept(&format!(
+            "opened IS NOT NULL ORDER BY opened DESC LIMIT {MAX_OPENED}"
+        ))
     }
 
     /// Médias qui répondent à `which`, écrit dans ce fichier.
@@ -575,17 +579,43 @@ impl Database {
                  WHERE source = ?1 AND item = ?2",
                 [&kept.origin.source, &kept.origin.item],
             )?;
-            connection.execute(
-                "UPDATE media SET opened = NULL WHERE opened <=
-                 (SELECT opened FROM media WHERE opened IS NOT NULL
-                  ORDER BY opened DESC LIMIT 1 OFFSET ?1)",
-                [MAX_OPENED],
-            )?;
             forget_unkept(connection)
         };
         let transaction = connection.transaction().map_err(failed)?;
         work(&transaction)
             .and_then(|()| transaction.commit())
+            .map_err(failed)
+    }
+
+    /// Moment, en secondes, où l'on s'est arrêté dans `origin`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn position(&self, origin: &Origin) -> Result<Option<f64>, Error> {
+        self.lock()
+            .query_row(
+                "SELECT position FROM media WHERE source = ?1 AND item = ?2",
+                [&origin.source, &origin.item],
+                |row| row.get(0),
+            )
+            .optional()
+            .map(Option::flatten)
+            .map_err(failed)
+    }
+
+    /// Retient ce moment pour un média déjà noté ; rien l'oublie.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn set_position(&self, origin: &Origin, position: Option<f64>) -> Result<(), Error> {
+        self.lock()
+            .execute(
+                "UPDATE media SET position = ?3 WHERE source = ?1 AND item = ?2",
+                params![origin.source, origin.item, position],
+            )
+            .map(drop)
             .map_err(failed)
     }
 
@@ -763,11 +793,13 @@ fn note_media(connection: &Connection, kept: &Kept) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// Efface les médias qui ne sont plus ni favoris, ni récents.
+/// Efface les médias qui ne sont ni favoris, ni ouverts depuis longtemps.
 fn forget_unkept(connection: &Connection) -> rusqlite::Result<()> {
     connection.execute(
-        "DELETE FROM media WHERE favorite IS NULL AND opened IS NULL",
-        [],
+        "DELETE FROM media WHERE favorite IS NULL AND (opened IS NULL OR opened <=
+         (SELECT opened FROM media WHERE opened IS NOT NULL
+          ORDER BY opened DESC LIMIT 1 OFFSET ?1))",
+        [MAX_MEDIA],
     )?;
     Ok(())
 }
