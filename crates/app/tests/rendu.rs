@@ -358,6 +358,7 @@ fn langues(bench: &Bench) {
         state.set_page(Page::Welcome);
         for step in [
             WelcomeStep::Language,
+            WelcomeStep::Name,
             WelcomeStep::Code,
             WelcomeStep::Wifi,
             WelcomeStep::Sound,
@@ -416,6 +417,14 @@ fn application(bench: &Bench) {
     assert_ne!(bench.draw("os-apropos", 1280, 720), about);
     state.set_section(Section::Time);
     assert_ne!(bench.draw("os-fuseau", 800, 480), time);
+    // Deux appareils du même nom : la page dit à quelle adresse celui-ci répond.
+    state.set_device_name("Cuisine".into());
+    state.set_device_host("cuisine.local".into());
+    state.set_section(Section::Network);
+    let named = bench.draw("os-nom", 800, 480);
+    state.set_device_host("cuisine7.local".into());
+    state.set_device_renamed(true);
+    assert_ne!(bench.draw("os-nom-pris", 800, 480), named);
     state.set_os(false);
 
     // Sans réseau connu, l'accueil passe quand même du code à l'adresse.

@@ -7,6 +7,7 @@
 #   restart shutdown                redémarrage et arrêt
 #   wifi-scan wifi-join             réseaux, par iwd
 #   clock ssh reset                 heure, accès de dépannage, retour à l'usine
+#   hostname                        nom sur le réseau
 #   screen brightness               rétroéclairage éteint au repos, et luminosité
 #   usb PARTITION, usb-off          clé branchée ou retirée (appelé par udev)
 set -u
@@ -403,6 +404,22 @@ regler_ssh() {
     fi
 }
 
+# Le noyau porte le nom, et systemd-resolved l'annonce. Si un autre appareil l'a déjà,
+# resolved ajoute un numéro au sien : c'est ce nom-là que l'interface doit montrer.
+nommer() {
+    nom=$(un name)
+    case $nom in *[!a-z0-9-]* | -* | *- | "") return ;; esac
+    [ "${#nom}" -le 40 ] || return
+    echo "$nom" > /data/system/nom
+    [ "$(cat /proc/sys/kernel/hostname)" = "$nom" ] || echo "$nom" > /proc/sys/kernel/hostname
+    printf 'name=%s\n' "$nom" | publier hostname
+    # Le temps que les autres appareils répondent.
+    sleep 5
+    annonce=$(busctl get-property org.freedesktop.resolve1 /org/freedesktop/resolve1 \
+        org.freedesktop.resolve1.Manager LLMNRHostname 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p')
+    printf 'name=%s\nshown=%s\n' "$nom" "$annonce" | publier hostname
+}
+
 case $demande in
     check) seul chercher ;;
     install) seul installer ;;
@@ -423,6 +440,7 @@ case $demande in
         ;;
     brightness) regler_luminosite ;;
     ssh) regler_ssh ;;
+    hostname) nommer ;;
     reset)
         # albertos-data efface tout au prochain démarrage, avant que quoi que ce soit
         # n'utilise /data.

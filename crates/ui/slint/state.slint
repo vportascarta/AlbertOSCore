@@ -43,7 +43,7 @@ export struct MediaRow { source: string, item: string, title: string, subtitle: 
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 export enum Section { widgets, talk, notices, sound, voice, themes, screen, language, network, time, modules, update, about }
-export enum WelcomeStep { language, code, wifi, sound, finish }
+export enum WelcomeStep { language, name, code, wifi, sound, finish }
 export enum RestMode { off, schedule, always }
 
 // Modèle de la voix dans l'appareil.
@@ -321,6 +321,10 @@ export global State {
     in property <[FactGroup]> network;
     in property <[FactGroup]> about;
     in property <string> admin-address;
+    in property <string> device-name;
+    // Adresse annoncée ; un numéro s'y ajoute si un autre appareil a déjà ce nom.
+    in property <string> device-host;
+    in property <bool> device-renamed;
     in property <string> admin-code;
     in property <string> admin-fingerprint;
     in property <image> admin-qr;
@@ -451,6 +455,9 @@ export global Logic {
     callback beta(on: bool);
 
     // Accueil, réseau et horloge.
+    // Adresse que donnerait ce nom ; puis le garde.
+    pure callback host-of(name: string) -> string;
+    callback name-device(name: string);
     callback set-code(code: string) -> bool;
     callback prepare-address();
     callback finish-welcome();

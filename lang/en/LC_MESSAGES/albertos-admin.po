@@ -487,6 +487,9 @@ msgstr "Speaker"
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "It must be able to call tools and already be downloaded in Ollama."
 
+msgid "Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."
+msgstr "It gives its address on the network: “Kitchen” answers to kitchen.local. Two devices cannot share a name."
+
 msgid "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle."
 msgstr "It only shows you what deserves your attention, 12 analyses per hour at most. Each one uses your model."
 
@@ -744,6 +747,12 @@ msgstr "Do not listen for the wake word"
 
 msgid "Ne rien montrer"
 msgstr "Show nothing"
+
+msgid "Nom"
+msgstr "Name"
+
+msgid "Nom de l’appareil"
+msgstr "Device name"
 
 msgid "Non pris en charge"
 msgstr "Not supported"

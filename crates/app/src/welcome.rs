@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
-use albertos_core::config::Secret;
+use albertos_core::config::{Config, Secret, host_name};
 use albertos_core::{Error, clock};
 use albertos_i18n::{Language, mark, tr, translate};
 use albertos_ui::{
@@ -23,6 +23,8 @@ use crate::control::{Control, check_code};
 use crate::helper::Helper;
 use crate::{system, wifi, zones};
 
+/// Signes d'un nom d'appareil, au plus.
+const NAME: usize = 40;
 /// Marge blanche d'un code QR, en modules : sans elle, des téléphones ne le voient pas.
 const QUIET: i32 = 4;
 /// Message écrit par `albertos-system`, traduit à la lecture.
@@ -90,11 +92,52 @@ pub fn connect(window: &MainWindow, control: &Control) {
             }
         }
     });
+    connect_name(window, control);
     connect_language(window, control);
     connect_wifi(window, control);
     connect_clock(window, control);
     show_wifi(window);
     show_clock(window, control);
+}
+
+fn connect_name(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
+    logic.on_host_of(|name| format!("{}.local", host_name(&name)).into());
+    logic.on_name_device({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |name| {
+            let name = match name.trim() {
+                "" => Config::default().name,
+                name => name.chars().take(NAME).collect(),
+            };
+            if let Err(error) = control.change(|config| config.name = name) {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show_name(&window, &control);
+            }
+        }
+    });
+    if system::mode() == Mode::Os {
+        // Le service dit alors à quel nom l'appareil répond vraiment.
+        let host = host_name(&control.config().name);
+        drop(Helper::default().ask("hostname", &[("name", &host)]));
+    }
+    show_name(window, control);
+}
+
+/// Montre le nom, et l'adresse à laquelle l'appareil répond.
+fn show_name(window: &MainWindow, control: &Control) {
+    let state = window.global::<State>();
+    let name = control.config().name;
+    let host = host_name(&name);
+    let report = Helper::default().read("hostname");
+    let announced = report.get("shown");
+    let renamed = report.get("name") == host && !announced.is_empty() && announced != host;
+    let shown = if renamed { announced } else { &host };
+    state.set_device_host(format!("{shown}.local").into());
+    state.set_device_renamed(renamed);
+    state.set_device_name(name.into());
 }
 
 fn connect_language(window: &MainWindow, control: &Control) {
@@ -267,6 +310,7 @@ pub fn refresh(window: &MainWindow, control: &Control) {
     let settings = page == Page::Settings;
     if page == Page::Welcome || settings && section == Section::Network {
         show_wifi(window);
+        show_name(window, control);
     }
     if page == Page::Welcome && state.get_welcome_step() == WelcomeStep::Finish {
         // L'adresse change si le câble n'est branché qu'à cette étape.

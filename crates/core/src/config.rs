@@ -557,6 +557,8 @@ pub struct Ssh {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    /// Nom de l'appareil, d'où vient son adresse sur le réseau.
+    pub name: String,
     /// Langue de l'écran, de la voix et des réponses.
     pub language: String,
     /// Consignes ajoutées à celles du core.
@@ -604,6 +606,7 @@ fn yes() -> bool {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            name: "AlbertOS".to_owned(),
             language: "fr".to_owned(),
             instructions: String::new(),
             llm: Llm::default(),
@@ -623,6 +626,29 @@ impl Default for Config {
             admin: Admin::default(),
             modules: BTreeMap::new(),
         }
+    }
+}
+
+/// Signes d'un nom sur le réseau, au plus : `systemd-resolved` peut y ajouter un numéro.
+const HOST: usize = 40;
+
+/// Nom sur le réseau tiré de `name` : « Cuisine d'été » donne `cuisine-d-ete`.
+#[must_use]
+pub fn host_name(name: &str) -> String {
+    let mut host = String::new();
+    for letter in crate::database::fold(name).chars() {
+        if letter.is_ascii_alphanumeric() {
+            host.push(letter);
+        } else if !host.is_empty() && !host.ends_with('-') {
+            host.push('-');
+        }
+    }
+    host.truncate(HOST);
+    let host = host.trim_end_matches('-');
+    if host.is_empty() {
+        "albertos".to_owned()
+    } else {
+        host.to_owned()
     }
 }
 
@@ -857,6 +883,15 @@ fn is_local_name(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_nom_donne_une_adresse() {
+        assert_eq!(host_name("Cuisine d’été"), "cuisine-d-ete");
+        assert_eq!(host_name("  Salon 2 ! "), "salon-2");
+        assert_eq!(host_name("AlbertOS"), "albertos");
+        assert_eq!(host_name("日本"), "albertos");
+        assert_eq!(host_name(&"a".repeat(80)).len(), HOST);
+    }
 
     #[test]
     fn ne_pas_deranger_suit_les_heures_choisies() {

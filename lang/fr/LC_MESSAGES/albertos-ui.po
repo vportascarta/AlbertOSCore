@@ -205,6 +205,9 @@ msgstr "Code et version"
 msgid "Commencer"
 msgstr "Commencer"
 
+msgid "Comment appeler cet appareil ?"
+msgstr "Comment appeler cet appareil ?"
+
 msgid "Comprendre la parole"
 msgstr "Comprendre la parole"
 
@@ -297,6 +300,9 @@ msgstr "En direct"
 
 msgid "En parler"
 msgstr "En parler"
+
+msgid "Enregistrer"
+msgstr "Enregistrer"
 
 msgid "Enregistré"
 msgstr "Enregistré"
@@ -529,6 +535,9 @@ msgstr "Ne rien montrer"
 msgid "Nom de la page {}"
 msgstr "Nom de la page {}"
 
+msgid "Nom de l’appareil"
+msgstr "Nom de l’appareil"
+
 msgid "Non signée : installe-la seulement si tu connais son auteur."
 msgstr "Non signée : installe-la seulement si tu connais son auteur."
 
@@ -721,11 +730,17 @@ msgstr "Seulement les modules signés par AlbertOS, et si la nouvelle version ne
 msgid "Si l’assistant pose une question"
 msgstr "Si l’assistant pose une question"
 
+msgid "Si tu en as plusieurs, donne à chacun son nom, comme « Cuisine ». Tu pourras le changer dans Réglages."
+msgstr "Si tu en as plusieurs, donne à chacun son nom, comme « Cuisine ». Tu pourras le changer dans Réglages."
+
 msgid "Signée par AlbertOS."
 msgstr "Signée par AlbertOS."
 
 msgid "Son"
 msgstr "Son"
+
+msgid "Son adresse sur le réseau : {}"
+msgstr "Son adresse sur le réseau : {}"
 
 msgid "Sons"
 msgstr "Sons"
@@ -807,6 +822,9 @@ msgstr "Téléchargement de la version {}"
 
 msgid "Téléchargement…"
 msgstr "Téléchargement…"
+
+msgid "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
+msgstr "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
 
 msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
 msgstr "Un minuteur s’entend toujours, même si les notifications sont à zéro."

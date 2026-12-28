@@ -772,6 +772,8 @@ export function display(root) {
       },
     });
     root.replaceChildren(heading(t("Écran"), t("Ces réglages se changent aussi sur l’appareil, dans Réglages.")),
+      os && group(t("Nom de l’appareil"), t("Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."),
+        field(["name"], t("Nom"), { maxlength: 40, placeholder: "AlbertOS" })),
       group(t("Langue"), t("Celle de l’écran, de la voix, des réponses, des modules et de cette page."),
         choice(t("Langue de l’appareil"), draft.language, [...languages, ...(languages.some(([code]) => code === draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))),
       group(t("Apparence"), null, choice(t("Thème"), draft.display.theme, THEMES, (id) => set(["display", "theme"], id)),

@@ -487,6 +487,9 @@ msgstr "Haut-parleur"
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 
+msgid "Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."
+msgstr "Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."
+
 msgid "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle."
 msgstr "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle."
 
@@ -744,6 +747,12 @@ msgstr "Ne pas écouter le mot de réveil"
 
 msgid "Ne rien montrer"
 msgstr "Ne rien montrer"
+
+msgid "Nom"
+msgstr "Nom"
+
+msgid "Nom de l’appareil"
+msgstr "Nom de l’appareil"
 
 msgid "Non pris en charge"
 msgstr "Non pris en charge"

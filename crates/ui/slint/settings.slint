@@ -677,8 +677,37 @@ component NoticesPage inherits VerticalLayout {
     for channel in State.channels: Group { ChannelRow { channel: channel; } }
 }
 
+// Nom de l'appareil, et l'adresse qui en vient.
+component NameGroup inherits Group {
+    title: @tr("Nom de l’appareil");
+    HorizontalLayout {
+        spacing: 8px;
+        name := EntryField {
+            horizontal-stretch: 1;
+            eager: false;
+            name: @tr("Nom de l’appareil");
+            placeholder: "AlbertOS";
+            submitted => { keep.activated(); }
+        }
+        keep := KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
+            disabled: name.text == State.device-name;
+            text: @tr("Enregistrer");
+            activated => { Logic.name-device(name.text); }
+        }
+    }
+    Note {
+        text: State.device-renamed
+            ? @tr("Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre.", State.device-host)
+            : @tr("Son adresse sur le réseau : {}", State.device-host);
+    }
+    init => { name.text = State.device-name; }
+}
+
 component NetworkPage inherits VerticalLayout {
     spacing: 20px;
+    if State.os: NameGroup { }
     Facts { groups: State.network; }
     Group {
         title: @tr("Choisir un Wi-Fi");

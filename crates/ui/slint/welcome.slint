@@ -52,9 +52,45 @@ component LanguageStep inherits VerticalLayout {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.primary;
             text: @tr("Continuer");
-            activated => { State.welcome-step = WelcomeStep.code; }
+            // L'ordinateur a déjà son nom.
+            activated => { State.welcome-step = State.os ? WelcomeStep.name : WelcomeStep.code; }
         }
     }
+}
+
+// Deux appareils du même nom ne peuvent pas répondre à la même adresse.
+component NameStep inherits VerticalLayout {
+    alignment: center;
+    spacing: 12px;
+    Title { text: @tr("Comment appeler cet appareil ?"); }
+    Note { text: @tr("Si tu en as plusieurs, donne à chacun son nom, comme « Cuisine ». Tu pourras le changer dans Réglages."); }
+    HorizontalLayout {
+        spacing: 8px;
+        name := EntryField {
+            horizontal-stretch: 1;
+            name: @tr("Nom de l’appareil");
+            placeholder: "AlbertOS";
+            submitted => { next.activated(); }
+        }
+        next := KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.primary;
+            text: @tr("Continuer");
+            activated => { Logic.name-device(name.text); State.welcome-step = WelcomeStep.code; }
+        }
+    }
+    Note { text: @tr("Son adresse sur le réseau : {}", Logic.host-of(name.text)); }
+    HorizontalLayout {
+        alignment: start;
+        KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            leading-icon: LucideIcons.chevron-left();
+            text: @tr("Retour");
+            activated => { State.welcome-step = WelcomeStep.language; }
+        }
+    }
+    init => { name.text = State.device-name; }
 }
 
 component CodeStep inherits VerticalLayout {
@@ -97,7 +133,7 @@ component CodeStep inherits VerticalLayout {
             intent: ButtonIntent.secondary;
             leading-icon: LucideIcons.chevron-left();
             text: @tr("Retour");
-            activated => { State.welcome-step = WelcomeStep.language; }
+            activated => { State.welcome-step = State.os ? WelcomeStep.name : WelcomeStep.language; }
         }
     }
     if State.code-error != "": Text {
@@ -265,6 +301,7 @@ export component WelcomePage inherits HorizontalLayout {
         }
     }
     if State.welcome-step == WelcomeStep.language: LanguageStep { horizontal-stretch: 1; }
+    if State.welcome-step == WelcomeStep.name: NameStep { horizontal-stretch: 1; }
     if State.welcome-step == WelcomeStep.code: CodeStep { horizontal-stretch: 1; }
     if State.welcome-step == WelcomeStep.wifi: WifiStepPage { horizontal-stretch: 1; }
     if State.welcome-step == WelcomeStep.sound: SoundStepPage { horizontal-stretch: 1; }

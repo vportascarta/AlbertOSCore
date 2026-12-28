@@ -205,6 +205,9 @@ msgstr "Code and version"
 msgid "Commencer"
 msgstr "Get started"
 
+msgid "Comment appeler cet appareil ?"
+msgstr "What should this device be called?"
+
 msgid "Comprendre la parole"
 msgstr "Understanding speech"
 
@@ -297,6 +300,9 @@ msgstr "Live"
 
 msgid "En parler"
 msgstr "Discuss"
+
+msgid "Enregistrer"
+msgstr "Save"
 
 msgid "Enregistré"
 msgstr "Saved"
@@ -529,6 +535,9 @@ msgstr "Show nothing"
 msgid "Nom de la page {}"
 msgstr "Name of page {}"
 
+msgid "Nom de l’appareil"
+msgstr "Device name"
+
 msgid "Non signée : installe-la seulement si tu connais son auteur."
 msgstr "Not signed: install it only if you know its author."
 
@@ -721,11 +730,17 @@ msgstr "Only modules signed by AlbertOS, and if the new version asks for nothing
 msgid "Si l’assistant pose une question"
 msgstr "If the assistant asks a question"
 
+msgid "Si tu en as plusieurs, donne à chacun son nom, comme « Cuisine ». Tu pourras le changer dans Réglages."
+msgstr "If you have several, give each its own name, like “Kitchen”. You can change it later in Settings."
+
 msgid "Signée par AlbertOS."
 msgstr "Signed by AlbertOS."
 
 msgid "Son"
 msgstr "Sound"
+
+msgid "Son adresse sur le réseau : {}"
+msgstr "Its address on the network: {}"
 
 msgid "Sons"
 msgstr "Sounds"
@@ -807,6 +822,9 @@ msgstr "Downloading version {}"
 
 msgid "Téléchargement…"
 msgstr "Downloading…"
+
+msgid "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
+msgstr "Another device already has this name: this one answers to {}. Choose another."
 
 msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
 msgstr "A timer can always be heard, even if notifications are at zero."

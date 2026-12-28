@@ -205,6 +205,9 @@ msgstr "Código e versão"
 msgid "Commencer"
 msgstr "Começar"
 
+msgid "Comment appeler cet appareil ?"
+msgstr "Como chamar este aparelho?"
+
 msgid "Comprendre la parole"
 msgstr "Entender a fala"
 
@@ -297,6 +300,9 @@ msgstr "Ao vivo"
 
 msgid "En parler"
 msgstr "Conversar sobre isso"
+
+msgid "Enregistrer"
+msgstr "Salvar"
 
 msgid "Enregistré"
 msgstr "Salva"
@@ -529,6 +535,9 @@ msgstr "Não mostrar nada"
 msgid "Nom de la page {}"
 msgstr "Nome da página {}"
 
+msgid "Nom de l’appareil"
+msgstr "Nome do aparelho"
+
 msgid "Non signée : installe-la seulement si tu connais son auteur."
 msgstr "Não assinada: instale-a apenas se conhecer o autor."
 
@@ -721,11 +730,17 @@ msgstr "Apenas os módulos assinados pelo AlbertOS, e se a nova versão não ped
 msgid "Si l’assistant pose une question"
 msgstr "Se o assistente fizer uma pergunta"
 
+msgid "Si tu en as plusieurs, donne à chacun son nom, comme « Cuisine ». Tu pourras le changer dans Réglages."
+msgstr "Se você tem vários, dê a cada um seu nome, como “Cozinha”. Você poderá mudar em Ajustes."
+
 msgid "Signée par AlbertOS."
 msgstr "Assinada pelo AlbertOS."
 
 msgid "Son"
 msgstr "Som"
+
+msgid "Son adresse sur le réseau : {}"
+msgstr "Seu endereço na rede: {}"
 
 msgid "Sons"
 msgstr "Sons"
@@ -807,6 +822,9 @@ msgstr "Baixando a versão {}"
 
 msgid "Téléchargement…"
 msgstr "Baixando…"
+
+msgid "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
+msgstr "Outro aparelho já tem este nome: este responde a {}. Escolha outro."
 
 msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
 msgstr "Um timer sempre é ouvido, mesmo com as notificações em zero."

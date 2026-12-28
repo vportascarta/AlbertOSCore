@@ -11,7 +11,7 @@ use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, Widge
 use albertos_admin::store::Offered;
 use albertos_admin::{Backend, Identity};
 use albertos_core::clock;
-use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret};
+use albertos_core::config::{Audio, Channel, Config, FollowUp, Secret, host_name};
 use albertos_core::conversation::Conversations;
 use albertos_core::database::{Database, Search};
 use albertos_core::journal::Journal;
@@ -890,6 +890,10 @@ fn followed(traces: &Conversations, time: u64, items: &[Item]) -> Vec<u64> {
 /// Transmet au système ce qui vient de changer et qu'il est seul à pouvoir faire.
 fn tell_system(before: &Config, after: &Config) -> Result<(), Error> {
     let helper = Helper::default();
+    // Un ordinateur garde le nom que lui donne son système.
+    if before.name != after.name && helper.is_available() {
+        helper.ask("hostname", &[("name", &host_name(&after.name))])?;
+    }
     if before.clock.automatic != after.clock.automatic {
         let automatic = if after.clock.automatic { "yes" } else { "no" };
         helper.ask("clock", &[("automatic", automatic)])?;

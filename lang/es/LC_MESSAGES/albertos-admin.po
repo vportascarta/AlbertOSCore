@@ -487,6 +487,9 @@ msgstr "Altavoz"
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Debe saber llamar a herramientas y estar ya descargado en Ollama."
 
+msgid "Il donne son adresse sur le réseau : « Cuisine » répond à cuisine.local. Deux appareils ne peuvent pas avoir le même."
+msgstr "Da su dirección en la red: «Cocina» responde a cocina.local. Dos dispositivos no pueden tener el mismo."
+
 msgid "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle."
 msgstr "Solo te muestra lo que merece tu atención, 12 análisis por hora como máximo. Cada uno usa tu modelo."
 
@@ -744,6 +747,12 @@ msgstr "No escuchar la palabra de activación"
 
 msgid "Ne rien montrer"
 msgstr "No mostrar nada"
+
+msgid "Nom"
+msgstr "Nombre"
+
+msgid "Nom de l’appareil"
+msgstr "Nombre del dispositivo"
 
 msgid "Non pris en charge"
 msgstr "No compatible"

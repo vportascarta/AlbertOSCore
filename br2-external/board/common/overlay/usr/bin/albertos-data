@@ -77,3 +77,7 @@ if [ ! -e /data/system/pret ]; then
     : > /data/system/pret
     sync
 fi
+
+# Le nom sur le réseau, avant que quoi que ce soit ne l'annonce.
+nom=$(head -c 40 /data/system/nom 2>/dev/null)
+case $nom in *[!a-z0-9-]* | "") ;; *) echo "$nom" > /proc/sys/kernel/hostname ;; esac
