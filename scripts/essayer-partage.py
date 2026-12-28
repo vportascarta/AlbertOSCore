@@ -88,7 +88,8 @@ def main():
         with Appareil(neuve, dossiers[0]) as un:
             image.dire(f"Appareil neuf en {un.demarrer()['version']}")
             # « albertos » peut être pris par un vrai appareil de la maison : QEMU le laisse répondre.
-            nom = f"essai-{os.getpid()}"
+            # Sans chiffre à la fin : systemd changerait ce numéro au lieu d'en ajouter un.
+            nom = "essai-" + "".join(chr(ord("a") + int(chiffre)) for chiffre in str(os.getpid()))
             un.regler("name", nom)
             image.attendre("le nom n'est pas annoncé", lambda: un.etat()["host"] == nom, 30)
             with Voisin(neuve, dossiers[1]) as autre:
@@ -135,7 +136,14 @@ def main():
             image.dire(f"Arrêté à sa limite, après {ecrit} Mo")
             smbclient.remove(rf"{racine}\gros.bin", port=un.partage)
 
+            # QEMU rend le disque de l'ordinateur responsable de tout ce qu'il a gardé en
+            # mémoire : un disque USB met plus de dix secondes à écrire ce gigaoctet.
+            debut = time.monotonic()
+            os.sync()
+            vide = time.monotonic() - debut
+            debut = time.monotonic()
             un.regler("share", {"enabled": False})
+            image.dire(f"Réglage enregistré en {time.monotonic() - debut:.1f} s, une fois le disque d'ici vidé en {vide:.0f} s")
             image.attendre("le dossier ne se referme pas", lambda: not un.etat()["open"], 30)
             assert not un.ecoute(), "le port 445 répond encore"
             image.dire("Refermé")
