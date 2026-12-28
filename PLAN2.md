@@ -62,7 +62,7 @@ Oui, tout doit pouvoir se régler à l'écran. Réduire le zoom aide, mais ne su
 
 3. **L'essentiel d'abord.** Chaque page montre ses quelques réglages courants ; le reste est sous « Avancé », replié.
 
-**Une limite :** taper une clé de 100 caractères au doigt reste pénible, quelle que soit la place. À côté de chaque champ long, un code QR ouvre ce même champ sur le téléphone, dans l'administration.
+**Une limite :** taper une clé de 100 caractères au doigt reste pénible, quelle que soit la place. À côté de chaque champ long, un [code QR](#code-qr-vers-ladministration) ouvre ce même champ sur le téléphone, dans l'administration, sans taper le code d'accès.
 
 ### Menu
 
@@ -232,7 +232,15 @@ Pour Outlook, Google et les autres services où l'on se connecte sur leur propre
 - **Droits séparés :** Outlook Courriel obtient un jeton pour les courriels, Outlook Agenda pour l'agenda. Un nouveau droit demande de repasser par la page du service.
 - **Connexion perdue** (mot de passe changé, accès révoqué) : une notification, et « Se reconnecter » sur la page de l'identifiant.
 
-**Méthode principale : le code d'appareil** (OAuth 2.0 *Device Authorization Grant*, [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628)). AlbertOS n'a pas de navigateur : l'écran montre un code et un QR, on se connecte sur son téléphone, et l'appareil reçoit ses jetons seul. Vérifié dans la documentation des services le 28 décembre 2026 :
+**Un seul chemin, l'administration (décidé).** AlbertOS n'a pas de navigateur, le téléphone oui :
+
+1. À l'écran, « Connecter un compte » montre un [code QR](#code-qr-vers-ladministration).
+2. Le téléphone ouvre directement la page de ce compte, déjà autorisé à la remplir.
+3. La page mène au service choisi. Une fois l'accord donné, l'écran affiche « Compte connecté » et le module continue.
+
+La page suit la méthode que permet le service ; la personne n'a pas à la connaître. Sur un ordinateur, on fait la même chose depuis la page Identifiants.
+
+**Méthode principale : le code d'appareil** (OAuth 2.0 *Device Authorization Grant*, [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628)). La page affiche le code, avec un bouton qui le copie et ouvre le service ; AlbertOS reçoit ensuite ses jetons seul. Vérifié dans la documentation des services le 28 décembre 2026 :
 
 | Service | Code d'appareil | Conséquence |
 | --- | --- | --- |
@@ -241,9 +249,9 @@ Pour Outlook, Google et les autres services où l'on se connecte sur leur propre
 | Google | Seulement l'identité, une partie de Drive et YouTube : **ni Gmail, ni Agenda** | Une autre méthode, ci-dessous |
 | Serveur OpenID Connect de la maison | S'il l'annonce | Même code que Microsoft |
 
-**Google, pour Gmail et Agenda : par l'administration, à essayer.** Google renvoie le navigateur vers une adresse locale, `127.0.0.1`, que le téléphone ou l'ordinateur ne peut pas transmettre à AlbertOS.
+**Google, pour Gmail et Agenda : par l'adresse de retour, à essayer.** Google renvoie le navigateur vers une adresse locale, `127.0.0.1`, que le téléphone ou l'ordinateur ne peut pas transmettre à AlbertOS.
 
-1. Dans l'administration, « Se connecter à Google » ouvre la page de Google.
+1. « Se connecter à Google » ouvre la page de Google.
 2. Une fois l'accord donné, le navigateur arrive sur une page qui ne s'affiche pas : c'est prévu, et l'administration le dit d'avance.
 3. On colle l'adresse de cette page dans l'administration. AlbertOS en tire un code à usage unique, vérifie qu'il répond bien à sa demande (`state` et PKCE), et l'échange contre ses jetons.
 
@@ -253,13 +261,26 @@ Pour Outlook, Google et les autres services où l'on se connecte sur leur propre
 
 **Inscription de l'application :** Microsoft et Google exigent un numéro d'application. Pour Microsoft, un numéro commun à AlbertOS serait plus simple, et chacun pourrait mettre le sien. Pour Google, chacun met le sien.
 
+### Code QR vers l'administration
+
+Il ouvre une page précise de l'administration sur le téléphone, sans taper le code d'accès. Il sert à connecter un compte et à saisir un champ long.
+
+- **Un accès étroit, pas une session complète :** il permet seulement la tâche demandée à l'écran, comme connecter ce compte pour ce module. Le reste de l'administration demande toujours le code. Sinon, un invité n'aurait qu'à photographier l'écran pour tout régler.
+- **Un code au hasard, à usage unique :** valable deux minutes, pour le premier téléphone qui l'ouvre. La page reste ensuite ouverte quinze minutes au plus, le temps de se connecter.
+- **Annulé** dès que l'écran quitte cette page. L'écran montre qu'un téléphone est relié, et peut le couper.
+- **Qui peut l'afficher :** avant les profils, il faut le code d'administration à l'écran, comme pour installer un module ; demandé une seule fois si les deux se suivent. Ensuite, le NIP de la personne à qui ira le compte.
+- **Placé après le `#` de l'adresse,** il ne part pas dans la demande de page. Le journal le masque.
+- **Deux limites :** le téléphone doit être sur le réseau de la maison, et il avertit que le certificat n'est pas reconnu. L'écran l'explique sous le code QR, avec l'empreinte.
+
+### Rangement et retour en arrière
+
 **Rangement :** un fichier à part, chiffré, dont la clé est protégée par la puce TPM s'il y en a une. Cela protège une copie du fichier ou un rapport envoyé par erreur. Sans puce, la clé est sur le même disque : l'écran doit le dire. Rien ne protège contre quelqu'un qui a les droits root.
 
 **Retour à la version précédente :** elle ne connaît pas le coffre. Les secrets sont donc copiés, puis effacés des anciens fichiers seulement une version plus tard. L'écart est annoncé dans les nouveautés.
 
-**Ordre de travail :** attaques à empêcher, contrat complet, permissions et filtres, position, coffre et partage, les six modules et les exemples, puis OAuth avec Microsoft.
+**Ordre de travail :** attaques à empêcher, contrat complet, permissions et filtres, position, coffre et partage, les six modules et les exemples, code QR vers l'administration, puis OAuth avec Microsoft.
 
-**Fini quand :** les six modules marchent en v1.beta3 ; un module d'essai malveillant n'obtient ni secret, ni position, ni adresse refusés ; deux modules d'essai se servent d'un même compte Microsoft, chacun avec ses droits, et retirer l'un laisse l'autre connecté ; la mise à jour du mini PC garde ses modules connectés, et le retour en arrière aussi.
+**Fini quand :** les six modules marchent en v1.beta3 ; un module d'essai malveillant n'obtient ni secret, ni position, ni adresse refusés ; deux modules d'essai se servent d'un même compte Microsoft, chacun avec ses droits, et retirer l'un laisse l'autre connecté ; un code QR déjà utilisé, périmé ou tourné vers une autre page est refusé ; la mise à jour du mini PC garde ses modules connectés, et le retour en arrière aussi.
 
 ## 3. Magasin
 
@@ -432,7 +453,7 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 | Coffre | Faire sortir un secret par une requête, une redirection, une erreur, le journal ou un rapport ; se servir de l'identifiant d'un autre module ; détourner une connexion OAuth |
 | Profils | Passer de membre à administrateur, lire les données d'un autre, deviner un NIP, sortir du mode invité |
 | Assistant | Consigne cachée dans une page, un titre, une image ou un PDF ; action sans accord |
-| Administration | Session volée, requête forgée depuis un autre site, route sans contrôle de rôle |
+| Administration | Code QR photographié, réutilisé ou élargi à une autre tâche ; session volée, requête forgée depuis un autre site, route sans contrôle de rôle |
 | Fichiers et flux | `ffmpeg`, PDF, images, sous-titres, listes HLS |
 | Système | Demandes à `albertos-system`, droits des services, pare-feu, Samba, Bluetooth, SSH, USB |
 | Mises à jour et magasin | Signature, retour forcé à une ancienne version, `modules.json` modifié en route (le serveur est en HTTP) |
@@ -478,6 +499,7 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 | Adresses | Les filtres actuels restent, pour `http`, `websocket` et `media` |
 | Identifiants | Désignés par un `id`, réutilisables par plusieurs modules, chacun avec son accord |
 | Comptes en ligne | OAuth et OpenID Connect, gérés par le core, par code d'appareil quand le service le permet |
+| Connecter un compte | Seulement par l'administration, ouverte par un code QR qui autorise cette seule tâche |
 | Module qui interroge le modèle lui-même | Pas maintenant ; les notifications analysées couvrent le besoin |
 | Parler à Albert sans NIP | Oui, avec les modules et outils permis en mode invité |
 
@@ -485,7 +507,7 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 
 | Question | Quand | Ma proposition |
 | --- | --- | --- |
-| Google : la connexion par l'administration vaut-elle son effort ? | Étape 2, après un essai | iCal d'abord pour l'agenda ; la connexion complète si tu veux Gmail |
+| Google : la connexion par l'adresse de retour vaut-elle son effort ? | Étape 2, après un essai | iCal d'abord pour l'agenda ; la connexion complète si tu veux Gmail |
 | Numéro d'application Microsoft : commun, ou un par personne ? | Étape 2 | Commun, avec la possibilité de mettre le sien |
 
 ## Plus tard
