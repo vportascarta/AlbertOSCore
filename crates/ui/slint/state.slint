@@ -44,7 +44,10 @@ export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 // Une page de réglages. Le menu lui-même vient d'`albertos-core`, comme celui de
 // l'administration : voir `app/src/menu.rs`.
-export enum Section { model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, permissions, credentials, store, notices, tasks, talks, journal, place, time, network, update, access, hardware, about }
+export enum Section { model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, permissions, credentials, store, notices, tasks, talks, journal, place, time, network, update, access, hardware, about, profiles }
+// Fenêtre des profils : choisir quelqu'un, taper un NIP, ou un code de secours.
+export enum ProfileStep { people, pin, rescue }
+export struct PersonChip { id: string, name: string, initial: string, color: int, current: bool }
 export struct MenuPage { section: Section, title: string, glyph: IconGlyph }
 export struct MenuGroup { id: string, title: string, glyph: IconGlyph, pages: [MenuPage] }
 
@@ -162,7 +165,8 @@ export struct Entry {
 }
 
 // Page de widgets ; sans icône, un simple point.
-export struct Board { name: string, icon: string, has-icon: bool, glyph: IconGlyph }
+// `mine` : à la personne présente, seule à la voir. `locked` : elle ne peut pas la changer.
+export struct Board { name: string, icon: string, has-icon: bool, glyph: IconGlyph, mine: bool, locked: bool }
 export struct BoardIcon { name: string, glyph: IconGlyph }
 // `board` : rang de sa page, même masqué.
 export struct WidgetChoice { key: string, title: string, shown: bool, board: int }
@@ -190,6 +194,24 @@ export struct UpdateInfo {
 export global State {
     in-out property <Page> page;
     in-out property <Section> section;
+    // Personne présente ; sans nom, c'est la maison.
+    in property <string> person-name;
+    in property <string> person-initial;
+    in property <int> person-color;
+    in property <[PersonChip]> persons;
+    // Vrai si elle règle l'appareil ; toujours, tant qu'aucun profil n'existe.
+    in property <bool> governs: true;
+    in-out property <bool> profile-open;
+    in-out property <ProfileStep> profile-step;
+    // Le pavé : ce qu'il demande, et à qui. `pad-back` : on peut choisir quelqu'un d'autre.
+    in property <string> pad-title;
+    in property <string> pad-about;
+    in property <string> pad-initial;
+    in property <int> pad-color;
+    in property <bool> pad-back;
+    in property <bool> pad-rescue;
+    in-out property <string> pad-error;
+    in-out property <string> pad-digits;
     // Le menu, puis ce qui répond à une recherche. Nom de la page ouverte et de sa section.
     in property <[MenuGroup]> menu;
     in property <[MenuPage]> menu-found;
@@ -428,6 +450,15 @@ export global Logic {
     callback talk();
     callback stop();
     callback ask(text: string);
+    // Profils : ouvrir la fenêtre, choisir quelqu'un, taper un NIP, fermer le sien.
+    callback open-profiles();
+    callback pick-person(id: string);
+    callback pad-done(digits: string);
+    callback pad-erase();
+    callback forgot-pin();
+    callback rescue(code: string);
+    callback leave-person();
+    callback create-profile();
     callback open-pieces(folder: string);
     callback attach(item: string);
     callback detach();
@@ -455,6 +486,8 @@ export global Logic {
     callback mark-board(index: int, icon: string);
     callback move-board(index: int, by: int);
     callback remove-board(index: int);
+    // Pour la personne présente seulement, ou pour toute la maison.
+    callback own-board(index: int, mine: bool);
 
     callback notice(id: string, action: NoticeAction);
 

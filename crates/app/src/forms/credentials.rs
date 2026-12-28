@@ -29,7 +29,7 @@ thread_local! {
     static TYPED: RefCell<Typed> = RefCell::default();
 }
 
-fn forget() {
+pub(super) fn forget() {
     TYPED.take();
 }
 
@@ -209,7 +209,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
             "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
         )),
     ];
-    let known = control.fitting(need);
+    let known = control.fitting(&wanting.module, need);
     if !known.is_empty() {
         let rows = known.into_iter().map(|known| {
             if need.kind == Kind::Account && !known.covers(need) {
@@ -217,6 +217,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
                     module: wanting.module.clone(),
                     need: need.name.clone(),
                     credential: known.id,
+                    ..Asking::default()
                 };
                 let row = connect(&need.service, &known.label, asking);
                 return row.hint(tr!("Il lui manque des droits, ou il est à reconnecter."));
@@ -238,7 +239,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
         let asking = Asking {
             module: wanting.module.clone(),
             need: need.name.clone(),
-            credential: String::new(),
+            ..Asking::default()
         };
         let rows = vec![connect(&need.service, tr!("Se connecter"), asking)];
         groups.push(Group::new(tr!("Relier un compte"), rows).about(tr!(
@@ -274,7 +275,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
 }
 
 /// Page d'un identifiant : le remplacer ou le supprimer, jamais le relire.
-fn detail(known: &Credential, names: &dyn Fn(&str) -> String) -> Vec<Group> {
+fn detail(control: &Control, known: &Credential, names: &dyn Fn(&str) -> String) -> Vec<Group> {
     let users = known.modules.iter().map(|id| names(id)).collect::<Vec<_>>();
     let users = if users.is_empty() {
         tr!("Aucun module").to_owned()
@@ -296,6 +297,7 @@ fn detail(known: &Credential, names: &dyn Fn(&str) -> String) -> Vec<Group> {
             Tone::Danger,
         ));
     }
+    rows.extend(owner(control, known));
     let id = known.id.clone();
     rows.push(
         Row::button(
@@ -343,6 +345,34 @@ fn detail(known: &Credential, names: &dyn Fn(&str) -> String) -> Vec<Group> {
         "Ce qui est enregistré ne se relit pas, mais se remplace pour tous les modules à la fois."
     )));
     groups
+}
+
+/// À qui est l'identifiant ; un administrateur peut prendre celui de la maison, ou lui donner
+/// le sien.
+fn owner(control: &Control, known: &Credential) -> Option<Row> {
+    let who = control.who();
+    if who.id().is_empty() {
+        return None;
+    }
+    let mine = !known.owner.is_empty();
+    if !who.is_admin() {
+        return Some(Row::value(tr!("À qui il est"), tr!("À toi seulement")));
+    }
+    let (id, me) = (known.id.clone(), who.id().to_owned());
+    let names = [tr!("À toute la maison"), tr!("À toi seulement")];
+    let names = names.map(ToOwned::to_owned).to_vec();
+    let row = Row::pick(
+        tr!("À qui il est"),
+        names,
+        Some(usize::from(mine)),
+        move |context, index| {
+            let owner = if index == 1 { me.as_str() } else { "" };
+            context.report(context.control.give_credential(&id, owner));
+        },
+    );
+    Some(row.hint(tr!(
+        "Pris à la maison, les modules des autres ne s’en servent plus."
+    )))
 }
 
 /// Services où l'on peut ouvrir un compte.
@@ -394,7 +424,7 @@ fn services(config: &Config) -> Group {
 
 /// Secrets saisis dans les réglages d'un module : ils y restent, et cette page les rappelle.
 fn elsewhere(control: &Control, config: &Config) -> Vec<Row> {
-    let all = control.modules().status().into_iter();
+    let all = control.installed().into_iter();
     all.filter_map(|status| {
         let settings = config.modules.get(&status.id)?;
         let manifest = status.manifest.as_ref()?;
@@ -428,13 +458,13 @@ fn elsewhere(control: &Control, config: &Config) -> Vec<Row> {
 
 /// Page Identifiants, ou ce qui y est ouvert.
 pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
-    let modules = control.modules().status();
+    let modules = control.installed();
     let names = |id: &str| {
         let status = modules.iter().find(|status| status.id == id);
         let manifest = status.and_then(|status| status.manifest.as_ref());
         manifest.map_or_else(|| id.to_owned(), |manifest| manifest.name.clone())
     };
-    let (wanting, kept) = (control.modules().wanting(), control.credentials());
+    let (wanting, kept) = (control.wanting(), control.credentials());
     let path = inside();
     match path.as_slice() {
         [first, module, need] if first == NEED => {
@@ -446,7 +476,7 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
         }
         [id] => {
             if let Some(found) = kept.iter().find(|known| known.id == *id) {
-                return (detail(found, &names), found.label.clone());
+                return (detail(control, found, &names), found.label.clone());
             }
         }
         _ => {}
@@ -504,7 +534,9 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
     groups.push(Group::new(tr!("Gardés par AlbertOS"), rows).about(tr!(
         "Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."
     )));
-    groups.push(services(config));
+    if control.who().is_admin() {
+        groups.push(services(config));
+    }
     let own = elsewhere(control, config);
     if !own.is_empty() {
         groups.push(

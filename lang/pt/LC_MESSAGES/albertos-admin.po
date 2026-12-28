@@ -13,6 +13,12 @@ msgstr ", no máximo {minutes} min"
 msgid "0 : la moitié du disque libre au moment de l’ouverture."
 msgstr "0: metade do disco livre no momento da abertura."
 
+msgid "4 chiffres au moins. Pour un administrateur, 6."
+msgstr "Pelo menos 4 dígitos. Para um administrador, 6."
+
+msgid "6 chiffres au moins pour un administrateur."
+msgstr "Pelo menos 6 dígitos para um administrador."
+
 msgid "API"
 msgstr "API"
 
@@ -42,6 +48,9 @@ msgstr "Ativar o Bluetooth"
 
 msgid "Actualiser"
 msgstr "Atualizar"
+
+msgid "Administrateur"
+msgstr "Administrador"
 
 msgid "Adresse"
 msgstr "Endereço"
@@ -111,6 +120,11 @@ msgstr "Após 5 minutos sem toque. Um toque, a sua voz ou um temporizador a desp
 
 msgid "Après une réponse"
 msgstr "Depois de uma resposta"
+
+msgid "Après {n} minute"
+msgid_plural "Après {n} minutes"
+msgstr[0] "Após {n} minuto"
+msgstr[1] "Após {n} minutos"
 
 msgid "Arguments"
 msgstr "Argumentos"
@@ -184,6 +198,9 @@ msgstr "Nenhuma conversa corresponde"
 msgid "Aucune ligne ne correspond."
 msgstr "Nenhuma linha corresponde."
 
+msgid "Aucune notification à régler"
+msgstr "Nenhuma notificação para configurar"
+
 msgid "Aucune parole entendue"
 msgstr "Nenhuma fala ouvida"
 
@@ -231,6 +248,9 @@ msgstr "Avisos e erros desde a inicialização, os mais recentes primeiro. Muito
 
 msgid "Base de données"
 msgstr "Banco de dados"
+
+msgid "Bleu"
+msgstr "Azul"
 
 msgid "Bluetooth"
 msgstr "Bluetooth"
@@ -298,8 +318,14 @@ msgstr "O que ele sabe ler"
 msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 msgstr "O da tela, da voz, das respostas, dos módulos e desta página."
 
+msgid "Celles de tes modules se règlent ici."
+msgstr "As dos seus módulos são configuradas aqui."
+
 msgid "Celui du système"
 msgstr "O do sistema"
+
+msgid "Celui noté à la création du premier profil."
+msgstr "O que foi anotado na criação do primeiro perfil."
 
 msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
 msgstr "O que o módulo pede. O serviço segue o padrão OpenID Connect."
@@ -315,6 +341,12 @@ msgstr "O brilho desta tela não pode ser ajustado daqui. Em um monitor, ative �
 
 msgid "Ceux de l’appareil, pas de ce navigateur."
 msgstr "Os do dispositivo, não os deste navegador."
+
+msgid "Chacun entre avec son prénom et son NIP"
+msgstr "Cada um entra com seu nome e seu PIN"
+
+msgid "Changer le NIP"
+msgstr "Alterar o PIN"
 
 msgid "Chaque jour, entre deux heures"
 msgstr "Todos os dias, entre dois horários"
@@ -363,6 +395,9 @@ msgstr "Chaves públicas autorizadas"
 
 msgid "Code"
 msgstr "Código"
+
+msgid "Code de secours"
+msgstr "Código de recuperação"
 
 msgid "Code d’accès"
 msgstr "Código de acesso"
@@ -418,6 +453,9 @@ msgstr "Próxima conversa"
 msgid "Conversations"
 msgstr "Conversas"
 
+msgid "Conversations effacées."
+msgstr "Conversas apagadas."
+
 msgid "Conversations et journal effacés."
 msgstr "Conversas e registro apagados."
 
@@ -430,8 +468,17 @@ msgstr "Conversas, notificações e erros. Sem som, tudo aparece na tela mesmo a
 msgid "Copier le rapport"
 msgstr "Copiar o relatório"
 
+msgid "Corail"
+msgstr "Coral"
+
+msgid "Couleur"
+msgstr "Cor"
+
 msgid "Couleurs"
 msgstr "Cores"
+
+msgid "Créer le profil"
+msgstr "Criar o perfil"
 
 msgid "Cœur {n}"
 msgstr "Núcleo {n}"
@@ -547,14 +594,23 @@ msgstr "Apagar conversas e registro"
 msgid "Effacer les données de {name} ? Ses réglages restent. Impossible de revenir en arrière."
 msgstr "Apagar os dados de {name}? As configurações ficam. Não é possível desfazer."
 
+msgid "Effacer mes conversations"
+msgstr "Apagar minhas conversas"
+
 msgid "Effacer ses données"
 msgstr "Apagar os dados dele"
 
 msgid "Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."
 msgstr "Apagar todas as conversas, e com elas todo o registro dos módulos? Não é possível desfazer."
 
+msgid "Effacer toutes tes conversations ? Impossible de revenir en arrière."
+msgstr "Apagar todas as suas conversas? Não é possível desfazer."
+
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "Foi apagada no dispositivo, ou não está mais entre as 500 últimas."
+
+msgid "Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."
+msgstr "Ela terá suas próprias páginas, lembretes, conversas e contas, protegidos pelo PIN dela."
 
 msgid "Elle baisse seule quand Albert écoute ou parle."
 msgstr "Ela abaixa sozinha quando o Albert escuta ou fala."
@@ -613,6 +669,12 @@ msgstr "Treinado em outro lugar, para openWakeWord."
 msgid "Entrer"
 msgstr "Entrar"
 
+msgid "Entrer avec mon NIP"
+msgstr "Entrar com meu PIN"
+
+msgid "Entrer dans ces pages"
+msgstr "Entrar nestas páginas"
+
 msgid "Entrée"
 msgstr "Entrada"
 
@@ -645,6 +707,9 @@ msgstr "Alternar as páginas"
 
 msgid "Fermer le message"
 msgstr "Fechar a mensagem"
+
+msgid "Fermer le profil"
+msgstr "Fechar o perfil"
 
 msgid "Fin de l’écoute"
 msgstr "Fim da escuta"
@@ -688,6 +753,9 @@ msgstr "Hora"
 msgid "Historique"
 msgstr "Histórico"
 
+msgid "Identifiant déplacé."
+msgstr "Credencial movida."
+
 msgid "Identifiant remplacé."
 msgstr "Credencial substituída."
 
@@ -715,14 +783,29 @@ msgstr "Só mostra o que merece a sua atenção, no máximo 12 análises por hor
 msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
 msgstr "Pode acessar os endereços permitidos e oferecer as suas ferramentas ao assistente."
 
+msgid "Il remplace le NIP d’un administrateur qui l’a oublié."
+msgstr "Ele substitui o PIN de um administrador que o esqueceu."
+
+msgid "Il remplace le NIP d’un administrateur qui l’a oublié. Garde-le ailleurs que sur cet appareil : il ne sera plus jamais montré."
+msgstr "Ele substitui o PIN de um administrador que o esqueceu. Guarde-o fora deste aparelho: ele nunca mais será mostrado."
+
 msgid "Il reste en mémoire pour répondre vite."
 msgstr "Ele fica na memória para responder rápido."
+
+msgid "Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : chacun entrera avec son prénom et son NIP, ici comme dans un navigateur."
+msgstr "Ele configura o aparelho e cria os outros. O código de administração não servirá mais: cada um entrará com seu nome e seu PIN, aqui e no navegador."
+
+msgid "Il règle l’appareil, les modules et les profils."
+msgstr "Configura o aparelho, os módulos e os perfis."
 
 msgid "Il se télécharge à l’enregistrement."
 msgstr "Ele é baixado ao salvar."
 
 msgid "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
 msgstr "Ele é baixado ao salvar. Enquanto isso, seu servidor continua em uso."
+
+msgid "Il sert à toute la maison : un administrateur le règle."
+msgstr "Ele serve à casa toda: um administrador o configura."
 
 msgid "Il servira vers"
 msgstr "Servirá para"
@@ -757,6 +840,9 @@ msgstr "Instalar um arquivo .wasm"
 msgid "Installé"
 msgstr "Instalado"
 
+msgid "Installé avant les profils, il est resté ouvert à tous."
+msgstr "Instalado antes dos perfis, continuou aberto a todos."
+
 msgid "Interrompue"
 msgstr "Interrompida"
 
@@ -765,6 +851,12 @@ msgstr "Nunca"
 
 msgid "Jamais utilisé"
 msgstr "Nunca usada"
+
+msgid "Jaune"
+msgstr "Amarelo"
+
+msgid "Je l’ai noté"
+msgstr "Já anotei"
 
 msgid "Jour"
 msgstr "Dia"
@@ -799,6 +891,9 @@ msgstr "Latitude"
 msgid "Le bouton pour parler ne marche plus : tu écris."
 msgstr "O botão de falar deixa de funcionar: você escreve."
 
+msgid "Le changer ferme ses pages ouvertes dans un navigateur."
+msgstr "Alterá-lo fecha as páginas dele abertas no navegador."
+
 msgid "Le code de ces modules est public, avec un guide pour écrire le tien."
 msgstr "O código destes módulos é público, com um guia para escrever o seu."
 
@@ -811,8 +906,14 @@ msgstr "O arquivo deste módulo mudou. A nova versão aguarda a sua aprovação.
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
 msgstr "O arquivo deste módulo mudou. A nova versão espera sua autorização. Ela terá acesso às suas configurações e aos dados já guardados: aceite só se souber de onde vem este arquivo."
 
+msgid "Le laisser ouvert"
+msgstr "Deixar aberto"
+
 msgid "Le magasin est vide."
 msgstr "A loja está vazia."
+
+msgid "Le module le déconseille."
+msgstr "O módulo não recomenda."
 
 msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "O módulo não diz para que serve este endereço."
@@ -823,11 +924,17 @@ msgstr "O módulo já pode usá-la."
 msgid "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
 msgstr "O módulo poderá acessar este endereço. Alterá-lo apaga o token salvo."
 
+msgid "Le même NIP"
+msgstr "O mesmo PIN"
+
 msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "O navegador recusou a cópia: o relatório foi baixado."
 
 msgid "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
 msgstr "O nome digitado vai para o Open-Meteo, só quando você busca."
+
+msgid "Le remplacer"
+msgstr "Substituir"
 
 msgid "Le retour à l’usine se demande sur l’écran, pour qu’une session volée ne puisse pas tout effacer."
 msgstr "A redefinição de fábrica é pedida na tela, para que uma sessão roubada não possa apagar tudo."
@@ -855,6 +962,9 @@ msgstr "Lendo"
 
 msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
 msgstr "Os últimos 500 pedidos, com as suas palavras, guardados só no dispositivo. A gravação do microfone nunca é guardada."
+
+msgid "Les deux NIP sont différents."
+msgstr "Os dois PINs são diferentes."
 
 msgid "Les modules que tu as choisis peuvent maintenant s’en servir."
 msgstr "Os módulos que você escolheu já podem usá-la."
@@ -895,6 +1005,9 @@ msgstr "Brilho"
 msgid "Luminosité de l’écran"
 msgstr "Brilho da tela"
 
+msgid "L’ancien code ne vaudra plus rien."
+msgstr "O código antigo não valerá mais."
+
 msgid "L’appareil demande l’heure exacte sur Internet."
 msgstr "O dispositivo obtém a hora exata pela Internet."
 
@@ -921,6 +1034,9 @@ msgstr "Casa"
 
 msgid "Manqué, prévu le {when}"
 msgstr "Perdido, previsto para {when}"
+
+msgid "Membre"
+msgstr "Membro"
 
 msgid "Menu"
 msgstr "Menu"
@@ -1045,6 +1161,18 @@ msgstr "Mídias"
 msgid "Mémoire"
 msgstr "Memória"
 
+msgid "M’en servir"
+msgstr "Usar para mim"
+
+msgid "NIP"
+msgstr "PIN"
+
+msgid "NIP changé."
+msgstr "PIN alterado."
+
+msgid "NIP oublié"
+msgstr "Esqueci o PIN"
+
 msgid "Ne pas déranger"
 msgstr "Não perturbe"
 
@@ -1077,6 +1205,18 @@ msgstr "Notificação analisada"
 
 msgid "Notifications"
 msgstr "Notificações"
+
+msgid "Nouveau NIP"
+msgstr "Novo PIN"
+
+msgid "Nouveau code"
+msgstr "Novo código"
+
+msgid "Nouveau code prêt."
+msgstr "Novo código pronto."
+
+msgid "Nouveau profil"
+msgstr "Novo perfil"
 
 msgid "Nouveautés"
 msgstr "Novidades"
@@ -1129,6 +1269,9 @@ msgstr "Abrir a loja"
 msgid "Ouvrir les modules"
 msgstr "Abrir os módulos"
 
+msgid "Ouvrir les profils"
+msgstr "Abrir os perfis"
+
 msgid "Ouvrir ses réglages"
 msgstr "Abrir as configurações dele"
 
@@ -1147,11 +1290,17 @@ msgstr "Páginas de widgets"
 msgid "Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste."
 msgstr "Pelo MusicBrainz e Cover Art Archive, com o título e o artista."
 
+msgid "Par n’importe qui devant l’écran : ses outils, ses widgets, ses boutons et ses notifications."
+msgstr "Por qualquer pessoa diante da tela: suas ferramentas, widgets, botões e notificações."
+
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Fale com o dispositivo ou escreva um pedido: cada etapa aparecerá aqui."
 
 msgid "Part du volume général, en pourcentage."
 msgstr "Parte do volume geral, em porcentagem."
+
+msgid "Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses modules gardaient."
+msgstr "Vão junto com ele: suas páginas, lembretes, conversas, contas e o que os módulos dele guardavam."
 
 msgid "Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."
 msgstr "Vão embora com ele: configurações, dados e arquivos, permissões, favoritos e widgets. Uma credencial usada só por ele também."
@@ -1170,6 +1319,9 @@ msgstr "Permitir usar as ferramentas"
 
 msgid "Permissions"
 msgstr "Permissões"
+
+msgid "Personnes"
+msgstr "Pessoas"
 
 msgid "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
 msgstr "Fotos, documentos e imagens dos módulos saem então de casa. Desligado, nada sai, nem mesmo a descrição."
@@ -1222,8 +1374,14 @@ msgstr "Para testá-los, abra a mesma página na tela."
 msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
 msgstr "Para uma rádio ou uma entrada de linha, e para uma capa não encontrada em outro lugar. Uma impressão de oito segundos vai para o Shazam, sem acordo oficial: o serviço pode parar de responder."
 
+msgid "Premier profil"
+msgstr "Primeiro perfil"
+
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Assume se o modelo principal falhar."
+
+msgid "Pris à la maison, les modules des autres ne s’en servent plus."
+msgstr "Retirado da casa, os módulos dos outros deixam de usá-lo."
 
 msgid "Processeur"
 msgstr "Processador"
@@ -1231,11 +1389,26 @@ msgstr "Processador"
 msgid "Prochaine fois le {when}"
 msgstr "Próxima vez em {when}"
 
+msgid "Profil créé."
+msgstr "Perfil criado."
+
+msgid "Profil enregistré."
+msgstr "Perfil salvo."
+
+msgid "Profil supprimé."
+msgstr "Perfil excluído."
+
+msgid "Profils"
+msgstr "Perfis"
+
 msgid "Programme"
 msgstr "Programa"
 
 msgid "Protocole"
 msgstr "Protocolo"
+
+msgid "Prénom"
+msgstr "Nome"
 
 msgid "Périphérique"
 msgstr "Dispositivo"
@@ -1257,6 +1430,9 @@ msgstr "Quando o assistente as usa."
 
 msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
 msgstr "Quando ninguém toca na tela há um minuto. Uma página vazia é pulada."
+
+msgid "Qui s’en sert"
+msgstr "Quem usa"
 
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Relatório copiado. Leia-o antes de compartilhar: ele descreve o seu dispositivo."
@@ -1405,11 +1581,20 @@ msgstr "Digitadas uma vez, servem aos módulos que você escolher. Nenhum módul
 msgid "Sans elle, ce module s’arrête."
 msgstr "Sem ela, este módulo para."
 
+msgid "Sans geste ni parole pendant ce temps, l’écran revient à la maison."
+msgstr "Sem toque nem fala durante esse tempo, a tela volta para a casa."
+
 msgid "Sans nom"
 msgstr "Sem nome"
 
 msgid "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgstr "Sem fotos nem som. Desativar apaga as conversas guardadas."
+
+msgid "Sans profil : {tool}"
+msgstr "Sem perfil: {tool}"
+
+msgid "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
+msgstr "Sem perfil aberto, Albert só usa os módulos permitidos a todos. Cada um é configurado em sua página."
 
 msgid "Se connecter chez {service}"
 msgstr "Entrar em {service}"
@@ -1468,8 +1653,14 @@ msgstr "No Windows"
 msgid "Supprimer"
 msgstr "Excluir"
 
+msgid "Supprimer ce profil"
+msgstr "Excluir este perfil"
+
 msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
 msgstr "Excluir esta credencial? Os módulos que a usam perderão o acesso."
+
+msgid "Supprimer {name} ? Impossible de revenir en arrière."
+msgstr "Excluir {name}? Não é possível desfazer."
 
 msgid "Sur le site de son auteur."
 msgstr "No site do autor."
@@ -1591,6 +1782,9 @@ msgstr "Transforma o que você diz em texto."
 msgid "Travail en arrière-plan"
 msgstr "Trabalho em segundo plano"
 
+msgid "Tu as le tien, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
+msgstr "Você tem o seu, com seus ajustes, contas e dados. Ninguém mais os vê."
+
 msgid "Tu as refusé, ou le service l’a fait."
 msgstr "Você recusou, ou o serviço recusou."
 
@@ -1599,6 +1793,9 @@ msgstr "Foi você quem escolheu o horário."
 
 msgid "Tuile"
 msgstr "Bloco"
+
+msgid "Turquoise"
+msgstr "Turquesa"
 
 msgid "Tutoie-moi. Le chalet est à Tremblant."
 msgstr "Seja informal. O chalé fica em Tremblant."
@@ -1624,8 +1821,14 @@ msgstr "Baixando a versão {version}…"
 msgid "Télécharger"
 msgstr "Baixar"
 
+msgid "Un administrateur peut toujours s’en servir."
+msgstr "Um administrador sempre pode usá-lo."
+
 msgid "Un code se confirme sur l’écran : ouvre-y la même page."
 msgstr "Um código é confirmado na tela: abra a mesma página nela."
+
+msgid "Un membre n’y règle que ce qui est à lui."
+msgstr "Um membro só configura o que é dele."
 
 msgid "Un minuteur s’entend toujours, même à zéro."
 msgstr "Um timer sempre é ouvido, mesmo em zero."
@@ -1641,6 +1844,9 @@ msgstr "Um módulo baixado espera a sua autorização antes de iniciar."
 
 msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 msgstr "Um computador da casa faz o trabalho. Nada sai da sua casa."
+
+msgid "Un pour chacun"
+msgstr "Um para cada pessoa"
 
 msgid "Un serveur de comptes, à la maison ou sur Internet."
 msgstr "Um servidor de contas, em casa ou na Internet."
@@ -1660,8 +1866,14 @@ msgstr "Uma nova versão espera a sua autorização"
 msgid "Une par ligne. Il n’y a pas de mot de passe."
 msgstr "Uma por linha. Não há senha."
 
+msgid "Une personne de plus"
+msgstr "Mais uma pessoa"
+
 msgid "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
 msgstr "Um toca-discos ou uma TV, a escolher depois na página Mídia."
+
+msgid "Utilisable sans profil"
+msgstr "Utilizável sem perfil"
 
 msgid "Utiliser"
 msgstr "Usar"
@@ -1696,8 +1908,14 @@ msgstr "Versão {version} disponível."
 msgid "Version {version} installée."
 msgstr "Versão {version} instalada."
 
+msgid "Vert"
+msgstr "Verde"
+
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Vazio, o serviço escolhe a voz padrão."
+
+msgid "Violet"
+msgstr "Roxo"
 
 msgid "Voir"
 msgstr "Ver"
@@ -1834,6 +2052,9 @@ msgstr "{input} tokens enviados, {output} recebidos"
 msgid "{name}, depuis {time}"
 msgstr "{name}, desde {time}"
 
+msgid "{name}, le tien"
+msgstr "{name}, o seu"
+
 msgid "{n} erreur sur {total} messages"
 msgid_plural "{n} erreurs sur {total} messages"
 msgstr[0] "{n} erro em {total} mensagens"
@@ -1898,8 +2119,23 @@ msgstr "Para ler na tela"
 msgid "À l’écran"
 msgstr "Na tela"
 
+msgid "À noter maintenant"
+msgstr "Anote agora"
+
+msgid "À qui il est"
+msgstr "De quem é"
+
 msgid "À refaire"
 msgstr "A refazer"
+
+msgid "À revoir"
+msgstr "A revisar"
+
+msgid "À toi seulement"
+msgstr "Só seu"
+
+msgid "À toute la maison"
+msgstr "De toda a casa"
 
 msgid "À venir : rappels"
 msgstr "A seguir: lembretes"
@@ -1933,6 +2169,9 @@ msgstr "Ouvir de novo"
 
 msgid "Écouter le mot de réveil"
 msgstr "Ouvir a palavra de ativação"
+
+msgid "Écran"
+msgstr "Tela"
 
 msgid "Écrire un module"
 msgstr "Escrever um módulo"

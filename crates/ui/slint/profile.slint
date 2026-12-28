@@ -1,0 +1,253 @@
+import { ButtonIntent, ControlSize, ControlWidth, IconGlyph, KitButton, KitIcon, KitIconButton, KitScrollArea, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { EntryField } from "entry.slint";
+import { Look } from "look.slint";
+import { Reach } from "reach.slint";
+import { Note } from "rows.slint";
+import { Logic, PersonChip, ProfileStep, State } from "state.slint";
+
+// Le rond d'une personne : son initiale sur sa couleur, ou une maison pour personne.
+export component Badge inherits Rectangle {
+    in property <string> initial;
+    in property <int> tint;
+    in property <length> size: 48px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.initial == "" ? KitThemeContext.current.control-fill : Look.person(root.tint);
+    border-width: root.initial == "" ? 1px : 0px;
+    border-color: KitThemeContext.current.control-border;
+    if root.initial == "": KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.house(); ink: KitThemeContext.current.text-primary; }
+    // Foncée sur une couleur claire, quel que soit le thème.
+    if root.initial != "": Text { text: root.initial; color: #0b1018; font-size: root.size * 0.46; font-weight: 700; }
+}
+
+// Qui est là, à gauche sous le visage ; l'oreille lui répond à droite.
+export component Selector inherits Rectangle {
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    accessible-role: button;
+    accessible-label: State.person-name == "" ? @tr("Ouvrir un profil") : @tr("Profil de {} ouvert", State.person-name);
+    accessible-action-default => { touch.clicked(); }
+    Badge { initial: State.person-initial; tint: State.person-color; }
+    Rectangle { border-radius: 24px; background: touch.pressed ? KitThemeContext.current.pressed : transparent; }
+    Reach { border-radius: 24px; pressed => { touch.clicked(); } }
+    touch := TouchArea { clicked => { Logic.open-profiles(); Logic.touched(); } }
+}
+
+component PersonRow inherits Rectangle {
+    in property <PersonChip> person;
+    height: 60px;
+    border-radius: 14px;
+    background: touch.pressed ? KitThemeContext.current.pressed
+        : root.person.current ? KitThemeContext.current.accent-subtle
+        : touch.has-hover && !State.keyboard ? KitThemeContext.current.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.person.name;
+    accessible-action-default => { touch.clicked(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 14px;
+        spacing: 14px;
+        VerticalLayout { alignment: center; Badge { size: 40px; initial: root.person.initial; tint: root.person.color; } }
+        Text { text: root.person.name; color: KitThemeContext.current.text-primary; font-size: 18px; font-weight: 500; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; overflow: elide; }
+        VerticalLayout {
+            alignment: center;
+            KitIcon {
+                control-size: ControlSize.comfortable;
+                glyph: root.person.current ? LucideIcons.check() : LucideIcons.chevron-right();
+                ink: root.person.current ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
+            }
+        }
+    }
+    Reach { border-radius: 14px; pressed => { touch.clicked(); } }
+    touch := TouchArea { clicked => { if !root.person.current { Logic.pick-person(root.person.id); } } }
+}
+
+component PadKey inherits Rectangle {
+    in property <string> digit;
+    in property <IconGlyph> glyph;
+    in property <string> name: root.digit;
+    in property <bool> main;
+    in property <bool> disabled;
+    callback activated();
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    height: 56px;
+    border-radius: 14px;
+    opacity: root.disabled ? 0.45 : 1;
+    border-width: root.main ? 0px : 1px;
+    border-color: KitThemeContext.current.control-border;
+    background: root.main ? KitThemeContext.current.accent : KitThemeContext.current.control-fill;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-enabled: !root.disabled;
+    accessible-action-default => { if !root.disabled { root.activated(); } }
+    Rectangle { border-radius: 14px; background: touch.pressed ? KitThemeContext.current.pressed : transparent; }
+    if root.digit != "": Text { text: root.digit; color: KitThemeContext.current.text-primary; font-size: 24px; font-weight: 600; }
+    if root.digit == "": KitIcon { control-size: ControlSize.comfortable; glyph: root.glyph; ink: root.main ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary; }
+    touch := TouchArea { enabled: !root.disabled; clicked => { root.activated(); } }
+}
+
+component Pad inherits VerticalLayout {
+    private property <bool> ready: State.pad-digits.character-count >= 4;
+    spacing: 12px;
+    function add(digit: string) {
+        if State.pad-digits.character-count < 12 {
+            State.pad-digits += digit;
+            State.pad-error = "";
+        }
+        Logic.touched();
+    }
+    function send() { if root.ready { Logic.pad-done(State.pad-digits); } }
+
+    // Le nombre de chiffres tapés, jamais lesquels.
+    Rectangle {
+        height: 22px;
+        // Un vrai clavier tape aussi.
+        FocusScope {
+            width: 0px;
+            height: 0px;
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if event.text == Key.Escape { State.profile-open = false; return accept; }
+                if event.text == Key.Return { root.send(); return accept; }
+                if event.text == Key.Backspace { Logic.pad-erase(); return accept; }
+                if event.text.is-float() && event.text.character-count == 1 { root.add(event.text); return accept; }
+                reject
+            }
+        }
+        accessible-role: text;
+        accessible-label: @tr("{n} chiffre tapé" | "{n} chiffres tapés" % State.pad-digits.character-count);
+        HorizontalLayout {
+            alignment: center;
+            spacing: 12px;
+            for place in max(4, State.pad-digits.character-count): Rectangle {
+                width: 14px;
+                y: 4px;
+                height: 14px;
+                border-radius: 7px;
+                border-width: 2px;
+                border-color: KitThemeContext.current.text-secondary;
+                background: place < State.pad-digits.character-count ? KitThemeContext.current.text-primary : transparent;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: State.pad-error != "" ? State.pad-error : State.pad-about;
+            color: State.pad-error != "" ? KitThemeContext.current.danger : KitThemeContext.current.text-secondary;
+            min-height: 36px;
+            font-size: 14px;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            horizontal-alignment: State.pad-rescue && State.pad-error != "" ? left : center;
+            vertical-alignment: center;
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+        if State.pad-rescue && State.pad-error != "": KitButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            text: @tr("NIP oublié");
+            activated => { Logic.forgot-pin(); }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        for row in 3: HorizontalLayout {
+            spacing: 8px;
+            for place in 3: PadKey { digit: row * 3 + place + 1; activated => { root.add(self.digit); } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            PadKey {
+                glyph: LucideIcons.delete();
+                name: @tr("Effacer le dernier chiffre");
+                disabled: State.pad-digits == "";
+                activated => { Logic.pad-erase(); Logic.touched(); }
+            }
+            PadKey { digit: "0"; activated => { root.add("0"); } }
+            PadKey { glyph: LucideIcons.check(); name: @tr("Valider"); main: true; disabled: !root.ready; activated => { root.send(); } }
+        }
+    }
+}
+
+component Persons inherits VerticalLayout {
+    spacing: 14px;
+    if State.persons.length == 0: Note { text: @tr("Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."); }
+    if State.persons.length > 0: KitScrollArea {
+        height: min(State.persons.length * 64px - 4px, 252px);
+        overlay-scrollbars: true;
+        VerticalLayout {
+            alignment: start;
+            spacing: 4px;
+            for person in State.persons: PersonRow { person: person; }
+        }
+    }
+    if State.persons.length == 0: KitButton { control-size: ControlSize.comfortable; control-width: ControlWidth.fill; intent: ButtonIntent.primary; text: @tr("Créer le premier profil"); activated => { Logic.create-profile(); } }
+    if State.person-name != "": KitButton { control-size: ControlSize.comfortable; control-width: ControlWidth.fill; intent: ButtonIntent.secondary; text: @tr("Fermer mon profil"); activated => { Logic.leave-person(); } }
+}
+
+// Un code de secours, pour un administrateur qui a oublié son NIP.
+component Rescue inherits VerticalLayout {
+    spacing: 14px;
+    private property <string> code;
+    Note { text: @tr("Écris le code de secours noté à la création du premier profil. Tu choisiras ensuite un nouveau NIP."); }
+    EntryField { name: @tr("Code de secours"); placeholder: "XXXX-XXXX-XXXX"; text <=> root.code; submitted => { Logic.rescue(root.code); } }
+    KitButton { control-size: ControlSize.comfortable; control-width: ControlWidth.fill; intent: ButtonIntent.primary; text: @tr("Continuer"); disabled: root.code == ""; activated => { Logic.rescue(root.code); } }
+}
+
+// Par-dessus tout l'écran : choisir la personne, puis taper son NIP.
+export component ProfileWindow inherits Rectangle {
+    private property <float> arrival;
+    init => { self.arrival = 1; }
+    animate arrival { duration: Look.reduce-motion ? 0ms : 180ms; easing: ease-out; }
+    background: #000000.with-alpha(0.69 * root.arrival);
+    // Un doigt à côté referme : rien n'est perdu.
+    TouchArea { clicked => { State.profile-open = false; } }
+    Rectangle {
+        width: min(400px, root.width - 2 * Look.margin);
+        height: content.preferred-height;
+        opacity: root.arrival;
+        border-radius: 24px;
+        background: KitThemeContext.current.surface;
+        border-width: 1px;
+        border-color: KitThemeContext.current.border-strong;
+        accessible-role: groupbox;
+        accessible-label: title.text;
+        TouchArea { }
+        content := VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                if State.profile-step != ProfileStep.people && State.pad-back: VerticalLayout {
+                    alignment: center;
+                    KitIconButton { control-size: ControlSize.comfortable; glyph: LucideIcons.chevron-left(); accessible-name: @tr("Choisir quelqu’un d’autre"); activated => { State.profile-step = ProfileStep.people; } }
+                }
+                if State.profile-step == ProfileStep.pin && State.pad-initial != "": VerticalLayout { alignment: center; Badge { size: 40px; initial: State.pad-initial; tint: State.pad-color; } }
+                title := Text {
+                    text: State.profile-step == ProfileStep.people ? (State.persons.length == 0 ? @tr("Profils") : @tr("Qui est là ?")) : State.profile-step == ProfileStep.rescue ? @tr("NIP oublié") : State.pad-title;
+                    color: KitThemeContext.current.text-primary;
+                    font-size: 22px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    overflow: elide;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    KitIconButton { control-size: ControlSize.comfortable; glyph: LucideIcons.x(); accessible-name: @tr("Fermer"); activated => { State.profile-open = false; } }
+                }
+            }
+            if State.profile-step == ProfileStep.people: Persons { }
+            if State.profile-step == ProfileStep.pin: Pad { }
+            if State.profile-step == ProfileStep.rescue: Rescue { }
+        }
+    }
+}

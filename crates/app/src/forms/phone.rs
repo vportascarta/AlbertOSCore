@@ -38,9 +38,9 @@ pub(super) fn ask(context: &Context, task: Task, done: impl Fn(&Context, Vec<Sec
 }
 
 fn begin(context: &Context, mut phone: Phone) {
-    let (address, code) = context.control.access();
-    // Sans code d'accès, l'administration est désactivée : la page le dit.
-    if !code.is_empty() {
+    let (address, _) = context.control.access();
+    // Désactivée, l'administration ne reçoit personne : la page le dit.
+    if context.control.is_served() {
         let ticket = context.control.passes().issue(phone.task.clone());
         phone.link = format!("{address}/pass#{ticket}");
         phone.stage = Stage::Waiting;
@@ -136,7 +136,7 @@ pub(super) fn page(control: &Control) -> Option<(Vec<Group>, String)> {
                 .hint(tr!("Remplis la page qui s’y est ouverte.")),
             cancel(tr!("Couper")).danger(""),
         ],
-        Stage::Gone if control.access().1.is_empty() => vec![
+        Stage::Gone if !control.is_served() => vec![
             Row::note(
                 tr!("La page d’administration est désactivée : le téléphone ne peut pas l’ouvrir."),
                 Tone::Danger,

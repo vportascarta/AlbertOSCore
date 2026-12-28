@@ -3,6 +3,7 @@
 //! Compile d'abord les modules : `scripts/build-modules.sh`.
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use albertos_core::Event;
@@ -11,6 +12,7 @@ use albertos_core::config::{
 };
 use albertos_core::database::Database;
 use albertos_core::journal::{Journal, Kind};
+use albertos_core::people::Who;
 use albertos_core::reminder::Reminders;
 use albertos_core::theme::find;
 use albertos_core::tool::ToolProvider;
@@ -44,8 +46,17 @@ fn config(id: &str, hosts: &[String], settings: &[(&str, &str)]) -> Config {
     }
 }
 
+/// Dossier des modules, à côté duquel vit celui des personnes.
+struct Place(tempfile::TempDir);
+
+impl Place {
+    fn path(&self) -> PathBuf {
+        self.0.path().join("modules")
+    }
+}
+
 struct Bench {
-    folder: tempfile::TempDir,
+    folder: Place,
     modules: Modules,
     journal: Journal,
     events: mpsc::UnboundedReceiver<Event>,
@@ -58,7 +69,8 @@ impl Bench {
     }
 
     fn with(module: &str, config: &Config) -> Self {
-        let folder = tempfile::tempdir().unwrap();
+        let folder = Place(tempfile::tempdir().unwrap());
+        std::fs::create_dir(folder.path()).unwrap();
         let file = folder.path().join(module).with_extension("wasm");
         std::fs::copy(albertos_test::module(module), file).unwrap();
         let (sender, events) = mpsc::unbounded_channel();
@@ -106,7 +118,10 @@ impl Bench {
     }
 
     async fn call(&self, tool: &str, args: Value) -> Result<String, String> {
-        let result = self.modules.call(&format!("essai__{tool}"), &args).await;
+        let result = self
+            .modules
+            .call(&Who::Anyone, &format!("essai__{tool}"), &args)
+            .await;
         result
             .map(|output| output.summary)
             .map_err(|error| error.message().to_owned())
@@ -155,7 +170,7 @@ impl Bench {
 async fn approbation_et_reglages() {
     let bench = Bench::new(&Config::default());
     bench.until(State::Waiting).await;
-    assert_eq!(bench.modules.specs(), []);
+    assert_eq!(bench.modules.specs(&Who::Anyone), []);
     assert_eq!(
         bench.modules.status()[0].manifest.as_ref().unwrap().name,
         "Essai"
@@ -166,7 +181,7 @@ async fn approbation_et_reglages() {
     assert!(
         bench
             .modules
-            .specs()
+            .specs(&Who::Anyone)
             .iter()
             .any(|spec| spec.name == "essai__compte")
     );
@@ -332,7 +347,7 @@ async fn un_module_suit_la_langue() {
                 let status = bench.modules.status();
                 let manifest = status.first().and_then(|module| module.manifest.as_ref());
                 // La description et le module relancé changent ensemble.
-                let offered = bench.modules.specs();
+                let offered = bench.modules.specs(&Who::Anyone);
                 if manifest.is_some_and(|manifest| manifest.name == name)
                     && offered
                         .first()
@@ -439,7 +454,7 @@ async fn une_autre_version_attend_un_nouvel_accord() {
     )
     .unwrap();
     bench.until(State::Waiting).await;
-    assert_eq!(bench.modules.specs(), []);
+    assert_eq!(bench.modules.specs(&Who::Anyone), []);
     let mut approved = config.clone();
     let module = approved.modules.get_mut("essai").unwrap();
     module.approved = bench.modules.status()[0].digest.clone();
@@ -456,13 +471,13 @@ async fn un_outil_peut_exiger_un_toucher() {
     modes.insert("http".to_owned(), ToolMode::Off);
     let mut bench = Bench::new(&config);
     bench.until(State::Running).await;
-    let specs = bench.modules.specs();
+    let specs = bench.modules.specs(&Who::Anyone);
     assert!(!specs.iter().any(|spec| spec.name == "essai__http"));
     bench.call("http", json!("http://x")).await.unwrap_err();
 
     let output = bench
         .modules
-        .call("essai__compte", &json!({ "combien": 3 }))
+        .call(&Who::Anyone, "essai__compte", &json!({ "combien": 3 }))
         .await
         .unwrap();
     assert!(output.summary.starts_with("Rien n'est encore fait"));
@@ -474,7 +489,10 @@ async fn un_outil_peut_exiger_un_toucher() {
     // La même demande garde son bouton ; une autre a le sien.
     let button = async |count: i32| {
         let arguments = json!({ "combien": count });
-        let output = bench.modules.call("essai__compte", &arguments).await;
+        let output = bench
+            .modules
+            .call(&Who::Anyone, "essai__compte", &arguments)
+            .await;
         match output.unwrap().widgets.pop() {
             Some(Widget::Actions { actions, .. }) => actions[0].id.clone(),
             other => panic!("{other:?}"),
@@ -520,11 +538,14 @@ async fn une_liste_se_regle_hors_de_l_assistant() {
     assert!(
         !bench
             .modules
-            .specs()
+            .specs(&Who::Anyone)
             .iter()
             .any(|spec| spec.name.contains("mots"))
     );
-    let forged = bench.modules.call("essai__@mots/list", &json!({})).await;
+    let forged = bench
+        .modules
+        .call(&Who::Anyone, "essai__@mots/list", &json!({}))
+        .await;
     forged.unwrap_err();
 }
 
@@ -615,8 +636,18 @@ async fn l_identifiant_relie_les_versions() {
     bench.modules.set_config(&approved);
     bench.until(State::Running).await;
     let tool = "albertos_essai__compte";
-    assert!(bench.modules.specs().iter().any(|spec| spec.name == tool));
-    let counted = bench.modules.call(tool, &json!({})).await.unwrap();
+    assert!(
+        bench
+            .modules
+            .specs(&Who::Anyone)
+            .iter()
+            .any(|spec| spec.name == tool)
+    );
+    let counted = bench
+        .modules
+        .call(&Who::Anyone, tool, &json!({}))
+        .await
+        .unwrap();
     assert_eq!(counted.summary, "1");
 }
 
@@ -1064,7 +1095,7 @@ async fn un_identifiant_du_coffre_se_prete_d_un_toucher() {
         .insert("credentials".to_owned(), Consent::Granted);
     let mut bench = Bench::new(&wanted);
     bench.until(State::Running).await;
-    let vault = Vault::open(bench.folder.path()).unwrap();
+    let vault = Vault::open(&bench.folder.path()).unwrap();
     bench.modules.set_vault(vault.clone());
     let content = |secret: &str| Content {
         username: "léa".to_owned(),
@@ -1239,10 +1270,14 @@ async fn une_tache_tourne_sans_bloquer_le_module() {
 async fn les_images_d_un_module_vont_au_modele() {
     let bench = Bench::new(&config("essai", &[], &[]));
     bench.until(State::Running).await;
-    let tool = bench.modules.specs().into_iter();
+    let tool = bench.modules.specs(&Who::Anyone).into_iter();
     let mut tool = tool.filter(|spec| spec.name.ends_with("regarde"));
     let tool = tool.next().unwrap().name;
-    let output = bench.modules.call(&tool, &json!({})).await.unwrap();
+    let output = bench
+        .modules
+        .call(&Who::Anyone, &tool, &json!({}))
+        .await
+        .unwrap();
     assert_eq!(output.summary, "false");
     let names: Vec<&str> = output
         .images
@@ -1252,4 +1287,143 @@ async fn les_images_d_un_module_vont_au_modele() {
     assert_eq!(names, ["cour"]);
     bench.modules.set_sight(true);
     assert_eq!(bench.call("regarde", json!({})).await.unwrap(), "true");
+}
+
+/// Deux personnes et un invité devant le même module : chacun a son exemplaire, et rien n'en
+/// sort.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+#[expect(
+    clippy::too_many_lines,
+    reason = "une seule histoire, racontée dans l'ordre"
+)]
+async fn chacun_a_son_exemplaire() {
+    let mut config = config("essai", &[], &[("mot", "maison")]);
+    let own = |word: &str| Module {
+        enabled: true,
+        settings: BTreeMap::from([("mot".to_owned(), Secret::new(word))]),
+        ..Module::default()
+    };
+    config.modules.insert("essai@p1".to_owned(), own("léa"));
+    config.modules.insert("essai@p2".to_owned(), own("marie"));
+    let mut bench = Bench::new(&config);
+    let running = |count: usize| {
+        let status = bench.modules.status().into_iter();
+        status.filter(|one| one.state == State::Running).count() == count
+    };
+    while !running(3) {
+        sleep(Duration::from_millis(20)).await;
+    }
+    let who = |id: &str, admin| Who::Person {
+        id: id.to_owned(),
+        admin,
+    };
+    let (lea, marie, paul) = (who("p1", false), who("p2", true), who("p3", false));
+    let modules = bench.modules.clone();
+    let call = async |who: &Who, tool: &str, args: Value| {
+        let name = format!("essai__{tool}");
+        let output = modules.call(who, &name, &args).await;
+        output.map(|output| output.summary)
+    };
+    let names = |who: &Who| -> Vec<String> {
+        let specs = modules.specs(who).into_iter();
+        specs.map(|spec| spec.name).collect()
+    };
+
+    // Un seul jeu d'outils chacun, sous le même nom, et le bon exemplaire derrière.
+    for (who, word, owner) in [
+        (&lea, "léa", "Person"),
+        (&marie, "marie", "Person"),
+        (&paul, "maison", "House"),
+    ] {
+        let seen = names(who);
+        assert_eq!(
+            seen.iter().filter(|name| *name == "essai__config").count(),
+            1
+        );
+        assert!(call(who, "config", json!({})).await.unwrap().contains(word));
+        assert!(call(who, "pour", json!({})).await.unwrap().ends_with(owner));
+    }
+    // Mémoire, base et fichiers.
+    let sql = |text: &str| json!(text);
+    call(&lea, "compte", json!({})).await.unwrap();
+    assert_eq!(call(&lea, "compte", json!({})).await.unwrap(), "2");
+    assert_eq!(call(&marie, "compte", json!({})).await.unwrap(), "1");
+    call(&lea, "sql", sql("CREATE TABLE prive (mot TEXT)"))
+        .await
+        .unwrap();
+    call(&lea, "range", sql("prive.txt")).await.unwrap();
+    for other in [&marie, &paul] {
+        let error = call(other, "sql", sql("SELECT * FROM prive")).await;
+        assert!(error.unwrap_err().message().contains("prive"));
+        let files = call(other, "range", sql("autre.txt")).await.unwrap();
+        assert!(!files.contains("prive.txt"), "{files}");
+    }
+    let home = bench.folder.0.path().join("people/p1/modules/essai");
+    assert!(home.join("data.db").exists());
+
+    // Un invité n'a rien tant qu'un administrateur ne l'a pas permis.
+    assert_eq!(names(&Who::Guest), Vec::<String>::new());
+    call(&Who::Guest, "config", json!({})).await.unwrap_err();
+    let house = config.modules.get_mut("essai").unwrap();
+    house.guest = Some(true);
+    house.guest_tools.insert("sql".to_owned(), false);
+    house.members = Some(["p1".to_owned()].into());
+    bench.modules.set_config(&config);
+    let seen = names(&Who::Guest);
+    assert!(seen.contains(&"essai__config".to_owned()));
+    // Fermé par la personne, puis par le conseil du module.
+    for closed in ["sql", "lieu"] {
+        assert!(!seen.contains(&format!("essai__{closed}")));
+        call(&Who::Guest, closed, json!("SELECT 1"))
+            .await
+            .unwrap_err();
+    }
+    assert!(
+        call(&Who::Guest, "config", json!({}))
+            .await
+            .unwrap()
+            .contains("maison")
+    );
+    // Paul n'est plus dans la liste.
+    assert_eq!(names(&paul), Vec::<String>::new());
+
+    // Sa notification n'est qu'à elle, et ses boutons ne répondent qu'à elle.
+    call(&lea, "notifie", json!("infos")).await.unwrap();
+    assert_eq!(bench.reminders.list()[0].owner, "p1");
+    call(&lea, "lieu", json!({})).await.unwrap_err();
+    let asked = loop {
+        let list = bench.reminders.list();
+        if let Some(asked) = list.into_iter().find(|item| !item.buttons.is_empty()) {
+            break asked;
+        }
+        sleep(Duration::from_millis(20)).await;
+    };
+    assert_eq!(asked.owner, "p1");
+    bench.modules.set_who(marie.clone());
+    bench.modules.action("albertos", &asked.buttons[0].id);
+    bench.outcome(false).await;
+    assert!(
+        bench
+            .reminders
+            .list()
+            .iter()
+            .any(|item| item.id == asked.id)
+    );
+    bench.modules.set_who(lea.clone());
+    bench.modules.action("albertos", &asked.buttons[0].id);
+    assert!(
+        !bench
+            .reminders
+            .list()
+            .iter()
+            .any(|item| item.id == asked.id)
+    );
+
+    // Partie, il ne reste rien d'elle ; Marie garde tout.
+    config.modules.remove("essai@p1");
+    bench.modules.forget_person("p1").unwrap();
+    bench.modules.set_config(&config);
+    assert!(!home.exists());
+    assert_eq!(call(&marie, "compte", json!({})).await.unwrap(), "2");
 }

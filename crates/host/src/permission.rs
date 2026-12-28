@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_core::config::{Channel, Consent, Module as Settings};
 use albertos_core::database::Database;
+use albertos_core::people::owner_of;
 use albertos_core::reach::Means;
 use albertos_core::reminder::{Button, Post, Reminders, wall};
 use albertos_i18n::tr;
@@ -252,6 +253,8 @@ pub(crate) enum Touch<T> {
     Elsewhere,
     /// La demande n'attend plus.
     Expired,
+    /// Elle attend une autre personne.
+    Reserved,
     Found(T),
 }
 
@@ -310,6 +313,7 @@ impl Questions {
         let token = crate::modules::digest(&token);
         let id = Self::id(module, permission);
         let post = Post {
+            owner: owner_of(module).to_owned(),
             module: HOUSE.to_owned(),
             source: "AlbertOS".to_owned(),
             channel: CHANNEL.to_owned(),
@@ -357,7 +361,11 @@ impl Questions {
     }
 
     /// Lit un bouton touché : la demande, si elle attend encore, avec la réponse.
-    pub(crate) fn answer(&self, button: &str) -> Touch<(Question, Consent)> {
+    pub(crate) fn answer(
+        &self,
+        button: &str,
+        may: impl Fn(&str) -> bool,
+    ) -> Touch<(Question, Consent)> {
         let (token, consent) = match (button.strip_prefix(ALLOW), button.strip_prefix(REFUSE)) {
             (Some(token), _) => (token, Consent::Granted),
             (_, Some(token)) => (token, Consent::Denied),
@@ -365,6 +373,9 @@ impl Questions {
         };
         let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
         let place = open.iter().position(|question| question.token == token);
+        if place.is_some_and(|place| !may(&open[place].module)) {
+            return Touch::Reserved;
+        }
         let question = place.map(|place| open.remove(place));
         drop(open);
         question.map_or(Touch::Expired, |question| {

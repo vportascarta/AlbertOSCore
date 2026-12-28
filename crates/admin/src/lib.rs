@@ -12,11 +12,13 @@ mod server;
 pub mod store;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use albertos_core::Error;
 use albertos_core::attachment::Reads;
 use albertos_core::config::{Config, Position, Secret, Slot};
 use albertos_core::journal::Journal;
+use albertos_core::people::{People, Who};
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
 use albertos_core::work::Work;
@@ -64,9 +66,68 @@ pub enum Supply {
     },
 }
 
-/// Ce que la page peut lire et changer.
+/// Changement d'un profil.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(tag = "change", rename_all = "kebab-case")]
+pub enum Change {
+    /// Un nouveau.
+    Add {
+        /// Prénom.
+        name: String,
+        /// NIP.
+        pin: Secret,
+        /// Rang de sa couleur.
+        color: u8,
+        /// Vrai s'il règle l'appareil.
+        #[serde(default)]
+        admin: bool,
+    },
+    /// Prénom, couleur et droits.
+    Edit {
+        /// Son numéro.
+        id: String,
+        /// Prénom.
+        name: String,
+        /// Rang de sa couleur.
+        color: u8,
+        /// Vrai s'il règle l'appareil.
+        admin: bool,
+    },
+    /// Nouveau NIP.
+    Pin {
+        /// Son numéro.
+        id: String,
+        /// NIP.
+        pin: Secret,
+    },
+    /// Supprimé, avec tout ce qui est à lui.
+    Remove {
+        /// Son numéro.
+        id: String,
+    },
+    /// Nouveau code de secours.
+    Rescue,
+}
+
+/// Ce que la page peut lire et changer, pour la personne qui s'en sert.
 #[async_trait]
 pub trait Backend: Send + Sync {
+    /// Pour qui il agit.
+    fn who(&self) -> Who;
+
+    /// Le même, qui ne montre et ne change que ce que `who` a le droit de voir et de changer.
+    fn seen_by(&self, who: Who) -> Arc<dyn Backend>;
+
+    /// Personnes de la maison.
+    fn people(&self) -> &People;
+
+    /// Change un profil, et rend le code de secours s'il y en a un nouveau à noter.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la personne n'en a pas le droit, ou si le changement est refusé.
+    fn alter_people(&self, change: Change) -> Result<Option<String>, Error>;
+
     /// Configuration en vigueur.
     fn config(&self) -> Config;
 
@@ -227,6 +288,13 @@ pub trait Backend: Send + Sync {
     ///
     /// Échoue s'il n'existe plus ou si l'écriture échoue.
     fn replace_credential(&self, id: &str, content: &Content) -> Result<(), Error>;
+
+    /// Donne l'identifiant `id` à `owner`, ou à la maison si c'est vide.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'est pas à la personne, ou si l'écriture échoue.
+    fn give_credential(&self, id: &str, owner: &str) -> Result<(), Error>;
 
     /// Supprime l'identifiant `id`, pour tous les modules.
     ///

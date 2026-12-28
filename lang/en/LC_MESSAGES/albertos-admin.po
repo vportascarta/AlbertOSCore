@@ -13,6 +13,12 @@ msgstr ", {minutes} min at most"
 msgid "0 : la moitié du disque libre au moment de l’ouverture."
 msgstr "0: half of the free disk space when it opens."
 
+msgid "4 chiffres au moins. Pour un administrateur, 6."
+msgstr "At least 4 digits. For an administrator, 6."
+
+msgid "6 chiffres au moins pour un administrateur."
+msgstr "At least 6 digits for an administrator."
+
 msgid "API"
 msgstr "API"
 
@@ -42,6 +48,9 @@ msgstr "Turn on Bluetooth"
 
 msgid "Actualiser"
 msgstr "Refresh"
+
+msgid "Administrateur"
+msgstr "Administrator"
 
 msgid "Adresse"
 msgstr "Address"
@@ -111,6 +120,11 @@ msgstr "After 5 minutes without a touch. A touch, your voice or a timer wakes it
 
 msgid "Après une réponse"
 msgstr "After an answer"
+
+msgid "Après {n} minute"
+msgid_plural "Après {n} minutes"
+msgstr[0] "After {n} minute"
+msgstr[1] "After {n} minutes"
 
 msgid "Arguments"
 msgstr "Arguments"
@@ -184,6 +198,9 @@ msgstr "No matching conversations"
 msgid "Aucune ligne ne correspond."
 msgstr "No matching lines."
 
+msgid "Aucune notification à régler"
+msgstr "No notifications to set"
+
 msgid "Aucune parole entendue"
 msgstr "No speech heard"
 
@@ -231,6 +248,9 @@ msgstr "Warnings and errors since startup, most recent first. Many are harmless.
 
 msgid "Base de données"
 msgstr "Database"
+
+msgid "Bleu"
+msgstr "Blue"
 
 msgid "Bluetooth"
 msgstr "Bluetooth"
@@ -298,8 +318,14 @@ msgstr "What it can read"
 msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 msgstr "For the screen, the voice, the replies, the modules and this page."
 
+msgid "Celles de tes modules se règlent ici."
+msgstr "Those from your modules are set here."
+
 msgid "Celui du système"
 msgstr "System default"
+
+msgid "Celui noté à la création du premier profil."
+msgstr "The one written down when the first profile was created."
 
 msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
 msgstr "The one the module asks for. The service follows the OpenID Connect standard."
@@ -315,6 +341,12 @@ msgstr "This screen’s brightness cannot be set from here. On a monitor, turn o
 
 msgid "Ceux de l’appareil, pas de ce navigateur."
 msgstr "Those of the device, not of this browser."
+
+msgid "Chacun entre avec son prénom et son NIP"
+msgstr "Everyone signs in with their name and PIN"
+
+msgid "Changer le NIP"
+msgstr "Change the PIN"
 
 msgid "Chaque jour, entre deux heures"
 msgstr "Every day, between two times"
@@ -363,6 +395,9 @@ msgstr "Allowed public keys"
 
 msgid "Code"
 msgstr "Code"
+
+msgid "Code de secours"
+msgstr "Recovery code"
 
 msgid "Code d’accès"
 msgstr "Access code"
@@ -418,6 +453,9 @@ msgstr "Next conversation"
 msgid "Conversations"
 msgstr "Conversations"
 
+msgid "Conversations effacées."
+msgstr "Conversations deleted."
+
 msgid "Conversations et journal effacés."
 msgstr "Conversations and log deleted."
 
@@ -430,8 +468,17 @@ msgstr "Conversations, notifications and errors. Without sound, everything still
 msgid "Copier le rapport"
 msgstr "Copy the report"
 
+msgid "Corail"
+msgstr "Coral"
+
+msgid "Couleur"
+msgstr "Color"
+
 msgid "Couleurs"
 msgstr "Colors"
+
+msgid "Créer le profil"
+msgstr "Create the profile"
 
 msgid "Cœur {n}"
 msgstr "Core {n}"
@@ -547,14 +594,23 @@ msgstr "Delete conversations and log"
 msgid "Effacer les données de {name} ? Ses réglages restent. Impossible de revenir en arrière."
 msgstr "Erase the data of {name}? Its settings stay. This cannot be undone."
 
+msgid "Effacer mes conversations"
+msgstr "Delete my conversations"
+
 msgid "Effacer ses données"
 msgstr "Erase its data"
 
 msgid "Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."
 msgstr "Delete all conversations, and the whole module log with them? This can’t be undone."
 
+msgid "Effacer toutes tes conversations ? Impossible de revenir en arrière."
+msgstr "Delete all your conversations? This cannot be undone."
+
 msgid "Elle a été effacée sur l’appareil, ou n’est plus parmi les 500 dernières."
 msgstr "It was deleted on the device, or is no longer among the last 500."
+
+msgid "Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."
+msgstr "They will have their own pages, reminders, conversations and accounts, protected by their PIN."
 
 msgid "Elle baisse seule quand Albert écoute ou parle."
 msgstr "It gets quieter by itself when Albert listens or speaks."
@@ -613,6 +669,12 @@ msgstr "Trained elsewhere, for openWakeWord."
 msgid "Entrer"
 msgstr "Sign in"
 
+msgid "Entrer avec mon NIP"
+msgstr "Sign in with my PIN"
+
+msgid "Entrer dans ces pages"
+msgstr "Signing in to these pages"
+
 msgid "Entrée"
 msgstr "Input"
 
@@ -645,6 +707,9 @@ msgstr "Rotate the pages"
 
 msgid "Fermer le message"
 msgstr "Close the message"
+
+msgid "Fermer le profil"
+msgstr "Close the profile"
 
 msgid "Fin de l’écoute"
 msgstr "End of listening"
@@ -688,6 +753,9 @@ msgstr "Hour"
 msgid "Historique"
 msgstr "History"
 
+msgid "Identifiant déplacé."
+msgstr "Credential moved."
+
 msgid "Identifiant remplacé."
 msgstr "Credential replaced."
 
@@ -715,14 +783,29 @@ msgstr "It only shows you what deserves your attention, 12 analyses per hour at 
 msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
 msgstr "It can reach the allowed addresses and offer its tools to the assistant."
 
+msgid "Il remplace le NIP d’un administrateur qui l’a oublié."
+msgstr "It replaces the PIN of an administrator who forgot it."
+
+msgid "Il remplace le NIP d’un administrateur qui l’a oublié. Garde-le ailleurs que sur cet appareil : il ne sera plus jamais montré."
+msgstr "It replaces the PIN of an administrator who forgot it. Keep it somewhere other than this device: it will never be shown again."
+
 msgid "Il reste en mémoire pour répondre vite."
 msgstr "It stays in memory to answer quickly."
+
+msgid "Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : chacun entrera avec son prénom et son NIP, ici comme dans un navigateur."
+msgstr "It manages the device and creates the others. The administration code will no longer be used: everyone will sign in with their name and PIN, here and in a browser."
+
+msgid "Il règle l’appareil, les modules et les profils."
+msgstr "Manages the device, the modules and the profiles."
 
 msgid "Il se télécharge à l’enregistrement."
 msgstr "It downloads when you save."
 
 msgid "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
 msgstr "It downloads when you save. Until then, your server is still used."
+
+msgid "Il sert à toute la maison : un administrateur le règle."
+msgstr "It serves the whole home: an administrator sets it up."
 
 msgid "Il servira vers"
 msgstr "It will be used for"
@@ -757,6 +840,9 @@ msgstr "Install a .wasm file"
 msgid "Installé"
 msgstr "Installed"
 
+msgid "Installé avant les profils, il est resté ouvert à tous."
+msgstr "Installed before profiles, it stayed open to everyone."
+
 msgid "Interrompue"
 msgstr "Interrupted"
 
@@ -765,6 +851,12 @@ msgstr "Never"
 
 msgid "Jamais utilisé"
 msgstr "Never used"
+
+msgid "Jaune"
+msgstr "Yellow"
+
+msgid "Je l’ai noté"
+msgstr "I wrote it down"
 
 msgid "Jour"
 msgstr "Day"
@@ -799,6 +891,9 @@ msgstr "Latitude"
 msgid "Le bouton pour parler ne marche plus : tu écris."
 msgstr "The talk button no longer works: you type."
 
+msgid "Le changer ferme ses pages ouvertes dans un navigateur."
+msgstr "Changing it closes their pages open in a browser."
+
 msgid "Le code de ces modules est public, avec un guide pour écrire le tien."
 msgstr "The code of these modules is public, with a guide to write your own."
 
@@ -811,8 +906,14 @@ msgstr "This module’s file has changed. The new version is waiting for your ap
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
 msgstr "This module’s file has changed. The new version is waiting for your approval. It will get your settings and the data already kept: accept only if you know where this file comes from."
 
+msgid "Le laisser ouvert"
+msgstr "Leave it open"
+
 msgid "Le magasin est vide."
 msgstr "The store is empty."
+
+msgid "Le module le déconseille."
+msgstr "The module advises against it."
 
 msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "The module doesn’t say what this address is for."
@@ -823,11 +924,17 @@ msgstr "The module can now use it."
 msgid "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
 msgstr "The module will be able to reach this address. Changing it deletes the saved token."
 
+msgid "Le même NIP"
+msgstr "The same PIN"
+
 msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "The browser refused to copy, so the report was downloaded."
 
 msgid "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
 msgstr "The name you type goes to Open-Meteo, only when you search."
+
+msgid "Le remplacer"
+msgstr "Replace it"
 
 msgid "Le retour à l’usine se demande sur l’écran, pour qu’une session volée ne puisse pas tout effacer."
 msgstr "Factory reset is requested on the screen, so that a stolen session cannot erase everything."
@@ -855,6 +962,9 @@ msgstr "Reading"
 
 msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
 msgstr "The last 500 requests, with your words, kept only on the device. The microphone recording is never kept."
+
+msgid "Les deux NIP sont différents."
+msgstr "The two PINs are different."
 
 msgid "Les modules que tu as choisis peuvent maintenant s’en servir."
 msgstr "The modules you chose can now use it."
@@ -895,6 +1005,9 @@ msgstr "Brightness"
 msgid "Luminosité de l’écran"
 msgstr "Screen brightness"
 
+msgid "L’ancien code ne vaudra plus rien."
+msgstr "The old code will no longer work."
+
 msgid "L’appareil demande l’heure exacte sur Internet."
 msgstr "The device gets the exact time from the Internet."
 
@@ -921,6 +1034,9 @@ msgstr "Home"
 
 msgid "Manqué, prévu le {when}"
 msgstr "Missed, was due on {when}"
+
+msgid "Membre"
+msgstr "Member"
 
 msgid "Menu"
 msgstr "Menu"
@@ -1045,6 +1161,18 @@ msgstr "Media"
 msgid "Mémoire"
 msgstr "Memory"
 
+msgid "M’en servir"
+msgstr "Use it myself"
+
+msgid "NIP"
+msgstr "PIN"
+
+msgid "NIP changé."
+msgstr "PIN changed."
+
+msgid "NIP oublié"
+msgstr "Forgot PIN"
+
 msgid "Ne pas déranger"
 msgstr "Do not disturb"
 
@@ -1077,6 +1205,18 @@ msgstr "Analyzed notification"
 
 msgid "Notifications"
 msgstr "Notifications"
+
+msgid "Nouveau NIP"
+msgstr "New PIN"
+
+msgid "Nouveau code"
+msgstr "New code"
+
+msgid "Nouveau code prêt."
+msgstr "New code ready."
+
+msgid "Nouveau profil"
+msgstr "New profile"
 
 msgid "Nouveautés"
 msgstr "What’s new"
@@ -1129,6 +1269,9 @@ msgstr "Open the store"
 msgid "Ouvrir les modules"
 msgstr "Open modules"
 
+msgid "Ouvrir les profils"
+msgstr "Open profiles"
+
 msgid "Ouvrir ses réglages"
 msgstr "Open its settings"
 
@@ -1147,11 +1290,17 @@ msgstr "Widget pages"
 msgid "Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste."
 msgstr "Through MusicBrainz and Cover Art Archive, with the title and artist."
 
+msgid "Par n’importe qui devant l’écran : ses outils, ses widgets, ses boutons et ses notifications."
+msgstr "By anyone in front of the screen: its tools, widgets, buttons and notifications."
+
 msgid "Parle à l’appareil ou écris-lui une demande : chaque étape s’affichera ici."
 msgstr "Talk to the device or write it a request: each step will appear here."
 
 msgid "Part du volume général, en pourcentage."
 msgstr "Share of the main volume, as a percentage."
+
+msgid "Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses modules gardaient."
+msgstr "These go with it: its pages, reminders, conversations, accounts, and what its modules kept."
 
 msgid "Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."
 msgstr "Removed with it: its settings, data and files, permissions, favourites and widgets. So is a credential that only it uses."
@@ -1170,6 +1319,9 @@ msgstr "Allow it to use tools"
 
 msgid "Permissions"
 msgstr "Permissions"
+
+msgid "Personnes"
+msgstr "People"
 
 msgid "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
 msgstr "Photos, documents and module images then leave your home. When off, nothing leaves, not even their description."
@@ -1222,8 +1374,14 @@ msgstr "To test them, open the same page on the screen."
 msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
 msgstr "For a radio or a line input, and for a cover not found elsewhere. An eight-second fingerprint is sent to Shazam, without an official agreement: the service may stop responding."
 
+msgid "Premier profil"
+msgstr "First profile"
+
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Takes over if the main model is down."
+
+msgid "Pris à la maison, les modules des autres ne s’en servent plus."
+msgstr "Once taken from the home, other people’s modules can no longer use it."
 
 msgid "Processeur"
 msgstr "Processor"
@@ -1231,11 +1389,26 @@ msgstr "Processor"
 msgid "Prochaine fois le {when}"
 msgstr "Next time on {when}"
 
+msgid "Profil créé."
+msgstr "Profile created."
+
+msgid "Profil enregistré."
+msgstr "Profile saved."
+
+msgid "Profil supprimé."
+msgstr "Profile deleted."
+
+msgid "Profils"
+msgstr "Profiles"
+
 msgid "Programme"
 msgstr "Program"
 
 msgid "Protocole"
 msgstr "Protocol"
+
+msgid "Prénom"
+msgstr "First name"
 
 msgid "Périphérique"
 msgstr "Device"
@@ -1257,6 +1430,9 @@ msgstr "When the assistant uses them."
 
 msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
 msgstr "When nobody has touched the screen for a minute. An empty page is skipped."
+
+msgid "Qui s’en sert"
+msgstr "Who uses it"
 
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Report copied. Read it before sharing: it describes your device."
@@ -1405,11 +1581,20 @@ msgstr "Entered once, they serve the modules you choose. No module ever sees a p
 msgid "Sans elle, ce module s’arrête."
 msgstr "Without it, this module stops."
 
+msgid "Sans geste ni parole pendant ce temps, l’écran revient à la maison."
+msgstr "With no touch or speech for that long, the screen goes back to the home."
+
 msgid "Sans nom"
 msgstr "Unnamed"
 
 msgid "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgstr "Without photos or sound. Turning this off deletes the conversations kept."
+
+msgid "Sans profil : {tool}"
+msgstr "Without a profile: {tool}"
+
+msgid "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
+msgstr "With no profile open, Albert only uses the modules allowed to everyone. Each one is set on its own page."
 
 msgid "Se connecter chez {service}"
 msgstr "Sign in to {service}"
@@ -1468,8 +1653,14 @@ msgstr "On Windows"
 msgid "Supprimer"
 msgstr "Delete"
 
+msgid "Supprimer ce profil"
+msgstr "Delete this profile"
+
 msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
 msgstr "Delete this credential? The modules using it will lose access."
+
+msgid "Supprimer {name} ? Impossible de revenir en arrière."
+msgstr "Delete {name}? This cannot be undone."
 
 msgid "Sur le site de son auteur."
 msgstr "On its author’s site."
@@ -1591,6 +1782,9 @@ msgstr "Turns your speech into text."
 msgid "Travail en arrière-plan"
 msgstr "Background work"
 
+msgid "Tu as le tien, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
+msgstr "You have your own, with your settings, accounts and data. No one else sees them."
+
 msgid "Tu as refusé, ou le service l’a fait."
 msgstr "You refused, or the service did."
 
@@ -1599,6 +1793,9 @@ msgstr "You chose their time yourself."
 
 msgid "Tuile"
 msgstr "Tile"
+
+msgid "Turquoise"
+msgstr "Turquoise"
 
 msgid "Tutoie-moi. Le chalet est à Tremblant."
 msgstr "Keep it casual. The cottage is in Tremblant."
@@ -1624,8 +1821,14 @@ msgstr "Downloading version {version}…"
 msgid "Télécharger"
 msgstr "Download"
 
+msgid "Un administrateur peut toujours s’en servir."
+msgstr "An administrator can always use it."
+
 msgid "Un code se confirme sur l’écran : ouvre-y la même page."
 msgstr "A code is confirmed on the screen: open the same page there."
+
+msgid "Un membre n’y règle que ce qui est à lui."
+msgstr "A member only sets what is theirs here."
 
 msgid "Un minuteur s’entend toujours, même à zéro."
 msgstr "A timer can always be heard, even at zero."
@@ -1641,6 +1844,9 @@ msgstr "A downloaded module waits for your approval before starting."
 
 msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 msgstr "A computer at home does the work. Nothing leaves your home."
+
+msgid "Un pour chacun"
+msgstr "One for each person"
 
 msgid "Un serveur de comptes, à la maison ou sur Internet."
 msgstr "An account server, at home or on the Internet."
@@ -1660,8 +1866,14 @@ msgstr "A new version is waiting for your approval"
 msgid "Une par ligne. Il n’y a pas de mot de passe."
 msgstr "One per line. There is no password."
 
+msgid "Une personne de plus"
+msgstr "One more person"
+
 msgid "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
 msgstr "A turntable or a TV, to choose afterwards in the Media page."
+
+msgid "Utilisable sans profil"
+msgstr "Usable without a profile"
 
 msgid "Utiliser"
 msgstr "Use"
@@ -1696,8 +1908,14 @@ msgstr "Version {version} available."
 msgid "Version {version} installée."
 msgstr "Version {version} installed."
 
+msgid "Vert"
+msgstr "Green"
+
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Empty, the service chooses its default voice."
+
+msgid "Violet"
+msgstr "Purple"
 
 msgid "Voir"
 msgstr "View"
@@ -1834,6 +2052,9 @@ msgstr "{input} tokens sent, {output} received"
 msgid "{name}, depuis {time}"
 msgstr "{name}, since {time}"
 
+msgid "{name}, le tien"
+msgstr "{name}, yours"
+
 msgid "{n} erreur sur {total} messages"
 msgid_plural "{n} erreurs sur {total} messages"
 msgstr[0] "{n} error in {total} messages"
@@ -1898,8 +2119,23 @@ msgstr "To read on the screen"
 msgid "À l’écran"
 msgstr "On screen"
 
+msgid "À noter maintenant"
+msgstr "Write this down now"
+
+msgid "À qui il est"
+msgstr "Who it belongs to"
+
 msgid "À refaire"
 msgstr "To redo"
+
+msgid "À revoir"
+msgstr "To review"
+
+msgid "À toi seulement"
+msgstr "Only yours"
+
+msgid "À toute la maison"
+msgstr "The whole home’s"
 
 msgid "À venir : rappels"
 msgstr "Upcoming: reminders"
@@ -1933,6 +2169,9 @@ msgstr "Listen again"
 
 msgid "Écouter le mot de réveil"
 msgstr "Listen for the wake word"
+
+msgid "Écran"
+msgstr "Screen"
 
 msgid "Écrire un module"
 msgstr "Write a module"

@@ -15,9 +15,10 @@
   <wa-card>
     <form class="wa-stack">
       <h1 class="wa-heading-l">AlbertOS</h1>
-      <wa-input id="code" label="Code d’accès" hint="Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »." autocomplete="one-time-code" autocapitalize="characters" required></wa-input>
+      <div id="fields" class="wa-stack"></div>
       <p id="login-error" class="error" role="alert"></p>
       <wa-button type="submit" variant="brand">Entrer</wa-button>
+      <wa-button id="forgot" appearance="plain" size="s" hidden>NIP oublié</wa-button>
     </form>
   </wa-card>
 </main>

@@ -9,7 +9,7 @@
 //! coupure de courant.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
 use std::io::Write;
@@ -22,12 +22,15 @@ use serde::{Deserialize, Serialize};
 use url::{Host, Url};
 
 use crate::attachment::Reads;
+use crate::people::{Who, base_of, copy_for, owner_of};
 use crate::reminder::Kind;
 use crate::{Error, clock};
 
 const FILE: &str = "config.toml";
 /// Dossier des modules ; chacun y a le sien, à son nom.
 const MODULES: &str = "modules";
+/// Dossier de ce qui est à chacun.
+pub const PEOPLE: &str = "people";
 /// Réglages d'un module, dans son dossier.
 const SETTINGS: &str = "settings.toml";
 
@@ -259,6 +262,9 @@ pub type Layout = Vec<Vec<[String; 2]>>;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HomePage {
+    /// À qui elle est ; vide si toute la maison la voit.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub owner: String,
     /// Nom, montré pendant l'édition et compris à la voix ; peut être vide.
     pub name: String,
     /// Icône, par son nom Lucide ; vide, un simple point.
@@ -324,6 +330,22 @@ impl Default for Display {
 }
 
 impl Display {
+    /// Le même, avec les seules pages que `who` peut voir.
+    #[must_use]
+    pub fn seen_by(&self, who: &Who) -> Self {
+        let mut seen = self.clone();
+        seen.pages.retain(|page| who.sees(&page.owner));
+        seen
+    }
+
+    /// Rang, parmi toutes les pages, de celle que `who` voit au rang `shown`.
+    #[must_use]
+    pub fn rank(&self, who: &Who, shown: usize) -> Option<usize> {
+        let pages = self.pages.iter().enumerate();
+        let mut seen = pages.filter(|(_, page)| who.sees(&page.owner));
+        seen.nth(shown).map(|(rank, _)| rank)
+    }
+
     /// Pages de repos au plus.
     pub const MOST_PAGES: usize = 8;
     /// Délais proposés entre deux pages, en secondes.
@@ -411,6 +433,19 @@ pub struct Module {
     /// Réponses de la personne, par permission. Sans réponse, une permission nécessaire est
     /// accordée avec le module, et une facultative reste à décider.
     pub permissions: BTreeMap<String, Consent>,
+    /// Vrai si l'on peut s'en servir sans ouvrir un profil. Absent d'un module installé avant
+    /// les profils : il reste utilisable, et l'écran demande de le revoir.
+    #[serde(default = "undecided", skip_serializing_if = "Option::is_none")]
+    pub guest: Option<bool>,
+    /// Même chose pour un outil ; sinon, ce que le module conseille.
+    pub guest_tools: BTreeMap<String, bool>,
+    /// Personnes qui peuvent s'en servir, en plus des administrateurs ; absent, toutes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub members: Option<BTreeSet<String>>,
+}
+
+fn undecided() -> Option<bool> {
+    None
 }
 
 /// Réponse de la personne à une permission.
@@ -453,6 +488,9 @@ impl Default for Module {
             channels: BTreeMap::new(),
             grants: BTreeMap::new(),
             permissions: BTreeMap::new(),
+            guest: Some(false),
+            guest_tools: BTreeMap::new(),
+            members: None,
             storage: Self::STORAGE,
             minutes: Self::MINUTES,
         }
@@ -786,6 +824,22 @@ pub struct Config {
     pub admin: Admin,
     /// Modules, par nom de fichier sans extension.
     pub modules: BTreeMap<String, Module>,
+    /// Profils des personnes.
+    pub profiles: Profiles,
+}
+
+/// Réglages communs aux profils ; les personnes, elles, sont dans [`crate::people`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Profiles {
+    /// Minutes de calme avant de revenir à la maison.
+    pub leave_after: u16,
+}
+
+impl Default for Profiles {
+    fn default() -> Self {
+        Self { leave_after: 2 }
+    }
 }
 
 fn yes() -> bool {
@@ -820,6 +874,7 @@ impl Default for Config {
             welcomed: false,
             admin: Admin::default(),
             modules: BTreeMap::new(),
+            profiles: Profiles::default(),
         }
     }
 }
@@ -868,7 +923,7 @@ impl Config {
             }
         };
         let mut config: Self = parse(&path, &text)?;
-        config.modules.extend(read_modules(&folder.join(MODULES)));
+        config.modules.extend(read_all(folder));
         Ok(config)
     }
 
@@ -877,7 +932,7 @@ impl Config {
     #[must_use]
     pub fn recover(folder: &Path) -> Self {
         Self {
-            modules: read_modules(&folder.join(MODULES)),
+            modules: read_all(folder),
             ..Self::default()
         }
     }
@@ -894,7 +949,7 @@ impl Config {
         let lost = |error: std::io::Error| {
             Error::config(tr!("configuration non enregistrée")).with_source(error)
         };
-        save_modules(&folder.join(MODULES), &self.modules)?;
+        save_all(folder, &self.modules)?;
         let path = folder.join(FILE);
         let mut table = toml::Table::try_from(self).map_err(failed)?;
         // Les réglages d'avant la 0.11 restent où ils étaient : une version précédente
@@ -962,6 +1017,44 @@ fn is_folder_name(id: &str) -> bool {
         && id
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
+}
+
+/// Dossiers des personnes, chacun avec ses modules.
+fn homes(folder: &Path) -> impl Iterator<Item = (String, PathBuf)> {
+    let entries = fs::read_dir(folder.join(PEOPLE)).into_iter().flatten();
+    entries.flatten().filter_map(|entry| {
+        let person = entry.file_name().into_string().ok()?;
+        Some((person, entry.path().join(MODULES)))
+    })
+}
+
+/// Réglages des modules de la maison, puis de ceux de chacun, sous `module@personne`.
+fn read_all(folder: &Path) -> BTreeMap<String, Module> {
+    let mut all = read_modules(&folder.join(MODULES));
+    for (person, home) in homes(folder) {
+        let own = read_modules(&home).into_iter();
+        all.extend(own.map(|(id, module)| (copy_for(&id, &person), module)));
+    }
+    all
+}
+
+fn save_all(folder: &Path, modules: &BTreeMap<String, Module>) -> Result<(), Error> {
+    let mut owners: BTreeMap<String, BTreeMap<String, Module>> = homes(folder)
+        .map(|(person, _)| (person, BTreeMap::new()))
+        .collect();
+    owners.insert(String::new(), BTreeMap::new());
+    for (key, module) in modules {
+        let owner = owners.entry(owner_of(key).to_owned()).or_default();
+        owner.insert(base_of(key).to_owned(), module.clone());
+    }
+    for (person, modules) in owners {
+        if person.is_empty() {
+            save_modules(&folder.join(MODULES), &modules)?;
+        } else if is_folder_name(&person) {
+            save_modules(&folder.join(PEOPLE).join(person).join(MODULES), &modules)?;
+        }
+    }
+    Ok(())
 }
 
 /// Réglages de chaque module, lus dans son dossier. Un fichier illisible est mis de côté et
@@ -1172,6 +1265,9 @@ mod tests {
                     },
                 )]),
                 permissions: BTreeMap::from([("location".to_owned(), Consent::Approximate)]),
+                guest: Some(true),
+                guest_tools: BTreeMap::from([("ouvrir".to_owned(), false)]),
+                members: Some(BTreeSet::from(["p1".to_owned()])),
             },
         );
         config.position = Some(Position {
@@ -1222,6 +1318,21 @@ mod tests {
         let kept = kept["modules"].as_table().unwrap();
         assert_eq!(kept["a.meteo"]["settings"]["ville"].as_str(), Some("Laval"));
         assert_eq!(kept.len(), 2);
+
+        // Installé avant les profils, il reste à revoir ; un nouveau est fermé aux invités.
+        assert_eq!(config.modules["a.meteo"].guest, None);
+        assert_eq!(config.modules["b.neuf"].guest, Some(false));
+        // Chacun a les siens, dans son dossier.
+        let own = root.join(PEOPLE).join("p1/modules/b.neuf").join(SETTINGS);
+        config
+            .modules
+            .insert("b.neuf@p1".to_owned(), Module::default());
+        config.save(root).unwrap();
+        assert!(own.exists());
+        assert_eq!(Config::load(root).unwrap(), config);
+        config.modules.remove("b.neuf@p1");
+        config.save(root).unwrap();
+        assert!(!own.exists());
 
         // Retiré, un module ne laisse ses secrets nulle part.
         config.modules.remove("a.meteo");

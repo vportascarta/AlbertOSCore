@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use albertos_core::config::{Display, Rest};
 use albertos_core::icon;
+use albertos_core::people::{Who, owner_of};
 use albertos_core::widget::{
     CANCEL, CONSENT, ChartKind, Color as CoreColor, Group, Slider, Tint as CoreTint,
     Tone as CoreTone, Widget,
@@ -108,6 +109,8 @@ pub struct View {
     /// Vrai si une tuile a changé pendant qu'un curseur était tenu.
     stale: bool,
     history: Option<History>,
+    /// Qui est devant l'écran.
+    who: Who,
     notices: Notices,
     /// Widgets affichés, à leur place.
     shown: Vec<Vec<Place>>,
@@ -124,8 +127,8 @@ pub struct View {
     stirred: Option<(f32, f32, Duration)>,
 }
 
-fn save(history: &History, thread: Vec<Item>) {
-    if let Err(error) = history.save(thread) {
+fn save(history: &History, owner: &str, thread: Vec<Item>) {
+    if let Err(error) = history.save(owner, thread) {
         tracing::warn!(%error, "{}", tr!("conversation perdue"));
     }
 }
@@ -171,6 +174,7 @@ impl View {
             thread: Vec::new(),
             stale: false,
             history: None,
+            who: Who::Anyone,
             notices: Notices::new(window),
             shown: Vec::new(),
             active: clock(),
@@ -187,6 +191,22 @@ impl View {
     /// Garde les conversations dans `history` une fois refermées.
     pub fn keep(&mut self, history: History) {
         self.history = Some(history);
+    }
+
+    /// Dit qui est devant l'écran : les conversations suivantes seront à lui. Celle qui est
+    /// ouverte doit être refermée d'abord.
+    pub fn set_who(&mut self, who: Who) {
+        self.who = who;
+    }
+
+    /// Temps écoulé depuis le dernier geste ou la dernière parole.
+    #[must_use]
+    pub fn calm(&self) -> Duration {
+        if matches!(self.phase, CorePhase::Idle | CorePhase::Error) {
+            (self.clock)().saturating_sub(self.active)
+        } else {
+            Duration::ZERO
+        }
     }
 
     /// Ajoute les widgets d'une réponse à la conversation.
@@ -456,7 +476,8 @@ impl View {
         let thread = std::mem::take(&mut self.thread);
         if let Some(history) = self.history.clone().filter(|_| self.display.history) {
             // Une carte mémoire peut mettre du temps : l'écran n'attend pas.
-            std::thread::spawn(move || save(&history, thread));
+            let owner = self.who.id().to_owned();
+            std::thread::spawn(move || save(&history, &owner, thread));
         }
     }
 
@@ -464,7 +485,7 @@ impl View {
     pub fn close(&mut self) {
         let thread = std::mem::take(&mut self.thread);
         if let Some(history) = self.history.as_ref().filter(|_| self.display.history) {
-            save(history, thread);
+            save(history, self.who.id(), thread);
         }
     }
 
@@ -946,6 +967,8 @@ impl View {
             icon: page.icon.as_str().into(),
             has_icon: icon::find(&page.icon).is_some(),
             glyph: glyph(&page.icon),
+            mine: !page.owner.is_empty(),
+            locked: !self.who.rules(&page.owner),
         })));
         state.set_board(i32::try_from(self.board).unwrap_or(0));
         state.set_columns(model(columns.into_iter().map(model)));
@@ -958,7 +981,10 @@ impl View {
         });
         let places = std::iter::once(tr!("Ne pas afficher").into()).chain(names);
         state.set_widget_places(model(places));
-        state.set_widget_groups(model(self.tiles.iter().map(|(module, tile)| {
+        // Ceux de la maison ne se masquent que pour toute la maison.
+        let tiles = self.tiles.iter();
+        let tiles = tiles.filter(|(module, _)| self.who.rules(owner_of(module)));
+        state.set_widget_groups(model(tiles.map(|(module, tile)| {
             let shown = |widget: &Widget| !is_hidden(&self.display.hidden, module, widget.key());
             WidgetGroup {
                 module: module.into(),

@@ -2,14 +2,17 @@
 
 use std::rc::Rc;
 
+use albertos_admin::Backend;
 use albertos_core::menu::{self, MENU, Page};
+use albertos_core::people::Who;
 use albertos_ui::{Logic, MainWindow, MenuGroup, MenuPage, Section, State};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
+use crate::control::Control;
 use crate::view::glyph;
 
 /// Page de l'écran pour chaque identifiant du menu.
-const PAGES: [(&str, Section); 26] = [
+const PAGES: [(&str, Section); 27] = [
     ("modele", Section::Model),
     ("voix", Section::Voice),
     ("conversation", Section::Talk),
@@ -29,6 +32,7 @@ const PAGES: [(&str, Section); 26] = [
     ("taches", Section::Tasks),
     ("conversations", Section::Talks),
     ("journal", Section::Journal),
+    ("profils", Section::Profiles),
     ("position", Section::Place),
     ("heure", Section::Time),
     ("reseau", Section::Network),
@@ -53,36 +57,44 @@ pub(crate) fn section(id: &str) -> Option<Section> {
     known.map(|(_, section)| *section)
 }
 
+/// Page du menu que dessine `section`.
+pub(crate) fn id(section: Section) -> Option<&'static Page> {
+    let (id, _) = PAGES.iter().find(|(_, known)| *known == section)?;
+    menu::find(id).map(|(_, page)| page)
+}
+
 fn model<T: Clone + 'static>(items: impl Iterator<Item = T>) -> ModelRc<T> {
     ModelRc::from(Rc::new(items.collect::<VecModel<T>>()))
 }
 
 /// Relie la recherche, et montre le menu.
-pub fn connect(window: &MainWindow) {
+pub fn connect(window: &MainWindow, control: &Control) {
     window.global::<Logic>().on_search_settings({
-        let window = window.as_weak();
+        let (window, control) = (window.as_weak(), control.clone());
         move |text| {
             if let Some(window) = window.upgrade() {
                 let state = window.global::<State>();
-                let found = menu::search(&text, state.get_os());
+                let found = menu::search(&text, state.get_os(), &control.who());
                 state.set_menu_found(model(
                     found.into_iter().filter_map(|(_, found)| page(found)),
                 ));
             }
         }
     });
-    show(window);
+    show(window, &control.who());
 }
 
-/// Écrit le menu dans la langue en vigueur, et le nom de la page ouverte.
-pub fn show(window: &MainWindow) {
+/// Écrit le menu de `who` dans la langue en vigueur, et le nom de la page ouverte.
+pub fn show(window: &MainWindow, who: &Who) {
     let state = window.global::<State>();
     let os = state.get_os();
-    state.set_menu(model(MENU.iter().map(|section| MenuGroup {
+    let sections = MENU.iter();
+    let sections = sections.filter(|section| section.shown(os, who).next().is_some());
+    state.set_menu(model(sections.map(|section| MenuGroup {
         id: section.id.into(),
         title: section.title().into(),
         glyph: glyph(section.icon),
-        pages: model(section.shown(os).filter_map(page)),
+        pages: model(section.shown(os, who).filter_map(page)),
     })));
     place(window, state.get_section());
 }

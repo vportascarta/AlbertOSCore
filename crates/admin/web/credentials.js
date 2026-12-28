@@ -1,5 +1,6 @@
 // Identifiants gardés par AlbertOS. Tout s'enregistre aussitôt : un mot de passe n'attend pas
 // dans un brouillon.
+import { isAdmin, me } from "/settings.js";
 import { api, empty, every, group, h, line, say, start, t, when } from "/ui.js";
 
 /** Ouvre la page du service ; elle ramène ensuite à AlbertOS. */
@@ -56,7 +57,7 @@ export function credentials(root) {
           h("wa-button", { appearance: "outlined", variant: "danger", onclick: act(() => api("DELETE", at), t("C’est refusé.")) }, start("ban"), t("Refuser"))));
   }
 
-  function known({ id, label, service, kind, ready, used, modules }, names) {
+  function known({ id, owner, label, service, kind, ready, used, modules }, names) {
     const at = path(id);
     const remove = (event) => { if (confirm(t("Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."))) act(() => api("DELETE", at), t("Identifiant supprimé."))(event); };
     const users = modules.map((module) => names[module] ?? module).join(", ");
@@ -65,6 +66,12 @@ export function credentials(root) {
       kind === "account" ? h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Reconnecter")} : ${label}`, onclick: connect({ credential: id }) }, t("Reconnecter"))
         : h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Remplacer")} : ${label}`, onclick: () => edit(id) }, t("Remplacer")),
       h("wa-button", { size: "s", appearance: "outlined", variant: "danger", "aria-label": `${t("Supprimer")} : ${label}`, onclick: remove }, start("trash"), t("Supprimer"))),
+    // Un administrateur prend celui de la maison, ou lui donne le sien.
+    me() && isAdmin() && h("wa-select", { label: `${t("À qui il est")} : ${label}`, value: owner ? "me" : "house", hint: t("Pris à la maison, les modules des autres ne s’en servent plus."), onchange: async (event) => {
+      try { await api("PATCH", at, { owner: event.target.value === "me" ? me() : "" }); say(t("Identifiant déplacé.")); } catch (error) { say(error.message, true); }
+      shown = "";
+      refresh().catch(() => {});
+    } }, h("wa-option", { value: "house" }, t("À toute la maison")), h("wa-option", { value: "me" }, t("À toi seulement"))),
     editing === id && form(kind, false, t("Remplacer"), ({ username, secret }) => api("PUT", at, { username, secret }), t("Identifiant remplacé."))].flat().filter(Boolean);
   }
 

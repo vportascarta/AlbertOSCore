@@ -53,7 +53,7 @@ pub fn connect(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>)
                 window.global::<State>().set_past_title("".into());
                 return;
             };
-            match control.history().read(id) {
+            match control.history().read(control.who().id(), id) {
                 Ok(Some((time, items))) => {
                     let state = window.global::<State>();
                     state.set_past(View::replay(items));
@@ -141,14 +141,17 @@ fn connect_home(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>
             let (_, count) = view.borrow().board();
             let place: layout::Place = [module.into(), key.into()];
             let [module, key] = &place;
-            let result = control.change(|config| {
+            let result = control.change_as(|config| {
                 let known = control.known(module);
                 choose(&mut config.display, module, key, true, &known);
-                let pages = config.display.home_mut();
-                // Déjà là, il garde sa place.
-                if layout::page_of(pages, &place) != to {
-                    layout::send(pages, &place, to, count);
-                }
+            });
+            let result = result.and_then(|()| {
+                control.change_pages(|pages| {
+                    // Déjà là, il garde sa place.
+                    if layout::page_of(pages, &place) != to {
+                        layout::send(pages, &place, to, count);
+                    }
+                })
             });
             if let Err(error) = result {
                 control.report(&error);
@@ -166,8 +169,8 @@ fn connect_home(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>
                 return;
             };
             let (layout, (board, _)) = (view.borrow().moved(from, to), view.borrow().board());
-            let result = control.change(|config| {
-                if let Some(page) = config.display.home_mut().get_mut(board) {
+            let result = control.change_pages(|pages| {
+                if let Some(page) = pages.get_mut(board) {
                     layout::keep(page, layout);
                 }
             });
@@ -222,7 +225,13 @@ fn connect_boards(window: &MainWindow, control: &Control, view: &Rc<RefCell<View
             let mut last = 0;
             change(&control, |pages| {
                 if pages.len() < Display::MOST_PAGES {
-                    pages.push(HomePage::default());
+                    // Un membre ne règle que ce qui est à lui.
+                    let who = control.who();
+                    let owner = if who.is_admin() { "" } else { who.id() };
+                    pages.push(HomePage {
+                        owner: owner.to_owned(),
+                        ..HomePage::default()
+                    });
                 }
                 last = pages.len() - 1;
             });
@@ -236,12 +245,18 @@ fn connect_boards(window: &MainWindow, control: &Control, view: &Rc<RefCell<View
             }
         }
     });
+    connect_changes(window, control);
+}
+
+/// Régler les pages de widgets, sans en changer.
+fn connect_changes(window: &MainWindow, control: &Control) {
+    let logic = window.global::<Logic>();
     logic.on_choose_rotation({
         let control = control.clone();
         move |rank| {
             let rank = usize::try_from(rank).unwrap_or(0);
             let pause = Display::ROTATIONS.get(rank).copied().unwrap_or(0);
-            if let Err(error) = control.change(|config| config.display.rotation = pause) {
+            if let Err(error) = control.change_as(|config| config.display.rotation = pause) {
                 control.report(&error);
             }
         }
@@ -257,6 +272,16 @@ fn connect_boards(window: &MainWindow, control: &Control, view: &Rc<RefCell<View
     logic.on_mark_board({
         let control = control.clone();
         move |rank, icon| edit(&control, rank, |page| page.icon = icon.into())
+    });
+    logic.on_own_board({
+        let control = control.clone();
+        move |rank, mine| {
+            let who = control.who();
+            edit(&control, rank, |page| {
+                let owner = if mine { who.id() } else { "" };
+                owner.clone_into(&mut page.owner);
+            });
+        }
     });
     logic.on_move_board({
         let control = control.clone();
@@ -286,7 +311,7 @@ fn connect_boards(window: &MainWindow, control: &Control, view: &Rc<RefCell<View
 }
 
 fn change(control: &Control, edit: impl FnOnce(&mut Vec<HomePage>)) {
-    if let Err(error) = control.change(|config| edit(config.display.home_mut())) {
+    if let Err(error) = control.change_pages(edit) {
         control.report(&error);
     }
 }
@@ -313,7 +338,9 @@ pub fn show(window: &MainWindow, control: &Control) {
 
 fn list(window: &MainWindow, control: &Control) {
     let state = window.global::<State>();
-    let found = control.history().list(&state.get_past_search());
+    let found = control
+        .history()
+        .list(control.who().id(), &state.get_past_search());
     let found = found.unwrap_or_else(|error| {
         control.report(&error);
         Vec::new()

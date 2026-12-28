@@ -73,6 +73,9 @@ pub struct Asking {
     pub need: String,
     /// Compte déjà gardé, à reconnecter ou à élargir.
     pub credential: String,
+    /// À qui sera le compte ; vide pour la maison. Jamais lu d'une demande.
+    #[serde(skip)]
+    pub person: String,
 }
 
 /// Compte relié.
@@ -579,7 +582,7 @@ impl Accounts {
         let vault = &self.inner.vault;
         let asked = &pending.asking.credential;
         let mut known = None;
-        for one in vault.list("")? {
+        for one in vault.list(&pending.asking.person)? {
             if one.kind != Kind::Account || !one.service.eq_ignore_ascii_case(&pending.service.name)
             {
                 continue;
@@ -618,7 +621,11 @@ impl Accounts {
             vault.replace(&known.id, &content)?;
             known.id.clone()
         } else {
-            vault.add("", (Kind::Account, &pending.service.name, &label), &content)?
+            vault.add(
+                &pending.asking.person,
+                (Kind::Account, &pending.service.name, &label),
+                &content,
+            )?
         };
         let old = known.iter().flat_map(|(known, _)| &known.scopes);
         vault.set_scopes(&id, &wanted(old.chain(&pending.scopes)))?;

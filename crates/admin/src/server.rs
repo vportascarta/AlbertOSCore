@@ -9,6 +9,7 @@ use albertos_core::database::Search;
 use albertos_core::icon;
 use albertos_core::journal::Journal;
 use albertos_core::menu::MENU;
+use albertos_core::people::{Place as Where, Who, owner_of};
 use albertos_core::reminder::Action;
 use albertos_core::vault::Content;
 use albertos_host::{Asking, Gesture, Permission};
@@ -20,7 +21,7 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
-use axum::{Json, Router};
+use axum::{Extension, Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
@@ -28,7 +29,7 @@ use tokio::time::{Instant, sleep};
 
 use crate::pass::{Refusal, token as new_token};
 use crate::secure::{Identity, Peer, SecureListener};
-use crate::{Backend, Supply, device, secrets};
+use crate::{Backend, Change, Supply, device, secrets};
 
 /// Durée d'une tentative d'entrée : rend les essais en série inutiles.
 const LOGIN_DELAY: Duration = Duration::from_secs(1);
@@ -51,7 +52,7 @@ const COOKIE: &str = "albertos";
 const PASS: &str = "albertos-pass";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 19] = [
+const FILES: [(&str, &str, &str); 20] = [
     ("/", "text/html", include_str!("../web/index.html")),
     ("/pass", "text/html", include_str!("../web/pass.html")),
     ("/compte", "text/html", include_str!("../web/account.html")),
@@ -87,6 +88,11 @@ const FILES: [(&str, &str, &str); 19] = [
         "/conversations.js",
         "text/javascript",
         include_str!("../web/conversations.js"),
+    ),
+    (
+        "/people.js",
+        "text/javascript",
+        include_str!("../web/people.js"),
     ),
     (
         "/credentials.js",
@@ -133,10 +139,35 @@ struct Admin {
 
 struct Session {
     token: String,
-    /// Code en vigueur à l'ouverture : le changer ferme toutes les sessions.
-    code: Secret,
+    key: Key,
     opened: Instant,
     seen: Instant,
+}
+
+/// Ce qui a ouvert une session. Le changer la ferme.
+#[derive(Clone, PartialEq)]
+enum Key {
+    /// Le code de l'appareil, tant qu'aucun profil n'existe.
+    Code(Secret),
+    /// Une personne, et la marque de son NIP et de ses droits.
+    Person(String, u64),
+}
+
+impl Key {
+    /// Pour qui elle vaut encore.
+    fn who(&self, backend: &dyn Backend) -> Option<Who> {
+        let people = backend.people();
+        match self {
+            Self::Code(code) => {
+                let good = people.is_empty() && *code == backend.config().admin.code;
+                good.then_some(Who::Anyone)
+            }
+            Self::Person(id, stamp) => {
+                let person = people.find(id)?;
+                (person.stamp == *stamp).then(|| person.who())
+            }
+        }
+    }
 }
 
 /// Échecs d'un appareil. Chacun a les siens : un autre ne peut pas te bloquer.
@@ -187,6 +218,8 @@ impl Admin {
 }
 
 type Shared = State<Arc<Admin>>;
+/// L'appareil, vu et réglé par la personne qui a ouvert la session.
+type Seen = Extension<Arc<dyn Backend>>;
 
 /// Sert la page sur `listener` jusqu'à une erreur du réseau.
 ///
@@ -203,38 +236,50 @@ pub async fn serve(
         sessions: Mutex::default(),
         failures: Mutex::default(),
     });
-    let private = Router::new()
+    // Chacun n'y voit et n'y change que ce qui est à lui.
+    let personal = Router::new()
         .route("/api/logout", post(logout))
         .route("/api/menu", get(menu))
+        .route("/api/people", get(people).post(alter))
         .route("/api/config", get(read).put(write))
         .route("/api/device", get(read_device))
-        .route("/api/device/{request}", post(ask))
-        .route("/api/hardware", get(hardware))
-        .route("/api/hardware/load", get(load))
         .route("/api/modules", get(modules))
-        .route(
-            "/api/modules/{id}",
-            put(install)
-                .delete(uninstall)
-                .layer(DefaultBodyLimit::max(MAX_MODULE)),
-        )
         .route("/api/modules/{id}/data", delete(erase))
         .route("/api/modules/{id}/lists/{list}", get(list))
         .route("/api/modules/{id}/lists/{list}/{gesture}", post(edit))
-        .route("/api/store", get(store))
-        .route("/api/store/images/{file}", get(store_image))
-        .route("/api/store/{id}", post(install_from_store))
         .route("/api/permissions", get(permissions))
         .route("/api/credentials", get(credentials))
         .route(
             "/api/credentials/{id}",
-            put(replace_credential).delete(remove_credential),
+            put(replace_credential)
+                .delete(remove_credential)
+                .patch(give_credential),
         )
         .route(
             "/api/credentials/{module}/{need}",
             post(supply).delete(refuse),
         )
         .route("/api/accounts", post(begin))
+        .route("/api/works", get(works))
+        .route("/api/works/{id}", delete(stop_work))
+        .route("/api/reminders", get(reminders))
+        .route("/api/reminders/{id}", delete(cancel).post(run_now))
+        .route("/api/conversations", get(conversations).delete(forget))
+        .route("/api/conversations/{id}", get(conversation))
+        .route("/api/conversations/{id}/sound", get(sound));
+    let reserved = Router::new()
+        .route("/api/device/{request}", post(ask))
+        .route("/api/hardware", get(hardware))
+        .route("/api/hardware/load", get(load))
+        .route(
+            "/api/modules/{id}",
+            put(install)
+                .delete(uninstall)
+                .layer(DefaultBodyLimit::max(MAX_MODULE)),
+        )
+        .route("/api/store", get(store))
+        .route("/api/store/images/{file}", get(store_image))
+        .route("/api/store/{id}", post(install_from_store))
         .route("/api/places", post(places))
         .route("/api/voice", get(voices))
         .route("/api/voice/{id}", post(install_voice).delete(remove_voice))
@@ -244,15 +289,11 @@ pub async fn serve(
         )
         .route("/api/reads", get(reads))
         .route("/api/reads/{slot}", post(try_model))
-        .route("/api/works", get(works))
-        .route("/api/works/{id}", delete(stop_work))
-        .route("/api/reminders", get(reminders))
-        .route("/api/reminders/{id}", delete(cancel).post(run_now))
         .route("/api/journal", get(journal).delete(clear_journal))
         .route("/api/journal/search", get(search_journal))
-        .route("/api/conversations", get(conversations))
-        .route("/api/conversations/{id}", get(conversation))
-        .route("/api/conversations/{id}/sound", get(sound))
+        .layer(from_fn(only_admin));
+    let private = personal
+        .merge(reserved)
         .layer(from_fn_with_state(Arc::clone(&admin), check));
     // Le téléphone relié par un code QR n'a que ces adresses, et `/api/account` au retour d'un
     // service, qui lit aussi la session d'un navigateur entré avec le code.
@@ -288,23 +329,32 @@ async fn texts(State(admin): Shared) -> impl IntoResponse {
         .collect();
     let script = format!(
         "export const language = {:?};\nexport const locale = {:?};\n\
-         export const languages = {};\nexport const texts = {};\n",
+         export const languages = {};\nexport const profiles = {};\nexport const texts = {};\n",
         language.code(),
         language.locale(),
         json!(names),
+        // Dit seulement s'il faut un prénom et un NIP, ou le code de l'écran.
+        !admin.backend.people().is_empty(),
         language.page()
     );
     let kind = "text/javascript; charset=utf-8";
     ([(header::CONTENT_TYPE, kind)], script)
 }
 
-/// Menu des réglages, avec le dessin de ses icônes : le même qu'à l'écran.
-async fn menu() -> Json<Value> {
+/// Menu des réglages, avec le dessin de ses icônes : le même qu'à l'écran pour la même
+/// personne.
+async fn menu(Extension(backend): Seen) -> Json<Value> {
+    let who = backend.who();
     let drawn = |name: &str| {
         icon::find(name).map(|icon| json!({ "stroke": icon.stroke, "fill": icon.fill }))
     };
     let sections = MENU.iter().map(|section| {
-        let pages = section.pages.iter().map(|page| {
+        // La page elle-même laisse de côté celles du système, sur un ordinateur.
+        // Sa taille, son volume et le Bluetooth se règlent devant lui, ou par un administrateur.
+        let pages = section
+            .shown(true, &who)
+            .filter(|page| who.is_admin() || !page.admits(&Who::Guest));
+        let pages = pages.map(|page| {
             json!({
                 "id": page.id,
                 "title": page.title(),
@@ -320,6 +370,8 @@ async fn menu() -> Json<Value> {
             "pages": pages.collect::<Vec<_>>(),
         })
     });
+    // Une section vide n'a rien à ouvrir.
+    let sections = sections.filter(|section| section["pages"] != json!([]));
     Json(sections.collect())
 }
 
@@ -331,8 +383,8 @@ async fn permissions() -> Json<Value> {
     Json(known.collect())
 }
 
-async fn credentials(State(admin): Shared) -> Response {
-    let (kept, wanting) = (admin.backend.credentials(), admin.backend.wanting());
+async fn credentials(Extension(backend): Seen) -> Response {
+    let (kept, wanting) = (backend.credentials(), backend.wanting());
     Json(json!({ "kept": kept, "wanting": wanting })).into_response()
 }
 
@@ -344,27 +396,43 @@ fn told(result: Result<(), Error>) -> Response {
 }
 
 async fn supply(
-    State(admin): Shared,
+    Extension(backend): Seen,
     Path((module, need)): Path<(String, String)>,
     Json(given): Json<Supply>,
 ) -> Response {
-    told(admin.backend.supply(&module, &need, given))
+    told(backend.supply(&module, &need, given))
 }
 
-async fn refuse(State(admin): Shared, Path((module, need)): Path<(String, String)>) -> Response {
-    told(admin.backend.refuse(&module, &need))
+async fn refuse(
+    Extension(backend): Seen,
+    Path((module, need)): Path<(String, String)>,
+) -> Response {
+    told(backend.refuse(&module, &need))
 }
 
 async fn replace_credential(
-    State(admin): Shared,
+    Extension(backend): Seen,
     Path(id): Path<String>,
     Json(content): Json<Content>,
 ) -> Response {
-    told(admin.backend.replace_credential(&id, &content))
+    told(backend.replace_credential(&id, &content))
 }
 
-async fn remove_credential(State(admin): Shared, Path(id): Path<String>) -> Response {
-    told(admin.backend.remove_credential(&id))
+#[derive(Deserialize)]
+struct Owner {
+    owner: String,
+}
+
+async fn give_credential(
+    Extension(backend): Seen,
+    Path(id): Path<String>,
+    Json(given): Json<Owner>,
+) -> Response {
+    told(backend.give_credential(&id, &given.owner))
+}
+
+async fn remove_credential(Extension(backend): Seen, Path(id): Path<String>) -> Response {
+    told(backend.remove_credential(&id))
 }
 
 #[derive(Deserialize)]
@@ -372,8 +440,8 @@ struct Lookup {
     text: String,
 }
 
-async fn places(State(admin): Shared, Json(lookup): Json<Lookup>) -> Response {
-    match admin.backend.places(&lookup.text).await {
+async fn places(Extension(backend): Seen, Json(lookup): Json<Lookup>) -> Response {
+    match backend.places(&lookup.text).await {
         Ok(found) => Json(found).into_response(),
         Err(error) => refused(&error),
     }
@@ -410,25 +478,42 @@ fn refused(error: &Error) -> Response {
 }
 
 /// Session ouverte de ce navigateur, s'il en a une.
-fn session<'a>(admin: &Admin, headers: &'a HeaderMap) -> Option<&'a str> {
+fn session<'a>(admin: &Admin, headers: &'a HeaderMap) -> Option<(&'a str, Who)> {
     let token = cookie(headers, COOKIE)?;
-    let code = admin.backend.config().admin.code;
     let mut sessions = admin.sessions();
     let mut sessions = sessions.iter_mut();
-    let session = sessions.find(|session| session.token == token && session.code == code)?;
+    let session = sessions.find(|session| session.token == token)?;
+    let who = session.key.who(&*admin.backend)?;
     session.seen = Instant::now();
-    Some(token)
+    Some((token, who))
 }
 
 /// `SameSite=Strict` empêche un autre site d'agir avec ce cookie.
-async fn check(State(admin): Shared, headers: HeaderMap, request: Request, next: Next) -> Response {
-    if session(&admin, &headers).is_some() {
+async fn check(
+    State(admin): Shared,
+    headers: HeaderMap,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    let who = session(&admin, &headers).map(|(_, who)| who);
+    let Some(who) = who else {
+        let message = if admin.backend.people().is_empty() {
+            tr!("Entre le code affiché à l'écran")
+        } else {
+            tr!("Entre ton prénom et ton NIP")
+        };
+        return failure(StatusCode::UNAUTHORIZED, message);
+    };
+    request.extensions_mut().insert(admin.backend.seen_by(who));
+    next.run(request).await
+}
+
+/// Ferme la route à qui ne règle pas l'appareil.
+async fn only_admin(Extension(backend): Seen, request: Request, next: Next) -> Response {
+    if backend.who().is_admin() {
         next.run(request).await
     } else {
-        failure(
-            StatusCode::UNAUTHORIZED,
-            tr!("Entre le code affiché à l'écran"),
-        )
+        failure(StatusCode::FORBIDDEN, tr!("Réservé à un administrateur"))
     }
 }
 
@@ -440,8 +525,61 @@ fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 }
 
 #[derive(Deserialize)]
-struct Login {
-    code: String,
+#[serde(untagged)]
+enum Login {
+    /// Code de secours d'un administrateur, et son nouveau NIP.
+    Rescue {
+        name: String,
+        rescue: Secret,
+        pin: Secret,
+    },
+    Person {
+        name: String,
+        pin: Secret,
+    },
+    Code {
+        code: String,
+    },
+}
+
+/// Ouvre une session à la personne, et rend son nouveau code de secours si l'ancien a servi.
+fn enter(backend: &dyn Backend, login: &Login) -> Result<(Key, Option<String>), Response> {
+    let forbidden = |message: &str| failure(StatusCode::FORBIDDEN, message);
+    let people = backend.people();
+    let (name, pin, rescue) = match login {
+        Login::Code { code } => {
+            let expected = backend.config().admin.code;
+            let given = code.trim().to_ascii_uppercase();
+            let good = people.is_empty()
+                && !expected.is_empty()
+                && given == expected.reveal().to_ascii_uppercase();
+            if good {
+                return Ok((Key::Code(expected), None));
+            }
+            return Err(forbidden(tr!("Ce code n'est pas le bon")));
+        }
+        Login::Person { name, pin } => (name, pin, None),
+        Login::Rescue { name, rescue, pin } => (name, pin, Some(rescue)),
+    };
+    // Ne dit pas lequel des deux est faux.
+    let wrong = tr!("Ce prénom et ce NIP ne vont pas ensemble");
+    let person = people.named(name).ok_or_else(|| forbidden(wrong))?;
+    let code = match rescue {
+        Some(code) => {
+            let new = people.rescue(&person.id, code.reveal(), pin.reveal(), Where::Network);
+            Some(new.map_err(|error| forbidden(error.message()))?)
+        }
+        None => match people.verify(&person.id, pin.reveal(), Where::Network) {
+            Ok(_) => None,
+            Err(error) if error.message() == tr!("Ce n’est pas le bon NIP.") => {
+                return Err(forbidden(wrong));
+            }
+            // Combien de temps attendre.
+            Err(error) => return Err(forbidden(error.message())),
+        },
+    };
+    let person = people.find(&person.id).ok_or_else(|| forbidden(wrong))?;
+    Ok((Key::Person(person.id, person.stamp), code))
 }
 
 async fn login(
@@ -457,12 +595,17 @@ async fn login(
         return failure(StatusCode::TOO_MANY_REQUESTS, &message);
     }
     sleep(LOGIN_DELAY).await;
-    let expected = admin.backend.config().admin.code;
-    let given = login.code.trim().to_ascii_uppercase();
-    if expected.is_empty() || given != expected.reveal().to_ascii_uppercase() {
-        tracing::warn!(%peer, "{}", tr!("administration : code refusé"));
-        return failure(StatusCode::FORBIDDEN, tr!("Ce code n'est pas le bon"));
-    }
+    // Vérifier un NIP est lent exprès : hors des fils de tokio.
+    let backend = Arc::clone(&admin.backend);
+    let entered = tokio::task::spawn_blocking(move || enter(&*backend, &login)).await;
+    let (key, rescue) = match entered {
+        Ok(Ok(entered)) => entered,
+        Ok(Err(refused)) => {
+            tracing::warn!(%peer, "{}", tr!("administration : entrée refusée"));
+            return refused;
+        }
+        Err(error) => return failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
+    };
     admin
         .failures
         .lock()
@@ -476,11 +619,59 @@ async fn login(
     }
     sessions.push(Session {
         token,
-        code: expected,
+        key,
         opened: Instant::now(),
         seen: Instant::now(),
     });
-    ([(header::SET_COOKIE, cookie)], Json(json!({}))).into_response()
+    (
+        [(header::SET_COOKIE, cookie)],
+        Json(json!({ "rescue": rescue })),
+    )
+        .into_response()
+}
+
+/// Personnes de la maison : toutes pour un administrateur, elle seule pour un membre.
+async fn people(Extension(backend): Seen) -> Response {
+    let who = backend.who();
+    let mut all = backend.people().list();
+    all.retain(|person| who.is_admin() || person.id == who.id());
+    Json(json!({ "me": who.id(), "admin": who.is_admin(), "people": all })).into_response()
+}
+
+async fn alter(
+    State(admin): Shared,
+    headers: HeaderMap,
+    Extension(backend): Seen,
+    Json(change): Json<Change>,
+) -> Response {
+    let me = backend.who().id().to_owned();
+    // Le NIP d'une session volée ne doit pas suffire à en ouvrir une autre : seule celle-ci
+    // continue, les autres se ferment avec l'ancienne marque.
+    let done = tokio::task::spawn_blocking(move || {
+        let done = backend.alter_people(change);
+        (done, backend.people().clone())
+    });
+    let (done, people) = match done.await {
+        Ok(done) => done,
+        Err(error) => return failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
+    };
+    let rescue = match done {
+        Ok(rescue) => rescue,
+        Err(error) => return refused(&error),
+    };
+    // Qui avait le code de l'appareil devient le premier administrateur.
+    let person = if me.is_empty() {
+        people.list().into_iter().next()
+    } else {
+        people.find(&me)
+    };
+    if let (Some(person), Some(token)) = (person, cookie(&headers, COOKIE)) {
+        let mut sessions = admin.sessions();
+        if let Some(session) = sessions.iter_mut().find(|session| session.token == token) {
+            session.key = Key::Person(person.id, person.stamp);
+        }
+    }
+    Json(json!({ "rescue": rescue })).into_response()
 }
 
 #[derive(Deserialize)]
@@ -536,19 +727,28 @@ fn base(headers: &HeaderMap) -> Option<String> {
     (!host.is_empty() && host.chars().all(plain)).then(|| format!("https://{host}"))
 }
 
-async fn open_account(admin: &Admin, headers: &HeaderMap, asking: Asking, owner: &str) -> Response {
+async fn open_account(
+    backend: &dyn Backend,
+    headers: &HeaderMap,
+    asking: Asking,
+    owner: &str,
+) -> Response {
     let Some(base) = base(headers) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    match admin.backend.begin_account(asking, &base, owner).await {
+    match backend.begin_account(asking, &base, owner).await {
         Ok(url) => Json(json!({ "url": url })).into_response(),
         Err(error) => refused(&error),
     }
 }
 
-async fn begin(State(admin): Shared, headers: HeaderMap, Json(asking): Json<Asking>) -> Response {
+async fn begin(
+    Extension(backend): Seen,
+    headers: HeaderMap,
+    Json(asking): Json<Asking>,
+) -> Response {
     let owner = cookie(&headers, COOKIE).unwrap_or_default();
-    open_account(&admin, &headers, asking, owner).await
+    open_account(&*backend, &headers, asking, owner).await
 }
 
 /// Le téléphone n'ouvre que le compte pour lequel l'écran a montré un code.
@@ -558,7 +758,7 @@ async fn begin_by_phone(State(admin): Shared, headers: HeaderMap) -> Response {
         Some((cookie, task.connect?.asking))
     });
     match found {
-        Some((owner, asking)) => open_account(&admin, &headers, asking, owner).await,
+        Some((owner, asking)) => open_account(&*admin.backend, &headers, asking, owner).await,
         None => closed(),
     }
 }
@@ -578,7 +778,7 @@ async fn finish(
     let (state, code) = (&returned.state, &returned.code);
     let passes = admin.backend.passes();
     let phone = cookie(&headers, PASS).filter(|cookie| passes.task(cookie).is_some());
-    let session = session(&admin, &headers);
+    let session = session(&admin, &headers).map(|(token, _)| token);
     let mut last = None;
     // Un même navigateur peut avoir les deux : la connexion dit lequel l'a commencée.
     for (owner, by_phone) in [(phone, true), (session, false)] {
@@ -603,46 +803,49 @@ async fn logout(State(admin): Shared, headers: HeaderMap) -> Response {
     Json(json!({})).into_response()
 }
 
-async fn read(State(admin): Shared) -> Response {
-    match secrets::hide(&admin.backend.config(), &admin.backend.modules()) {
+async fn read(Extension(backend): Seen) -> Response {
+    let config = secrets::seen(&backend.config(), &backend.who());
+    match secrets::hide(&config, &backend.modules()) {
         Ok(config) => Json(config).into_response(),
         Err(error) => refused(&error),
     }
 }
 
-async fn write(State(admin): Shared, Json(value): Json<Value>) -> Response {
-    let config = secrets::restore(value, &admin.backend.config(), &admin.backend.modules());
-    match config.and_then(|config| admin.backend.save(config)) {
-        Ok(()) => read(State(admin)).await,
+async fn write(Extension(backend): Seen, Json(value): Json<Value>) -> Response {
+    let current = backend.config();
+    let config = secrets::restore(value, &current, &backend.modules());
+    let config = config.map(|sent| secrets::merge(&sent, &current, &backend.who()));
+    match config.and_then(|config| backend.save(config)) {
+        Ok(()) => read(Extension(backend)).await,
         Err(error) => refused(&error),
     }
 }
 
-async fn read_device(State(admin): Shared) -> Response {
-    Json(admin.backend.device()).into_response()
+async fn read_device(Extension(backend): Seen) -> Response {
+    Json(backend.device()).into_response()
 }
 
-async fn ask(State(admin): Shared, Path(request): Path<device::Request>) -> Response {
-    match admin.backend.request(request) {
+async fn ask(Extension(backend): Seen, Path(request): Path<device::Request>) -> Response {
+    match backend.request(request) {
         Ok(()) => Json(json!({})).into_response(),
         Err(error) => refused(&error),
     }
 }
 
 /// Interroge des programmes du système : sur un autre fil, pour ne pas figer la page.
-async fn hardware(State(admin): Shared) -> Response {
-    match tokio::task::spawn_blocking(move || admin.backend.hardware()).await {
+async fn hardware(Extension(backend): Seen) -> Response {
+    match tokio::task::spawn_blocking(move || backend.hardware()).await {
         Ok(found) => Json(found).into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
 
-async fn load(State(admin): Shared) -> Response {
-    Json(admin.backend.load()).into_response()
+async fn load(Extension(backend): Seen) -> Response {
+    Json(backend.load()).into_response()
 }
 
-async fn modules(State(admin): Shared) -> Response {
-    let all = admin.backend.modules();
+async fn modules(Extension(backend): Seen) -> Response {
+    let all = backend.modules();
     let all = all.iter().map(|status| {
         let icon = status.manifest.as_ref().map_or("", |found| &found.icon);
         drawn(status, icon)
@@ -656,39 +859,52 @@ struct Since {
     after: u64,
 }
 
-async fn journal(State(admin): Shared, Query(since): Query<Since>) -> Response {
-    Json(admin.backend.journal().since(since.after)).into_response()
+async fn journal(Extension(backend): Seen, Query(since): Query<Since>) -> Response {
+    let who = backend.who();
+    let mut entries = backend.journal().since(since.after);
+    entries.retain(|entry| who.reads().contains(&owner_of(&entry.source)));
+    Json(entries).into_response()
 }
 
 /// Lit la base hors des fils de tokio : une carte mémoire peut être lente.
 async fn look<T: Default + Send + 'static>(
-    admin: Arc<Admin>,
+    backend: Arc<dyn Backend>,
     work: impl FnOnce(&Journal) -> T + Send + 'static,
 ) -> T {
-    let task = tokio::task::spawn_blocking(move || work(admin.backend.journal()));
+    let task = tokio::task::spawn_blocking(move || work(backend.journal()));
     task.await.unwrap_or_default()
 }
 
-async fn search_journal(State(admin): Shared, Query(search): Query<Search>) -> Response {
-    Json(look(admin, move |journal| journal.search(&search)).await).into_response()
+async fn search_journal(Extension(backend): Seen, Query(mut search): Query<Search>) -> Response {
+    search.who = backend.who();
+    Json(look(backend, move |journal| journal.search(&search)).await).into_response()
 }
 
-async fn conversations(State(admin): Shared, Query(search): Query<Search>) -> Response {
-    let found = look(admin, move |journal| {
+async fn conversations(Extension(backend): Seen, Query(mut search): Query<Search>) -> Response {
+    search.who = backend.who();
+    let found = look(backend, move |journal| {
         journal.conversations().search(&search)
     });
     Json(found.await).into_response()
 }
 
-async fn conversation(State(admin): Shared, Path(id): Path<u64>) -> Response {
-    match look(admin, move |journal| journal.conversations().get(id)).await {
+async fn conversation(Extension(backend): Seen, Path(id): Path<u64>) -> Response {
+    let who = backend.who();
+    let found = look(backend, move |journal| journal.conversations().get(id));
+    match found
+        .await
+        .filter(|talk| who.reads().contains(&talk.owner.as_str()))
+    {
         Some(conversation) => Json(conversation).into_response(),
         None => gone(),
     }
 }
 
-async fn sound(State(admin): Shared, Path(id): Path<u64>) -> Response {
-    match admin.backend.journal().conversations().sound(id) {
+async fn sound(Extension(backend): Seen, Path(id): Path<u64>) -> Response {
+    let (who, talks) = (backend.who(), backend.journal().conversations());
+    let own = talks.get(id);
+    let own = own.filter(|talk| who.reads().contains(&talk.owner.as_str()));
+    match own.and_then(|_| talks.sound(id)) {
         Some(wav) => ([(header::CONTENT_TYPE, "audio/wav")], wav).into_response(),
         None => gone(),
     }
@@ -701,40 +917,40 @@ fn gone() -> Response {
     )
 }
 
-async fn reminders(State(admin): Shared) -> Response {
-    Json(admin.backend.reminders()).into_response()
+async fn reminders(Extension(backend): Seen) -> Response {
+    Json(backend.reminders()).into_response()
 }
 
-async fn reads(State(admin): Shared) -> Response {
-    Json(admin.backend.reads()).into_response()
+async fn reads(Extension(backend): Seen) -> Response {
+    Json(backend.reads()).into_response()
 }
 
-async fn try_model(State(admin): Shared, Path(slot): Path<Slot>) -> Response {
-    match admin.backend.try_model(slot).await {
+async fn try_model(Extension(backend): Seen, Path(slot): Path<Slot>) -> Response {
+    match backend.try_model(slot).await {
         Ok(message) => Json(json!({ "message": message })).into_response(),
         Err(error) => refused(&error),
     }
 }
 
-async fn works(State(admin): Shared) -> Response {
-    Json(admin.backend.works()).into_response()
+async fn works(Extension(backend): Seen) -> Response {
+    Json(backend.works()).into_response()
 }
 
-async fn stop_work(State(admin): Shared, Path(id): Path<u64>) -> Response {
-    answer(admin.backend.stop_work(id))
+async fn stop_work(Extension(backend): Seen, Path(id): Path<u64>) -> Response {
+    answer(backend.stop_work(id))
 }
 
-async fn cancel(State(admin): Shared, Path(id): Path<u64>) -> Response {
-    remind(admin, id, Action::Dismiss).await
+async fn cancel(Extension(backend): Seen, Path(id): Path<u64>) -> Response {
+    remind(backend, id, Action::Dismiss).await
 }
 
-async fn run_now(State(admin): Shared, Path(id): Path<u64>) -> Response {
-    remind(admin, id, Action::RunNow).await
+async fn run_now(Extension(backend): Seen, Path(id): Path<u64>) -> Response {
+    remind(backend, id, Action::RunNow).await
 }
 
-async fn remind(admin: Arc<Admin>, id: u64, action: Action) -> Response {
+async fn remind(backend: Arc<dyn Backend>, id: u64, action: Action) -> Response {
     // L'écriture va jusqu'au disque : hors des fils de tokio.
-    let done = tokio::task::spawn_blocking(move || admin.backend.remind(id, action));
+    let done = tokio::task::spawn_blocking(move || backend.remind(id, action));
     match done.await {
         Ok(Ok(())) => Json(json!({})).into_response(),
         Ok(Err(error)) => refused(&error),
@@ -742,23 +958,29 @@ async fn remind(admin: Arc<Admin>, id: u64, action: Action) -> Response {
     }
 }
 
-/// Efface aussi les conversations : tout l'historique disparaît d'un geste.
-async fn clear_journal(State(admin): Shared) -> Response {
-    admin.backend.journal().clear();
-    admin.backend.forget();
+/// Efface les conversations de la personne.
+async fn forget(Extension(backend): Seen) -> Response {
+    backend.forget();
     Json(json!({})).into_response()
 }
 
-async fn install(State(admin): Shared, Path(name): Path<String>, content: Bytes) -> Response {
-    match admin.backend.install(&name, &content).await {
+/// Efface aussi les conversations : tout l'historique disparaît d'un geste.
+async fn clear_journal(Extension(backend): Seen) -> Response {
+    backend.journal().clear();
+    backend.forget();
+    Json(json!({})).into_response()
+}
+
+async fn install(Extension(backend): Seen, Path(name): Path<String>, content: Bytes) -> Response {
+    match backend.install(&name, &content).await {
         Ok(installed) => Json(installed).into_response(),
         Err(error) => refused(&error),
     }
 }
 
 /// Vérifier les modèles lit le disque : hors des fils de tokio.
-async fn voices(State(admin): Shared) -> Response {
-    match tokio::task::spawn_blocking(move || admin.backend.voices()).await {
+async fn voices(Extension(backend): Seen) -> Response {
+    match tokio::task::spawn_blocking(move || backend.voices()).await {
         Ok(voices) => Json(voices).into_response(),
         Err(error) => failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
     }
@@ -771,24 +993,24 @@ fn answer(result: Result<(), Error>) -> Response {
     }
 }
 
-async fn install_voice(State(admin): Shared, Path(id): Path<String>) -> Response {
-    answer(admin.backend.install_voice(&id))
+async fn install_voice(Extension(backend): Seen, Path(id): Path<String>) -> Response {
+    answer(backend.install_voice(&id))
 }
 
-async fn remove_voice(State(admin): Shared, Path(id): Path<String>) -> Response {
-    answer(admin.backend.remove_voice(&id))
+async fn remove_voice(Extension(backend): Seen, Path(id): Path<String>) -> Response {
+    answer(backend.remove_voice(&id))
 }
 
-async fn add_word(State(admin): Shared, Path(text): Path<String>, content: Bytes) -> Response {
-    match admin.backend.add_word(&text, &content).await {
+async fn add_word(Extension(backend): Seen, Path(text): Path<String>, content: Bytes) -> Response {
+    match backend.add_word(&text, &content).await {
         Ok(id) => Json(json!({ "id": id })).into_response(),
         Err(error) => refused(&error),
     }
 }
 
 /// Attend la fin de ce que le module écrit : hors des fils de tokio.
-async fn erase(State(admin): Shared, Path(id): Path<String>) -> Response {
-    let done = tokio::task::spawn_blocking(move || admin.backend.erase(&id));
+async fn erase(Extension(backend): Seen, Path(id): Path<String>) -> Response {
+    let done = tokio::task::spawn_blocking(move || backend.erase(&id));
     match done.await {
         Ok(Ok(())) => Json(json!({})).into_response(),
         Ok(Err(error)) => refused(&error),
@@ -796,29 +1018,29 @@ async fn erase(State(admin): Shared, Path(id): Path<String>) -> Response {
     }
 }
 
-async fn list(State(admin): Shared, Path((id, list)): Path<(String, String)>) -> Response {
-    touch(&admin, &id, &list, Gesture::List, &json!({})).await
+async fn list(Extension(backend): Seen, Path((id, list)): Path<(String, String)>) -> Response {
+    touch(&*backend, &id, &list, Gesture::List, &json!({})).await
 }
 
 async fn edit(
-    State(admin): Shared,
+    Extension(backend): Seen,
     Path((id, list, gesture)): Path<(String, String, String)>,
     Json(arguments): Json<Value>,
 ) -> Response {
     match Gesture::parse(&gesture) {
-        Some(gesture) => touch(&admin, &id, &list, gesture, &arguments).await,
+        Some(gesture) => touch(&*backend, &id, &list, gesture, &arguments).await,
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
 async fn touch(
-    admin: &Admin,
+    backend: &dyn Backend,
     id: &str,
     list: &str,
     gesture: Gesture,
     arguments: &Value,
 ) -> Response {
-    match admin.backend.edit(id, list, gesture, arguments).await {
+    match backend.edit(id, list, gesture, arguments).await {
         Ok(answer) => Json(answer).into_response(),
         Err(error) => refused(&error),
     }
@@ -835,8 +1057,8 @@ fn drawn(item: impl Serialize, name: &str) -> Value {
     item
 }
 
-async fn store(State(admin): Shared) -> Response {
-    match admin.backend.store().await {
+async fn store(Extension(backend): Seen) -> Response {
+    match backend.store().await {
         Ok(offered) => {
             let offered = offered.iter().map(|offer| drawn(offer, &offer.icon));
             Json(offered.collect::<Vec<_>>()).into_response()
@@ -845,22 +1067,22 @@ async fn store(State(admin): Shared) -> Response {
     }
 }
 
-async fn store_image(State(admin): Shared, Path(file): Path<String>) -> Response {
-    match admin.backend.store_image(&file).await {
+async fn store_image(Extension(backend): Seen, Path(file): Path<String>) -> Response {
+    match backend.store_image(&file).await {
         Ok(content) => ([(header::CONTENT_TYPE, "image/png")], content).into_response(),
         Err(error) => refused(&error),
     }
 }
 
-async fn install_from_store(State(admin): Shared, Path(id): Path<String>) -> Response {
-    match admin.backend.install_from_store(&id).await {
+async fn install_from_store(Extension(backend): Seen, Path(id): Path<String>) -> Response {
+    match backend.install_from_store(&id).await {
         Ok(installed) => Json(installed).into_response(),
         Err(error) => refused(&error),
     }
 }
 
-async fn uninstall(State(admin): Shared, Path(id): Path<String>) -> Response {
-    match admin.backend.uninstall(&id) {
+async fn uninstall(Extension(backend): Seen, Path(id): Path<String>) -> Response {
+    match backend.uninstall(&id) {
         Ok(()) => Json(json!({})).into_response(),
         Err(error) => refused(&error),
     }

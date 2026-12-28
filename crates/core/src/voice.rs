@@ -517,7 +517,11 @@ impl Session {
             let (end, ended) = oneshot::channel();
             let mut end = Some(end);
             let listening = AtomicBool::new(false);
-            let trace = self.inner.journal.conversations().begin(origin);
+            let trace = self
+                .inner
+                .journal
+                .conversations()
+                .begin(origin, self.inner.assistant.who().id());
             let mut turn = pin!(self.follow(command, ended, &listening, trace));
             next = loop {
                 tokio::select! {

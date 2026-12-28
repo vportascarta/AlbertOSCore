@@ -2,7 +2,9 @@
 
 use std::rc::Rc;
 
+use albertos_admin::Backend;
 use albertos_core::config::{Config, Consent, Module};
+use albertos_core::people::owner_of;
 use albertos_host::{Level, Permission, Status, Wish};
 use albertos_i18n::tr;
 
@@ -87,10 +89,10 @@ pub(super) fn of_module(status: &Status, settings: &Module) -> Option<Group> {
 
 /// Page Permissions : chacune, et les modules qui la demandent.
 pub(super) fn page(control: &Control, config: &Config) -> Vec<Group> {
-    let all = control.modules().status();
+    let (all, who) = (control.installed(), control.who());
     let running: Vec<(&Status, &Module)> = all
         .iter()
-        .filter(|status| allowed(status, config))
+        .filter(|status| allowed(status, config) && who.rules(owner_of(&status.id)))
         .filter_map(|status| Some((status, config.modules.get(&status.id)?)))
         .collect();
     let running = Rc::new(running);

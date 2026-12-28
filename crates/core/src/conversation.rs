@@ -105,6 +105,9 @@ pub struct Step {
 pub struct Conversation {
     /// Numéro croissant.
     pub id: u64,
+    /// À qui elle est ; vide pour la maison.
+    #[serde(default)]
+    pub owner: String,
     /// Début, en millisecondes depuis 1970.
     pub time: u64,
     /// Ce qui l'a déclenchée.
@@ -223,9 +226,9 @@ impl Conversations {
         }
     }
 
-    /// Commence une conversation.
+    /// Commence une conversation d'`owner`.
     #[must_use]
-    pub fn begin(&self, origin: Origin) -> Trace {
+    pub fn begin(&self, origin: Origin, owner: &str) -> Trace {
         let mut store = self.lock();
         store.next += 1;
         let id = store.next;
@@ -238,6 +241,7 @@ impl Conversations {
         store.records.push_back(Record {
             public: Conversation {
                 id,
+                owner: owner.to_owned(),
                 time,
                 origin,
                 status: Status::Running,
@@ -267,9 +271,11 @@ impl Conversations {
             .records
             .iter()
             .map(|record| &record.public)
+            .filter(|talk| search.who.reads().contains(&talk.owner.as_str()))
             .filter(|talk| search.accepts(talk.id, talk.time, &talk.words()))
             .map(|talk| Conversation {
                 steps: Vec::new(),
+                owner: talk.owner.clone(),
                 request: talk.request.clone(),
                 reply: talk.reply.clone(),
                 error: talk.error.clone(),
@@ -330,11 +336,14 @@ impl Conversations {
         }
     }
 
-    /// Efface tout ; les numéros continuent.
-    pub fn clear(&self) {
+    /// Efface tout ce qui est à `owner` ; les numéros continuent.
+    pub fn clear(&self, owner: &str) {
         let mut store = self.lock();
-        store.records.clear();
-        let result = store.database.as_ref().map(Database::forget_traces);
+        store.records.retain(|record| record.public.owner != owner);
+        let result = store
+            .database
+            .as_ref()
+            .map(|base| base.forget_traces(owner));
         drop(store);
         if let Some(Err(error)) = result {
             tracing::error!(%error, "{}", tr!("conversations non effacées"));
@@ -600,7 +609,7 @@ mod tests {
     #[test]
     fn abandonner_marque_comme_interrompu() {
         let conversations = Conversations::default();
-        let trace = conversations.begin(Origin::Text);
+        let trace = conversations.begin(Origin::Text, "");
         let done = trace.step(StepKind::Model, vec![("Modèle", "essai".to_owned())]);
         done.done("ok");
         let cut = trace.step(StepKind::Speak, Vec::new());
@@ -617,7 +626,7 @@ mod tests {
     fn borne_les_conversations_et_les_sons() {
         let conversations = Conversations::default();
         for _ in 0..MAX_CONVERSATIONS + 5 {
-            let trace = conversations.begin(Origin::Button);
+            let trace = conversations.begin(Origin::Button, "");
             trace.request("secret-1234");
             trace.hear(AudioFormat::MIC, &[0; 4]);
             trace.hear(AudioFormat::MIC, &vec![0; MAX_SOUND]);
@@ -632,8 +641,8 @@ mod tests {
         assert!(conversations.sound(list[MAX_SOUNDS].id).is_none());
         assert!(!format!("{list:?}").contains("1234"));
 
-        let running = conversations.begin(Origin::Wake);
-        conversations.clear();
+        let running = conversations.begin(Origin::Wake, "");
+        conversations.clear("");
         running.request("après l'effacement");
         running.finish(None);
         assert_eq!(conversations.search(&Search::default()).len(), 0);

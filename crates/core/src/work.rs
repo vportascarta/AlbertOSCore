@@ -13,6 +13,7 @@ use tokio::sync::{mpsc, watch};
 
 use crate::Event;
 use crate::database::Database;
+use crate::people::{Who, owner_of};
 use crate::reminder::wall;
 
 /// Travaux finis que l'on garde.
@@ -71,6 +72,8 @@ impl Outcome {
 pub struct Work {
     /// Numéro.
     pub id: u64,
+    /// À qui il est ; vide pour la maison.
+    pub owner: String,
     /// Sorte.
     pub nature: Nature,
     /// Module qui le fait, par son identifiant ; vide pour l'assistant ou l'appareil.
@@ -114,6 +117,8 @@ struct Inner {
     items: Mutex<Vec<Item>>,
     database: Database,
     events: mpsc::UnboundedSender<Event>,
+    /// Qui regarde l'écran.
+    viewer: Mutex<Who>,
 }
 
 /// Tous les travaux de l'appareil ; les clones désignent les mêmes.
@@ -164,6 +169,7 @@ impl Works {
                 items: Mutex::new(items),
                 database,
                 events,
+                viewer: Mutex::default(),
             }),
         };
         for work in works.list() {
@@ -190,7 +196,7 @@ impl Works {
 
     fn publish(&self) {
         // L'interface a pu se fermer.
-        drop(self.inner.events.send(Event::Works(self.list())));
+        drop(self.inner.events.send(Event::Works(self.shown())));
     }
 
     fn publish_in(&self, id: u64, wait: Duration) {
@@ -211,6 +217,25 @@ impl Works {
         }
     }
 
+    pub(crate) fn set_viewer(&self, who: Who) {
+        *self
+            .inner
+            .viewer
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = who;
+        self.publish();
+    }
+
+    /// Ceux que peut voir qui regarde l'écran.
+    #[must_use]
+    pub fn shown(&self) -> Vec<Work> {
+        let viewer = self.inner.viewer.lock();
+        let who = viewer.unwrap_or_else(PoisonError::into_inner).clone();
+        let mut list = self.list();
+        list.retain(|work| who.sees(&work.owner));
+        list
+    }
+
     /// Ceux en cours, le plus ancien d'abord, puis les finis, le dernier d'abord.
     #[must_use]
     pub fn list(&self) -> Vec<Work> {
@@ -226,7 +251,13 @@ impl Works {
     /// Commence un travail. Le rendre sans l'avoir fini le marque interrompu.
     #[must_use]
     pub fn begin(&self, work: Work) -> Running {
+        let owner = if work.owner.is_empty() {
+            owner_of(&work.source).to_owned()
+        } else {
+            work.owner
+        };
         let mut work = Work {
+            owner,
             title: short(&work.title, MAX_TITLE),
             since: wall(),
             ended: None,
@@ -302,9 +333,18 @@ impl Works {
         self.publish();
     }
 
-    /// Oublie les travaux finis.
-    pub fn clear(&self) {
-        self.drop_ended(|_| true);
+    /// Oublie les travaux finis d'`owner`, ou ceux de la maison.
+    pub fn clear(&self, owner: &str) {
+        self.drop_ended(|work| work.owner == owner);
+        self.publish();
+    }
+
+    /// Arrête et oublie ce qui est à `owner`.
+    pub(crate) fn forget_owner(&self, owner: &str) {
+        self.drop_ended(|work| work.owner == owner);
+        for item in self.lock().iter().filter(|item| item.work.owner == owner) {
+            item.stop.send_replace(true);
+        }
         self.publish();
     }
 

@@ -8,7 +8,7 @@
 //! redémarrage ou une coupure, ceux qui courent continuent et ceux qui sont passés
 //! entre-temps sonnent en retard.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt::Write as _;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -27,6 +27,7 @@ use tokio::time::sleep;
 use crate::config::{Channel, ChannelMode};
 use crate::database::Database;
 use crate::media::Picture;
+use crate::people::Who;
 use crate::provider::ToolSpec;
 use crate::tool::{ToolOutput, ToolProvider};
 use crate::work::Works;
@@ -137,6 +138,9 @@ pub struct Reminder {
     /// Numéro.
     #[serde(default)]
     pub id: u64,
+    /// À qui elle est ; vide pour la maison.
+    #[serde(default)]
+    pub owner: String,
     /// Nature.
     pub kind: Kind,
     /// Ce qu'il faut rappeler, ou nom de la tâche ; vide pour un minuteur sans nom.
@@ -184,6 +188,7 @@ impl Reminder {
     fn new(kind: Kind, title: &str, due: u64) -> Self {
         Self {
             id: 0,
+            owner: String::new(),
             kind,
             title: title.to_owned(),
             body: String::new(),
@@ -264,6 +269,8 @@ pub struct Button {
 /// Notification envoyée par un module.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Post {
+    /// À qui elle est ; vide pour la maison.
+    pub owner: String,
     /// Identifiant du module.
     pub module: String,
     /// Son nom affiché.
@@ -306,6 +313,24 @@ pub enum Job {
     Analysis(Post, Channel),
 }
 
+/// Qui regarde l'écran, et ce qui ne lui est pas montré.
+#[derive(Debug, Clone, Default)]
+pub struct Viewer {
+    /// Personne présente.
+    pub who: Who,
+    /// Prénom de chacun, par son numéro.
+    pub names: BTreeMap<String, String>,
+    /// Modules de la maison qui ne lui sont pas permis.
+    pub closed: BTreeSet<String>,
+}
+
+impl Viewer {
+    fn hides(&self, item: &Reminder) -> bool {
+        let module = item.key.split('/').next().unwrap_or_default();
+        item.owner.is_empty() && self.closed.contains(module)
+    }
+}
+
 struct Item {
     public: Reminder,
     /// Échéance d'un minuteur posé depuis le démarrage, insensible aux réglages de
@@ -322,6 +347,7 @@ struct Inner {
     /// Tâches à faire, dans l'ordre où elles sont arrivées.
     pending: Mutex<VecDeque<Job>>,
     works: Works,
+    viewer: Mutex<Viewer>,
     /// Envois récents de chaque module, et ceux confiés à l'assistant.
     posts: Mutex<BTreeMap<String, [VecDeque<Instant>; 2]>>,
     changed: Notify,
@@ -394,6 +420,7 @@ impl Reminders {
         let reminders = Self {
             inner: Arc::new(Inner {
                 works,
+                viewer: Mutex::default(),
                 items: Mutex::new(items),
                 database,
                 events,
@@ -417,7 +444,7 @@ impl Reminders {
 
     fn publish(&self) {
         // L'interface a pu se fermer.
-        drop(self.inner.events.send(Event::Reminders(self.list())));
+        drop(self.inner.events.send(Event::Reminders(self.shown())));
         self.inner.changed.notify_one();
     }
 
@@ -425,6 +452,83 @@ impl Reminders {
         let content = serde_json::to_string(item)
             .map_err(|error| Error::tool(tr!("rappel non enregistré")).with_source(error))?;
         self.inner.database.save_reminder(item.id, &content)
+    }
+
+    /// Dit qui regarde l'écran, et publie ce qu'il peut voir.
+    pub fn set_viewer(&self, viewer: Viewer) {
+        self.inner.works.set_viewer(viewer.who.clone());
+        *self
+            .inner
+            .viewer
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = viewer;
+        self.publish();
+    }
+
+    /// Ce que l'écran peut montrer et dire d'une échéance à qui le regarde. Ce qui est arrivé à
+    /// un autre s'annonce sans son contenu ; ce qui l'attend ne se montre pas.
+    #[must_use]
+    pub fn seen(&self, item: Reminder) -> Option<Reminder> {
+        let viewer = self.inner.viewer.lock();
+        let viewer = viewer.unwrap_or_else(PoisonError::into_inner);
+        let (title, body) = if !viewer.who.sees(&item.owner) {
+            if item.state != State::Done {
+                return None;
+            }
+            let name = viewer.names.get(&item.owner).cloned().unwrap_or_default();
+            (tr!("Pour {name}", name), String::new())
+        } else if viewer.hides(&item) {
+            let body = tr!("Ouvre ton profil pour la lire.");
+            (tr!("Nouvelle notification").to_owned(), body.to_owned())
+        } else {
+            return Some(item);
+        };
+        let source = if item.owner.is_empty() {
+            item.source
+        } else {
+            "AlbertOS".to_owned()
+        };
+        Some(Reminder {
+            kind: Kind::Module,
+            title,
+            body,
+            source,
+            task: 0,
+            key: String::new(),
+            picture: None,
+            buttons: Vec::new(),
+            ..item
+        })
+    }
+
+    /// Vrai si qui regarde l'écran peut agir sur l'échéance `id`.
+    #[must_use]
+    pub fn can_touch(&self, id: u64) -> bool {
+        let known = self.list().into_iter().find(|item| item.id == id);
+        // Masquée, elle a perdu son contenu : elle n'est pas à toucher.
+        known.is_none_or(|item| self.seen(item.clone()) == Some(item))
+    }
+
+    /// Ce que l'écran peut montrer, le plus proche d'abord.
+    #[must_use]
+    pub fn shown(&self) -> Vec<Reminder> {
+        let all = self.list().into_iter();
+        all.filter_map(|item| self.seen(item)).collect()
+    }
+
+    /// Efface tout ce qui est à `owner`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si l'écriture échoue.
+    pub fn forget_owner(&self, owner: &str) -> Result<(), Error> {
+        for item in self.list() {
+            if item.owner == owner {
+                self.act(item.id, Action::Dismiss)?;
+            }
+        }
+        self.works().forget_owner(owner);
+        Ok(())
     }
 
     /// Tous, le plus proche d'abord.
@@ -490,10 +594,26 @@ impl Reminders {
         due: &ZonedDateTime,
         repeat: Repeat,
     ) -> Result<Reminder, Error> {
+        self.remind_for("", title, due, repeat)
+    }
+
+    /// Pose un rappel à `owner`, que les autres ne lisent pas.
+    ///
+    /// # Errors
+    ///
+    /// Échoue comme [`Reminders::remind`].
+    pub fn remind_for(
+        &self,
+        owner: &str,
+        title: &str,
+        due: &ZonedDateTime,
+        repeat: Repeat,
+    ) -> Result<Reminder, Error> {
         if title.trim().is_empty() {
             return Err(Error::tool(tr!("il manque ce qu'il faut rappeler")));
         }
         let reminder = Reminder {
+            owner: owner.to_owned(),
             repeat,
             ..Reminder::new(Kind::Reminder, title, future(due)?)
         };
@@ -513,6 +633,22 @@ impl Reminders {
         due: &ZonedDateTime,
         repeat: Repeat,
     ) -> Result<Reminder, Error> {
+        self.schedule_for("", title, request, due, repeat)
+    }
+
+    /// Même chose pour `owner` : la demande se fait avec ses outils, même en son absence.
+    ///
+    /// # Errors
+    ///
+    /// Échoue comme [`Reminders::schedule`].
+    pub fn schedule_for(
+        &self,
+        owner: &str,
+        title: &str,
+        request: &str,
+        due: &ZonedDateTime,
+        repeat: Repeat,
+    ) -> Result<Reminder, Error> {
         if title.trim().is_empty() || request.trim().is_empty() {
             return Err(Error::tool(tr!(
                 "il manque le nom ou la demande de la tâche"
@@ -525,6 +661,7 @@ impl Reminders {
             )));
         }
         let task = Reminder {
+            owner: owner.to_owned(),
             repeat,
             body: request.trim().chars().take(MAX_REQUEST).collect(),
             ..Reminder::new(Kind::Task, title, future(due)?)
@@ -623,6 +760,7 @@ impl Reminders {
             (Some(body), None) => {
                 drop(items);
                 let notice = Reminder {
+                    owner: task.owner.clone(),
                     body,
                     task: task.id,
                     state: State::Done,
@@ -730,6 +868,7 @@ impl Reminders {
         }
         drop(items);
         let notice = Reminder {
+            owner: post.owner.clone(),
             body,
             source: post.source.clone(),
             picture: post.picture.clone(),
@@ -764,7 +903,9 @@ impl Reminders {
     }
 
     fn announce(&self, reminder: Reminder) {
-        drop(self.inner.events.send(Event::Rang(reminder)));
+        if let Some(shown) = self.seen(reminder) {
+            drop(self.inner.events.send(Event::Rang(shown)));
+        }
         self.inner.rang.notify_one();
     }
 
@@ -867,7 +1008,7 @@ impl Reminders {
             .filter(|item| item.public.state == State::Done)
             .map(|item| item.public.id)
             .collect();
-        for id in done {
+        for id in done.into_iter().filter(|id| self.can_touch(*id)) {
             self.act(id, Action::Dismiss)?;
         }
         Ok(())
@@ -1059,7 +1200,7 @@ const STOP: &str = "stop_work";
 
 #[async_trait]
 impl ToolProvider for Reminders {
-    fn specs(&self) -> Vec<ToolSpec> {
+    fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         let spec = |name: &str, description: &str, parameters: Value| ToolSpec {
             name: name.to_owned(),
             description: description.to_owned(),
@@ -1165,14 +1306,14 @@ impl ToolProvider for Reminders {
         false
     }
 
-    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+    async fn call(&self, who: &Who, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         let summary = match name {
             TIMER => self.tool_timer(arguments),
-            REMIND => self.tool_remind(arguments),
-            SCHEDULE => self.tool_schedule(arguments),
-            LIST => Ok(self.describe()),
-            CHANGE => self.tool_change(arguments),
-            STOP => self.tool_stop(arguments),
+            REMIND => self.tool_remind(who, arguments),
+            SCHEDULE => self.tool_schedule(who, arguments),
+            LIST => Ok(self.describe(who)),
+            CHANGE => self.tool_change(who, arguments),
+            STOP => self.tool_stop(who, arguments),
             _ => Err(Error::tool(tr!("outil inconnu : {name}", name))),
         }?;
         // Rien à montrer dans le fil : la notification est déjà à l'écran.
@@ -1223,7 +1364,7 @@ impl Reminders {
         ))
     }
 
-    fn tool_remind(&self, arguments: &Value) -> Result<String, Error> {
+    fn tool_remind(&self, who: &Who, arguments: &Value) -> Result<String, Error> {
         let now = clock::now();
         let due = if let Some(minutes) = number(&arguments["in_minutes"]).filter(|n| *n > 0) {
             let minutes = i64::try_from(minutes.min(5_000_000)).unwrap_or(0);
@@ -1233,7 +1374,7 @@ impl Reminders {
             moment(&now, text(arguments, "day"), text(arguments, "time"))?
         };
         let repeat = repetition(arguments)?;
-        let reminder = self.remind(text(arguments, "text"), &due, repeat)?;
+        let reminder = self.remind_for(who.id(), text(arguments, "text"), &due, repeat)?;
         Ok(tr!(
             "Rappel {id} posé pour {when}{repeated}.",
             id = reminder.id,
@@ -1242,7 +1383,7 @@ impl Reminders {
         ))
     }
 
-    fn tool_schedule(&self, arguments: &Value) -> Result<String, Error> {
+    fn tool_schedule(&self, who: &Who, arguments: &Value) -> Result<String, Error> {
         let now = clock::now();
         let every = number(&arguments["every_minutes"]).filter(|minutes| *minutes > 0);
         let (due, repeat) = if let Some(minutes) = every {
@@ -1256,7 +1397,7 @@ impl Reminders {
             (due, repetition(arguments)?)
         };
         let (name, request) = (text(arguments, "name"), text(arguments, "request"));
-        let task = self.schedule(name, request, &due, repeat)?;
+        let task = self.schedule_for(who.id(), name, request, &due, repeat)?;
         Ok(tr!(
             "Tâche {id} programmée, première fois {when}{repeated}. La personne ne sera prévenue que s'il y a \
              quelque chose à signaler.",
@@ -1266,7 +1407,7 @@ impl Reminders {
         ))
     }
 
-    fn tool_change(&self, arguments: &Value) -> Result<String, Error> {
+    fn tool_change(&self, who: &Who, arguments: &Value) -> Result<String, Error> {
         let action = match text(arguments, "action") {
             "cancel" | "stop" => Action::Dismiss,
             "pause" => Action::Pause,
@@ -1280,8 +1421,16 @@ impl Reminders {
         };
         let id = match number(&arguments["id"]) {
             Some(id) => id,
-            None => self.only_one(action)?,
+            None => self.only_one(who, action)?,
         };
+        let known = self.list();
+        // Ce qui est à un autre n'existe pas pour elle.
+        if !known
+            .iter()
+            .any(|item| item.id == id && who.sees(&item.owner))
+        {
+            return Err(missing(id));
+        }
         let after = self.act(id, action)?;
         let name = match (after.kind, after.title.as_str()) {
             (Kind::Timer, "") => tr!("Le minuteur").to_owned(),
@@ -1308,9 +1457,9 @@ impl Reminders {
         })
     }
 
-    fn tool_stop(&self, arguments: &Value) -> Result<String, Error> {
+    fn tool_stop(&self, who: &Who, arguments: &Value) -> Result<String, Error> {
         let mut running = self.works().list();
-        running.retain(|work| work.outcome.is_none());
+        running.retain(|work| work.outcome.is_none() && who.sees(&work.owner));
         let wanted = match (number(&arguments["id"]), running.as_slice()) {
             (Some(id), _) => running.iter().find(|work| work.id == id),
             (None, [one]) => Some(one),
@@ -1318,7 +1467,7 @@ impl Reminders {
             (None, _) => {
                 return Err(Error::tool(tr!(
                     "il y en a plusieurs, donne « id » :\n{list}",
-                    list = self.describe()
+                    list = self.describe(who)
                 )));
             }
         };
@@ -1331,13 +1480,16 @@ impl Reminders {
     }
 
     /// Celui dont on parle sans le nommer : celui qui sonne, sinon le seul possible.
-    fn only_one(&self, action: Action) -> Result<u64, Error> {
-        if let (Action::Dismiss | Action::Extend(_), [one]) = (action, self.ringing().as_slice()) {
+    fn only_one(&self, who: &Who, action: Action) -> Result<u64, Error> {
+        if let (Action::Dismiss | Action::Extend(_), [one]) = (action, self.ringing().as_slice())
+            && who.sees(&one.owner)
+        {
             return Ok(one.id);
         }
         let candidates: Vec<u64> = self
             .list()
             .into_iter()
+            .filter(|item| who.sees(&item.owner))
             .filter(|item| match action {
                 Action::Dismiss => item.state != State::Done,
                 Action::Pause => item.kind == Kind::Timer && item.state == State::Waiting,
@@ -1352,16 +1504,16 @@ impl Reminders {
             [] => Err(Error::tool(tr!("aucun minuteur ni rappel ne convient"))),
             _ => Err(Error::tool(tr!(
                 "il y en a plusieurs, donne « id » :\n{list}",
-                list = self.describe()
+                list = self.describe(who)
             ))),
         }
     }
 
-    fn describe(&self) -> String {
+    fn describe(&self, who: &Who) -> String {
         let (now, today) = (wall(), clock::now());
         let mut lines = String::new();
         for work in self.works().list() {
-            if work.outcome.is_some() {
+            if work.outcome.is_some() || !who.sees(&work.owner) {
                 continue;
             }
             let part = work.part.map(|part| format!(", {:.0} %", part * 100.0));
@@ -1376,6 +1528,9 @@ impl Reminders {
             lines.push('\n');
         }
         for item in self.list() {
+            if !who.sees(&item.owner) {
+                continue;
+            }
             let name = match (item.kind, item.title.as_str()) {
                 (Kind::Timer, "") => tr!("minuteur").to_owned(),
                 (Kind::Timer, title) => tr!("minuteur « {title} »", title),
@@ -1589,7 +1744,7 @@ mod tests {
         }
 
         async fn ask(&self, tool: &str, arguments: Value) -> Result<String, String> {
-            let result = self.reminders.call(tool, &arguments).await;
+            let result = self.reminders.call(&Who::Anyone, tool, &arguments).await;
             result
                 .map(|output| output.summary)
                 .map_err(|error| error.message().to_owned())
@@ -1974,5 +2129,102 @@ mod tests {
             bench.ask(TIMER, json!({ "minutes": 1 })).await.unwrap();
         }
         bench.ask(TIMER, json!({ "minutes": 1 })).await.unwrap_err();
+    }
+
+    #[tokio::test]
+    async fn les_rappels_de_chacun_restent_a_lui() {
+        let folder = tempfile::tempdir().unwrap();
+        let database = Database::open(&folder.path().join("h.db")).unwrap();
+        let (events, _received) = mpsc::unbounded_channel();
+        let reminders = Reminders::open(database, events).unwrap();
+        let who = |id: &str| Who::Person {
+            id: id.to_owned(),
+            admin: true,
+        };
+        let (lea, marie) = (who("p1"), who("p2"));
+        let ask = async |who: &Who, tool: &str, arguments: Value| {
+            let result = reminders.call(who, tool, &arguments).await;
+            result.map(|output| output.summary)
+        };
+        ask(&lea, REMIND, json!({ "text": "Dentiste", "in_minutes": 5 }))
+            .await
+            .unwrap();
+        ask(&lea, TIMER, json!({ "minutes": 5, "label": "Pâtes" }))
+            .await
+            .unwrap();
+        let id = reminders
+            .list()
+            .iter()
+            .find(|item| item.title == "Dentiste")
+            .unwrap()
+            .id;
+        assert!(
+            ask(&lea, LIST, json!({}))
+                .await
+                .unwrap()
+                .contains("Dentiste")
+        );
+        for other in [&marie, &Who::Guest] {
+            let list = ask(other, LIST, json!({})).await.unwrap();
+            // Un minuteur est à toute la maison.
+            assert!(
+                !list.contains("Dentiste") && list.contains("Pâtes"),
+                "{list}"
+            );
+            ask(other, CHANGE, json!({ "id": id, "action": "cancel" }))
+                .await
+                .unwrap_err();
+        }
+        let post = |owner: &str, module: &str| Post {
+            owner: owner.to_owned(),
+            module: module.to_owned(),
+            source: "Courriel".to_owned(),
+            channel: "c".to_owned(),
+            title: "Résultat du médecin".to_owned(),
+            body: "privé".to_owned(),
+            buttons: vec![Button {
+                id: "b".to_owned(),
+                label: "Lire".to_owned(),
+            }],
+            ..Post::default()
+        };
+        reminders
+            .post(post("p1", "courriel@p1"), &Channel::default())
+            .unwrap();
+        reminders
+            .post(post("", "cameras"), &Channel::default())
+            .unwrap();
+        let look = |who: &Who| {
+            reminders.set_viewer(Viewer {
+                who: who.clone(),
+                names: BTreeMap::from([("p1".to_owned(), "Léa".to_owned())]),
+                closed: match who {
+                    Who::Guest => BTreeSet::from(["cameras".to_owned()]),
+                    _ => BTreeSet::new(),
+                },
+            });
+            let shown = reminders.shown();
+            let told: Vec<String> = shown.iter().map(Reminder::announcement).collect();
+            (shown.len(), format!("{shown:?}{told:?}"))
+        };
+        let (count, own) = look(&lea);
+        assert!(
+            count == 4 && own.matches("Résultat du médecin").count() == 4,
+            "{own}"
+        );
+        let (count, seen) = look(&marie);
+        // Celle des caméras, titre et phrase, et rien de Léa que son prénom.
+        assert!(count == 3 && seen.matches("médecin").count() == 2, "{seen}");
+        assert!(seen.contains("Pour Léa") && !seen.contains("Dentiste"));
+        let (count, seen) = look(&Who::Guest);
+        assert!(
+            count == 3 && !seen.contains("médecin") && !seen.contains("privé"),
+            "{seen}"
+        );
+        // Un invité n'écarte pas ce qu'il ne peut pas lire.
+        reminders.clear_done().unwrap();
+        assert_eq!(look(&lea).0, 4);
+        reminders.forget_owner("p1").unwrap();
+        assert!(!format!("{:?}", reminders.list()).contains("p1"));
     }
 }

@@ -5,6 +5,7 @@ import { conversations } from "/conversations.js";
 import { hardware } from "/hardware.js";
 import { journal } from "/journal.js";
 import { credentials } from "/credentials.js";
+import { gate, people, showRescue } from "/people.js";
 import { tasks } from "/tasks.js";
 
 translate(document.body);
@@ -28,12 +29,13 @@ const pages = {
   complements: { render: settings.online },
   modules: { render: settings.modules, alone: true },
   permissions: { render: settings.permissions },
-  identifiants: { render: (root) => { const stop = credentials(root); settings.accounts(root); return stop; } },
+  identifiants: { render: (root) => { const stop = credentials(root); if (settings.isAdmin()) settings.accounts(root); return stop; } },
   magasin: { render: settings.store, alone: true },
   notifications: { render: settings.notices },
-  taches: { render: (root) => { const stop = tasks(root); settings.taskTile(root); return stop; } },
+  taches: { render: (root) => { const stop = tasks(root); if (settings.isAdmin()) settings.taskTile(root); return stop; } },
   conversations: { render: conversations, alone: true },
   journal: { render: journal, alone: true },
+  profils: { render: people },
   position: { render: settings.position },
   heure: { render: settings.time },
   reseau: { render: settings.network },
@@ -70,10 +72,11 @@ function drawMenu() {
     box.replaceChildren(h("div", { class: "found", role: "status" }, found.length ? found : h("p", { class: "about" }, t("Aucun réglage ne correspond."))));
     return;
   }
+  const some = sections.filter((section) => shownIn(section).length);
   const count = sections.reduce((total, section) => total + shownIn(section).length, 0);
   const whole = small.matches || innerHeight > 190 + count * 40 + sections.length * 44;
   box.classList.toggle("whole", whole);
-  box.replaceChildren(...sections.map((section) => {
+  box.replaceChildren(...some.map((section) => {
     const shown = whole || unfolded === section.id;
     const list = h("div", { class: "pages", id: `section-${section.id}` }, shown && shownIn(section).map(link));
     const title = [drawing(section.icon), h("span", {}, section.title)];
@@ -96,7 +99,7 @@ function route() {
   const section = sectionOf(name);
   // Sur un téléphone, le menu est une page comme une autre.
   const asked = small.matches && (name === "menu" || name === "");
-  if (!section && !asked) { location.replace(small.matches ? "#/menu" : "#/modele"); return; }
+  if (!section && !asked) { location.replace(small.matches ? "#/menu" : `#/${shownIn(sections[0])[0].id}`); return; }
   leave();
   document.body.classList.toggle("menu-only", asked);
   const before = current;
@@ -138,13 +141,29 @@ function route() {
   }
 }
 
+/** Champs d'entrée selon ce que l'appareil attend ; `forgotten` : avec le code de secours. */
+let answers = () => ({}), forgotten = false;
+async function drawLogin() {
+  // Relu à chaque fois : le premier profil a pu être créé depuis.
+  const { profiles } = await import(`/lang.js?${Date.now()}`);
+  forgotten &&= profiles;
+  const [fields, read] = gate(profiles, forgotten);
+  answers = read;
+  $("#fields").replaceChildren(...fields);
+  $("#forgot").hidden = !profiles;
+  $("#forgot").textContent = forgotten ? t("Entrer avec mon NIP") : t("NIP oublié");
+  await fields[0].updateComplete;
+  fields[0].focus();
+}
+
 function showLogin() {
   open = false;
   leave();
   $("#shell").hidden = true;
   $("#save").hidden = true;
   $("#login").hidden = false;
-  $("#code").focus();
+  forgotten = false;
+  drawLogin().catch((error) => { $("#login-error").textContent = error.message; });
 }
 
 async function enter() {
@@ -175,15 +194,18 @@ $("#login form").addEventListener("submit", async (event) => {
   button.loading = true;
   $("#login-error").textContent = "";
   try {
-    await api("POST", "/api/login", { code: $("#code").value ?? "" });
-    $("#code").value = "";
+    const { rescue } = await api("POST", "/api/login", answers());
+    // Le code qui vient de servir en laisse un autre, à noter tout de suite.
+    if (rescue) { showRescue(rescue); location.hash = "#/profils"; }
+    $("#fields").replaceChildren();
     await enter();
   } catch (error) {
     $("#login-error").textContent = error.message;
-    $("#code").focus();
+    $("#fields wa-input")?.focus();
   } finally { button.loading = false; }
 });
 
+$("#forgot").addEventListener("click", () => { forgotten = !forgotten; $("#login-error").textContent = ""; drawLogin(); });
 $("#search").addEventListener("input", drawMenu);
 $("#search").addEventListener("keydown", (event) => {
   if (event.key === "Escape") { event.target.value = ""; drawMenu(); }
@@ -209,6 +231,9 @@ $("#apply").addEventListener("click", (event) => run(event.currentTarget, async 
 addEventListener("beforeunload", (event) => { if (settings.dirty()) event.preventDefault(); });
 $("#logout").addEventListener("click", async () => {
   await api("POST", "/api/logout").catch(() => {});
+  // Rien de cette personne ne doit rester dans la page.
+  settings.forget();
+  $("#page").replaceChildren();
   showLogin();
 });
 // AlbertOS est revenu, peut-être dans une autre version : tout recharger, sauf si des

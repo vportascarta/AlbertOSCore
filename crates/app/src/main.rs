@@ -14,8 +14,8 @@ use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
 use albertos::{
-    attach, bluetooth, media, notices, past, remote, screen, settings, sound, system, update,
-    works, zoom,
+    attach, bluetooth, media, notices, past, profile, remote, screen, settings, sound, system,
+    update, works, zoom,
 };
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
@@ -109,6 +109,7 @@ fn main() -> anyhow::Result<()> {
                 show_time(&window);
                 view.borrow_mut().set_rest(control.config().notify.rest);
                 view.borrow_mut().tick(&window);
+                profile::tick(&control, &view);
                 settings::refresh(&window, &control);
                 // Avant la recherche de version, qui peut redémarrer l'appareil.
                 if is_time(&mut modules_night, 3, 10) {
@@ -283,6 +284,7 @@ fn connect(
     });
     settings::connect(window, control);
     past::connect(window, control, &view);
+    profile::connect(window, control, commands, &view);
     notices::connect(window, control, commands);
     sound::connect(window, control, commands);
     media::connect(window, control);
@@ -291,6 +293,7 @@ fn connect(
         remote::follow(window, control);
     }
     let (weak, shown, control) = (window.as_weak(), Rc::clone(&view), control.clone());
+    let mut tiles = profile::Tiles::default();
     slint::spawn_local(async move {
         while let Some(event) = events.recv().await {
             let Some(window) = weak.upgrade() else {
@@ -304,6 +307,7 @@ fn connect(
             {
                 control.offered(module, source, widgets);
             }
+            let event = tiles.pass(&control, event);
             match event {
                 Event::Settings { .. } => {
                     settings::mirror(&window, &control);
@@ -321,7 +325,7 @@ fn connect(
                 }
                 _ => {}
             }
-            shown.borrow_mut().apply(&window, event);
+            tiles.show(&control, &window, &shown, event);
         }
     })
     .context(tr!("boucle d'événements indisponible"))?;

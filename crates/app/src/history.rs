@@ -66,12 +66,12 @@ impl History {
         Self { database }
     }
 
-    /// Garde une conversation ; sans aucune demande, elle est ignorée.
+    /// Garde une conversation d'`owner`, vide pour la maison ; sans aucune demande, elle est ignorée.
     ///
     /// # Errors
     ///
     /// Échoue si la base n'accepte plus d'écriture.
-    pub fn save(&self, items: Vec<Item>) -> Result<(), Error> {
+    pub fn save(&self, owner: &str, items: Vec<Item>) -> Result<(), Error> {
         let items: Vec<Item> = items.into_iter().filter_map(lighten).collect();
         let mut requests = items.iter().filter_map(|item| match item {
             Item::Request { text, .. } => Some(text),
@@ -99,16 +99,16 @@ impl History {
             words.push('\n');
             words.push_str(text);
         }
-        self.database.add_talk(&talk, &words, &content)
+        self.database.add_talk(owner, &talk, &words, &content)
     }
 
-    /// Conversations qui contiennent tous les mots de `text`, la plus récente d'abord.
+    /// Conversations d'`owner` qui contiennent tous les mots de `text`, la plus récente d'abord.
     ///
     /// # Errors
     ///
     /// Échoue si la base est illisible.
-    pub fn list(&self, text: &str) -> Result<Vec<Talk>, Error> {
-        self.database.talks(text)
+    pub fn list(&self, owner: &str, text: &str) -> Result<Vec<Talk>, Error> {
+        self.database.talks(owner, text)
     }
 
     /// Moment et contenu d'une conversation, si elle n'est pas effacée.
@@ -116,8 +116,8 @@ impl History {
     /// # Errors
     ///
     /// Échoue si la base est illisible.
-    pub fn read(&self, id: u64) -> Result<Option<(u64, Vec<Item>)>, Error> {
-        let Some((time, content)) = self.database.talk(id)? else {
+    pub fn read(&self, owner: &str, id: u64) -> Result<Option<(u64, Vec<Item>)>, Error> {
+        let Some((time, content)) = self.database.talk(owner, id)? else {
             return Ok(None);
         };
         let items = serde_json::from_str(&content)
@@ -130,17 +130,17 @@ impl History {
     /// # Errors
     ///
     /// Échoue si la base n'accepte plus d'écriture.
-    pub fn forget(&self, id: u64) -> Result<(), Error> {
-        self.database.forget_talk(id)
+    pub fn forget(&self, owner: &str, id: u64) -> Result<(), Error> {
+        self.database.forget_talk(owner, id)
     }
 
-    /// Efface toutes les conversations.
+    /// Efface toutes les conversations d'`owner`.
     ///
     /// # Errors
     ///
     /// Échoue si la base n'accepte plus d'écriture.
-    pub fn clear(&self) -> Result<(), Error> {
-        self.database.forget_talks()
+    pub fn clear(&self, owner: &str) -> Result<(), Error> {
+        self.database.forget_talks(owner)
     }
 }
 
@@ -197,8 +197,8 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let database = Database::open(&folder.path().join("history.db")).unwrap();
         let history = History::new(database);
-        history.save(vec![]).unwrap();
-        assert_eq!(history.list("").unwrap(), []);
+        history.save("", vec![]).unwrap();
+        assert_eq!(history.list("", "").unwrap(), []);
         let json = r#"[{"type":"image","title":"Porte","alt":"Un colis","data":"AAAA"},
             {"type":"actions","actions":[{"id":"a","label":"Ouvrir"}]}]"#;
         let cards = Item::Cards {
@@ -206,28 +206,37 @@ mod tests {
             widgets: albertos_core::widget::parse(json).unwrap(),
         };
         history
-            .save(vec![request("Qui est là ?"), cards, request("Merci")])
+            .save("", vec![request("Qui est là ?"), cards, request("Merci")])
             .unwrap();
-        history.save(vec![request("Bonjour")]).unwrap();
+        history.save("", vec![request("Bonjour")]).unwrap();
 
-        let list = history.list("").unwrap();
+        let list = history.list("", "").unwrap();
         let titles: Vec<&str> = list.iter().map(|talk| talk.title.as_str()).collect();
         assert_eq!(titles, ["Bonjour", "Qui est là ?"]);
         assert_eq!(list[1].requests, 2);
-        assert_eq!(history.list("colis PORTE").unwrap(), list[1..]);
+        assert_eq!(history.list("", "colis PORTE").unwrap(), list[1..]);
         let today = day(&clock::now());
-        assert_eq!(history.list(&today).unwrap().len(), 2);
-        assert_eq!(history.list("girafe").unwrap(), []);
+        assert_eq!(history.list("", &today).unwrap().len(), 2);
+        assert_eq!(history.list("", "girafe").unwrap(), []);
 
-        let (_, items) = history.read(list[1].id).unwrap().unwrap();
+        let (_, items) = history.read("", list[1].id).unwrap().unwrap();
         assert!(
             matches!(&items[1], Item::Cards { widgets, .. }
                 if matches!(widgets.as_slice(), [Widget::Text { body, .. }] if body == "Un colis")),
             "{items:?}"
         );
-        history.forget(list[1].id).unwrap();
-        assert!(history.read(list[1].id).unwrap().is_none());
-        history.clear().unwrap();
-        assert_eq!(history.list("").unwrap(), []);
+        // Un numéro deviné n'ouvre ni n'efface rien chez un autre.
+        history.save("p1", vec![request("À moi")]).unwrap();
+        let mine = history.list("p1", "").unwrap();
+        assert_eq!(mine.len(), 1);
+        assert_eq!(history.list("", "moi").unwrap(), []);
+        assert!(history.read("", mine[0].id).unwrap().is_none());
+        assert!(history.read("p1", list[0].id).unwrap().is_none());
+        history.forget("", mine[0].id).unwrap();
+        history.forget("", list[1].id).unwrap();
+        assert!(history.read("", list[1].id).unwrap().is_none());
+        history.clear("").unwrap();
+        assert_eq!(history.list("", "").unwrap(), []);
+        assert_eq!(history.list("p1", "").unwrap(), mine);
     }
 }

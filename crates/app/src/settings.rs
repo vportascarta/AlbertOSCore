@@ -14,7 +14,7 @@ use crate::control::Control;
 use crate::helper::Helper;
 use crate::system;
 use crate::view::choose;
-use crate::{forms, local, menu, notices, past, screen, sound, update, welcome, zoom};
+use crate::{forms, local, menu, notices, past, profile, screen, sound, update, welcome, zoom};
 use albertos_admin::Backend;
 use albertos_admin::device::{Facts, Request, Step};
 
@@ -25,6 +25,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
         let (window, control) = (window.as_weak(), control.clone());
         move |section| {
             if let Some(window) = window.upgrade() {
+                let section = allowed(&window, &control, section);
                 menu::place(&window, section);
                 fill(&window, &control, section);
                 forms::open(&window, &control, section);
@@ -35,7 +36,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
     logic.on_show_group({
         let control = control.clone();
         move |module, shown| {
-            let change = control.change(|config| {
+            let change = control.change_as(|config| {
                 choose(
                     &mut config.display,
                     &module,
@@ -50,7 +51,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
     logic.on_show_widget({
         let control = control.clone();
         move |module, key, shown| {
-            let change = control.change(|config| {
+            let change = control.change_as(|config| {
                 choose(
                     &mut config.display,
                     &module,
@@ -78,7 +79,22 @@ pub fn connect(window: &MainWindow, control: &Control) {
     fill(window, control, Section::Update);
     welcome::connect(window, control);
     // Après l'accueil, qui dit si l'image est complète : le menu en dépend.
-    menu::connect(window);
+    menu::connect(window, control);
+}
+
+/// La page demandée, ou la première qui est ouverte à qui est là.
+fn allowed(window: &MainWindow, control: &Control, section: Section) -> Section {
+    let who = control.who();
+    if profile::admits(section, &who) {
+        return section;
+    }
+    let state = window.global::<State>();
+    state.set_section(Section::Screen);
+    // Ouverte par la voix ou une notification : un profil la montrerait.
+    if !state.get_menu_open() {
+        window.global::<Logic>().invoke_open_profiles();
+    }
+    Section::Screen
 }
 
 /// Mises à jour, redémarrage et arrêt.
@@ -175,7 +191,7 @@ pub fn mirror(window: &MainWindow, control: &Control) {
     sound::show_volumes(window, control);
     local::show(window, control);
     welcome::show_language(window, control);
-    menu::show(window);
+    profile::show(window, control);
     zoom::choose_settings(window, control.config().display.settings_scale);
 }
 
@@ -229,6 +245,7 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
         | Section::Permissions
         | Section::Credentials
         | Section::Place
+        | Section::Profiles
         | Section::Store
         | Section::Tasks
         | Section::Talks

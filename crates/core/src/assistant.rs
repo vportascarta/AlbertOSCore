@@ -1,5 +1,5 @@
 use std::fmt;
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 use albertos_i18n::tr;
@@ -8,7 +8,8 @@ use tokio::sync::{mpsc, watch};
 use crate::attachment::{Attachment, Helpers, plain};
 use crate::config::Channel;
 use crate::conversation::{StepKind, Trace, describe_messages, describe_tools};
-use crate::journal::{Journal, Kind, Recorder};
+use crate::journal::{Journal, Kind};
+use crate::people::{People, Who, copy_for};
 use crate::provider::{Completion, LanguageModel, Message, ToolCall, ToolSpec};
 use crate::reminder::Post;
 use crate::tool::ToolProvider;
@@ -39,6 +40,10 @@ attention. Si un outil attend une confirmation à l'écran, dis-le.";
 /// Analyse d'une notification dont le canal n'a pas de consigne.
 const ANALYZE: &str = "Résume cette notification et dis si je dois faire quelque chose. Si elle \
 est sans intérêt pour moi, il n'y a rien à signaler.";
+/// Consigne donnée quand aucun profil n'est ouvert.
+const GUEST: &str = "Personne n'a ouvert son profil : tu n'as que les outils permis à tout le \
+monde. Si une demande en exige un que tu n'as pas, propose à la personne d'ouvrir son profil en \
+touchant le rond à gauche, sous ton visage.";
 /// Consigne ajoutée quand la notification a une image, comme l'alerte d'une caméra.
 const PICTURED: &str = " Une image l'accompagne, prise à ce moment : juge d'après elle, et dis ce \
 qu'on y voit d'utile. Si tu ne peux pas la voir, tu ne sais pas si l'alerte est sans intérêt : \
@@ -145,7 +150,9 @@ struct Inner {
     tools: Vec<Arc<dyn ToolProvider>>,
     history: Mutex<History>,
     events: mpsc::UnboundedSender<Event>,
-    recorder: Recorder,
+    journal: Journal,
+    /// Profils, pour savoir à qui il répond.
+    people: OnceLock<People>,
     /// Actions réussies dans la conversation, pour les faire entendre.
     acted: watch::Sender<u64>,
 }
@@ -160,6 +167,8 @@ pub struct Assistant {
     quiet: bool,
     /// Vrai si les outils sont permis.
     tools: bool,
+    /// Pour qui il travaille ; sinon, qui est devant l'écran.
+    who: Option<Who>,
 }
 
 impl fmt::Debug for Assistant {
@@ -220,11 +229,36 @@ impl Assistant {
                 tools,
                 history: Mutex::default(),
                 events,
-                recorder: journal.recorder("assistant", []),
+                journal: journal.clone(),
+                people: OnceLock::new(),
                 acted: watch::Sender::new(0),
             }),
             quiet: false,
             tools: true,
+            who: None,
+        }
+    }
+
+    /// Donne les profils de l'appareil ; à faire avant la première demande.
+    pub fn set_people(&self, people: People) {
+        // Un seul appareil, une seule liste : la première donnée reste.
+        drop(self.inner.people.set(people));
+    }
+
+    /// Pour qui il répond.
+    pub(crate) fn who(&self) -> Who {
+        let here = || self.inner.people.get().map_or(Who::Anyone, People::who);
+        self.who.clone().unwrap_or_else(here)
+    }
+
+    /// Le même, qui travaille en arrière-plan pour `owner`, même absent.
+    fn on_behalf(&self, owner: &str, tools: bool) -> Self {
+        let people = self.inner.people.get();
+        Self {
+            inner: Arc::clone(&self.inner),
+            quiet: true,
+            tools,
+            who: Some(people.map_or(Who::Anyone, |people| people.on_behalf(owner))),
         }
     }
 
@@ -371,13 +405,19 @@ impl Assistant {
         drop(self.inner.events.send(event));
     }
 
-    /// Fait `request` en arrière-plan ; rend ce qu'il faut signaler, s'il y a lieu.
+    /// Fait `request` en arrière-plan pour `owner` ; rend ce qu'il faut signaler, s'il y a lieu.
     ///
     /// # Errors
     ///
     /// Échoue si aucun LLM ne répond ou si le modèle n'aboutit pas.
-    pub async fn check(&self, request: &str, trace: &Trace) -> Result<Option<String>, Error> {
-        self.work(request, Vec::new(), true, trace).await
+    pub async fn check(
+        &self,
+        owner: &str,
+        request: &str,
+        trace: &Trace,
+    ) -> Result<Option<String>, Error> {
+        let quiet = self.on_behalf(owner, true);
+        quiet.work(request, Vec::new(), trace).await
     }
 
     /// Analyse une notification selon `channel` ; rend ce qu'il faut montrer, s'il y a lieu.
@@ -410,7 +450,9 @@ impl Assistant {
             plain(&post.title),
             plain(&post.body)
         );
-        self.work(&request, image.into_iter().collect(), channel.tools, trace)
+        let quiet = self.on_behalf(&post.owner, channel.tools);
+        quiet
+            .work(&request, image.into_iter().collect(), trace)
             .await
     }
 
@@ -418,16 +460,21 @@ impl Assistant {
         &self,
         request: &str,
         files: Vec<Attachment>,
-        tools: bool,
         trace: &Trace,
     ) -> Result<Option<String>, Error> {
-        let quiet = Self {
-            inner: Arc::clone(&self.inner),
-            quiet: true,
-            tools,
-        };
-        let answer = quiet.ask(request, files, trace, None).await?;
+        let answer = self.ask(request, files, trace, None).await?;
         Ok((!says_nothing(&answer.text)).then_some(answer.text))
+    }
+
+    /// Consignes d'une demande de `who`.
+    fn brief(&self, models: &Models, who: &Who) -> Message {
+        let place = match (self.quiet, who) {
+            (true, _) => BACKGROUND,
+            (false, Who::Guest) => GUEST,
+            _ => "",
+        };
+        let text = format!("{INSTRUCTIONS}\n{}\n{place}", models.instructions);
+        Message::System(text.trim().to_owned())
     }
 
     /// Répond à `text`, avec ses pièces jointes, et note chaque étape dans `trace`, en exécutant les outils que le modèle demande.
@@ -457,15 +504,9 @@ impl Assistant {
                 .read()
                 .unwrap_or_else(PoisonError::into_inner),
         );
-        let mut messages = vec![Message::System(
-            format!(
-                "{INSTRUCTIONS}\n{}\n{}",
-                models.instructions,
-                if self.quiet { BACKGROUND } else { "" }
-            )
-            .trim()
-            .to_owned(),
-        )];
+        // La même personne pendant toute la demande.
+        let who = self.who();
+        let mut messages = vec![self.brief(&models, &who)];
         messages.extend(self.recall());
         let mut pieces = Pieces::default();
         pieces.push(&mut messages, files);
@@ -477,7 +518,7 @@ impl Assistant {
         trace.request(text);
 
         // La liste reste la même pendant toute la demande, même si un module change.
-        let tools = self.tools();
+        let tools = self.tools(&who);
         let mut specs: Vec<ToolSpec> = tools.iter().map(|(_, spec)| spec.clone()).collect();
         // Sans voix, il n'y a pas de micro à rouvrir.
         if spoken.is_some() {
@@ -520,7 +561,7 @@ impl Assistant {
                     });
                     continue;
                 }
-                let (message, asks) = self.run(&tools, call, &mut images, trace).await;
+                let (message, asks) = self.run(&who, &tools, call, &mut images, trace).await;
                 messages.push(message);
                 blocked &= asks.is_some();
                 cards.extend(asks);
@@ -581,14 +622,14 @@ impl Assistant {
         }
     }
 
-    fn tools(&self) -> Vec<(Arc<dyn ToolProvider>, ToolSpec)> {
+    fn tools(&self, who: &Who) -> Vec<(Arc<dyn ToolProvider>, ToolSpec)> {
         self.inner
             .tools
             .iter()
             .filter(|provider| self.tools && (!self.quiet || provider.in_background()))
             .flat_map(|provider| {
                 provider
-                    .specs()
+                    .specs(who)
                     .into_iter()
                     .map(|spec| (Arc::clone(provider), spec))
             })
@@ -741,15 +782,22 @@ impl Assistant {
             ),
         };
         let duration = Some(start.elapsed());
-        self.inner
-            .recorder
-            .record(Kind::Model, &summary, &detail, result.is_err(), duration);
+        // Ce qu'une personne demande n'est pas à lire dans le journal de la maison.
+        let source = copy_for("assistant", self.who().id());
+        self.inner.journal.recorder(source, []).record(
+            Kind::Model,
+            &summary,
+            &detail,
+            result.is_err(),
+            duration,
+        );
     }
 
     /// Exécute un appel ; un échec est rendu au modèle, qui peut se corriger ou l'expliquer.
     /// Rend aussi les cartes d'un appel qui attend un toucher à l'écran.
     async fn run(
         &self,
+        who: &Who,
         tools: &[(Arc<dyn ToolProvider>, ToolSpec)],
         call: ToolCall,
         images: &mut Vec<Attachment>,
@@ -764,9 +812,9 @@ impl Assistant {
                 "arguments invalides : un objet JSON est attendu"
             ))),
             Some((provider, _)) if self.quiet => {
-                provider.call_unseen(&call.name, &call.arguments).await
+                provider.call_unseen(who, &call.name, &call.arguments).await
             }
-            Some((provider, _)) => provider.call(&call.name, &call.arguments).await,
+            Some((provider, _)) => provider.call(who, &call.name, &call.arguments).await,
             None => Err(Error::tool(tr!("outil inconnu : {name}", name = call.name))),
         };
         let acts = tools

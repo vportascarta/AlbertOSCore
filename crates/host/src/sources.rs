@@ -53,7 +53,7 @@ impl Provider for Modules {
         let running = self
             .status()
             .into_iter()
-            .filter(|status| status.state == State::Running);
+            .filter(|status| status.state == State::Running && self.is_open(&status.id));
         let shops = running.filter_map(|status| {
             let offer = status.manifest?.media.source?;
             Some(Shop {

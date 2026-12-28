@@ -9,6 +9,7 @@ use albertos_core::Event;
 use albertos_core::config::{Config, Consent, Display, Module, Secret, ToolMode};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
+use albertos_core::people::Who;
 use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::widget::Widget;
@@ -279,7 +280,7 @@ async fn play(
             return ask_source(modules, id, question, arguments).await;
         }
         let output = modules
-            .call(&format!("{id}__{tool}"), arguments)
+            .call(&Who::Anyone, &format!("{id}__{tool}"), arguments)
             .await
             .map_err(|error| {
                 anyhow::anyhow!(

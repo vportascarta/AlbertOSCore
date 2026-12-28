@@ -26,6 +26,7 @@ pub mod journal;
 pub mod media;
 pub mod menu;
 pub mod page;
+pub mod people;
 pub mod provider;
 pub mod reach;
 pub mod reminder;

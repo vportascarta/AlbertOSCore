@@ -16,7 +16,7 @@ use tokio::time::sleep;
 use crate::control::Control;
 
 /// Nom sous lequel la page de repos connaît la tuile.
-const TILE: &str = "albertos.taches";
+pub(crate) const TILE: &str = "albertos.taches";
 /// Lignes de la tuile.
 const ROWS: usize = 6;
 /// Écart entre deux regards sur un téléchargement.
@@ -76,14 +76,14 @@ pub fn ending(work: &Work) -> String {
 pub fn tile(control: &Control) -> Event {
     let mut items = Vec::new();
     if control.config().display.tasks {
-        let running = control.alarms().works().list().into_iter();
+        let running = control.alarms().works().shown().into_iter();
         let running = running.filter(|work| work.outcome.is_none());
         items.extend(running.map(|work| Step {
             time: tr!("En cours").to_owned(),
             detail: percent(&work),
             label: work.title,
         }));
-        let next = control.alarms().list().into_iter();
+        let next = control.alarms().shown().into_iter();
         let next = next.filter(|item| {
             item.state == State::Waiting && matches!(item.kind, Kind::Task | Kind::Reminder)
         });

@@ -82,12 +82,18 @@ async fn ring(session: &Session, reminders: &Reminders, settings: &impl Fn() -> 
             }
         }
         for item in ringing {
-            if said.insert(item.id) && settings.speak && aloud(&item) && !session.is_busy() {
-                note(session.read(&item.announcement()).await);
+            let (id, kind) = (item.id, item.kind);
+            if said.insert(id)
+                && settings.speak
+                && aloud(&item)
+                && !session.is_busy()
+                && let Some(shown) = reminders.seen(item)
+            {
+                note(session.read(&shown.announcement()).await);
             }
             // Un minuteur insiste ; le reste ne se dit qu'une fois.
-            if item.kind != Kind::Timer {
-                reminders.hush(item.id);
+            if kind != Kind::Timer {
+                reminders.hush(id);
             }
         }
         if timer && (known || !settings.sound) {
@@ -143,11 +149,13 @@ fn shown(job: &Job, trace: u64) -> Work {
     };
     match job {
         Job::Task(task) => Work {
+            owner: task.owner.clone(),
             title: task.title.clone(),
             reminder: task.id,
             ..about
         },
         Job::Analysis(post, _) => Work {
+            owner: post.owner.clone(),
             nature: Nature::Notice,
             title: tr!(
                 "{source} : {title}",
@@ -170,12 +178,16 @@ async fn work(session: &Session, reminders: &Reminders) {
             Job::Task(_) => Origin::Task,
             Job::Analysis(..) => Origin::Notice,
         };
-        let trace = session.journal().conversations().begin(origin);
+        let owner = match &job {
+            Job::Task(task) => &task.owner,
+            Job::Analysis(post, _) => &post.owner,
+        };
+        let trace = session.journal().conversations().begin(origin, owner);
         let assistant = session.assistant();
         let running = reminders.works().begin(shown(&job, trace.id()));
         let work = async {
             match &job {
-                Job::Task(task) => assistant.check(&task.body, &trace).await,
+                Job::Task(task) => assistant.check(&task.owner, &task.body, &trace).await,
                 Job::Analysis(post, channel) if channel.tools => {
                     assistant.analyze(post, channel, &trace).await
                 }

@@ -11,6 +11,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use albertos_core::Error;
+use albertos_core::config::PEOPLE;
+use albertos_core::people::{base_of, owner_of};
 use albertos_i18n::tr;
 use rusqlite::config::DbConfig;
 use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
@@ -93,10 +95,21 @@ impl Shelves {
         }
     }
 
+    /// Dossier de l'exemplaire `id` : celui de la maison, ou celui d'une personne, à côté.
+    fn place(&self, id: &str) -> PathBuf {
+        let (base, owner) = (base_of(id), owner_of(id));
+        match self.folder.parent() {
+            Some(root) if !owner.is_empty() => {
+                root.join(PEOPLE).join(owner).join("modules").join(base)
+            }
+            _ => self.folder.join(base),
+        }
+    }
+
     /// Base du module `id`, dans son dossier. L'appelant a vérifié la forme de `id` : ni
     /// barre, ni « .. ».
     fn file(&self, id: &str) -> PathBuf {
-        self.folder.join(id).join(DATABASE)
+        self.place(id).join(DATABASE)
     }
 
     /// Accès du module `id`, limité à `megabytes`. Rien n'est écrit avant son premier appel.
@@ -113,14 +126,14 @@ impl Shelves {
     /// Dossier de fichiers du module `id`, limité à `megabytes`.
     pub(crate) fn folder(&self, id: &str, megabytes: u32) -> Folder {
         let most = u64::from(megabytes.clamp(1, MOST)) * MEGABYTE;
-        Folder::new(self.folder.join(id), most)
+        Folder::new(self.place(id), most)
     }
 
     /// Place prise par le module `id`, base et fichiers, en octets.
     pub(crate) fn used(&self, id: &str) -> u64 {
         let size = |path: PathBuf| fs::metadata(path).map_or(0, |file| file.len());
         let base: u64 = companions(&self.file(id)).map(size).sum();
-        base + files::used(&self.folder.join(id))
+        base + files::used(&self.place(id))
     }
 
     /// Efface tout ce que le module `id` a gardé.
@@ -135,11 +148,11 @@ impl Shelves {
                 _ => {}
             }
         }
-        files::erase(&self.folder.join(id)).map_err(|error| {
+        files::erase(&self.place(id)).map_err(|error| {
             Error::tool(tr!("données du module non effacées")).with_source(error)
         })?;
         // Reste le dossier s'il contient encore les réglages.
-        drop(fs::remove_dir(self.folder.join(id)));
+        drop(fs::remove_dir(self.place(id)));
         Ok(())
     }
 }

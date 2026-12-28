@@ -11,6 +11,7 @@ mod device;
 mod gate;
 mod lists;
 mod modules;
+mod people;
 mod permissions;
 mod phone;
 mod place;
@@ -32,6 +33,8 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use crate::control::Control;
 use crate::view::glyph;
 use crate::{dates, shelf};
+
+pub(crate) use people::show_rescue;
 
 /// Ce que la personne vient de faire sur une ligne.
 #[derive(Debug, Clone)]
@@ -619,6 +622,15 @@ fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
     });
 }
 
+/// Oublie la page ouverte et ce qui y attendait : quelqu'un d'autre arrive.
+pub(crate) fn close(control: &Control) {
+    phone::close(control);
+    gate::forget();
+    people::forget();
+    credentials::forget();
+    OPEN.take();
+}
+
 /// Ouvre une page de réglages.
 pub fn open(window: &MainWindow, control: &Control, section: Section) {
     phone::close(control);
@@ -658,6 +670,10 @@ fn build(window: &MainWindow, control: &Control, section: Section) -> (Vec<Group
 }
 
 fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Group>, String) {
+    // Fermée depuis, elle ne montre plus rien à qui n'y a pas droit.
+    if !crate::profile::admits(section, &control.who()) {
+        return (Vec::new(), String::new());
+    }
     if let Some(page) = gate::page().or_else(|| phone::page(control)) {
         return page;
     }
@@ -670,13 +686,17 @@ fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Gro
         Section::Files => (device::files(control, &config, os), String::new()),
         Section::Online => (device::online(&config), String::new()),
         Section::Update => (device::source(&config), String::new()),
-        Section::Access => (device::access(&config, os), String::new()),
+        Section::Access => {
+            let locked = control.is_locked();
+            (device::access(&config, os, locked), String::new())
+        }
         Section::Tasks => (device::tasks(control), String::new()),
         Section::Journal => device::journal(control),
         Section::Hardware => (device::hardware(), String::new()),
         Section::Modules => modules::modules(window, control, &config),
         Section::Permissions => (permissions::page(control, &config), String::new()),
         Section::Credentials => credentials::page(control, &config),
+        Section::Profiles => people::page(control, &config),
         Section::Place => (place::page(&config), String::new()),
         Section::Store => modules::store(control, &config, os),
         _ => (Vec::new(), String::new()),

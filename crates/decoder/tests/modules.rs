@@ -13,6 +13,7 @@ use albertos_core::config::{Config, Module};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::media::{Kind, State as Progress};
+use albertos_core::people::Who;
 use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::voice::{Lane, Speaker};
@@ -129,23 +130,32 @@ async fn un_module_montre_une_image_et_ouvre_un_media() {
     timeout(Duration::from_secs(20), ready).await.unwrap();
 
     let url = format!("http://127.0.0.1:{port}/photo.jpg");
-    let image = modules.call("essai__image", &json!(url)).await.unwrap();
+    let image = modules
+        .call(&Who::Anyone, "essai__image", &json!(url))
+        .await
+        .unwrap();
     assert_eq!(image.summary, "true");
     // `media` ne donne pas `http`, et une autre adresse reste interdite.
-    modules.call("essai__http", &json!(url)).await.unwrap_err();
     modules
-        .call("essai__image", &json!("http://127.0.0.1:9/x"))
+        .call(&Who::Anyone, "essai__http", &json!(url))
+        .await
+        .unwrap_err();
+    modules
+        .call(&Who::Anyone, "essai__image", &json!("http://127.0.0.1:9/x"))
         .await
         .unwrap_err();
 
     // Une tâche que personne ne regarde n'ouvre rien à l'écran.
     let unseen = modules
-        .call_unseen("essai__ouvre", &json!(url))
+        .call_unseen(&Who::Anyone, "essai__ouvre", &json!(url))
         .await
         .unwrap_err();
     assert!(unseen.message().contains("si la personne le demande"));
     assert_eq!(player.now().front(), None);
-    let opened = modules.call("essai__ouvre", &json!(url)).await.unwrap();
+    let opened = modules
+        .call(&Who::Anyone, "essai__ouvre", &json!(url))
+        .await
+        .unwrap();
     assert_ne!(opened.summary, "");
     let mut watch = player.watch();
     let shown = watch.wait_for(|playing| {

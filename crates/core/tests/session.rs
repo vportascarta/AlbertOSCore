@@ -9,6 +9,7 @@ use albertos_core::conversation::{Conversations, Origin, Status, StepKind};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::media::Picture;
+use albertos_core::people::Who;
 use albertos_core::provider::{
     Completion, LanguageModel, Message, OnText, SpeechToText, TextToSpeech, ToolCall, ToolSpec,
     WakeWord,
@@ -59,7 +60,7 @@ impl LanguageModel for Script {
 }
 
 async fn ask(assistant: &Assistant, text: &str) -> Result<String, Error> {
-    let trace = Conversations::default().begin(Origin::Text);
+    let trace = Conversations::default().begin(Origin::Text, "");
     let answer = assistant.ask(text, Vec::new(), &trace, None).await;
     answer.map(|answer| answer.text)
 }
@@ -141,7 +142,7 @@ struct Guarded;
 
 #[async_trait]
 impl ToolProvider for Guarded {
-    fn specs(&self) -> Vec<ToolSpec> {
+    fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         let spec = |name: &str| ToolSpec {
             name: name.to_owned(),
             description: String::new(),
@@ -151,7 +152,12 @@ impl ToolProvider for Guarded {
         ["efface", "libre"].map(spec).into()
     }
 
-    async fn call(&self, name: &str, _arguments: &serde_json::Value) -> Result<ToolOutput, Error> {
+    async fn call(
+        &self,
+        _: &Who,
+        name: &str,
+        _arguments: &serde_json::Value,
+    ) -> Result<ToolOutput, Error> {
         let buttons = json!([{ "type": "actions", "actions": [
             { "id": "confirm", "label": "Oui" }, { "id": "cancel", "label": "Non" }] }]);
         let buttons = if name == "efface" {
@@ -181,7 +187,7 @@ async fn une_confirmation_arrete_le_modele() {
     let assistant = Assistant::new(script.clone(), tools, events, &Journal::default());
     let (voice, mut heard) = mpsc::unbounded_channel();
     for text in ["Efface.", "Oui."] {
-        let trace = Conversations::default().begin(Origin::Text);
+        let trace = Conversations::default().begin(Origin::Text, "");
         let answer = assistant
             .ask(text, Vec::new(), &trace, Some(&voice))
             .await
@@ -775,7 +781,7 @@ async fn une_notification_piegee_reste_une_donnee() {
         prompt: "Trie mes messages".to_owned(),
         ..config::Channel::default()
     };
-    let trace = Conversations::default().begin(Origin::Notice);
+    let trace = Conversations::default().begin(Origin::Notice, "");
     // « Rien », écrit autrement, compte aussi.
     assert_eq!(
         assistant.analyze(&post, &channel, &trace).await.unwrap(),
@@ -958,7 +964,7 @@ async fn une_piece_ne_sert_que_le_temps_de_la_question() {
     assistant.set_models(Arc::new(blind.clone()), None, "", helpers);
     let image = Attachment::image("cour.jpg", Arc::new(b"\xFF\xD8\xFFsecret".to_vec())).unwrap();
     assert_eq!(image.sort, Sort::Image);
-    let trace = journal.conversations().begin(Origin::Text);
+    let trace = journal.conversations().begin(Origin::Text, "");
     let asked = assistant.ask("Il y a une auto ?", vec![image], &trace, None);
     assert_eq!(asked.await.unwrap().text, "Oui, une auto.");
     let id = trace.id();
@@ -1020,6 +1026,7 @@ async fn une_alerte_de_camera_s_analyse_avec_son_image() {
     ));
     let jpeg = Arc::new(b"\xFF\xD8\xFFcour".to_vec());
     let alert = |id: &str| Post {
+        owner: String::new(),
         module: "albertos.camera".to_owned(),
         source: "Caméras".to_owned(),
         channel: "person".to_owned(),

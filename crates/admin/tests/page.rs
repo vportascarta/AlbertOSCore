@@ -6,12 +6,13 @@ use std::sync::{Arc, Mutex};
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
 use albertos_admin::pass::{Connect, Field, Passes, Stage, Task};
 use albertos_admin::store::Offered;
-use albertos_admin::{Backend, Identity, Place, Supply, new_code, serve};
+use albertos_admin::{Backend, Change, Identity, Place, Supply, new_code, serve};
 use albertos_core::Error;
 use albertos_core::attachment::Reads;
-use albertos_core::config::{Config, Position, Secret, Slot};
+use albertos_core::config::{Config, Module, Position, Secret, Slot};
 use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
+use albertos_core::people::{People, Who};
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
 use albertos_core::work::Work;
@@ -23,10 +24,65 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use wyoming::AudioFormat;
 
-struct Fake(Mutex<Config>, Journal, Passes, Mutex<String>);
+#[derive(Clone)]
+struct Fake(
+    Arc<Mutex<Config>>,
+    Journal,
+    Arc<Passes>,
+    Arc<Mutex<String>>,
+    People,
+    Who,
+);
+
+fn fake(config: Config, people: People) -> Arc<Fake> {
+    Arc::new(Fake(
+        Arc::new(Mutex::new(config)),
+        Journal::default(),
+        Arc::default(),
+        Arc::default(),
+        people,
+        Who::Anyone,
+    ))
+}
+
+fn nobody() -> People {
+    let folder = tempfile::tempdir().unwrap();
+    People::open(folder.path()).unwrap()
+}
 
 #[async_trait]
 impl Backend for Fake {
+    fn who(&self) -> Who {
+        self.5.clone()
+    }
+
+    fn seen_by(&self, who: Who) -> Arc<dyn Backend> {
+        let mut seen = self.clone();
+        seen.5 = who;
+        Arc::new(seen)
+    }
+
+    fn people(&self) -> &People {
+        &self.4
+    }
+
+    fn alter_people(&self, change: Change) -> Result<Option<String>, Error> {
+        match change {
+            Change::Add {
+                name,
+                pin,
+                color,
+                admin,
+            } => Ok(self.4.add(&name, pin.reveal(), color, admin)?.1),
+            Change::Pin { id, pin } => self.4.set_pin(&id, pin.reveal()).map(|()| None),
+            _ => Err(Error::config("pas dans cet essai")),
+        }
+    }
+
+    fn give_credential(&self, id: &str, owner: &str) -> Result<(), Error> {
+        Err(Error::tool(format!("{id} {owner}")))
+    }
+
     fn config(&self) -> Config {
         self.0.lock().unwrap().clone()
     }
@@ -85,7 +141,7 @@ impl Backend for Fake {
     }
 
     fn forget(&self) {
-        self.1.conversations().clear();
+        self.1.conversations().clear(self.5.id());
     }
 
     fn reminders(&self) -> Vec<Reminder> {
@@ -260,12 +316,7 @@ async fn open(backend: &Arc<Fake>) -> (Client, String) {
 async fn trop_d_essais_font_patienter() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
-    let backend = Arc::new(Fake(
-        Mutex::new(config),
-        Journal::default(),
-        Passes::default(),
-        Mutex::default(),
-    ));
+    let backend = fake(config, nobody());
     let (http, base) = open(&backend).await;
     let login = async |code: &str| {
         let request = http.post(format!("{base}/api/login"));
@@ -288,12 +339,7 @@ async fn trop_d_essais_font_patienter() {
 async fn un_code_qr_n_ouvre_que_sa_tache() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
-    let backend = Arc::new(Fake(
-        Mutex::new(config),
-        Journal::default(),
-        Passes::default(),
-        Mutex::default(),
-    ));
+    let backend = fake(config, nobody());
     let (http, base) = open(&backend).await;
     let task = Task {
         title: "Clé d'API".to_owned(),
@@ -342,12 +388,7 @@ async fn un_code_qr_n_ouvre_que_sa_tache() {
 async fn un_telephone_ouvre_le_compte_demande_et_lui_seul() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
-    let backend = Arc::new(Fake(
-        Mutex::new(config),
-        Journal::default(),
-        Passes::default(),
-        Mutex::default(),
-    ));
+    let backend = fake(config, nobody());
     let (http, base) = open(&backend).await;
     let asking = Asking {
         need: "mail".to_owned(),
@@ -394,12 +435,7 @@ async fn entree_lecture_et_enregistrement() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
     config.llm.api_key = Secret::new("cle-1234");
-    let backend = Arc::new(Fake(
-        Mutex::new(config),
-        Journal::default(),
-        Passes::default(),
-        Mutex::default(),
-    ));
+    let backend = fake(config, nobody());
     let (http, base) = open(&backend).await;
     // Sans chiffrement, on est renvoyé vers la bonne adresse.
     let plain = http
@@ -487,7 +523,7 @@ async fn entree_lecture_et_enregistrement() {
     };
     assert_eq!(journal("").await.len(), 2);
     assert_eq!(journal("?after=1").await[0]["summary"], "deux");
-    let trace = backend.journal().conversations().begin(Origin::Text);
+    let trace = backend.journal().conversations().begin(Origin::Text, "");
     trace.request("Bonjour");
     trace.hear(AudioFormat::MIC, &[0; 4]);
     trace.finish(None);
@@ -593,4 +629,135 @@ fn codes_differents() {
     let (first, second) = (new_code(), new_code());
     assert_eq!(first.reveal().len(), 8);
     assert_ne!(first, second);
+}
+
+/// Un code tant qu'il n'y a personne, puis un prénom et un NIP ; chacun ses routes.
+#[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "un seul parcours, du code au NIP oublié"
+)]
+async fn chacun_entre_avec_son_nip() {
+    let mut config = Config::default();
+    config.admin.code = Secret::new("ABCD2345");
+    config.modules = ["a.maison", "a.agenda", "a.agenda@x"]
+        .map(|id| (id.to_owned(), Module::default()))
+        .into();
+    let backend = fake(config, nobody());
+    let (http, base) = open(&backend).await;
+    let post = async |path: &str, cookie: &str, body: Value| {
+        let request = http.post(format!("{base}{path}"));
+        let request = request.header("cookie", cookie).json(&body);
+        request.send().await.unwrap()
+    };
+    let get = async |path: &str, cookie: &str| {
+        let request = http.get(format!("{base}{path}")).header("cookie", cookie);
+        request.send().await.unwrap()
+    };
+    let enter = async |body: Value| -> Result<String, (StatusCode, String)> {
+        let reply = post("/api/login", "", body).await;
+        if reply.status() == StatusCode::OK {
+            let cookie = reply.headers()["set-cookie"].to_str().unwrap();
+            return Ok(cookie.split(';').next().unwrap().to_owned());
+        }
+        let status = reply.status();
+        let body: Value = reply.json().await.unwrap();
+        Err((status, body["error"].as_str().unwrap().to_owned()))
+    };
+    let first = enter(json!({ "code": "abcd2345" })).await.unwrap();
+    let add = |name: &str, pin: &str, admin| json!({ "change": "add", "name": name, "pin": pin, "color": 1, "admin": admin });
+    // Le premier devient administrateur ; sa session continue, celle d'un autre se ferme.
+    let other = enter(json!({ "code": "ABCD2345" })).await.unwrap();
+    let made: Value = post("/api/people", &first, add("Léa", "482913", false))
+        .await
+        .json()
+        .await
+        .unwrap();
+    let rescue = made["rescue"].as_str().unwrap().to_owned();
+    assert_eq!(rescue.len(), 14);
+    assert_eq!(get("/api/config", &first).await.status(), StatusCode::OK);
+    assert_eq!(
+        get("/api/config", &other).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+    // Le code de l'appareil n'ouvre plus rien.
+    assert_eq!(
+        enter(json!({ "code": "ABCD2345" })).await.unwrap_err().0,
+        StatusCode::FORBIDDEN
+    );
+    post("/api/people", &first, add("Tom", "2580", false)).await;
+    let wrong = enter(json!({ "name": "Tom", "pin": "1379" }))
+        .await
+        .unwrap_err();
+    let unknown = enter(json!({ "name": "Zoé", "pin": "1379" }))
+        .await
+        .unwrap_err();
+    assert_eq!(wrong, unknown);
+    let tom = enter(json!({ "name": " tom ", "pin": "2580" }))
+        .await
+        .unwrap();
+    let me: Value = get("/api/people", &tom).await.json().await.unwrap();
+    assert_eq!(me["people"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        (&me["admin"], &me["people"][0]["name"]),
+        (&json!(false), &json!("Tom"))
+    );
+    for path in [
+        "/api/journal",
+        "/api/hardware",
+        "/api/store",
+        "/api/voice",
+        "/api/reads",
+    ] {
+        assert_eq!(
+            get(path, &tom).await.status(),
+            StatusCode::FORBIDDEN,
+            "{path}"
+        );
+        assert_ne!(
+            get(path, &first).await.status(),
+            StatusCode::FORBIDDEN,
+            "{path}"
+        );
+    }
+    let menu = get("/api/menu", &tom).await.text().await.unwrap();
+    assert!(menu.contains("identifiants") && !menu.contains("\"acces\""));
+    // Ni l'un ni l'autre ne voient l'exemplaire d'un troisième, et l'enregistrement le garde.
+    for cookie in [&tom, &first] {
+        let config: Value = get("/api/config", cookie).await.json().await.unwrap();
+        assert!(config["modules"].get("a.maison").is_some());
+        assert!(config["modules"].get("a.agenda@x").is_none());
+        let request = http.put(format!("{base}/api/config"));
+        let mut config = config;
+        config["language"] = json!("en");
+        config["llm"]["model"] = json!("m");
+        let request = request.header("cookie", cookie).json(&config);
+        let status = request.send().await.unwrap().status();
+        let now = backend.config();
+        assert!(now.modules.contains_key("a.agenda@x"));
+        // Ce qu'un membre change ailleurs est ignoré.
+        assert_eq!(now.language == "en", cookie == &first, "{status}");
+    }
+    // Changer un NIP ferme les autres sessions de la personne, pas celle-ci.
+    let elsewhere = enter(json!({ "name": "Tom", "pin": "2580" }))
+        .await
+        .unwrap();
+    let id = me["me"].as_str().unwrap();
+    let change = json!({ "change": "pin", "id": id, "pin": "9517" });
+    assert_eq!(
+        post("/api/people", &tom, change).await.status(),
+        StatusCode::OK
+    );
+    assert_eq!(get("/api/config", &tom).await.status(), StatusCode::OK);
+    assert_eq!(
+        get("/api/config", &elsewhere).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+    // NIP oublié : le code de secours en donne un autre, une seule fois.
+    let lost = json!({ "name": "Léa", "rescue": rescue, "pin": "735914" });
+    enter(lost.clone()).await.unwrap();
+    enter(lost).await.unwrap_err();
+    enter(json!({ "name": "Léa", "pin": "735914" }))
+        .await
+        .unwrap();
 }

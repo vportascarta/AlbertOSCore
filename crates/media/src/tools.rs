@@ -6,6 +6,7 @@
 use albertos_core::Error;
 use albertos_core::database::fold;
 use albertos_core::media::{Now, Order, Origin, State};
+use albertos_core::people::Who;
 use albertos_core::provider::ToolSpec;
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::widget::{Action, Tone, Widget};
@@ -256,7 +257,7 @@ fn choices(found: &[(Shop, Entry)], start: &str) -> ToolOutput {
 
 #[async_trait]
 impl ToolProvider for MediaTools {
-    fn specs(&self) -> Vec<ToolSpec> {
+    fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         let shops = self.0.shops();
         let names: Vec<&str> = shops.iter().map(|shop| shop.title.as_str()).collect();
         let source = json!({ "type": "string", "enum": names,
@@ -308,7 +309,7 @@ impl ToolProvider for MediaTools {
         false
     }
 
-    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+    async fn call(&self, _: &Who, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         match name {
             PLAY => self.play(arguments).await,
             FIND => self.find(arguments).await,

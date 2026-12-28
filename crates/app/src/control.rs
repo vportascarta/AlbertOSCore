@@ -1,5 +1,7 @@
 //! Applique la configuration à tous les services, au démarrage et à chaud.
 
+mod people;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
@@ -11,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, Share, WidgetName};
 use albertos_admin::pass::Passes;
 use albertos_admin::store::Offered;
-use albertos_admin::{Backend, Identity, Place, Supply};
+use albertos_admin::{Backend, Change as PersonChange, Identity, Place, Supply};
 use albertos_core::attachment::{Helpers, Reads};
 use albertos_core::clock;
 use albertos_core::config::{
@@ -21,6 +23,7 @@ use albertos_core::conversation::Conversations;
 use albertos_core::database::{Database, Search};
 use albertos_core::journal::Journal;
 use albertos_core::page::Pages;
+use albertos_core::people::{People, Who, base_of, owner_of};
 use albertos_core::provider::LanguageModel;
 use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::{Builtin, ToolProvider};
@@ -59,6 +62,8 @@ use crate::{
 
 struct Inner {
     folder: PathBuf,
+    /// Personnes de la maison, et celle qui est devant l'écran.
+    people: People,
     config: Mutex<Config>,
     /// Sérialise les enregistrements venus de plusieurs navigateurs.
     saving: Mutex<()>,
@@ -98,6 +103,8 @@ struct Inner {
 /// Les clones désignent les mêmes services.
 #[derive(Clone)]
 pub struct Control {
+    /// Pour qui il agit ; sinon, pour qui est devant l'écran.
+    who: Option<Who>,
     inner: Arc<Inner>,
 }
 
@@ -109,7 +116,28 @@ impl std::fmt::Debug for Control {
     }
 }
 
+fn open_vault(folder: &Path, events: &mpsc::UnboundedSender<Event>) -> Option<Vault> {
+    let vault = Vault::open(folder).map_err(|error| {
+        tracing::error!(%error, "{}", tr!("coffre des identifiants fermé"));
+        drop(events.send(Event::Failure(error.message().to_owned())));
+    });
+    vault.ok()
+}
+
+/// Illisibles, les profils n'ouvrent rien : l'écran reste en invité.
+fn open_people(folder: &Path, events: &mpsc::UnboundedSender<Event>) -> People {
+    People::open(folder).unwrap_or_else(|error| {
+        tracing::error!(%error, "{}", tr!("profils inaccessibles"));
+        drop(events.send(Event::Failure(error.message().to_owned())));
+        People::closed()
+    })
+}
+
 impl Control {
+    fn of(inner: Arc<Inner>) -> Self {
+        Self { who: None, inner }
+    }
+
     /// Prépare les services avec la configuration de `folder`.
     ///
     /// Une configuration illisible est mise de côté et signalée à l'écran : un
@@ -141,7 +169,9 @@ impl Control {
             Config::recover(folder)
         });
         set_language(Language::from_code(&config.language));
-        if config.admin.code.is_empty() {
+        let people = open_people(folder, &events);
+        // Avec des profils, chacun entre avec son NIP.
+        if config.admin.code.is_empty() && people.is_empty() {
             config.admin.code = albertos_admin::new_code();
             config.save(folder)?;
         }
@@ -160,16 +190,11 @@ impl Control {
             reminders.clone(),
         )?;
         // Sans son coffre, l'appareil sert encore à tout le reste.
-        let vault = Vault::open(folder).map_err(|error| {
-            tracing::error!(%error, "{}", tr!("coffre des identifiants fermé"));
-            drop(events.send(Event::Failure(error.message().to_owned())));
-        });
-        let vault = vault.ok();
+        let vault = open_vault(folder, &events);
         if let Some(vault) = &vault {
             modules.set_vault(vault.clone());
         }
-        let accounts = vault.as_ref();
-        let accounts = accounts.map(|vault| Accounts::new(vault.clone(), &config));
+        let accounts = vault.clone().map(|vault| Accounts::new(vault, &config));
         let accounts = accounts.transpose()?;
         if let Some(accounts) = &accounts {
             modules.set_accounts(accounts.clone());
@@ -190,6 +215,7 @@ impl Control {
             tools.push(Arc::new(Look(pieces.clone())));
         }
         let assistant = Assistant::new(model, tools, events.clone(), &journal);
+        assistant.set_people(people.clone());
         let session = Session::new(
             assistant.clone(),
             Voice::default(),
@@ -199,8 +225,10 @@ impl Control {
             &journal,
         );
         let control = Self {
+            who: None,
             inner: Arc::new(Inner {
                 folder: folder.to_owned(),
+                people,
                 config: Mutex::new(config.clone()),
                 saving: Mutex::default(),
                 assistant,
@@ -232,6 +260,7 @@ impl Control {
             tracing::error!(%error, "{}", tr!("réglage inutilisable"));
             control.emit(Event::Failure(error.message().to_owned()));
         }
+        control.look();
         Ok(control)
     }
 
@@ -243,7 +272,7 @@ impl Control {
             // Un modèle arrivé sert tout de suite.
             move |change| {
                 if let Some(inner) = weak.upgrade() {
-                    let control = Self { inner };
+                    let control = Self::of(inner);
                     local::announce(control.alarms(), change);
                     if let Err(error) = control.refresh_voice() {
                         control.report(&error);
@@ -255,7 +284,7 @@ impl Control {
             let weak = Weak::clone(&weak);
             move |module, permission, consent| {
                 if let Some(inner) = weak.upgrade() {
-                    let control = Self { inner };
+                    let control = Self::of(inner);
                     if let Err(error) = control.allow(module, permission, consent) {
                         control.report(&error);
                     }
@@ -266,8 +295,10 @@ impl Control {
             {
                 let weak = Weak::clone(&weak);
                 move || {
-                    let config = weak.upgrade().map(|inner| Self { inner }.config());
+                    let config = weak.upgrade().map(|inner| Self::of(inner).config());
                     let display = config.map_or_default(|config| config.display);
+                    let who = weak.upgrade().map(|inner| inner.people.who());
+                    let display = display.seen_by(&who.unwrap_or(Who::Guest));
                     let pages = display.home().into_owned();
                     pages.into_iter().map(|page| page.name).collect()
                 }
@@ -282,7 +313,7 @@ impl Control {
             let inner = weak
                 .upgrade()
                 .ok_or_else(|| Error::tool(tr!("L'appareil s'arrête")))?;
-            Self { inner }.set_volume(target, change)
+            Self::of(inner).set_volume(target, change)
         });
     }
 
@@ -340,13 +371,14 @@ impl Control {
             .set_models(main, fallback, &instructions, helpers);
         // Avant de prévenir l'écran, qui se redessine dans la nouvelle langue.
         set_language(Language::from_code(&config.language));
-        self.show(config);
         self.inner.audio.set_config(config.audio.clone());
         self.inner.session.set_voice(voice);
-        self.inner.modules.set_config(config);
+        self.give_modules(config);
         if let Some(accounts) = &self.inner.accounts {
             accounts.set_config(config);
         }
+        // En dernier : l'écran demande aux modules ce qui est permis.
+        self.show(config);
         Ok(())
     }
 
@@ -357,9 +389,7 @@ impl Control {
         Reader {
             decoder: self.inner.studio.decoder.clone(),
             ear: Box::new(move || {
-                let control = Self {
-                    inner: weak.upgrade()?,
-                };
+                let control = Self::of(weak.upgrade()?);
                 let config = control.config();
                 let here = control.inner.library.has(&config.local.speech);
                 let voice = control.voice(&config).ok()?;
@@ -400,7 +430,7 @@ impl Control {
             if inner.turn.load(Ordering::SeqCst) != turn {
                 return;
             }
-            let control = Self { inner };
+            let control = Self::of(inner);
             control.inner.modules.set_sight(sight);
             let mut reads = control.reads_now();
             if *reads != known {
@@ -424,10 +454,11 @@ impl Control {
         &self.inner.pieces
     }
 
-    /// Vrai si un code protège l'administration.
+    /// Vrai si un geste réservé doit demander le code d'administration. Avec des profils, c'est
+    /// le NIP qui a ouvert la page.
     #[must_use]
     pub fn is_locked(&self) -> bool {
-        !self.config().admin.code.is_empty()
+        self.inner.people.is_empty() && !self.config().admin.code.is_empty()
     }
 
     /// Accepte le code d'administration saisi à l'écran.
@@ -450,7 +481,7 @@ impl Control {
 
     /// Adresse de l'administration vue du réseau, et son code d'accès.
     ///
-    /// Le code est vide si la page est désactivée.
+    /// Le code est vide si la page est désactivée, ou si chacun y entre avec son NIP.
     #[must_use]
     pub fn access(&self) -> (String, String) {
         let admin = self.config().admin;
@@ -466,6 +497,12 @@ impl Control {
             format!("https://{host}:{}", address.port()),
             admin.code.reveal().to_owned(),
         )
+    }
+
+    /// Vrai si l'administration est ouverte : un téléphone peut alors la joindre.
+    #[must_use]
+    pub fn is_served(&self) -> bool {
+        self.config().admin.listen.parse::<SocketAddr>().is_ok()
     }
 
     /// Empreinte du certificat de l'administration, à comparer dans le navigateur.
@@ -502,13 +539,14 @@ impl Control {
     /// Échoue si la base n'accepte plus d'écriture.
     pub fn forget_talk(&self, id: u64) -> Result<(), Error> {
         let traces = self.inner.journal.conversations();
-        match self.inner.history.read(id) {
+        let owner = self.who().id().to_owned();
+        match self.inner.history.read(&owner, id) {
             Ok(Some((time, items))) => traces.forget(&followed(traces, time, &items)),
             Ok(None) => {}
             // Illisible, elle s'efface quand même.
             Err(error) => tracing::warn!(%error, "{}", tr!("traces de la conversation inconnues")),
         }
-        self.inner.history.forget(id)?;
+        self.inner.history.forget(&owner, id)?;
         // L'assistant ne doit pas citer ce que l'on vient d'effacer.
         self.inner.assistant.forget();
         Ok(())
@@ -534,15 +572,21 @@ impl Control {
         self.inner.assistant.abandon();
     }
 
-    /// Efface toutes les conversations : gardées, suivies par la page web, et celle dont
-    /// l'assistant se souvient.
+    /// Efface toutes les conversations de la personne : gardées, suivies par la page web, et
+    /// celle dont l'assistant se souvient.
     pub fn forget_talks(&self) {
-        if let Err(error) = self.inner.history.clear() {
+        self.forget_talks_of(self.who().id());
+    }
+
+    fn forget_talks_of(&self, owner: &str) {
+        if let Err(error) = self.inner.history.clear(owner) {
             self.report(&error);
         }
-        self.inner.journal.conversations().clear();
-        self.inner.reminders.works().clear();
-        self.inner.assistant.forget();
+        self.inner.journal.conversations().clear(owner);
+        self.inner.reminders.works().clear(owner);
+        if self.inner.people.who().id() == owner {
+            self.inner.assistant.forget();
+        }
     }
 
     /// Enregistre la réponse à une permission, et la fait suivre au module.
@@ -554,15 +598,21 @@ impl Control {
                 module.permissions.insert(name, consent);
             }
         })?;
-        self.inner.modules.set_config(&self.config());
+        self.give_modules(&self.config());
         Ok(())
     }
 
-    /// Identifiants de la maison qui répondraient à ce besoin.
-    pub(crate) fn fitting(&self, need: &Need) -> Vec<Credential> {
-        let vault = self.inner.vault.as_ref();
-        let found = vault.and_then(|vault| vault.fitting("", need).ok());
-        found.unwrap_or_default()
+    /// Identifiants qui répondraient à ce besoin du module `module` : ceux de la personne qu'il
+    /// sert, puis ceux de la maison.
+    pub(crate) fn fitting(&self, module: &str, need: &Need) -> Vec<Credential> {
+        let Some(vault) = &self.inner.vault else {
+            return Vec::new();
+        };
+        let mut owners = vec![owner_of(module), ""];
+        owners.dedup();
+        let lists = owners.into_iter();
+        let lists = lists.map(|owner| vault.fitting(owner, need).unwrap_or_default());
+        lists.flatten().collect()
     }
 
     /// Règle un canal de notification, dès son prochain envoi.
@@ -582,7 +632,7 @@ impl Control {
                 module.channels.insert(channel.to_owned(), settings);
             }
         })?;
-        self.inner.modules.set_config(&self.config());
+        self.give_modules(&self.config());
         Ok(())
     }
 
@@ -695,7 +745,7 @@ impl Control {
         self.show(&config);
         // Un module qui dessine doit reprendre ses images dans les nouvelles couleurs.
         if before.display.theme != config.display.theme {
-            self.inner.modules.set_config(&config);
+            self.give_modules(&config);
         }
         Ok(())
     }
@@ -715,7 +765,7 @@ impl Control {
             }
         })?;
         done?;
-        self.inner.modules.set_config(&self.config());
+        self.give_modules(&self.config());
         Ok(())
     }
 
@@ -778,7 +828,7 @@ impl Control {
                 settings.approved = digest;
             }
         })?;
-        self.inner.modules.set_config(&self.config());
+        self.give_modules(&self.config());
         Ok(true)
     }
 
@@ -801,7 +851,11 @@ impl Control {
             .conversations()
             .keep(config.display.history);
         if self.config().display.history && !config.display.history {
-            self.forget_talks();
+            // C'est toute la maison qui n'en garde plus.
+            self.forget_talks_of("");
+            for person in self.inner.people.list() {
+                self.forget_talks_of(&person.id);
+            }
         }
     }
 
@@ -820,7 +874,7 @@ impl Control {
         self.emit(Event::Settings {
             online: served.is_online(),
             voice: here || !config.stt.address.is_empty(),
-            display: config.display.clone(),
+            display: config.display.seen_by(&self.inner.people.who()),
         });
     }
 
@@ -908,6 +962,23 @@ impl Control {
 
 #[async_trait::async_trait]
 impl Backend for Control {
+    fn who(&self) -> Who {
+        let here = || self.inner.people.who();
+        self.who.clone().unwrap_or_else(here)
+    }
+
+    fn seen_by(&self, who: Who) -> Arc<dyn Backend> {
+        Arc::new(self.acting_for(who))
+    }
+
+    fn people(&self) -> &People {
+        &self.inner.people
+    }
+
+    fn alter_people(&self, change: PersonChange) -> Result<Option<String>, Error> {
+        self.alter(change)
+    }
+
     fn config(&self) -> Config {
         self.inner
             .config
@@ -922,7 +993,12 @@ impl Backend for Control {
             .saving
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        check_code(config.admin.code.reveal())?;
+        let before = self.config();
+        // Le premier administrateur a pris la place du code.
+        if self.inner.people.is_empty() {
+            check_code(config.admin.code.reveal())?;
+        }
+        people::restrict(&self.who(), &before, &config)?;
         let mut config = config;
         local::follow_language(&self.config(), &mut config);
         self.apply(&config)?;
@@ -937,7 +1013,7 @@ impl Backend for Control {
     }
 
     fn modules(&self) -> Vec<Status> {
-        self.inner.modules.status()
+        self.installed()
     }
 
     fn passes(&self) -> &Passes {
@@ -949,14 +1025,19 @@ impl Backend for Control {
     }
 
     fn device(&self) -> Device {
+        let who = self.who();
+        if !who.is_admin() {
+            // Le réseau et le système sont à qui règle l'appareil.
+            return Device {
+                version: system::version(),
+                widgets: self.offers(&who),
+                mode: system::mode(),
+                ..Device::default()
+            };
+        }
         Device {
             version: system::version(),
-            widgets: self
-                .inner
-                .widgets
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .clone(),
+            widgets: self.offers(&who),
             network: match system::mode() {
                 Mode::Os => system::network(),
                 Mode::App => Vec::new(),
@@ -992,7 +1073,7 @@ impl Backend for Control {
     }
 
     fn reminders(&self) -> Vec<Reminder> {
-        self.inner.reminders.list()
+        self.schedule()
     }
 
     fn reads(&self) -> BTreeMap<Slot, Reads> {
@@ -1024,25 +1105,32 @@ impl Backend for Control {
     }
 
     fn works(&self) -> Vec<Work> {
-        self.inner.reminders.works().list()
+        let who = self.who();
+        let mut works = self.inner.reminders.works().list();
+        works.retain(|work| who.sees(&work.owner));
+        works
     }
 
     fn stop_work(&self, id: u64) -> Result<(), Error> {
-        if self.inner.reminders.works().stop(id) {
+        let known = Backend::works(self).iter().any(|work| work.id == id);
+        if known && self.inner.reminders.works().stop(id) {
             return Ok(());
         }
         Err(Error::tool(tr!("Ce travail est déjà fini.")))
     }
 
     fn remind(&self, id: u64, action: Action) -> Result<(), Error> {
+        self.may_touch(id)?;
         self.inner.reminders.act(id, action).map(drop)
     }
 
     async fn install(&self, name: &str, content: &[u8]) -> Result<Installed, Error> {
+        self.need_admin()?;
         self.inner.modules.install(name, content).await
     }
 
     fn erase(&self, id: &str) -> Result<(), Error> {
+        self.may_rule(owner_of(id))?;
         self.inner.modules.erase(id)
     }
 
@@ -1053,6 +1141,7 @@ impl Backend for Control {
         gesture: Gesture,
         arguments: &Value,
     ) -> Result<Value, Error> {
+        self.may_rule(owner_of(id))?;
         let edited = self
             .inner
             .modules
@@ -1066,7 +1155,7 @@ impl Backend for Control {
                     None => drop(module.grants.remove(&key)),
                 }
             })?;
-            self.inner.modules.set_config(&self.config());
+            self.give_modules(&self.config());
         }
         Ok(edited.answer)
     }
@@ -1081,20 +1170,32 @@ impl Backend for Control {
     }
 
     async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {
+        self.need_admin()?;
         let content = store::fetch(&self.config().update.url, id).await?;
         self.inner.modules.install_expected(id, &content).await
     }
 
     fn credentials(&self) -> Vec<Credential> {
-        let found = self.inner.vault.as_ref().map(|vault| vault.list(""));
-        found.and_then(Result::ok).unwrap_or_default()
+        let Some(vault) = &self.inner.vault else {
+            return Vec::new();
+        };
+        let who = self.who();
+        let mut owners = who.reads().to_vec();
+        owners.dedup();
+        let lists = owners.into_iter().filter(|owner| who.rules(owner));
+        let lists = lists.map(|owner| vault.list(owner).unwrap_or_default());
+        lists.flatten().collect()
     }
 
     fn wanting(&self) -> Vec<Wanting> {
-        self.inner.modules.wanting()
+        let who = self.who();
+        let mut all = self.inner.modules.wanting();
+        all.retain(|one| who.rules(owner_of(&one.module)));
+        all
     }
 
     fn supply(&self, module: &str, need: &str, supply: Supply) -> Result<(), Error> {
+        self.may_rule(owner_of(module))?;
         let (label, content) = match supply {
             Supply::Known { id } => return self.inner.modules.lend(module, need, &id),
             Supply::New { label, content } => (label, content),
@@ -1118,7 +1219,11 @@ impl Backend for Control {
         ];
         let label = names.into_iter().find(|name| !name.is_empty());
         let label: String = label.unwrap_or_default().chars().take(60).collect();
-        let id = vault.add("", (need.kind, &need.service, &label), &content)?;
+        let id = vault.add(
+            owner_of(module),
+            (need.kind, &need.service, &label),
+            &content,
+        )?;
         let lent = self.inner.modules.lend(module, &need.name, &id);
         if lent.is_err() {
             // Personne ne s'en sert : il ne resterait que pour rien.
@@ -1128,6 +1233,7 @@ impl Backend for Control {
     }
 
     fn refuse(&self, module: &str, need: &str) -> Result<(), Error> {
+        self.may_rule(owner_of(module))?;
         self.inner.modules.refuse(module, need)
     }
 
@@ -1143,6 +1249,13 @@ impl Backend for Control {
             return Err(Error::tool(tr!("ce module n’attend plus cet identifiant")));
         }
         let need = wanting.map(|wanting| wanting.need);
+        let mut asking = asking;
+        asking.person = if asking.module.is_empty() {
+            self.own_credential(&asking.credential)?.owner
+        } else {
+            owner_of(&asking.module).to_owned()
+        };
+        self.may_rule(&asking.person)?;
         self.accounts()?
             .begin(asking, need.as_ref(), base, owner)
             .await
@@ -1154,11 +1267,20 @@ impl Backend for Control {
     }
 
     fn replace_credential(&self, id: &str, content: &Content) -> Result<(), Error> {
+        self.own_credential(id)?;
         let modules = &self.inner.modules;
         modules.alter(id, |vault| vault.replace(id, content))
     }
 
+    fn give_credential(&self, id: &str, owner: &str) -> Result<(), Error> {
+        self.own_credential(id)?;
+        self.may_rule(owner)?;
+        let modules = &self.inner.modules;
+        modules.alter(id, |vault| vault.give(id, owner))
+    }
+
     fn remove_credential(&self, id: &str) -> Result<(), Error> {
+        self.own_credential(id)?;
         if let Some(accounts) = &self.inner.accounts {
             tokio::spawn(accounts.revoke(id));
         }
@@ -1196,15 +1318,17 @@ impl Backend for Control {
     }
 
     fn uninstall(&self, id: &str) -> Result<(), Error> {
+        self.need_admin()?;
         self.inner.modules.remove(id)?;
         // Ce qu'il jouait s'arrête, et ce qu'on en gardait part avec lui.
         self.studio().player.leave(id);
         self.studio().catalog.shelf().forget(id);
         self.change(|config| {
-            config.modules.remove(id);
-            config.display.hidden.remove(id);
+            // Avec l'exemplaire de chacun.
+            config.modules.retain(|key, _| base_of(key) != id);
+            config.display.hidden.retain(|key, _| base_of(key) != id);
         })?;
-        self.inner.modules.set_config(&self.config());
+        self.give_modules(&self.config());
         Ok(())
     }
 }

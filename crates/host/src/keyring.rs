@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_core::Error;
 use albertos_core::config::{Channel, Secret};
+use albertos_core::people::owner_of;
 use albertos_core::reach::Reach;
 use albertos_core::reminder::{Button, Post, Reminders, wall};
 use albertos_core::vault::{Content, Credential, Kind, Need, Vault};
@@ -287,8 +288,13 @@ impl Needs {
         getrandom::fill(&mut token).map_err(|error| Refusal::Failed(error.to_string()))?;
         let token = crate::modules::digest(&token);
         // Un compte à qui il manque un droit repasse d'abord par la page du service.
-        let mut fitting = vault.fitting("", &need)?.into_iter();
-        let fitting = fitting.find(|known| known.covers(&need));
+        // Celui de la personne passe avant celui de la maison.
+        let owner = owner_of(module);
+        let mut fitting = vault.fitting(owner, &need)?;
+        if !owner.is_empty() {
+            fitting.extend(vault.fitting("", &need)?);
+        }
+        let fitting = fitting.into_iter().find(|known| known.covers(&need));
         let id = format!("{module}/{}", need.name);
         let mut buttons = Vec::new();
         if let Some(known) = &fitting {
@@ -306,6 +312,7 @@ impl Needs {
             label: tr!("Refuser").to_owned(),
         });
         let post = Post {
+            owner: owner.to_owned(),
             module: HOUSE.to_owned(),
             source: "AlbertOS".to_owned(),
             channel: CHANNEL.to_owned(),
@@ -348,7 +355,11 @@ impl Needs {
     }
 
     /// Lit un bouton touché : la demande, si elle attend encore, avec la réponse.
-    pub(crate) fn answer(&self, button: &str) -> Touch<(Wanting, Choice)> {
+    pub(crate) fn answer(
+        &self,
+        button: &str,
+        may: impl Fn(&str) -> bool,
+    ) -> Touch<(Wanting, Choice)> {
         let known = [USE, OPEN, REFUSE];
         let mut known = known
             .into_iter()
@@ -359,6 +370,9 @@ impl Needs {
         let open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
         let found = open.iter().find(|wanting| wanting.token == token).cloned();
         drop(open);
+        if found.as_ref().is_some_and(|wanting| !may(&wanting.module)) {
+            return Touch::Reserved;
+        }
         let answer = found.and_then(|wanting| {
             let choice = match kind {
                 USE => Choice::Use(wanting.fitting.clone()?),
@@ -388,6 +402,7 @@ impl Needs {
     /// Prévient que le compte `credential` est à reconnecter.
     pub(crate) fn tell_lost(&self, credential: &Credential) {
         let post = Post {
+            owner: credential.owner.clone(),
             module: HOUSE.to_owned(),
             source: "AlbertOS".to_owned(),
             channel: CHANNEL.to_owned(),

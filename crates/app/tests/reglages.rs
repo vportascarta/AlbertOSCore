@@ -32,7 +32,7 @@ use slint::{
 use tokio::sync::mpsc;
 
 /// Pages dessinées par l'écran ; les conversations ont la leur, à côté du visage.
-const SECTIONS: [Section; 25] = [
+const SECTIONS: [Section; 26] = [
     Section::Model,
     Section::Voice,
     Section::Talk,
@@ -51,6 +51,7 @@ const SECTIONS: [Section; 25] = [
     Section::Notices,
     Section::Tasks,
     Section::Journal,
+    Section::Profiles,
     Section::Place,
     Section::Time,
     Section::Network,
@@ -101,7 +102,7 @@ impl Bench {
         // Montre un appareil complet, quel que soit l'ordinateur.
         ui.global::<State>().set_os(true);
         ui.global::<State>().set_keyboard(true);
-        menu::show(&ui);
+        menu::show(&ui, &albertos_core::people::Who::Anyone);
         ui.show().unwrap();
         let bench = Self {
             window,
@@ -599,7 +600,11 @@ fn demandes(bench: &Bench, id: &str, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
     let modules = bench.control.modules();
     let call = |tool: &str, args: Value| {
         let name = format!("{}__{tool}", id.replace('.', "_"));
-        let done = tokio::runtime::Handle::current().block_on(modules.call(&name, &args));
+        let done = tokio::runtime::Handle::current().block_on(modules.call(
+            &albertos_core::people::Who::Anyone,
+            &name,
+            &args,
+        ));
         done.map(|done| done.summary)
     };
     let press = |label: &str| {

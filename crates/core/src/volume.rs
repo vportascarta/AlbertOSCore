@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use crate::Error;
 use crate::config::Audio;
+use crate::people::Who;
 use crate::provider::ToolSpec;
 use crate::tool::{ToolOutput, ToolProvider};
 
@@ -101,7 +102,7 @@ impl Volumes {
 
 #[async_trait]
 impl ToolProvider for Volumes {
-    fn specs(&self) -> Vec<ToolSpec> {
+    fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         if self.set.get().is_none() {
             return Vec::new();
         }
@@ -131,7 +132,7 @@ impl ToolProvider for Volumes {
         false
     }
 
-    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+    async fn call(&self, _: &Who, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         let set = match self.set.get() {
             Some(set) if name == SET => set,
             _ => return Err(Error::tool(tr!("outil inconnu : {name}", name))),
@@ -181,7 +182,10 @@ mod tests {
     #[tokio::test]
     async fn regle_les_volumes_a_la_voix() {
         let volumes = Volumes::default();
-        assert!(volumes.specs().is_empty(), "rien à régler sans appareil");
+        assert!(
+            volumes.specs(&Who::Anyone).is_empty(),
+            "rien à régler sans appareil"
+        );
         let audio = Arc::new(Mutex::new(Audio::default()));
         volumes.connect({
             let audio = Arc::clone(&audio);
@@ -212,7 +216,7 @@ mod tests {
                 100,
             ),
         ] {
-            let output = volumes.call(SET, &arguments).await.unwrap();
+            let output = volumes.call(&Who::Anyone, SET, &arguments).await.unwrap();
             assert_eq!(audio.lock().unwrap().volume(target), expected);
             assert!(output.summary.contains(&expected.to_string()));
         }
@@ -221,7 +225,13 @@ mod tests {
             json!({ "change": 0 }),
             json!({ "target": "four", "level": 1 }),
         ] {
-            assert!(volumes.call(SET, &wrong).await.unwrap_err().is_tool());
+            assert!(
+                volumes
+                    .call(&Who::Anyone, SET, &wrong)
+                    .await
+                    .unwrap_err()
+                    .is_tool()
+            );
         }
     }
 }

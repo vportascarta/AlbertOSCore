@@ -178,6 +178,12 @@ msgstr "This screen is too small for another display size."
 msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
 msgstr "This screen’s brightness cannot be set from here. On a monitor, turn on “DDC/CI” in its own menu, then come back to this page."
 
+msgid "Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."
+msgstr "Everyone can have their own pages, reminders, conversations and accounts, protected by a PIN. The first profile manages the device."
+
+msgid "Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."
+msgstr "Everyone signs in with their name and PIN, and sees only what is theirs."
+
 msgid "Changer"
 msgstr "Change"
 
@@ -205,6 +211,9 @@ msgstr "Find a speaker"
 msgid "Chiffres et symboles"
 msgstr "Numbers and symbols"
 
+msgid "Choisir quelqu’un d’autre"
+msgstr "Choose someone else"
+
 msgid "Choisir un Wi-Fi"
 msgstr "Choose a Wi-Fi network"
 
@@ -228,6 +237,9 @@ msgstr "QR code to {}"
 
 msgid "Code QR à photographier"
 msgstr "QR code to scan"
+
+msgid "Code de secours"
+msgstr "Recovery code"
 
 msgid "Code d’accès"
 msgstr "Access code"
@@ -267,6 +279,9 @@ msgstr "Disconnect"
 
 msgid "Couper le son"
 msgstr "Mute"
+
+msgid "Créer le premier profil"
+msgstr "Create the first profile"
 
 msgid "Dans 10 min"
 msgstr "In 10 min"
@@ -318,6 +333,9 @@ msgstr "Clear: {}"
 
 msgid "Effacer la recherche"
 msgstr "Clear search"
+
+msgid "Effacer le dernier chiffre"
+msgstr "Delete the last digit"
 
 msgid "Effacer les derniers écoutés"
 msgstr "Clear recently played"
@@ -393,6 +411,9 @@ msgstr "Favorites"
 
 msgid "Fermer"
 msgstr "Close"
+
+msgid "Fermer mon profil"
+msgstr "Close my profile"
 
 msgid "Fermer sans changer"
 msgstr "Close without changing"
@@ -598,6 +619,9 @@ msgstr "Music"
 msgid "Média"
 msgstr "Media"
 
+msgid "NIP oublié"
+msgstr "Forgot PIN"
+
 msgid "Ne pas déranger"
 msgstr "Do not disturb"
 
@@ -651,6 +675,12 @@ msgstr "Open the store"
 
 msgid "Ouvrir les notifications"
 msgstr "Open notifications"
+
+msgid "Ouvrir un profil"
+msgstr "Open a profile"
+
+msgid "Ouvrir un profil pour voir plus"
+msgstr "Open a profile to see more"
 
 msgid "Page"
 msgstr "Page"
@@ -712,6 +742,12 @@ msgstr "To turn it back on, press its button."
 msgid "Problème"
 msgstr "Problem"
 
+msgid "Profil de {} ouvert"
+msgstr "{}’s profile is open"
+
+msgid "Profils"
+msgstr "Profiles"
+
 msgid "Protégé"
 msgstr "Secured"
 
@@ -723,6 +759,9 @@ msgstr "Ready"
 
 msgid "Quand elles arrivent"
 msgstr "When they arrive"
+
+msgid "Qui est là ?"
+msgstr "Who is there?"
 
 msgid "Quitter le plein écran"
 msgstr "Exit full screen"
@@ -1036,6 +1075,17 @@ msgstr "Widgets"
 msgid "espace"
 msgstr "space"
 
+msgid "{n} chiffre tapé"
+msgid_plural "{n} chiffres tapés"
+msgstr[0] "{n} digit typed"
+msgstr[1] "{n} digits typed"
+
+msgid "{} : pour moi seulement. La montrer à toute la maison"
+msgstr "{}: only for me. Show it to the whole home"
+
+msgid "{} : pour toute la maison. La garder pour moi"
+msgstr "{}: for the whole home. Keep it for me"
+
 msgid "{} h {}"
 msgstr "{}:{}"
 
@@ -1065,6 +1115,9 @@ msgstr "Write"
 
 msgid "Écrire une demande"
 msgstr "Write a request"
+
+msgid "Écris le code de secours noté à la création du premier profil. Tu choisiras ensuite un nouveau NIP."
+msgstr "Type the recovery code written down when the first profile was created. You will then choose a new PIN."
 
 msgid "Équilibre"
 msgstr "Balance"

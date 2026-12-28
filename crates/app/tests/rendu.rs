@@ -453,6 +453,7 @@ fn notifications(bench: &Bench) {
     let state = bench.ui.global::<State>();
     let now = reminder::wall();
     let item = |id, kind, title: &str, body: &str, due: u64, progress| Reminder {
+        owner: String::new(),
         picture: None,
         buttons: Vec::new(),
         id,
@@ -703,7 +704,7 @@ fn historique(bench: &Bench) {
     // Ce que la page d'administration suit de chaque demande.
     let followed = control.journal().conversations();
     let ask = |text: &str| {
-        let trace = followed.begin(Origin::Text);
+        let trace = followed.begin(Origin::Text, "");
         trace.request(text);
         let id = trace.id();
         trace.finish(None);
@@ -739,7 +740,7 @@ fn historique(bench: &Bench) {
             reply("Un peu de neige."),
         ],
     ] {
-        control.history().save(items).unwrap();
+        control.history().save("", items).unwrap();
     }
     logic.invoke_open_history();
     assert_eq!(state.get_page(), Page::History);
@@ -776,6 +777,10 @@ fn historique(bench: &Bench) {
 
 /// Pendant « ne pas déranger », rien ne s'affiche et l'écran s'éteint ; un toucher le
 /// réveille sans atteindre ce qu'il y a dessous.
+#[expect(
+    clippy::too_many_lines,
+    reason = "un seul parcours, du silence au réveil"
+)]
 fn repos(bench: &Bench) {
     let state = bench.ui.global::<State>();
     let view = &bench.view;
@@ -805,6 +810,7 @@ fn repos(bench: &Bench) {
         view.borrow_mut().tick(&bench.ui);
     };
     let timer = Reminder {
+        owner: String::new(),
         picture: None,
         buttons: Vec::new(),
         id: 7,

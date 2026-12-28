@@ -5,6 +5,12 @@ import { list } from "/lists.js";
 import { advanced, api, drawing, empty, every, fold, group, h, icon, line, rows, say, start, t, tn, when } from "/ui.js";
 
 let saved = null, draft = null, installed = [], known = [];
+// Qui s'en sert : son numéro, vide avec le code de l'écran, et les personnes qu'il peut voir.
+let person = { me: "", admin: true, people: [] };
+export const me = () => person.me;
+export const isAdmin = () => person.admin;
+/** Un exemplaire à quelqu'un se nomme « module@personne ». */
+const ownerOf = (id) => id.split("@")[1] ?? "", baseOf = (id) => id.split("@")[0];
 let notify = () => {};
 // Vrai dans l'image complète, faux pour le programme lancé sur un ordinateur.
 let os = true;
@@ -13,9 +19,13 @@ export const isOs = () => os;
 export const watch = (listener) => { notify = listener; };
 export const dirty = () => JSON.stringify(saved) !== JSON.stringify(draft);
 export function discard() { draft = structuredClone(saved); notify(false); }
+export function forget() { saved = draft = null; installed = []; notify(false); }
 
 export async function load() {
-  const [config, modules, now, permissions] = await Promise.all([api("GET", "/api/config"), api("GET", "/api/modules"), api("GET", "/api/device"), api("GET", "/api/permissions")]);
+  const [who, config, modules, now, permissions] = await Promise.all([api("GET", "/api/people"), api("GET", "/api/config"), api("GET", "/api/modules"), api("GET", "/api/device"), api("GET", "/api/permissions")]);
+  // Le brouillon d'une personne ne passe pas à la suivante, sauf au premier profil, créé ici.
+  if (person.me && person.me !== who.me) forget();
+  person = who;
   known = permissions;
   os = now.mode === "os";
   installed = modules;
@@ -85,6 +95,7 @@ function complete(config) {
     const entry = (config.modules[id] ??= { enabled: false, approved: "", hosts: (manifest?.hosts ?? []).map(({ host }) => host), settings: {}, tools: {}, channels: {} });
     entry.channels ??= {};
     entry.permissions ??= {};
+    entry.guest_tools ??= {};
     entry.storage ??= STORAGE;
     for (const setting of manifest?.settings ?? []) {
       entry.settings[setting.key] ??= setting.kind === "secret" ? { set: false } : setting.default;
@@ -107,17 +118,17 @@ const MINUTES = { read: (value) => String(value ?? ""), write: (text) => Math.ro
 const LIST = { read: (value) => (value ?? []).join(", "), write: (text) => text.split(",").map((item) => item.trim()).filter(Boolean) };
 const TEXT = { read: (value) => value ?? "", write: (text) => text };
 
-function field(path, label, props = {}, format = TEXT) {
-  const { tag = "wa-input", onchange, ...rest } = props;
+export function field(path, label, props = {}, format = TEXT) {
+  const { tag = "wa-input", onchange, options = [], ...rest } = props;
   return h(tag, {
     label, ...rest, value: format.read(get(path)),
     oninput: (event) => set(path, format.write(event.target.value ?? "")),
     // Les espaces d'un copier-coller ne servent jamais ici.
     onchange: (event) => { if (typeof get(path) === "string") { event.target.value = get(path).trim(); set(path, get(path).trim()); } onchange?.(); },
-  });
+  }, options.map(([value, text]) => h("wa-option", { value }, text)));
 }
 
-function choice(label, value, options, change, props = {}) {
+export function choice(label, value, options, change, props = {}) {
   return h("wa-select", { label, ...props, value, onchange: (event) => change(event.target.value) },
     options.map(([key, text]) => h("wa-option", { value: key }, text)));
 }
@@ -543,6 +554,7 @@ const STATES = {
   waiting: ["warning", t("À autoriser")],
   running: ["success", t("En marche")],
   failed: ["danger", t("En panne")],
+  "per-person": ["success", t("Un pour chacun")],
 };
 
 const MODES = [["free", t("Libre")], ["ask", t("Demander à l’écran")], ["off", t("Désactivé")]];
@@ -578,12 +590,19 @@ function permission({ id, uses }, wish, label, about) {
   return h("wa-switch", { checked: answer !== null && answer !== "denied", hint, onchange: (event) => put(event.target.checked ? "granted" : "denied") }, label);
 }
 
+/** Vrai si ce fichier est autorisé : l'accord est donné une fois, pour tous les exemplaires. */
+function isAllowed({ id, digest }) {
+  const base = draft.modules[baseOf(id)];
+  return Boolean(base?.enabled && base.approved === digest && draft.modules[id]?.enabled);
+}
+const nameOf = ({ id, manifest }) => (ownerOf(id) && manifest ? t("{name}, le tien", manifest) : manifest?.name ?? id);
+
 /** Chaque permission, et les modules autorisés qui la demandent. */
 export function permissions(root) {
-  const allowed = installed.filter(({ id, digest }) => { const entry = draft.modules[id]; return entry?.enabled && entry.approved === digest; });
+  const allowed = installed.filter((module) => (person.admin || ownerOf(module.id)) && isAllowed(module));
   const groups = known.map(({ name, title, about }) => {
     const asking = allowed.filter(({ manifest }) => wishOf(manifest, name));
-    return asking.length > 0 && group(title, about, asking.map((module) => permission(module, wishOf(module.manifest, name), module.manifest.name)));
+    return asking.length > 0 && group(title, about, asking.map((module) => permission(module, wishOf(module.manifest, name), nameOf(module))));
   }).filter(Boolean);
   if (groups.length) root.append(...groups);
   else root.append(empty("puzzle-piece", t("Aucune permission"), t("Les modules que tu autorises et ce qu’ils demandent apparaîtront ici.")));
@@ -706,16 +725,70 @@ function wishes(manifest, entry) {
 }
 
 /** Situation d'un module, tant que son accord n'est pas enregistré. */
-function situation({ id, state, digest }) {
-  const entry = get(["modules", id]);
-  const enabled = entry.enabled && entry.approved === digest;
+function situation(module) {
+  const { id, state } = module, enabled = isAllowed(module);
+  if (ownerOf(id) && !enabled && state === "waiting") return ["neutral", t("Désactivé")];
   return enabled && state === "waiting" ? ["brand", t("À enregistrer")] : STATES[state];
 }
 const dot = ([tone, text]) => h("span", { class: `state ${tone}` }, text);
 
+/** Avoir son propre exemplaire d'un module, ou l'éteindre. */
+function take(id, draw) {
+  const own = `${baseOf(id)}@${person.me}`;
+  return h("wa-switch", { checked: Boolean(draft.modules[own]?.enabled), hint: t("Tu as le tien, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."), onchange: (event) => {
+    const on = event.target.checked;
+    // Jamais pris, il ne laisse aucune trace s'il ne l'est finalement pas.
+    if (!on && !saved.modules[own]) { delete draft.modules[own]; notify(dirty()); } else set(["modules", own], { guest: false, settings: {}, tools: {}, channels: {}, ...draft.modules[own], enabled: on });
+    draw();
+  } }, t("M’en servir"));
+}
+
+/** Qui se sert d'un module de la maison ; rien tant qu'il n'y a pas de profil. */
+function sharing(id, { scope, tools }, draw) {
+  if (!person.people.length) return null;
+  const at = ["modules", id], entry = get(at), house = scope.includes("house");
+  const members = person.people.filter(({ admin }) => !admin), everyone = members.map((one) => one.id);
+  const review = house && entry.guest == null;
+  const rows = [
+    house && h("wa-switch", { checked: entry.guest !== false, hint: t("Par n’importe qui devant l’écran : ses outils, ses widgets, ses boutons et ses notifications."), onchange: (event) => { set([...at, "guest"], event.target.checked); draw(); } }, t("Utilisable sans profil")),
+    review && line(dot(["warning", t("À revoir")]), t("Installé avant les profils, il est resté ouvert à tous."), h("wa-button", { size: "s", appearance: "outlined", onclick: () => { set([...at, "guest"], true); draw(); } }, t("Le laisser ouvert"))),
+    ...(house && entry.guest === true ? tools.map((tool) => h("wa-switch", { checked: entry.guest_tools[tool.name] ?? !tool.private, hint: tool.private ? t("Le module le déconseille.") : undefined, onchange: (event) => set([...at, "guest_tools"], { ...entry.guest_tools, [tool.name]: event.target.checked }) }, t("Sans profil : {tool}", { tool: tool.title || tool.name }))) : []),
+    ...members.map((one) => h("wa-switch", { checked: !entry.members || entry.members.includes(one.id), onchange: (event) => {
+      const chosen = (get([...at, "members"]) ?? everyone).filter((other) => other !== one.id);
+      if (event.target.checked) chosen.push(one.id);
+      // Permis à tous, il l'est aussi à qui arrivera plus tard.
+      if (everyone.every((other) => chosen.includes(other))) { delete get(at).members; notify(dirty()); } else set([...at, "members"], chosen.sort());
+    } }, one.name)),
+    scope.includes("user") && person.me && take(id, draw),
+  ].filter(Boolean);
+  return rows.length > 0 && group(t("Qui s’en sert"), t("Un administrateur peut toujours s’en servir."), rows);
+}
+
+/** Page d'un module pour qui ne règle que le sien. */
+function ownDetail(module, erase) {
+  const { id, state, error, manifest, used } = module;
+  return live(h("div", { class: "groups" }), (draw) => {
+    if (!manifest) return [group(id, null, line(t("Version inconnue"), null, dot(situation(module))))];
+    const { settings, tools, lists, channels, permissions: asked } = manifest;
+    const head = group(nameOf(module), manifest.description, line(t("Version {version}", manifest), null, dot(situation(module))),
+      error && caution("circle-exclamation", error),
+      manifest.scope.includes("user") ? take(id, draw) : caution("lock", t("Il sert à toute la maison : un administrateur le règle.")));
+    if (!ownerOf(id) || !isAllowed(module)) return [head];
+    const own = settings.filter((item) => !tools.some(({ name }) => name === item.tool));
+    return [head,
+      own.length > 0 && group(t("Réglages"), null, own.map((item) => setting(id, item, settings, draw))),
+      ...(state === "running" ? lists.map((item) => group(item.title, item.hint, list(id, item))) : []),
+      tools.length > 0 && group(t("Outils"), t("Quand l’assistant les utilise."), tools.map((item) => tool(id, item, settings, draw))),
+      channels.length > 0 && group(t("Notifications"), t("Ce qu’il advient de chacune."), channels.map((item) => channel(id, item, draw))),
+      asked.length > 0 && group(t("Permissions"), t("Ce qu’il peut faire. Tu peux changer d’avis à tout moment."), asked.map((wish) => { const { title, about } = known.find(({ name }) => name === wish.name); return permission(module, wish, title, about); })),
+      keeps(manifest) && storage(id, nameOf(module), used, erase)];
+  });
+}
+
 /** Page d'un module. `next` : fiche plus récente du magasin, à installer par `install`. */
 function detail(module, next, offer, { remove, erase, install }) {
   const { id, state, error, manifest, digest, used, contract } = module;
+  if (ownerOf(id) || !person.admin) return ownDetail(module, erase);
   const at = ["modules", id];
   const { settings = [], tools = [], hosts: asked = [], channels = [], lists = [] } = manifest ?? {};
   const name = manifest?.name ?? next?.name ?? id;
@@ -747,7 +820,7 @@ function detail(module, next, offer, { remove, erase, install }) {
       changed && (used ? t("Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
       wishes(manifest, entry), h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: approve }, start("check"), changed ? t("Accepter cette version") : t("Autoriser ce module")))), head, ...presented(offer)];
     const own = settings.filter((item) => !tools.some(({ name: tool }) => tool === item.tool));
-    return [head,
+    return [head, sharing(id, manifest, draw),
       own.length > 0 && group(t("Réglages"), null, own.map((item) => setting(id, item, settings, draw))),
       // Une liste se règle dans un module en marche, et s'enregistre d'elle-même.
       ...(state === "running" ? lists.map((item) => group(item.title, item.hint, list(id, item))) : []),
@@ -849,22 +922,25 @@ export function modules(root, { argument }) {
   };
   const draw = () => {
     if (!installed.length) {
-      root.replaceChildren(empty("puzzle-piece", t("Aucun module"), t("Un module ajoute des outils à l’assistant et des widgets à l’écran."), h("wa-button", { variant: "brand", href: "#/magasin" }, t("Ouvrir le magasin"))));
+      root.replaceChildren(empty("puzzle-piece", t("Aucun module"), t("Un module ajoute des outils à l’assistant et des widgets à l’écran."), person.admin && h("wa-button", { variant: "brand", href: "#/magasin" }, t("Ouvrir le magasin"))));
       return;
     }
     const decoded = decodeURIComponent(chosen || "");
+    // Pour un membre, le sien plutôt que celui dont il vient.
+    const mine = (id) => installed.some((module) => module.id === `${id}@${person.me}`);
+    const listed = installed.filter(({ id }) => person.admin || ownerOf(id) || !mine(id));
     // Sur un grand écran, le premier s'ouvre de lui-même.
-    const shown = installed.find(({ id }) => id === decoded) ?? installed[0];
+    const shown = listed.find(({ id }) => id === decoded) ?? listed.find(({ id }) => baseOf(id) === baseOf(decoded)) ?? listed[0];
     const update = newer(offered);
-    side.replaceChildren(h("div", { class: "sheet" }, installed.map((module) => h("a", { class: "line pick", href: `#/modules/${encodeURIComponent(module.id)}`, "aria-current": module === shown ? "true" : undefined },
-      badge(module), h("div", { class: "line-text" }, h("div", { class: "line-label" }, module.manifest?.name ?? module.id),
+    side.replaceChildren(h("div", { class: "sheet" }, listed.map((module) => h("a", { class: "line pick", href: `#/modules/${encodeURIComponent(module.id)}`, "aria-current": module === shown ? "true" : undefined },
+      badge(module), h("div", { class: "line-text" }, h("div", { class: "line-label" }, nameOf(module)),
         h("div", { class: "about" }, update(module) ? t("Version {version} disponible", update(module)) : module.manifest?.version ? t("Version {version}", { version: module.manifest.version }) : "")),
       dot(situation(module))))));
     view.replaceChildren(h("wa-button", { class: "back", size: "s", appearance: "plain", href: "#/modules" }, start("arrow-left"), t("Modules installés")), detail(shown, update(shown), offered?.find((item) => isSame(shown, item)), actions));
     if (!box.isConnected) root.replaceChildren(box);
   };
   draw();
-  api("GET", "/api/store").then((found) => { offered = found; if (!writing()) draw(); }).catch(() => {});
+  if (person.admin) api("GET", "/api/store").then((found) => { offered = found; if (!writing()) draw(); }).catch(() => {});
   // Un module en cours de lecture change d'état sans action de la personne.
   // La place prise bouge sans cesse : elle ne suffit pas à tout redessiner.
   const glance = (list) => JSON.stringify(list.map(({ used, ...rest }) => rest));
@@ -994,9 +1070,9 @@ const reload = (draw) => Promise.all([api("GET", "/api/device"), refresh()]).the
 
 export function widgets(root) {
   const draw = (device) => live(root, () => {
-    const known = Object.entries(device?.widgets ?? {});
+    const known = Object.entries(device?.widgets ?? {}).filter(([module]) => person.admin || ownerOf(module));
     return [
-      group(t("Pages de widgets"), t("Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."),
+      person.admin && group(t("Pages de widgets"), t("Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."),
         choice(t("Faire défiler les pages"), String(draft.display.rotation), [["0", t("Jamais")], ["10", t("Toutes les 10 secondes")], ["30", t("Toutes les 30 secondes")], ["60", t("Toutes les minutes")], ["300", t("Toutes les 5 minutes")]], (pause) => set(["display", "rotation"], Number(pause)),
           { hint: t("Quand personne ne touche l’écran depuis une minute. Une page vide est sautée.") })),
       ...(!device ? [h("wa-spinner", {})] : known.length ? known.map(([module, offer]) => tiles(module, offer, () => draw(device)))
@@ -1055,7 +1131,10 @@ export function notices(root) {
         if (Number.isInteger(hours * 60 + minutes)) set(["notify", "rest", key], hours * 60 + minutes);
       },
     });
-    const talking = installed.filter(({ id, manifest }) => manifest?.channels?.length && get(["modules", id]).enabled);
+    const told = (module) => group(nameOf(module), null, module.manifest.channels.map((item) => channel(module.id, item, draw)));
+    const talking = installed.filter(({ id, manifest }) => manifest?.channels?.length && get(["modules", id]).enabled && (person.admin || ownerOf(id)));
+    // Un membre ne règle que ce qui vient de ses modules.
+    if (!person.admin) return talking.length ? talking.map(told) : [empty("comments", t("Aucune notification à régler"), t("Celles de tes modules se règlent ici."))];
     return [
       group(t("Quand elles arrivent"), t("Minuteurs, rappels et ce que trouvent les tâches programmées."),
         toggle(["notify", "sound"], t("Sons"), t("Conversations, notifications et erreurs. Sans son, tout s’affiche quand même.")),
@@ -1065,7 +1144,7 @@ export function notices(root) {
         rest.mode === "schedule" && [hour(t("De"), "start"), hour(t("À"), "end")],
         rest.mode !== "off" && toggle(["notify", "rest", "alarms"], t("Laisser sonner minuteurs et rappels"), t("Tu en as choisi l’heure toi-même.")),
         rest.mode !== "off" && toggle(["notify", "rest", "screen"], t("Éteindre l’écran"), t("Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."))),
-      ...talking.map(({ id, manifest }) => group(manifest.name, null, manifest.channels.map((item) => channel(id, item, draw)))),
+      ...talking.map(told),
     ];
   });
 }
@@ -1185,7 +1264,8 @@ export function updates(root) {
 
 export function access(root) {
   root.append(
-    group(t("Code d’accès"), t("Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."),
+    person.people.length ? group(t("Entrer dans ces pages"), null, line(t("Chacun entre avec son prénom et son NIP"), t("Un membre n’y règle que ce qui est à lui."), h("wa-button", { size: "s", appearance: "outlined", href: "#/profils" }, t("Ouvrir les profils"))))
+      : group(t("Code d’accès"), t("Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."),
       secret(["admin", "code"], t("Code"), t("Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."))),
     ...(os ? [advanced(group(t("Accès SSH"), t("Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."),
       toggle(["ssh", "enabled"], t("Ouvrir SSH")),

@@ -38,11 +38,19 @@ component BoardRow inherits Full {
         spacing: 8px;
         KitIconButton {
             control-size: ControlSize.comfortable;
+            disabled: root.board.locked;
             glyph: root.board.has-icon ? root.board.glyph : LucideIcons.circle-small();
             accessible-name: @tr("Icône de {}", root.title);
             activated => { root.choosing = !root.choosing; }
         }
-        EntryField {
+        if root.board.locked: Text {
+            text: root.title;
+            color: KitThemeContext.current.text-secondary;
+            font-size: 17px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if !root.board.locked: EntryField {
             horizontal-stretch: 1;
             eager: false;
             name: @tr("Nom de la page {}", root.index + 1);
@@ -50,22 +58,29 @@ component BoardRow inherits Full {
             text: root.board.name;
             changed text => { if self.text != root.board.name { Logic.name-board(root.index, self.text); } }
         }
+        if State.person-name != "" && State.governs: KitIconButton {
+            control-size: ControlSize.comfortable;
+            glyph: root.board.mine ? LucideIcons.user-round() : LucideIcons.house();
+            accessible-name: root.board.mine ? @tr("{} : pour moi seulement. La montrer à toute la maison", root.title) : @tr("{} : pour toute la maison. La garder pour moi", root.title);
+            disabled: !root.board.mine && root.index == 0;
+            activated => { Logic.own-board(root.index, !root.board.mine); }
+        }
         // Seule, la page ne se range ni ne s'efface.
-        if State.boards.length > 1: KitIconButton {
+        if State.boards.length > 1 && !root.board.locked: KitIconButton {
             control-size: ControlSize.comfortable;
             glyph: LucideIcons.arrow-up();
             accessible-name: @tr("Monter {}", root.title);
             disabled: root.index == 0;
             activated => { Logic.move-board(root.index, -1); }
         }
-        if State.boards.length > 1: KitIconButton {
+        if State.boards.length > 1 && !root.board.locked: KitIconButton {
             control-size: ControlSize.comfortable;
             glyph: LucideIcons.arrow-down();
             accessible-name: @tr("Descendre {}", root.title);
             disabled: root.index >= State.boards.length - 1;
             activated => { Logic.move-board(root.index, 1); }
         }
-        if State.boards.length > 1: KitIconButton {
+        if State.boards.length > 1 && !root.board.locked: KitIconButton {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.destructive;
             glyph: LucideIcons.trash();
@@ -132,7 +147,7 @@ component WidgetsPage inherits VerticalLayout {
                 activated => { Logic.add-board(); }
             }
         }
-        if State.boards.length >= 2: Line {
+        if State.boards.length >= 2 && State.governs: Line {
             label: @tr("Faire défiler les pages");
             field: true;
             Dropdown {
@@ -895,6 +910,7 @@ component AccessPage inherits VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: 6px;
                     Text { text: State.admin-address; color: KitThemeContext.current.text-primary; font-size: 19px; font-weight: 600; wrap: char-wrap; }
+                    if State.persons.length > 0: Note { text: @tr("Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."); }
                     if State.admin-code != "": Note { text: @tr("Code d’accès"); }
                     if State.admin-code != "": Text { text: State.admin-code; color: KitThemeContext.current.accent-ink; font-size: 28px; font-weight: 700; letter-spacing: 4px; }
                 }
@@ -1044,6 +1060,17 @@ component MenuSearch inherits VerticalLayout {
     }
 }
 
+// Sans profil ouvert, le menu ne montre que ce qui est à tous.
+component OpenProfile inherits VerticalLayout {
+    if State.persons.length > 0 && State.person-name == "": KitButton {
+        control-size: ControlSize.comfortable;
+        intent: ButtonIntent.secondary;
+        leading-icon: LucideIcons.user-round();
+        text: @tr("Ouvrir un profil pour voir plus");
+        activated => { Logic.open-profiles(); }
+    }
+}
+
 component Nothing inherits Note { text: @tr("Aucun réglage ne correspond."); }
 
 // Des pavés sur toute la largeur, pour un petit écran.
@@ -1085,6 +1112,7 @@ component MenuPageView inherits Rectangle {
                 padding-right: Look.margin;
                 padding-bottom: Look.margin;
                 spacing: 16px;
+                OpenProfile { }
                 if State.menu-query != "" && State.menu-found.length == 0: Nothing { }
                 if State.menu-query != "": Tiles { pages: State.menu-found; across: root.across; }
                 for group in State.menu: VerticalLayout {
@@ -1112,6 +1140,7 @@ component SideMenu inherits VerticalLayout {
         VerticalLayout {
             alignment: start;
             spacing: 4px;
+            OpenProfile { }
             if State.menu-query != "" && State.menu-found.length == 0: Nothing { }
             for page in State.menu-query == "" ? [] : State.menu-found: MenuItem { page: page; }
             for group in State.menu: VerticalLayout {
@@ -1186,7 +1215,7 @@ component PageView inherits Rectangle {
             if root.section == Section.about: AboutPage { }
             if root.section == Section.model || root.section == Section.files || root.section == Section.online || root.section == Section.store
                 || root.section == Section.permissions || root.section == Section.credentials || root.section == Section.place
-                || root.section == Section.tasks || root.section == Section.journal || root.section == Section.hardware: FormPage { }
+                || root.section == Section.tasks || root.section == Section.journal || root.section == Section.hardware || root.section == Section.profiles: FormPage { }
         }
     }
 }

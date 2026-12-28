@@ -1,10 +1,83 @@
 use std::collections::BTreeSet;
 
 use albertos_core::Error;
-use albertos_core::config::Config;
+use albertos_core::config::{Config, Module};
+use albertos_core::people::{Who, owner_of};
 use albertos_host::{SettingKind, Status, host_of};
 use albertos_i18n::tr;
 use serde_json::{Map, Value, json};
+
+/// Ce que `who` peut lire de la configuration : un administrateur, tout sauf ce qui est à un
+/// autre ; un membre, seulement ce qui est à lui.
+pub(crate) fn seen(config: &Config, who: &Who) -> Config {
+    let mut seen = if who.is_admin() {
+        config.clone()
+    } else {
+        // Le reste garde ses valeurs de départ : la page n'en montre rien.
+        let mut seen = Config {
+            language: config.language.clone(),
+            ..Config::default()
+        };
+        seen.display.pages.clone_from(&config.display.pages);
+        seen.display.hidden.clone_from(&config.display.hidden);
+        for (id, module) in &config.modules {
+            let shown = if owner_of(id).is_empty() {
+                Module {
+                    enabled: module.enabled,
+                    approved: module.approved.clone(),
+                    ..Module::default()
+                }
+            } else {
+                module.clone()
+            };
+            seen.modules.insert(id.clone(), shown);
+        }
+        seen
+    };
+    seen.display.pages.retain(|page| who.sees(&page.owner));
+    seen.display.hidden.retain(|id, _| who.sees(owner_of(id)));
+    seen.modules.retain(|id, _| who.sees(owner_of(id)));
+    seen
+}
+
+/// Remet dans `sent` ce que [`seen`] n'a pas montré. D'un membre, ne reprend que ce qui est à
+/// lui, quoi que dise le reste.
+pub(crate) fn merge(sent: &Config, current: &Config, who: &Who) -> Config {
+    // Ce que la personne a le droit d'écrire vient d'elle ; le reste, de l'appareil.
+    let from_her = |owner: &str| who.rules(owner);
+    let mut merged = if who.is_admin() {
+        sent.clone()
+    } else {
+        current.clone()
+    };
+    merged.modules.clear();
+    merged.display.hidden.clear();
+    for (config, hers) in [(sent, true), (current, false)] {
+        for (id, module) in &config.modules {
+            if from_her(owner_of(id)) == hers {
+                merged.modules.insert(id.clone(), module.clone());
+            }
+        }
+        for (id, hidden) in &config.display.hidden {
+            if from_her(owner_of(id)) == hers {
+                merged.display.hidden.insert(id.clone(), hidden.clone());
+            }
+        }
+    }
+    let pages = |config: &Config, hers: bool| -> Vec<_> {
+        let pages = config.display.pages.iter();
+        pages
+            .filter(|page| from_her(&page.owner) == hers)
+            .cloned()
+            .collect()
+    };
+    merged.display.pages = if who.is_admin() {
+        [pages(sent, true), pages(current, false)].concat()
+    } else {
+        [pages(current, false), pages(sent, true)].concat()
+    };
+    merged
+}
 
 /// Remplace chaque secret par `{"set": bool}` avant l'envoi au navigateur.
 pub(crate) fn hide(config: &Config, modules: &[Status]) -> Result<Value, Error> {
@@ -174,7 +247,7 @@ fn keep(value: &mut Value, current: &Value) {
 mod tests {
     use std::collections::BTreeMap;
 
-    use albertos_core::config::{Grant, Llm, Module, Secret};
+    use albertos_core::config::{Grant, Llm, Secret};
 
     use super::*;
 

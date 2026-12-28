@@ -178,7 +178,7 @@ pub(super) fn source(config: &Config) -> Vec<Group> {
 }
 
 /// Page Accès, sous l'adresse de l'administration.
-pub(super) fn access(config: &Config, os: bool) -> Vec<Group> {
+pub(super) fn access(config: &Config, os: bool, locked: bool) -> Vec<Group> {
     let code = Row::secret(tr!("Nouveau code"), &config.admin.code, |config, code| {
         // Effacé, le code reste : l'administration serait ouverte à tous.
         if !code.is_empty() {
@@ -190,10 +190,14 @@ pub(super) fn access(config: &Config, os: bool) -> Vec<Group> {
     ))
     // Un téléphone relié par un code QR ne doit pas pouvoir s'ouvrir l'administration.
     .here();
-    let mut groups = vec![
-        Group::new(tr!("Code d’accès"), vec![code])
-            .about(tr!("Le changer déconnecte tous les navigateurs.")),
-    ];
+    // Avec des profils, chacun a son NIP.
+    let mut groups = Vec::new();
+    if locked {
+        groups.push(
+            Group::new(tr!("Code d’accès"), vec![code])
+                .about(tr!("Le changer déconnecte tous les navigateurs.")),
+        );
+    }
     if os {
         let keys = config.ssh.keys.lines().filter(|key| !key.trim().is_empty());
         let count = u64::try_from(keys.count()).unwrap_or(0);
@@ -289,14 +293,16 @@ pub(super) fn tasks(control: &Control) -> Vec<Group> {
                 Input::Number(2) => Action::RunNow,
                 _ => Action::Dismiss,
             };
-            context.report(context.control.alarms().act(id, action).map(drop));
+            context.report(context.control.remind(id, action));
         })
     };
-    let works = control.alarms().works().list();
+    let works = Backend::works(control);
     let (running, ended): (Vec<Work>, Vec<Work>) =
         works.into_iter().partition(|work| work.outcome.is_none());
     let busy: Vec<u64> = running.iter().map(|work| work.reminder).collect();
-    let mut all = control.alarms().list();
+    let mut all = control.schedule();
+    // Ce qui est à un autre s'annonce dans le volet, pas ici.
+    all.retain(|item| control.may_touch(item.id).is_ok());
     // Une tâche qui travaille n'est plus à venir : c'est la même ligne, plus haut.
     all.retain(|item| item.kind != Kind::Task || !busy.contains(&item.id));
     let known: Vec<u64> = all.iter().map(|item| item.id).collect();
@@ -347,7 +353,9 @@ pub(super) fn tasks(control: &Control) -> Vec<Group> {
             )],
         ));
     }
-    shown.push(widget(control));
+    if control.who().is_admin() {
+        shown.push(widget(control));
+    }
     shown
 }
 
@@ -389,7 +397,7 @@ fn over(work: &Work, known: &[u64]) -> Row {
     if task != 0 && known.contains(&task) {
         let hint = format!("{} · {}", outcome.title(), works::ending(work));
         return Row::button(work.title.as_str(), tr!("Relancer"), move |context| {
-            context.report(context.control.alarms().act(task, Action::RunNow).map(drop));
+            context.report(context.control.remind(task, Action::RunNow));
         })
         .hint(hint);
     }
@@ -429,6 +437,7 @@ pub(super) fn journal(control: &Control) -> (Vec<Group>, String) {
         failed,
         until: u64::MAX,
         limit: SHOWN,
+        who: control.who(),
         ..Search::default()
     });
     if let Some(id) = inside().first().and_then(|id| id.parse::<u64>().ok()) {
@@ -459,13 +468,7 @@ pub(super) fn journal(control: &Control) -> (Vec<Group>, String) {
     }
     // Les modules installés d'abord : le journal peut être vide.
     let mut sources = vec![String::new(), "assistant".to_owned()];
-    sources.extend(
-        control
-            .modules()
-            .status()
-            .into_iter()
-            .map(|status| status.id),
-    );
+    sources.extend(control.installed().into_iter().map(|status| status.id));
     if !sources.contains(&source) {
         sources.push(source.clone());
     }

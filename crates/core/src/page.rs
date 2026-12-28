@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use serde_json::{Value, json};
 
 use crate::Error;
+use crate::people::Who;
 use crate::provider::ToolSpec;
 use crate::tool::{ToolOutput, ToolProvider};
 
@@ -63,7 +64,7 @@ impl Pages {
 
 #[async_trait]
 impl ToolProvider for Pages {
-    fn specs(&self) -> Vec<ToolSpec> {
+    fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         let names = self.names();
         if names.len() < 2 {
             return Vec::new();
@@ -86,7 +87,7 @@ impl ToolProvider for Pages {
         false
     }
 
-    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+    async fn call(&self, _: &Who, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         if name != SHOW {
             return Err(Error::tool(tr!("outil inconnu : {name}", name)));
         }
@@ -130,17 +131,22 @@ mod tests {
                 move |rank| *shown.lock().unwrap() = Some(rank)
             },
         );
-        assert!(pages.specs().is_empty(), "une seule page : rien à montrer");
+        assert!(
+            pages.specs(&Who::Anyone).is_empty(),
+            "une seule page : rien à montrer"
+        );
         for name in ["Énergie", "", "Énergie"] {
             list.lock().unwrap().push(name.to_owned());
         }
         assert_eq!(pages.names(), ["Accueil", "Énergie", "Page 3", "Page 4"]);
         for (asked, rank) in [("énergie", 1), ("Page 3", 2), ("Page 4", 3)] {
             let arguments = json!({ "page": asked });
-            pages.call(SHOW, &arguments).await.unwrap();
+            pages.call(&Who::Anyone, SHOW, &arguments).await.unwrap();
             assert_eq!(*shown.lock().unwrap(), Some(rank));
         }
-        let wrong = pages.call(SHOW, &json!({ "page": "Cave" })).await;
+        let wrong = pages
+            .call(&Who::Anyone, SHOW, &json!({ "page": "Cave" }))
+            .await;
         assert!(wrong.unwrap_err().message().contains("Accueil"));
     }
 }

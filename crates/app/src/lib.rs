@@ -22,6 +22,7 @@ pub mod notify;
 pub mod past;
 pub mod pieces;
 mod places;
+pub mod profile;
 pub mod remote;
 pub mod screen;
 pub mod settings;

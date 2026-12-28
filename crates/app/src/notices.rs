@@ -329,6 +329,13 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
             let Ok(id) = id.parse::<u64>() else {
                 return;
             };
+            // Elle est à quelqu'un, ou à qui a un profil : son NIP la montrera.
+            if control.may_touch(id).is_err() {
+                if let Some(window) = weak.upgrade() {
+                    window.global::<Logic>().invoke_open_profiles();
+                }
+                return;
+            }
             let action = match action {
                 NoticeAction::Dismiss => Action::Dismiss,
                 NoticeAction::Pause => Action::Pause,
@@ -338,7 +345,7 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
                 NoticeAction::Run => Action::RunNow,
                 NoticeAction::Open => {
                     if let Some(window) = weak.upgrade() {
-                        let all = control.alarms().list();
+                        let all = control.schedule();
                         let module = all.iter().any(|item| item.id == id && update::is_module(item));
                         let section = if module { Section::Modules } else { Section::Update };
                         open(&window, section);
@@ -346,7 +353,7 @@ pub fn connect(window: &MainWindow, control: &Control, commands: &mpsc::Sender<C
                     Action::Dismiss
                 }
                 NoticeAction::Discuss => {
-                    let all = control.alarms().list();
+                    let all = control.schedule();
                     if let Some(item) = all.into_iter().find(|item| item.id == id) {
                         let text = if item.kind == Kind::Module {
                             // Écrit par quelqu'un d'autre : le modèle doit le savoir.
@@ -420,7 +427,7 @@ fn connect_buttons(window: &MainWindow, control: &Control) {
     logic.on_notice_button({
         let (weak, control) = (window.as_weak(), control.clone());
         move |id, index| {
-            let all = control.alarms().list();
+            let all = control.schedule();
             let Some(item) = id
                 .parse()
                 .ok()
@@ -440,7 +447,7 @@ fn connect_buttons(window: &MainWindow, control: &Control) {
             let (id, control) = (item.id, control.clone());
             std::thread::spawn(move || {
                 // Une permission ou un identifiant répondus retirent eux-mêmes leur demande.
-                if control.alarms().list().iter().all(|item| item.id != id) {
+                if control.schedule().iter().all(|item| item.id != id) {
                     return;
                 }
                 if let Err(error) = control.alarms().act(id, Action::Dismiss) {
@@ -469,7 +476,7 @@ fn tune(control: &Control, module: &str, channel: &str, edit: impl FnOnce(&mut C
 fn topics(control: &Control) -> Vec<(String, Topic, Channel)> {
     let config = control.config();
     let mut topics = Vec::new();
-    for status in control.modules().status() {
+    for status in control.installed() {
         let Some(manifest) = status.manifest.filter(|_| status.state == Running::Running) else {
             continue;
         };
@@ -541,8 +548,7 @@ pub fn show(window: &MainWindow, control: &Control) {
     state.set_rest_alarms(rest.alarms);
     state.set_rest_screen(rest.screen);
     let names: BTreeMap<String, String> = control
-        .modules()
-        .status()
+        .installed()
         .into_iter()
         .filter_map(|status| Some((status.id, status.manifest?.name)))
         .collect();

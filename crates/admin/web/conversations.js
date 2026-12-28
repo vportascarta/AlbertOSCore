@@ -1,5 +1,6 @@
 // Suit une demande de bout en bout : ce qui a été entendu, ce que le modèle a reçu
 // et demandé, ce que les outils ont rendu, et le temps passé à chaque étape.
+import { isAdmin } from "/settings.js";
 import { api, bounds, clock, date, duration, every, h, icon, lazy, number, pretty, save, say, start, t, tn } from "/ui.js";
 
 const STATUS = {
@@ -148,9 +149,10 @@ export function conversations(root, { argument, actions }) {
   const day = h("wa-input", { label: t("Jour"), type: "date", size: "s", "with-clear": "", onchange: look, "onwa-clear": look });
   const older = h("wa-button", { size: "s", appearance: "plain", hidden: true, onclick: () => { limit = Math.min(limit * 2, 200); refresh(); } }, t("Afficher plus"));
   actions.append(h("wa-button", { appearance: "outlined", size: "s", onclick: async () => {
-    if (!confirm(t("Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."))) return;
-    try { await api("DELETE", "/api/journal"); seen = shown = ""; location.hash = "#/conversations"; await refresh(); say(t("Conversations et journal effacés.")); } catch (error) { say(error.message, true); }
-  } }, start("trash"), t("Effacer conversations et journal")));
+    const all = isAdmin();
+    if (!confirm(!all ? t("Effacer toutes tes conversations ? Impossible de revenir en arrière.") : t("Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."))) return;
+    try { await api("DELETE", all ? "/api/journal" : "/api/conversations"); seen = shown = ""; location.hash = "#/conversations"; await refresh(); say(all ? t("Conversations et journal effacés.") : t("Conversations effacées.")); } catch (error) { say(error.message, true); }
+  } }, start("trash"), isAdmin() ? t("Effacer conversations et journal") : t("Effacer mes conversations")));
   root.append(
     h("p", { class: "about" }, t("Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé.")),
     h("div", { class: `talk-layout${wanted ? " chosen" : ""}` }, h("nav", { "aria-label": t("Conversations"), class: "wa-stack" }, h("div", { class: "filters" }, text, day), list, older), view));

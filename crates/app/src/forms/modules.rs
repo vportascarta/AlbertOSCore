@@ -7,6 +7,7 @@ use albertos_admin::Backend;
 use albertos_admin::store::Offered;
 use albertos_core::config::{Config, Module, Secret, ToolMode};
 use albertos_core::database::fold;
+use albertos_core::people::{base_of, copy_for, owner_of};
 use albertos_core::reach::{allows, withdraw};
 use albertos_host::{
     Category, Permission, Setting, SettingKind, State as Condition, Status, Support, Tool,
@@ -24,7 +25,13 @@ use crate::view::glyph;
 
 /// Nom d'un module, même si l'appareil ne sait pas le lire.
 fn name(status: &Status, shelf: &Shelf) -> String {
-    let own = status.manifest.as_ref().map(|found| found.name.clone());
+    let own = status.manifest.as_ref().map(|found| {
+        if owner_of(&status.id).is_empty() {
+            found.name.clone()
+        } else {
+            tr!("{name}, le tien", name = found.name)
+        }
+    });
     own.or_else(|| {
         let known = shelf
             .offers
@@ -48,8 +55,10 @@ fn known_icon(name: &str) -> String {
 
 /// Vrai si la personne a autorisé ce fichier-là.
 pub(super) fn allowed(status: &Status, config: &Config) -> bool {
-    let settings = config.modules.get(&status.id);
-    settings.is_some_and(|own| own.enabled && own.approved == status.digest)
+    let on = |id: &str| config.modules.get(id).filter(|own| own.enabled);
+    // L'accord est donné une fois, pour tous les exemplaires.
+    let agreed = on(base_of(&status.id)).is_some_and(|own| own.approved == status.digest);
+    agreed && on(&status.id).is_some()
 }
 
 fn condition(status: &Status, config: &Config) -> (&'static str, Tone) {
@@ -57,8 +66,12 @@ fn condition(status: &Status, config: &Config) -> (&'static str, Tone) {
         Condition::Loading => (tr!("Lecture en cours"), Tone::Neutral),
         Condition::Running => (tr!("En marche"), Tone::Good),
         Condition::Failed => (tr!("En panne"), Tone::Danger),
+        Condition::PerPerson => (tr!("Un pour chacun"), Tone::Good),
         Condition::Waiting => match config.modules.get(&status.id) {
-            Some(own) if !own.enabled && !own.approved.is_empty() => {
+            Some(own)
+                if !own.enabled
+                    && (!own.approved.is_empty() || !owner_of(&status.id).is_empty()) =>
+            {
                 (tr!("Désactivé"), Tone::Neutral)
             }
             _ => (tr!("À autoriser"), Tone::Warning),
@@ -68,9 +81,23 @@ fn condition(status: &Status, config: &Config) -> (&'static str, Tone) {
 
 /// Ouvre le module de ce rang.
 pub(super) fn pick(context: &Context, index: usize) {
-    if let Some(status) = context.control.modules().status().into_iter().nth(index) {
+    if let Some(status) = listed_here(&context.control).into_iter().nth(index) {
         enter(context, vec![status.id]);
     }
+}
+
+/// Modules de la page : pour un membre, le sien plutôt que celui dont il vient.
+fn listed_here(control: &Control) -> Vec<Status> {
+    let (mut all, who) = (control.installed(), control.who());
+    if !who.is_admin() {
+        let mine: Vec<String> = all
+            .iter()
+            .filter(|status| !owner_of(&status.id).is_empty())
+            .map(|status| base_of(&status.id).to_owned())
+            .collect();
+        all.retain(|status| !mine.contains(&status.id));
+    }
+    all
 }
 
 /// Page Modules : la liste, et le module ouvert. Sans choix, le premier.
@@ -79,7 +106,7 @@ pub(super) fn modules(
     control: &Control,
     config: &Config,
 ) -> (Vec<Group>, String) {
-    let (all, shelf, path) = (control.modules().status(), shelf::look(), inside());
+    let (all, shelf, path) = (listed_here(control), shelf::look(), inside());
     let opened = path.first();
     let index = opened.and_then(|id| all.iter().position(|status| status.id == *id));
     let picks = all.iter().map(|status| {
@@ -133,6 +160,10 @@ pub(super) fn own<'a>(config: &'a mut Config, id: &str) -> &'a mut Module {
 )]
 fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) -> Vec<Group> {
     let id = status.id.clone();
+    let (who, personal) = (control.who(), !owner_of(&id).is_empty());
+    if personal || !who.is_admin() {
+        return own_page(control, status, shelf, config);
+    }
     let settings = config.modules.get(&id).cloned().unwrap_or_default();
     let title = name(status, shelf);
     let mut offers = shelf.offers.iter();
@@ -250,7 +281,7 @@ fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) ->
         let rows = vec![
             Row::note(shelf::asks(manifest, &settings), Tone::Neutral),
             Row::button("", button, move |context| {
-                let status = context.control.modules().status();
+                let status = context.control.installed();
                 // Seulement le fichier que la personne vient de lire.
                 if !status
                     .iter()
@@ -290,37 +321,8 @@ fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) ->
         return groups;
     }
     let mut groups = vec![head];
-    let tool_named = |tool: &str| manifest.tools.iter().any(|known| known.name == tool);
-    let mine: Vec<Row> = manifest
-        .settings
-        .iter()
-        .filter(|setting| !tool_named(&setting.tool))
-        .map(|item| setting(&id, item, &settings, &manifest.settings))
-        .collect();
-    if !mine.is_empty() {
-        groups.push(Group::new(tr!("Réglages"), mine));
-    }
-    // Une liste se règle dans un module en marche, et s'enregistre d'elle-même.
-    if status.state == Condition::Running {
-        for list in &manifest.lists {
-            groups.push(lists::items(control, &id, list));
-        }
-    }
-    if !manifest.tools.is_empty() {
-        let rows = manifest.tools.iter().flat_map(|item| {
-            let mode = settings.tools.get(&item.name).copied().unwrap_or(item.mode);
-            let own = manifest
-                .settings
-                .iter()
-                .filter(|setting| mode != ToolMode::Off && setting.tool == item.name);
-            let mut rows = vec![tool(&id, item, mode)];
-            rows.extend(own.map(|item| setting(&id, item, &settings, &manifest.settings)));
-            rows
-        });
-        groups.push(
-            Group::new(tr!("Outils"), rows.collect()).about(tr!("Quand l’assistant les utilise.")),
-        );
-    }
+    groups.extend(sharing(control, status, &settings));
+    groups.extend(chosen(control, status, &settings));
     if !manifest.channels.is_empty() {
         groups.push(Group::new(
             tr!("Notifications"),
@@ -348,6 +350,198 @@ fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) ->
             .flat_map(|offer| presented(control, offer)),
     );
     groups
+}
+
+/// Réglages, listes et outils d'un exemplaire.
+fn chosen(control: &Control, status: &Status, settings: &Module) -> Vec<Group> {
+    let (id, mut groups) = (status.id.clone(), Vec::new());
+    let Some(manifest) = &status.manifest else {
+        return groups;
+    };
+    let tool_named = |tool: &str| manifest.tools.iter().any(|known| known.name == tool);
+    let mine: Vec<Row> = manifest
+        .settings
+        .iter()
+        .filter(|setting| !tool_named(&setting.tool))
+        .map(|item| setting(&id, item, settings, &manifest.settings))
+        .collect();
+    if !mine.is_empty() {
+        groups.push(Group::new(tr!("Réglages"), mine));
+    }
+    // Une liste se règle dans un module en marche, et s'enregistre d'elle-même.
+    if status.state == Condition::Running {
+        for list in &manifest.lists {
+            groups.push(lists::items(control, &id, list));
+        }
+    }
+    if !manifest.tools.is_empty() {
+        let rows = manifest.tools.iter().flat_map(|item| {
+            let mode = settings.tools.get(&item.name).copied().unwrap_or(item.mode);
+            let own = manifest
+                .settings
+                .iter()
+                .filter(|setting| mode != ToolMode::Off && setting.tool == item.name);
+            let mut rows = vec![tool(&id, item, mode)];
+            rows.extend(own.map(|item| setting(&id, item, settings, &manifest.settings)));
+            rows
+        });
+        groups.push(
+            Group::new(tr!("Outils"), rows.collect()).about(tr!("Quand l’assistant les utilise.")),
+        );
+    }
+    groups
+}
+
+/// Page de l'exemplaire d'une personne : ses réglages, pas ceux de la maison.
+fn own_page(control: &Control, status: &Status, shelf: &Shelf, config: &Config) -> Vec<Group> {
+    let (state, color) = condition(status, config);
+    let Some(manifest) = &status.manifest else {
+        return Vec::new();
+    };
+    let on = allowed(status, config) && !owner_of(&status.id).is_empty();
+    let mut head = vec![Row::state(
+        tr!("Version {version}", version = manifest.version),
+        state,
+        color,
+    )];
+    if let Some(error) = &status.error {
+        head.push(Row::note(error.as_str(), Tone::Danger));
+    }
+    if manifest.serves_each() {
+        head.push(take(status, on));
+    } else {
+        head.push(Row::note(
+            tr!("Il sert à toute la maison : un administrateur le règle."),
+            Tone::Neutral,
+        ));
+    }
+    let head = Group::new(name(status, shelf), head).about(manifest.description.as_str());
+    let mut groups = vec![head];
+    if on {
+        let id = &status.id;
+        let settings = config.modules.get(id).cloned().unwrap_or_default();
+        groups.extend(chosen(control, status, &settings));
+        groups.extend(permissions::of_module(status, &settings));
+        groups.extend(lent(control, id));
+        if manifest.keeps() {
+            groups.push(storage(id, status.used, &settings));
+        }
+    }
+    groups
+}
+
+/// Avoir son propre exemplaire, ou l'éteindre.
+fn take(status: &Status, on: bool) -> Row {
+    let base = base_of(&status.id).to_owned();
+    Row::toggle(tr!("M’en servir"), on, |_, _| {})
+        .act(move |context, input| {
+            let on = matches!(input, Input::Number(1));
+            let result = context.control.take_module(&base, on);
+            if result.is_ok() && on {
+                let me = context.control.who();
+                enter(context, vec![copy_for(&base, me.id())]);
+            }
+            context.report(result);
+        })
+        .hint(tr!(
+            "Tu as le tien, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
+        ))
+}
+
+/// Qui peut se servir d'un module de la maison. Rien tant qu'aucun profil n'existe.
+fn sharing(control: &Control, status: &Status, settings: &Module) -> Option<Group> {
+    let manifest = status.manifest.as_ref()?;
+    let people = control.household().list();
+    if people.is_empty() {
+        return None;
+    }
+    let id = status.id.clone();
+    let mut rows = Vec::new();
+    if manifest.serves_house() {
+        let open = settings.guest != Some(false);
+        let module = id.clone();
+        let row = Row::toggle(tr!("Utilisable sans profil"), open, move |config, on| {
+            own(config, &module).guest = Some(on);
+        })
+        .hint(tr!(
+            "Par n’importe qui devant l’écran : ses outils, ses widgets, ses boutons et ses notifications."
+        ));
+        rows.push(if settings.guest.is_none() {
+            // D'avant les profils : personne ne l'a encore décidé.
+            row.status(tr!("À revoir"), Tone::Warning)
+        } else {
+            row
+        });
+        if settings.guest.is_none() {
+            let module = id.clone();
+            rows.push(Row::button(
+                tr!("Installé avant les profils, il est resté ouvert à tous."),
+                tr!("Le laisser ouvert"),
+                move |context| {
+                    let module = module.clone();
+                    save(
+                        context,
+                        Rc::new(move |config| own(config, &module).guest = Some(true)),
+                    );
+                },
+            ));
+        }
+        if settings.guest == Some(true) {
+            rows.extend(manifest.tools.iter().map(|tool| {
+                let open = settings.guest_tools.get(&tool.name).copied();
+                let title = if tool.title.is_empty() {
+                    &tool.name
+                } else {
+                    &tool.title
+                };
+                let (module, key) = (id.clone(), tool.name.clone());
+                let row = Row::toggle(
+                    tr!("Sans profil : {tool}", tool = title),
+                    open.unwrap_or(!tool.private),
+                    move |config, on| {
+                        own(config, &module).guest_tools.insert(key.clone(), on);
+                    },
+                );
+                if tool.private {
+                    row.hint(tr!("Le module le déconseille."))
+                } else {
+                    row
+                }
+            }));
+        }
+    }
+    let members: Vec<_> = people.iter().filter(|person| !person.admin).collect();
+    let everyone: std::collections::BTreeSet<String> =
+        members.iter().map(|person| person.id.clone()).collect();
+    for person in members {
+        let on = settings.members.as_ref();
+        let on = on.is_none_or(|members| members.contains(&person.id));
+        let (module, person_id, everyone) = (id.clone(), person.id.clone(), everyone.clone());
+        rows.push(Row::toggle(person.name.as_str(), on, move |config, on| {
+            let members = &mut own(config, &module).members;
+            let mut chosen = members.clone().unwrap_or_else(|| everyone.clone());
+            if on {
+                chosen.insert(person_id.clone());
+            } else {
+                chosen.remove(&person_id);
+            }
+            // Permis à tous, il l'est aussi à qui arrivera plus tard.
+            *members = (!chosen.is_superset(&everyone)).then_some(chosen);
+        }));
+    }
+    if manifest.serves_each() && !control.who().id().is_empty() {
+        let mine = copy_for(&id, control.who().id());
+        let taken = control
+            .config()
+            .modules
+            .get(&mine)
+            .is_some_and(|own| own.enabled);
+        rows.push(take(status, taken));
+    }
+    (!rows.is_empty()).then(|| {
+        Group::new(tr!("Qui s’en sert"), rows)
+            .about(tr!("Un administrateur peut toujours s’en servir."))
+    })
 }
 
 const MODES: [ToolMode; 3] = [ToolMode::Free, ToolMode::Ask, ToolMode::Off];
@@ -756,7 +950,8 @@ fn awaited(shelf: &Shelf, installed: &[Status], config: &Config) -> Option<Group
     let rows = installed.iter().filter_map(|status| {
         let own = config.modules.get(&status.id);
         // Un module que la personne a éteint n'attend rien.
-        let off = own.is_some_and(|own| !own.enabled && !own.approved.is_empty());
+        let off = own.is_some_and(|own| !own.enabled && !own.approved.is_empty())
+            || !owner_of(&status.id).is_empty();
         let waits = status.state == Condition::Waiting && !allowed(status, config) && !off;
         let next = shelf::next(status, &shelf.offers);
         let hint = match next {
@@ -785,7 +980,7 @@ fn awaited(shelf: &Shelf, installed: &[Status], config: &Config) -> Option<Group
 
 /// Page Magasin : la liste, ou le module ouvert, installé ou non.
 pub(super) fn store(control: &Control, config: &Config, os: bool) -> (Vec<Group>, String) {
-    let (shelf, installed, path) = (shelf::look(), control.modules().status(), inside());
+    let (shelf, installed, path) = (shelf::look(), control.installed(), inside());
     if let Some(id) = path.first() {
         let mut own = installed.iter();
         if let Some(status) = own.find(|status| status.identity == *id || status.id == *id) {

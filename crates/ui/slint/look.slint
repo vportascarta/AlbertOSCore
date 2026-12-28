@@ -42,6 +42,12 @@ export global Look {
         tint == Tint.accent ? KitThemeContext.current.on-accent : root.on-tint
     }
 
+    // Couleur d'un profil, dans l'ordre de `people::COLORS`. Toutes assez claires pour une
+    // initiale foncée.
+    public pure function person(index: int) -> color {
+        [#7cc4ff, #8be0a4, #ffc46b, #ff9d8f, #c9a6ff, #6fe0d6][mod(index, 6)]
+    }
+
     public pure function phase(phase: Phase) -> color {
         phase == Phase.listening ? root.listening
         : phase == Phase.thinking ? root.thinking

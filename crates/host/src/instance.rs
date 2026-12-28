@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use albertos_core::config::Secret;
 use albertos_core::journal::{Kind, Recorder};
 use albertos_core::media::{Picture, State};
+use albertos_core::people::owner_of;
 use albertos_core::reach::{Means, Reach, Rule};
 use albertos_core::reminder::{Button, Post, Reminders};
 use albertos_core::vault::{Kind as Sort, Need};
@@ -695,7 +696,12 @@ impl context::Host for Host {
     }
 
     async fn serves(&mut self) -> context::Owner {
-        context::Owner::House
+        let own = self.rights.as_ref();
+        if own.is_some_and(|rights| !owner_of(&rights.module).is_empty()) {
+            context::Owner::Person
+        } else {
+            context::Owner::House
+        }
     }
 }
 
@@ -1230,6 +1236,7 @@ impl Notifier {
             topic.settings(module.and_then(|module| module.channels.get(&channel)))
         };
         let post = Post {
+            owner: owner_of(&self.module).to_owned(),
             module: self.module.clone(),
             source: self.source.clone(),
             topic: topic.label().to_owned(),

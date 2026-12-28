@@ -20,6 +20,7 @@ use crate::Error;
 use crate::conversation::Conversation;
 use crate::journal::Entry;
 use crate::media::{Kept, Kind, Origin};
+use crate::people::{Who, owner_of};
 
 /// Attente avant d'écrire ce qui s'est accumulé.
 const DELAY: Duration = Duration::from_secs(5);
@@ -71,7 +72,6 @@ CREATE TABLE IF NOT EXISTS media (
 CREATE TABLE IF NOT EXISTS uses (
     module TEXT NOT NULL, permission TEXT NOT NULL, time INTEGER NOT NULL,
     PRIMARY KEY (module, permission)) STRICT;
-PRAGMA user_version = 2;
 ";
 
 /// Ce que l'on cherche ; un critère vide ou nul ne filtre rien.
@@ -94,6 +94,9 @@ pub struct Search {
     pub before: u64,
     /// Nombre de résultats, 50 si nul.
     pub limit: u32,
+    /// Qui cherche ; jamais lu d'une demande.
+    #[serde(skip)]
+    pub who: Who,
 }
 
 impl Search {
@@ -314,9 +317,11 @@ impl Database {
                  WHERE (?1 = 0 OR id < ?1) AND time >= ?2 AND (?3 = 0 OR time < ?3)
                    AND (?4 = '' OR source = ?4) AND (?5 = '' OR kind = ?5) AND failed >= ?6
                    AND (?7 = '' OR contains(source || ' ' || summary || ' ' || detail, ?7))
+                   AND owner_of(source) IN (?9, ?10)
                  ORDER BY id DESC LIMIT ?8",
             )
             .map_err(failed)?;
+        let [house, own] = search.who.reads();
         let rows = query.query_map(
             params![
                 signed(search.before),
@@ -326,7 +331,9 @@ impl Database {
                 search.kind,
                 search.failed,
                 fold(search.text.trim()),
-                search.count()
+                search.count(),
+                house,
+                own
             ],
             entry,
         );
@@ -358,17 +365,20 @@ impl Database {
             .prepare_cached(
                 "SELECT summary FROM traces
                  WHERE (?1 = 0 OR id < ?1) AND time >= ?2 AND (?3 = 0 OR time < ?3)
-                   AND (?4 = '' OR contains(words, ?4))
+                   AND (?4 = '' OR contains(words, ?4)) AND owner IN (?6, ?7)
                  ORDER BY id DESC LIMIT ?5",
             )
             .map_err(failed)?;
+        let [house, own] = search.who.reads();
         let rows = query.query_map(
             params![
                 signed(search.before),
                 signed(search.since),
                 signed(search.until),
                 fold(search.text.trim()),
-                search.count()
+                search.count(),
+                house,
+                own
             ],
             |row| row.get::<_, String>(0),
         );
@@ -408,31 +418,45 @@ impl Database {
     /// # Errors
     ///
     /// Échoue si la base n'accepte plus d'écriture.
-    pub fn add_talk(&self, talk: &Talk, words: &str, items: &str) -> Result<(), Error> {
+    pub fn add_talk(
+        &self,
+        owner: &str,
+        talk: &Talk,
+        words: &str,
+        items: &str,
+    ) -> Result<(), Error> {
         let connection = self.lock();
         connection
             .execute(
-                "INSERT INTO talks (time, title, requests, words, items) VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![signed(talk.time), talk.title, talk.requests, words, items],
+                "INSERT INTO talks (time, title, requests, words, items, owner)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    signed(talk.time),
+                    talk.title,
+                    talk.requests,
+                    words,
+                    items,
+                    owner
+                ],
             )
             .and_then(|_| prune(&connection, "talks", MAX_TALKS))
             .map_err(failed)
     }
 
-    /// Conversations gardées qui contiennent `text`, de la plus récente à la plus ancienne.
+    /// Conversations gardées d'`owner` qui contiennent `text`, de la plus récente à la plus ancienne.
     ///
     /// # Errors
     ///
     /// Échoue si la base est illisible.
-    pub fn talks(&self, text: &str) -> Result<Vec<Talk>, Error> {
+    pub fn talks(&self, owner: &str, text: &str) -> Result<Vec<Talk>, Error> {
         let connection = self.lock();
         let mut query = connection
             .prepare_cached(
                 "SELECT id, time, title, requests FROM talks
-                 WHERE ?1 = '' OR contains(words, ?1) ORDER BY id DESC LIMIT ?2",
+                 WHERE (?1 = '' OR contains(words, ?1)) AND owner = ?3 ORDER BY id DESC LIMIT ?2",
             )
             .map_err(failed)?;
-        let rows = query.query_map(params![fold(text.trim()), MAX_RESULTS], |row| {
+        let rows = query.query_map(params![fold(text.trim()), MAX_RESULTS, owner], |row| {
             Ok(Talk {
                 id: number(row, 0)?,
                 time: number(row, 1)?,
@@ -448,11 +472,11 @@ impl Database {
     /// # Errors
     ///
     /// Échoue si la base est illisible.
-    pub fn talk(&self, id: u64) -> Result<Option<(u64, String)>, Error> {
+    pub fn talk(&self, owner: &str, id: u64) -> Result<Option<(u64, String)>, Error> {
         self.lock()
             .query_row(
-                "SELECT time, items FROM talks WHERE id = ?1",
-                [signed(id)],
+                "SELECT time, items FROM talks WHERE id = ?1 AND owner = ?2",
+                params![signed(id), owner],
                 |row| Ok((number(row, 0)?, row.get(1)?)),
             )
             .optional()
@@ -765,23 +789,26 @@ impl Database {
     /// # Errors
     ///
     /// Échoue si la base n'accepte plus d'écriture.
-    pub fn forget_talk(&self, id: u64) -> Result<(), Error> {
+    pub fn forget_talk(&self, owner: &str, id: u64) -> Result<(), Error> {
         let connection = self.lock();
         connection
-            .execute("DELETE FROM talks WHERE id = ?1", [signed(id)])
+            .execute(
+                "DELETE FROM talks WHERE id = ?1 AND owner = ?2",
+                params![signed(id), owner],
+            )
             .and_then(|_| wipe(&connection))
             .map_err(failed)
     }
 
-    /// Efface toutes les conversations gardées pour l'écran.
+    /// Efface les conversations d'`owner` gardées pour l'écran.
     ///
     /// # Errors
     ///
     /// Échoue si la base n'accepte plus d'écriture.
-    pub fn forget_talks(&self) -> Result<(), Error> {
+    pub fn forget_talks(&self, owner: &str) -> Result<(), Error> {
         let connection = self.lock();
         connection
-            .execute("DELETE FROM talks", [])
+            .execute("DELETE FROM talks WHERE owner = ?1", [owner])
             .and_then(|_| wipe(&connection))
             .map_err(failed)
     }
@@ -802,13 +829,37 @@ impl Database {
             .map_err(failed)
     }
 
-    pub(crate) fn forget_traces(&self) -> Result<(), Error> {
+    pub(crate) fn forget_traces(&self, owner: &str) -> Result<(), Error> {
         let connection = self.lock();
-        self.inner.pending().traces.clear();
+        self.inner
+            .pending()
+            .traces
+            .retain(|trace| trace.owner != owner);
         connection
-            .execute("DELETE FROM traces", [])
+            .execute("DELETE FROM traces WHERE owner = ?1", [owner])
             .and_then(|_| wipe(&connection))
             .map_err(failed)
+    }
+
+    /// Efface tout ce qui est à la personne `owner` : conversations, traces et journal.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn forget_owner(&self, owner: &str) -> Result<(), Error> {
+        self.forget_talks(owner)?;
+        self.flush()?;
+        let connection = self.lock();
+        for sql in [
+            "DELETE FROM traces WHERE owner = ?1",
+            "DELETE FROM journal WHERE owner_of(source) = ?1",
+            "DELETE FROM uses WHERE owner_of(module) = ?1",
+            "DELETE FROM media WHERE owner_of(source) = ?1",
+            "DELETE FROM seen WHERE instr(key, '@' || ?1 || '/') > 0",
+        ] {
+            connection.execute(sql, [owner]).map_err(failed)?;
+        }
+        wipe(&connection).map_err(failed)
     }
 
     pub(crate) fn forget_entries(&self) -> Result<(), Error> {
@@ -877,6 +928,26 @@ fn connect(path: &Path) -> Result<Connection, Error> {
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .map_err(failed)?;
     connection.execute_batch(SCHEMA).map_err(failed)?;
+    if version < 3 {
+        // Une version précédente, si l'appareil y revient, ne connaît pas cette colonne et
+        // range tout à la maison.
+        for table in ["talks", "traces"] {
+            let known: bool = connection
+                .query_row(
+                    "SELECT EXISTS (SELECT 1 FROM pragma_table_info(?1) WHERE name = 'owner')",
+                    [table],
+                    |row| row.get(0),
+                )
+                .map_err(failed)?;
+            if !known {
+                connection
+                    .execute_batch(&format!(
+                        "ALTER TABLE {table} ADD COLUMN owner TEXT NOT NULL DEFAULT ''"
+                    ))
+                    .map_err(failed)?;
+            }
+        }
+    }
     if version == 1 {
         // Jusqu'à la 0.15.0-beta.4, un mot de passe tapé dans une liste restait lisible dans
         // le journal quand on le vérifiait.
@@ -888,6 +959,9 @@ fn connect(path: &Path) -> Result<Connection, Error> {
             .and_then(|_| wipe(&connection))
             .map_err(failed)?;
     }
+    connection
+        .execute_batch("PRAGMA user_version = 3")
+        .map_err(failed)?;
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
     connection
         .create_scalar_function("contains", 2, flags, |values| {
@@ -895,6 +969,11 @@ fn connect(path: &Path) -> Result<Connection, Error> {
                 values.get_raw(0).as_str()?,
                 values.get_raw(1).as_str()?,
             ))
+        })
+        .map_err(failed)?;
+    connection
+        .create_scalar_function("owner_of", 1, flags, |values| {
+            Ok(owner_of(values.get_raw(0).as_str()?).to_owned())
         })
         .map_err(failed)?;
     Ok(connection)
@@ -982,14 +1061,15 @@ fn write(connection: &mut Connection, pending: &Pending) -> rusqlite::Result<()>
         let words = trace.words();
         trace.steps = Vec::new();
         transaction.execute(
-            "INSERT OR REPLACE INTO traces (id, time, summary, words, content)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT OR REPLACE INTO traces (id, time, summary, words, content, owner)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 signed(trace.id),
                 signed(trace.time),
                 serde_json::to_string(&trace).unwrap_or_default(),
                 words,
-                content
+                content,
+                trace.owner
             ],
         )?;
     }
@@ -1073,7 +1153,7 @@ mod tests {
             let recorder = journal.recorder("maison", ["jeton".to_owned()]);
             recorder.record(Kind::Http, "Volets ouverts à l'étage", "jeton", false, None);
             recorder.record(Kind::Tool, "Lumière", "100 %", true, Some(DELAY));
-            let trace = journal.conversations().begin(Origin::Text);
+            let trace = journal.conversations().begin(Origin::Text, "");
             trace.request("Ouvre les volets de l’étage");
             trace.finish(None);
             database.flush().unwrap();
@@ -1109,7 +1189,7 @@ mod tests {
         assert_eq!(talks.search(&search("cave")).len(), 0);
         assert_eq!(talks.get(1).unwrap().request, "Ouvre les volets de l’étage");
         // Les numéros continuent : l'ancienne n'est pas remplacée.
-        let next = talks.begin(Origin::Wake);
+        let next = talks.begin(Origin::Wake, "");
         next.request("Bonjour");
         next.finish(None);
         let ids: Vec<u64> = talks
@@ -1119,12 +1199,12 @@ mod tests {
             .collect();
         assert_eq!(ids, [2, 1]);
         talks.keep(false);
-        talks.begin(Origin::Text).finish(None);
+        talks.begin(Origin::Text, "").finish(None);
         database.flush().unwrap();
         assert_eq!(database.traces(&search("")).unwrap().len(), 2);
 
         // Une seule s'efface, écrite ou non, en mémoire ou non.
-        let last = talks.begin(Origin::Text);
+        let last = talks.begin(Origin::Text, "");
         last.request("À oublier");
         talks.keep(true);
         let id = last.id();
@@ -1135,7 +1215,7 @@ mod tests {
         assert!(talks.get(2).is_some());
 
         journal.clear();
-        talks.clear();
+        talks.clear("");
         database.flush().unwrap();
         assert_eq!(journal.search(&search("")), []);
         assert_eq!(talks.search(&search("")).len(), 0);
@@ -1169,14 +1249,103 @@ mod tests {
             prune(&connection, "talks", 3).unwrap();
         };
         let titles: Vec<String> = database
-            .talks("")
+            .talks("", "")
             .unwrap()
             .into_iter()
             .map(|talk| talk.title)
             .collect();
         assert_eq!(titles, ["9", "8", "7"]);
-        database.forget_talk(9).unwrap();
-        assert_eq!(database.talks("").unwrap().len(), 2);
-        assert_eq!(database.talk(9).unwrap(), None);
+        database.forget_talk("", 9).unwrap();
+        assert_eq!(database.talks("", "").unwrap().len(), 2);
+        assert_eq!(database.talk("", 9).unwrap(), None);
+    }
+
+    #[test]
+    fn chacun_ne_lit_que_ce_qui_est_a_lui() {
+        let folder = tempfile::tempdir().unwrap();
+        let database = Database::open(&folder.path().join("h.db")).unwrap();
+        let journal = Journal::open(database.clone());
+        let people = [
+            Who::Guest,
+            Who::Person {
+                id: "p1".to_owned(),
+                admin: true,
+            },
+            Who::Person {
+                id: "p2".to_owned(),
+                admin: false,
+            },
+        ];
+        for who in &people {
+            let id = who.id();
+            let talk = Talk {
+                id: 0,
+                time: 1,
+                title: format!("de {id}"),
+                requests: 1,
+            };
+            database.add_talk(id, &talk, "secret", "[]").unwrap();
+            let trace = journal.conversations().begin(Origin::Text, id);
+            trace.request(&format!("de {id}"));
+            trace.finish(None);
+            let source = crate::people::copy_for("assistant", id);
+            let recorder = journal.recorder(source, []);
+            recorder.record(
+                crate::journal::Kind::Model,
+                &format!("de {id}"),
+                "",
+                false,
+                None,
+            );
+        }
+        database.flush().unwrap();
+        // Relus de la mémoire, puis du disque.
+        for journal in [journal, Journal::open(database.clone())] {
+            let seen = people.each_ref().map(|who| {
+                let search = Search {
+                    who: who.clone(),
+                    ..Search::default()
+                };
+                let titles = database.talks(who.id(), "").unwrap().into_iter();
+                let traces = journal.conversations().search(&search).into_iter();
+                let entries = journal.search(&search).into_iter();
+                (
+                    titles.map(|talk| talk.title).collect::<Vec<_>>(),
+                    traces.map(|trace| trace.request).collect::<Vec<_>>(),
+                    entries.map(|entry| entry.summary).collect::<Vec<_>>(),
+                )
+            });
+            let all = |texts: &[&str]| {
+                texts
+                    .iter()
+                    .map(|text| (*text).to_owned())
+                    .collect::<Vec<_>>()
+            };
+            let own = |text: &str| (all(&[text]), all(&[text]), all(&[text]));
+            assert_eq!(seen[0], own("de "));
+            assert_eq!(
+                seen[1],
+                (
+                    all(&["de p1"]),
+                    all(&["de p1", "de "]),
+                    all(&["de p1", "de "])
+                )
+            );
+            assert_eq!(seen[2], own("de p2"));
+        }
+        let known = database.talks("p2", "").unwrap()[0].id;
+        assert_eq!(database.talk("p1", known).unwrap(), None);
+        database.forget_talk("p1", known).unwrap();
+        assert!(database.talk("p2", known).unwrap().is_some());
+        // Parti, il ne reste rien de lui, et les autres gardent tout.
+        database.forget_owner("p2").unwrap();
+        assert_eq!(database.talks("p2", "").unwrap(), []);
+        assert_eq!(database.talks("p1", "").unwrap().len(), 1);
+        let search = Search {
+            who: people[2].clone(),
+            ..Search::default()
+        };
+        assert!(database.traces(&search).unwrap().is_empty());
+        assert_eq!(database.entries(&search).unwrap(), []);
     }
 }

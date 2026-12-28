@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,6 +9,7 @@ use albertos_core::config::{
     Channel, Config, Consent, Grant, Module as Settings, Position, Secret, ToolMode,
 };
 use albertos_core::journal::{Journal, Kind};
+use albertos_core::people::{Who, base_of, copy_for, owner_of};
 use albertos_core::provider::ToolSpec;
 use albertos_core::reach::Reach;
 use albertos_core::reminder::{Post, Reminders};
@@ -64,6 +65,8 @@ pub enum State {
     Loading,
     /// Trouvé, mais pas encore approuvé.
     Waiting,
+    /// Approuvé, et propre à chacun : il ne marche que pour qui l'a activé.
+    PerPerson,
     /// En marche.
     Running,
     /// Le fichier ou les réglages actuels ne marchent pas.
@@ -137,7 +140,10 @@ impl Gesture {
 struct Asked {
     token: String,
     source: String,
-    name: String,
+    /// Exemplaire du module, son outil, et pour qui.
+    id: String,
+    tool: String,
+    who: Who,
     arguments: Value,
     since: Instant,
 }
@@ -235,6 +241,8 @@ struct Inner {
     /// Enregistre la réponse à une permission.
     decide: OnceLock<Decide>,
     studio: OnceLock<Studio>,
+    /// Personne devant l'écran.
+    here: Mutex<Who>,
 }
 
 /// Ensemble des modules installés.
@@ -288,13 +296,14 @@ impl Modules {
                 journal: journal.clone(),
                 slots: Mutex::default(),
                 wanted: Arc::new(Mutex::new((
-                    config.modules.clone(),
+                    assemble(&config.modules),
                     Surroundings::new(config),
                 ))),
                 changed: Notify::new(),
                 asked: Mutex::default(),
                 reminders,
                 studio: OnceLock::new(),
+                here: Mutex::default(),
             }),
         })
     }
@@ -358,7 +367,7 @@ impl Modules {
             .find(|wanting| wanting.module == module && wanting.need.name == need)
             .ok_or_else(gone)?;
         let vault = self.inner.vault.get().ok_or_else(gone)?;
-        let known = vault.read(credential)?.0;
+        let known = vault.find(credential)?;
         if known.kind == Sort::Account && !known.covers(&wanting.need) {
             return Err(Error::tool(tr!(
                 "Il manque des droits à ce compte : repasse par la page du service"
@@ -406,9 +415,9 @@ impl Modules {
                 .map(|loan| (loan.need.name, loan.credential.id))
                 .collect()
         };
-        let mut known = vault.list("")?.into_iter();
-        let known = known.find(|credential| credential.id == id);
-        let users = known.map_or_default(|credential| credential.modules);
+        let users = vault
+            .find(id)
+            .map_or_default(|credential| credential.modules);
         let before: Vec<_> = users.iter().map(|module| loans(module)).collect();
         change(vault)?;
         for (module, before) in users.iter().zip(before) {
@@ -443,19 +452,29 @@ impl Modules {
 
     /// Applique de nouveaux réglages ; seuls les modules touchés redémarrent.
     pub fn set_config(&self, config: &Config) {
-        *lock(&self.inner.wanted) = (config.modules.clone(), Surroundings::new(config));
+        *lock(&self.inner.wanted) = (assemble(&config.modules), Surroundings::new(config));
         self.inner.changed.notify_one();
     }
 
     /// Décrit chaque module trouvé.
     #[must_use]
     pub fn status(&self) -> Vec<Status> {
+        // Dans cet ordre partout où les deux se prennent ensemble.
+        let wanted = lock(&self.inner.wanted).0.clone();
+        let personal = |id: &str, slot: &Slot| {
+            slot.loaded.as_ref().is_some_and(|loaded| {
+                let agreed = wanted.get(id);
+                let agreed = agreed
+                    .is_some_and(|settings| settings.enabled && settings.approved == loaded.digest);
+                agreed && owner_of(id).is_empty() && !loaded.manifest.serves_house()
+            })
+        };
         lock(&self.inner.slots)
             .iter()
             .map(|(id, slot)| Status {
                 id: id.clone(),
                 identity: identity(
-                    id,
+                    base_of(id),
                     slot.loaded
                         .as_ref()
                         .map_or("", |loaded| &loaded.manifest.id),
@@ -464,6 +483,8 @@ impl Modules {
                     State::Failed
                 } else if slot.handle.is_some() {
                     State::Running
+                } else if personal(id, slot) {
+                    State::PerPerson
                 } else if slot.loaded.is_some() {
                     State::Waiting
                 } else {
@@ -482,6 +503,57 @@ impl Modules {
             .collect()
     }
 
+    /// Dit qui est devant l'écran : ses boutons et ses médias n'atteignent que ce qui lui est
+    /// permis.
+    pub fn set_who(&self, who: Who) {
+        *lock(&self.inner.here) = who;
+    }
+
+    fn here(&self) -> Who {
+        lock(&self.inner.here).clone()
+    }
+
+    /// Vrai si qui est devant l'écran peut se servir de l'exemplaire `id`.
+    #[must_use]
+    pub fn is_open(&self, id: &str) -> bool {
+        self.admits(&self.here(), id, None)
+    }
+
+    /// Vrai si `who` peut se servir de l'exemplaire `id`, ou de son outil `tool`.
+    #[must_use]
+    pub fn admits(&self, who: &Who, id: &str, tool: Option<&str>) -> bool {
+        let owner = owner_of(id);
+        if !owner.is_empty() {
+            return owner == who.id();
+        }
+        let wanted = lock(&self.inner.wanted).0.get(id).cloned();
+        let settings = wanted.unwrap_or_default();
+        match who {
+            Who::Anyone | Who::Person { admin: true, .. } => true,
+            Who::Person { id, .. } => settings.members.is_none_or(|members| members.contains(id)),
+            Who::Guest => match (settings.guest, tool) {
+                (Some(false), _) => false,
+                // D'avant les profils : la maison continue de marcher, jusqu'à ce qu'on le
+                // revoie.
+                (None, _) | (_, None) => true,
+                (Some(true), Some(tool)) => {
+                    let chosen = settings.guest_tools.get(tool).copied();
+                    chosen.unwrap_or_else(|| !self.is_private(id, tool))
+                }
+            },
+        }
+    }
+
+    fn is_private(&self, id: &str, tool: &str) -> bool {
+        let slots = lock(&self.inner.slots);
+        let loaded = slots.get(id).and_then(|slot| slot.loaded.as_ref());
+        let mut tools = loaded.into_iter().flat_map(|loaded| &loaded.manifest.tools);
+        // Inconnu, il reste fermé.
+        tools
+            .find(|known| known.name == tool)
+            .is_none_or(|known| known.private)
+    }
+
     /// Transmet un bouton touché au module `source`, donné par son identifiant ou, dans
     /// une conversation, par son nom affiché.
     pub fn action(&self, source: &str, id: &str) {
@@ -492,8 +564,11 @@ impl Modules {
             lock(&self.inner.asked).retain(|asked| asked.token != token);
             return;
         }
-        match self.inner.questions.answer(id) {
+        let who = self.here();
+        let may = |module: &str| who.rules(owner_of(module));
+        match self.inner.questions.answer(id, may) {
             Touch::Elsewhere => {}
+            Touch::Reserved => return self.reserve(),
             Touch::Expired => return self.expired(),
             Touch::Found((question, consent)) => {
                 if let Some(decide) = self.inner.decide.get() {
@@ -502,19 +577,30 @@ impl Modules {
                 return;
             }
         }
-        match self.inner.needs.answer(id) {
+        match self.inner.needs.answer(id, may) {
             Touch::Elsewhere => {}
+            Touch::Reserved => return self.reserve(),
             Touch::Expired => return self.expired(),
             Touch::Found((wanting, choice)) => return self.choose(&wanting, choice),
         }
+        let known: Vec<(String, String)> = {
+            let slots = lock(&self.inner.slots);
+            let running = slots
+                .iter()
+                .filter_map(|(id, slot)| Some((id.clone(), slot.handle.as_ref()?.name.clone())));
+            running.collect()
+        };
+        // Deux personnes ont chacune leur « Agenda » : seul compte celui qui lui est permis.
+        let open = |(module, _): &&(String, String)| self.admits(&who, module, None);
+        let found = known
+            .iter()
+            .filter(open)
+            .find(|(module, _)| module == source);
+        let named = || known.iter().filter(open).find(|(_, name)| name == source);
+        let found = found.or_else(named);
         let slots = lock(&self.inner.slots);
-        let handle = slots
-            .get(source)
-            .and_then(|slot| slot.handle.as_ref())
-            .or_else(|| {
-                let mut running = slots.values().filter_map(|slot| slot.handle.as_ref());
-                running.find(|handle| handle.name == source)
-            });
+        let slot = found.and_then(|(module, _)| slots.get(module));
+        let handle = slot.and_then(|slot| slot.handle.as_ref());
         let sent = handle.is_some_and(|handle| {
             handle
                 .requests
@@ -544,6 +630,11 @@ impl Modules {
             let message = error.message().to_owned();
             drop(self.inner.events.send(Event::Failure(message)));
         }
+    }
+
+    fn reserve(&self) {
+        let message = tr!("Ouvre le profil d’un administrateur pour répondre").to_owned();
+        drop(self.inner.events.send(Event::Failure(message)));
     }
 
     fn expired(&self) {
@@ -689,6 +780,21 @@ impl Modules {
             }
             _ => {}
         }
+        let copies: BTreeSet<String> = {
+            let mut copies: BTreeSet<String> = lock(&self.inner.wanted).0.keys().cloned().collect();
+            copies.extend(lock(&self.inner.slots).keys().cloned());
+            copies.retain(|copy| base_of(copy) == id);
+            copies
+        };
+        for copy in &copies {
+            self.drop_copy(copy)?;
+        }
+        self.inner.changed.notify_one();
+        Ok(())
+    }
+
+    /// Arrête un exemplaire, et efface tout ce qu'il gardait.
+    fn drop_copy(&self, id: &str) -> Result<(), Error> {
         let slot = lock(&self.inner.slots).remove(id);
         self.clear(id, slot.and_then(|slot| slot.handle));
         self.inner.questions.forget(id);
@@ -700,7 +806,11 @@ impl Modules {
         if let Some(vault) = self.inner.vault.get() {
             if let Some(accounts) = self.inner.accounts.get() {
                 // Ce que lui seul utilisait part avec lui, chez le service aussi.
-                for known in vault.list("")? {
+                let mut known = vault.list("")?;
+                if !owner_of(id).is_empty() {
+                    known.extend(vault.list(owner_of(id))?);
+                }
+                for known in known {
                     if known.modules == [id] {
                         tokio::spawn(accounts.revoke(&known.id));
                     }
@@ -708,23 +818,56 @@ impl Modules {
             }
             vault.forget(id)?;
         }
-        self.inner.changed.notify_one();
+        Ok(())
+    }
+
+    /// Arrête les exemplaires de `person`, et efface ce qu'ils gardaient avec ses
+    /// identifiants.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si quelque chose ne s'efface pas.
+    pub fn forget_person(&self, person: &str) -> Result<(), Error> {
+        let copies: BTreeSet<String> = {
+            let mut copies: BTreeSet<String> = lock(&self.inner.wanted).0.keys().cloned().collect();
+            copies.extend(lock(&self.inner.slots).keys().cloned());
+            copies.retain(|copy| owner_of(copy) == person);
+            copies
+        };
+        for copy in &copies {
+            self.drop_copy(copy)?;
+        }
+        if let Some(vault) = self.inner.vault.get() {
+            for known in vault.list(person)? {
+                if let Some(accounts) = self.inner.accounts.get() {
+                    tokio::spawn(accounts.revoke(&known.id));
+                }
+                self.alter(&known.id, |vault| vault.remove(&known.id))?;
+            }
+        }
         Ok(())
     }
 
     /// Fichier du module `id`, dont le point n'est pas une extension.
     fn file(&self, id: &str) -> PathBuf {
-        self.inner.folder.join(format!("{id}.wasm"))
+        self.inner.folder.join(format!("{}.wasm", base_of(id)))
     }
 
     async fn scan(&self) {
-        let files = match find(&self.inner.folder).await {
+        let mut files = match find(&self.inner.folder).await {
             Ok(files) => files,
             Err(error) => {
                 tracing::warn!(%error, "{}", tr!("dossier des modules illisible"));
                 return;
             }
         };
+        // Un exemplaire par personne qui s'en sert, à côté de celui de la maison.
+        let wanted = lock(&self.inner.wanted).0.clone();
+        for copy in wanted.keys().filter(|id| !owner_of(id).is_empty()) {
+            if let Some(stamp) = files.get(base_of(copy)).copied() {
+                files.insert(copy.clone(), stamp);
+            }
+        }
         let removed: Vec<(String, Slot)> = {
             let mut slots = lock(&self.inner.slots);
             let gone: Vec<String> = slots
@@ -868,12 +1011,21 @@ impl Modules {
     }
 
     async fn load(&self, id: &str, language: &str) -> Result<Loaded, Error> {
+        if !owner_of(id).is_empty() {
+            // Même fichier que celui de la maison, lu juste avant.
+            let slots = lock(&self.inner.slots);
+            let base = slots.get(base_of(id)).and_then(|slot| slot.loaded.clone());
+            return base.ok_or_else(|| Error::tool(tr!("fichier de module illisible")));
+        }
         if !is_identifier(id) && !is_module_id(id) {
             return Err(Error::tool(bad_name()));
         }
         // Le modèle ne saurait pas lequel des deux il appelle.
         let clash = lock(&self.inner.slots).iter().any(|(other, slot)| {
-            other != id && slot.loaded.is_some() && prefix(other) == prefix(id)
+            other != id
+                && owner_of(other).is_empty()
+                && slot.loaded.is_some()
+                && prefix(other) == prefix(id)
         });
         if clash {
             return Err(Error::tool(tr!(
@@ -976,6 +1128,14 @@ impl Modules {
         if !settings.enabled || settings.approved != *digest {
             return Ok(None);
         }
+        let serves = if owner_of(id).is_empty() {
+            manifest.serves_house()
+        } else {
+            manifest.serves_each()
+        };
+        if !serves {
+            return Ok(None);
+        }
         if let Some(refused) = missing(manifest, settings) {
             return Err(Error::tool(tr!(
                 "ce module ne peut pas marcher sans la permission « {name} », que tu as refusée",
@@ -1047,7 +1207,13 @@ impl Modules {
     }
 
     /// Garde un appel de côté et prépare les boutons qui le lancent ou l'annulent.
-    fn hold(&self, id: &str, tool: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+    fn hold(
+        &self,
+        who: &Who,
+        id: &str,
+        tool: &str,
+        arguments: &Value,
+    ) -> Result<ToolOutput, Error> {
         let (source, title) = {
             let slots = lock(&self.inner.slots);
             let handle = slots.get(id).and_then(|slot| slot.handle.as_ref());
@@ -1066,12 +1232,13 @@ impl Modules {
             });
             (handle.name.clone(), title.to_owned())
         };
-        let name = format!("{}{SEPARATOR}{tool}", prefix(id));
         let mut asked = lock(&self.inner.asked);
         asked.retain(|asked| asked.since.elapsed() < CONSENT);
         // La même demande garde son bouton : deux accords ne la feraient pas deux fois.
         let same = asked.iter().position(|asked| {
-            asked.source == source && asked.name == name && asked.arguments == *arguments
+            (asked.id.as_str(), asked.tool.as_str()) == (id, tool)
+                && asked.who == *who
+                && asked.arguments == *arguments
         });
         let token = if let Some(place) = same {
             asked.remove(place).token
@@ -1088,7 +1255,9 @@ impl Modules {
         asked.push(Asked {
             token: token.clone(),
             source: source.clone(),
-            name,
+            id: id.to_owned(),
+            tool: tool.to_owned(),
+            who: who.clone(),
             arguments: arguments.clone(),
             since: Instant::now(),
         });
@@ -1141,10 +1310,14 @@ impl Modules {
 
     /// Lance l'appel que la personne vient d'autoriser.
     fn grant(&self, source: &str, token: &str) {
+        let who = self.here();
         let asked = {
             let mut asked = lock(&self.inner.asked);
             let place = asked.iter().position(|asked| {
-                asked.token == token && asked.source == source && asked.since.elapsed() < CONSENT
+                asked.token == token
+                    && asked.source == source
+                    && asked.who == who
+                    && asked.since.elapsed() < CONSENT
             });
             place.map(|place| asked.remove(place))
         };
@@ -1152,7 +1325,10 @@ impl Modules {
         tokio::spawn(async move {
             let event = match asked {
                 None => Event::Failure(tr!("Cette confirmation a expiré").to_owned()),
-                Some(asked) => match modules.run(&asked.name, &asked.arguments, true).await {
+                Some(asked) => match modules
+                    .run(&asked.id, &asked.tool, &asked.arguments, true)
+                    .await
+                {
                     Ok(output) => {
                         if !output.widgets.is_empty() {
                             let (source, widgets) = (output.source, output.widgets);
@@ -1174,22 +1350,36 @@ impl Modules {
     }
 
     /// Module et outil désignés par le nom que voit le modèle.
-    fn locate<'a>(&self, name: &'a str) -> Option<(String, &'a str)> {
+    fn locate<'a>(&self, who: &Who, name: &'a str) -> Option<(String, &'a str)> {
         let (wanted, tool) = name.split_once(SEPARATOR)?;
         let slots = lock(&self.inner.slots);
-        let mut running = slots.iter().filter(|(_, slot)| slot.handle.is_some());
-        let (id, _) = running.find(|(id, _)| prefix(id) == wanted)?;
-        Some((id.clone(), tool))
+        let mut running = slots
+            .iter()
+            .filter(|(id, slot)| {
+                let owner = owner_of(id);
+                slot.handle.is_some() && (owner.is_empty() || owner == who.id())
+            })
+            .map(|(id, _)| id)
+            .filter(|id| prefix(base_of(id)) == wanted);
+        // Le sien, plus long, passe avant celui de la maison.
+        let id = running.by_ref().max_by_key(|id| id.len())?.clone();
+        drop(running);
+        drop(slots);
+        self.admits(who, &id, Some(tool)).then_some((id, tool))
     }
 
-    async fn run(&self, name: &str, arguments: &Value, asked: bool) -> Result<ToolOutput, Error> {
-        let unknown = || Error::tool(tr!("outil inconnu : {name}", name));
-        let (id, tool) = self.locate(name).ok_or_else(unknown)?;
+    async fn run(
+        &self,
+        id: &str,
+        tool: &str,
+        arguments: &Value,
+        asked: bool,
+    ) -> Result<ToolOutput, Error> {
         let requests = lock(&self.inner.slots)
-            .get(&id)
+            .get(id)
             .and_then(|slot| slot.handle.as_ref())
             .map(|handle| handle.requests.clone())
-            .ok_or_else(unknown)?;
+            .ok_or_else(|| Error::tool(tr!("le module s'est arrêté")))?;
         let (reply, answer) = oneshot::channel();
         let request = Request::Call {
             tool: tool.to_owned(),
@@ -1307,6 +1497,11 @@ impl Modules {
         question: &str,
         arguments: &Value,
     ) -> Result<Value, Error> {
+        if !self.is_open(id) {
+            return Err(Error::tool(tr!(
+                "Ouvre ton profil pour te servir de ce module"
+            )));
+        }
         let tool = format!("@media/{question}");
         self.reserved(id, &tool, arguments, Loan::default()).await
     }
@@ -1361,13 +1556,14 @@ impl Modules {
     fn display_name(&self, id: &str, manifest: &Manifest) -> String {
         let taken = lock(&self.inner.slots).iter().any(|(other, slot)| {
             other != id
+                && owner_of(other) == owner_of(id)
                 && slot
                     .handle
                     .as_ref()
                     .is_some_and(|handle| handle.name == manifest.name)
         });
         if taken {
-            format!("{} ({id})", manifest.name)
+            format!("{} ({})", manifest.name, base_of(id))
         } else {
             manifest.name.clone()
         }
@@ -1438,6 +1634,45 @@ fn fill(list: &List, arguments: &mut Value, known: Option<&Grant>) -> Result<Gra
         grant.secrets.insert(field.key.clone(), secret);
     }
     Ok(grant)
+}
+
+/// Réglages de chaque exemplaire. Celui d'une personne reprend ce qu'un administrateur a décidé
+/// pour le module : l'accord, les adresses, la place, et les outils éteints ou à confirmer.
+fn assemble(modules: &BTreeMap<String, Settings>) -> BTreeMap<String, Settings> {
+    let mut all = BTreeMap::new();
+    for (id, own) in modules {
+        let owner = owner_of(id);
+        if owner.is_empty() {
+            all.insert(id.clone(), own.clone());
+            continue;
+        }
+        let Some(base) = modules.get(base_of(id)) else {
+            continue;
+        };
+        let allowed = base.members.as_ref();
+        let allowed = allowed.is_none_or(|members| members.contains(owner));
+        let mut tools = own.tools.clone();
+        for (tool, mode) in &base.tools {
+            let mine = tools.get(tool).copied();
+            let strict = match (mode, mine) {
+                (ToolMode::Off, _) | (_, Some(ToolMode::Off)) => ToolMode::Off,
+                (ToolMode::Ask, _) => ToolMode::Ask,
+                (ToolMode::Free, mine) => mine.unwrap_or(ToolMode::Free),
+            };
+            tools.insert(tool.clone(), strict);
+        }
+        let settings = Settings {
+            enabled: base.enabled && own.enabled && allowed,
+            approved: base.approved.clone(),
+            hosts: base.hosts.clone(),
+            storage: base.storage,
+            minutes: base.minutes,
+            tools,
+            ..own.clone()
+        };
+        all.insert(id.clone(), settings);
+    }
+    all
 }
 
 /// Adresses permises par la personne, celles de ses réglages et de ses listes comprises.
@@ -1653,22 +1888,42 @@ async fn find(folder: &Path) -> std::io::Result<BTreeMap<String, Stamp>> {
 
 #[async_trait]
 impl ToolProvider for Modules {
-    fn specs(&self) -> Vec<ToolSpec> {
+    fn specs(&self, who: &Who) -> Vec<ToolSpec> {
         let wanted = lock(&self.inner.wanted).0.clone();
-        let slots = lock(&self.inner.slots);
-        let running = slots
-            .iter()
-            .filter_map(|(id, slot)| Some((id, slot.handle.as_ref()?)));
+        let running: Vec<(String, String, Vec<crate::manifest::Tool>)> = {
+            let slots = lock(&self.inner.slots);
+            let own = |id: &str| slots.get(id).is_some_and(|slot| slot.handle.is_some());
+            let running = slots.iter().filter(|(id, _)| {
+                let owner = owner_of(id);
+                if owner.is_empty() {
+                    // Le sien passe avant celui de la maison.
+                    who.id().is_empty() || !own(&copy_for(id, who.id()))
+                } else {
+                    owner == who.id()
+                }
+            });
+            let running = running.filter_map(|(id, slot)| {
+                let handle = slot.handle.as_ref()?;
+                Some((
+                    id.clone(),
+                    handle.name.clone(),
+                    handle.manifest.tools.clone(),
+                ))
+            });
+            running.collect()
+        };
         running
-            .flat_map(|(id, handle)| {
+            .iter()
+            .flat_map(|(id, name, tools)| {
                 let chosen = wanted.get(id).map(|settings| &settings.tools);
-                let offered = handle.manifest.tools.iter().filter(move |tool| {
+                let offered = tools.iter().filter(move |tool| {
                     let mode = chosen.and_then(|modes| modes.get(&tool.name));
                     *mode.unwrap_or(&tool.mode) != ToolMode::Off
+                        && self.admits(who, id, Some(&tool.name))
                 });
                 offered.map(move |tool| ToolSpec {
-                    name: format!("{}{SEPARATOR}{}", prefix(id), tool.name),
-                    description: format!("{} : {}", handle.name, tool.description),
+                    name: format!("{}{SEPARATOR}{}", prefix(base_of(id)), tool.name),
+                    description: format!("{name} : {}", tool.description),
                     parameters: tool.parameters.clone(),
                     acts: tool.acts,
                 })
@@ -1676,22 +1931,33 @@ impl ToolProvider for Modules {
             .collect()
     }
 
-    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
-        self.obey(name, arguments, true).await
+    async fn call(&self, who: &Who, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+        self.obey(who, name, arguments, true).await
     }
 
-    async fn call_unseen(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
-        self.obey(name, arguments, false).await
+    async fn call_unseen(
+        &self,
+        who: &Who,
+        name: &str,
+        arguments: &Value,
+    ) -> Result<ToolOutput, Error> {
+        self.obey(who, name, arguments, false).await
     }
 }
 
 impl Modules {
-    async fn obey(&self, name: &str, arguments: &Value, asked: bool) -> Result<ToolOutput, Error> {
+    async fn obey(
+        &self,
+        who: &Who,
+        name: &str,
+        arguments: &Value,
+        asked: bool,
+    ) -> Result<ToolOutput, Error> {
         let unknown = || Error::tool(tr!("outil inconnu : {name}", name));
-        let (id, tool) = self.locate(name).ok_or_else(unknown)?;
+        let (id, tool) = self.locate(who, name).ok_or_else(unknown)?;
         match self.mode(&id, tool).ok_or_else(unknown)? {
-            ToolMode::Free => self.run(name, arguments, asked).await,
-            ToolMode::Ask => self.hold(&id, tool, arguments),
+            ToolMode::Free => self.run(&id, tool, arguments, asked).await,
+            ToolMode::Ask => self.hold(who, &id, tool, arguments),
             ToolMode::Off => Err(unknown()),
         }
     }

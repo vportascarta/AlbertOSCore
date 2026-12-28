@@ -160,7 +160,7 @@ impl<'a> Camera<'a> {
         }
         let state = self.ui.global::<State>();
         state.set_os(true);
-        menu::show(&self.ui);
+        menu::show(&self.ui, &albertos_core::people::Who::Anyone);
         state.set_keyboard(false);
         state.set_zone_name("Toronto".into());
         state.set_clock("8:05".into());
@@ -287,6 +287,7 @@ fn pretend(ui: &MainWindow, section: Section) {
         | Section::Online
         | Section::Permissions
         | Section::Credentials
+        | Section::Profiles
         | Section::Place
         | Section::Store
         | Section::Tasks

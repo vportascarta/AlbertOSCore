@@ -4,9 +4,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use albertos_admin::Backend;
 use albertos_core::media::{
     Chapter, Kept, Kind, Line, Now, Order, Origin, Picture, Playing, State as Progress,
 };
+use albertos_core::people::owner_of;
 use albertos_i18n::tr;
 use albertos_media::catalog::{Catalog, Entry, Listing, Shop, kind_of};
 use albertos_media::reel::reduce;
@@ -379,7 +381,13 @@ impl Desk {
             let there = self.catalog().knows(&kept.origin);
             (kept, there)
         };
-        kept.into_iter().map(known).collect()
+        // Ce qu'un autre a écouté reste à lui, comme ce que la maison ne lui permet pas. Une
+        // source retirée, elle, se voit encore.
+        let admin = self.control.who().is_admin();
+        let seen = |(kept, there): &(Kept, bool)| {
+            *there || admin && owner_of(&kept.origin.source).is_empty()
+        };
+        kept.into_iter().map(known).filter(seen).collect()
     }
 
     /// Lit le dossier montré, ou cherche ; `more` ajoute à ce qui est déjà là.

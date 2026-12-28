@@ -10,6 +10,7 @@ use albertos_core::Event;
 use albertos_core::config::{Config, Consent, Module, OpenId, Secret};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
+use albertos_core::people::Who;
 use albertos_core::reminder::Reminders;
 use albertos_core::tool::ToolProvider;
 use albertos_core::vault::Vault;
@@ -248,7 +249,10 @@ impl Bench {
     }
 
     async fn call(&self, module: &str, tool: &str, args: Value) -> Result<String, String> {
-        let done = self.modules.call(&format!("{module}__{tool}"), &args).await;
+        let done = self
+            .modules
+            .call(&Who::Anyone, &format!("{module}__{tool}"), &args)
+            .await;
         done.map(|done| done.summary)
             .map_err(|error| error.message().to_owned())
     }
@@ -300,6 +304,7 @@ fn asking(wanting: &Wanting, credential: &str) -> Asking {
         module: wanting.module.clone(),
         need: wanting.need.name.clone(),
         credential: credential.to_owned(),
+        person: String::new(),
     }
 }
 

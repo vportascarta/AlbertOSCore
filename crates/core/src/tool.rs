@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use crate::Error;
 use crate::attachment::Attachment;
 use crate::clock;
+use crate::people::Who;
 use crate::provider::ToolSpec;
 use crate::widget::{self, Widget};
 
@@ -30,28 +31,33 @@ pub struct ToolOutput {
 /// Source d'outils.
 #[async_trait]
 pub trait ToolProvider: Send + Sync {
-    /// Outils disponibles maintenant.
-    fn specs(&self) -> Vec<ToolSpec>;
+    /// Outils disponibles maintenant pour `who`.
+    fn specs(&self, who: &Who) -> Vec<ToolSpec>;
 
     /// Vrai si une tâche en arrière-plan, que personne ne regarde, peut s'en servir.
     fn in_background(&self) -> bool {
         true
     }
 
-    /// Exécute l'outil `name`.
+    /// Exécute l'outil `name` pour `who`.
     ///
     /// # Errors
     ///
     /// Échoue si l'outil est inconnu, refuse ses arguments ou n'aboutit pas.
-    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error>;
+    async fn call(&self, who: &Who, name: &str, arguments: &Value) -> Result<ToolOutput, Error>;
 
     /// Exécute l'outil `name` pour une tâche que personne ne regarde.
     ///
     /// # Errors
     ///
     /// Échoue comme [`ToolProvider::call`].
-    async fn call_unseen(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
-        self.call(name, arguments).await
+    async fn call_unseen(
+        &self,
+        who: &Who,
+        name: &str,
+        arguments: &Value,
+    ) -> Result<ToolOutput, Error> {
+        self.call(who, name, arguments).await
     }
 }
 
@@ -64,7 +70,7 @@ const SHOW: &str = "show_card";
 
 #[async_trait]
 impl ToolProvider for Builtin {
-    fn specs(&self) -> Vec<ToolSpec> {
+    fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         vec![
             ToolSpec {
                 name: NOW.to_owned(),
@@ -97,7 +103,7 @@ impl ToolProvider for Builtin {
         ]
     }
 
-    async fn call(&self, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
+    async fn call(&self, _: &Who, name: &str, arguments: &Value) -> Result<ToolOutput, Error> {
         match name {
             NOW => Ok(ToolOutput {
                 summary: clock::now().strftime("%A %Y-%m-%d %H:%M %:z").to_string(),

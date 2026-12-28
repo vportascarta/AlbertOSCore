@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Error;
 use crate::config::{Secret, write_private};
+use crate::people::owner_of;
 
 const FILE: &str = "vault.db";
 const KEY: &str = "vault.key";
@@ -342,6 +343,49 @@ impl Vault {
         Ok(found)
     }
 
+    /// L'identifiant `id`, à qui qu'il soit, sans ce qu'il contient.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'existe plus ou si la base ne se lit pas.
+    pub fn find(&self, id: &str) -> Result<Credential, Error> {
+        let owner: Option<String> = self
+            .lock()
+            .query_row("SELECT owner FROM credentials WHERE id = ?", [id], |row| {
+                row.get(0)
+            })
+            .optional()
+            .map_err(broken)?;
+        let all = self.list(&owner.ok_or_else(unknown)?)?;
+        let mut all = all.into_iter();
+        all.find(|known| known.id == id).ok_or_else(unknown)
+    }
+
+    /// Donne l'identifiant `id` à `owner`, ou le rend à la maison si c'est vide. Les modules
+    /// d'un autre n'y ont plus droit.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il n'existe plus ou si l'écriture échoue.
+    pub fn give(&self, id: &str, owner: &str) -> Result<(), Error> {
+        let known = self.find(id)?;
+        let connection = self.lock();
+        connection
+            .execute("UPDATE credentials SET owner = ? WHERE id = ?", [owner, id])
+            .map_err(broken)?;
+        for module in known.modules {
+            if !owner.is_empty() && owner_of(&module) != owner {
+                connection
+                    .execute(
+                        "DELETE FROM loans WHERE credential = ? AND module = ?",
+                        [id, &module],
+                    )
+                    .map_err(broken)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Lit l'identifiant `id` et ce qu'il contient ; ne doit jamais sortir vers un module.
     ///
     /// # Errors
@@ -403,10 +447,13 @@ impl Vault {
         let hosts = serde_json::to_string(&need.hosts).map_err(unreadable)?;
         let scopes = serde_json::to_string(&need.scopes).map_err(unreadable)?;
         let connection = self.lock();
+        // Celui d'une personne ne sert qu'à ses modules ; celui de la maison sert à tous.
         let kind: Option<String> = connection
-            .query_row("SELECT kind FROM credentials WHERE id = ?", [id], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT kind FROM credentials WHERE id = ? AND owner IN ('', ?)",
+                [id, owner_of(module)],
+                |row| row.get(0),
+            )
             .optional()
             .map_err(broken)?;
         if kind.as_deref() != Some(need.kind.name()) {

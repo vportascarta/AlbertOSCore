@@ -83,15 +83,42 @@ fn carry(args: &str) -> Result<String, String> {
 impl Guest for Essai {
     fn describe() -> String {
         let tools = [
-            "compte", "config", "http", "ws", "boucle", "memoire", "panique", "fichier", "notifie",
-            "sql", "lot", "connait", "octets", "attend", "image", "ouvre", "annonce", "permission",
-            "range", "lieu", "demande", "porte", "rend", "tache", "arrete", "fins", "regarde",
+            "compte",
+            "config",
+            "http",
+            "ws",
+            "boucle",
+            "memoire",
+            "panique",
+            "fichier",
+            "notifie",
+            "sql",
+            "lot",
+            "connait",
+            "octets",
+            "attend",
+            "image",
+            "ouvre",
+            "annonce",
+            "permission",
+            "range",
+            "lieu",
+            "demande",
+            "porte",
+            "rend",
+            "tache",
+            "arrete",
+            "fins",
+            "regarde",
+            "pour",
         ]
         .map(|name| {
-            json!({ "name": name, "description": "Essai", "parameters": { "type": "object" } })
+            json!({ "name": name, "description": "Essai", "parameters": { "type": "object" },
+                "private": name == "lieu" })
         });
         json!({
             "id": "albertos.essai",
+            "scope": ["house", "user"],
             "name": { "fr": "Essai", "en": "Trial" },
             "permissions": [
                 { "name": "http" }, { "name": "websocket" }, { "name": "media" },
@@ -279,6 +306,7 @@ impl Guest for Essai {
                 let ids = credentials::granted().into_iter().map(|known| known.id);
                 ids.collect::<Vec<_>>().join(" ")
             }
+            "pour" => format!("{:?}", context::serves()),
             "panique" => panic!("volontaire"),
             "fichier" => std::fs::read_to_string("/etc/passwd").map_err(|e| e.to_string())?,
             _ => return Err("inconnu".to_owned()),

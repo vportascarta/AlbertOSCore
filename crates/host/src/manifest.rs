@@ -168,8 +168,22 @@ pub struct Tool {
     /// Vrai s'il agit au lieu de renseigner.
     #[serde(default)]
     pub acts: bool,
+    /// Vrai si le module déconseille de l'ouvrir à qui n'a pas de profil. Il ne peut pas
+    /// demander l'inverse.
+    #[serde(default)]
+    pub private: bool,
     /// Schéma JSON des arguments.
     pub parameters: Value,
+}
+
+/// À qui sert un module.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Scope {
+    /// À toute la maison : un seul exemplaire.
+    House,
+    /// À chacun le sien, comme un agenda.
+    User,
 }
 
 /// Canal de notification.
@@ -377,6 +391,12 @@ pub struct Manifest {
     /// Icône, par son nom.
     #[serde(default)]
     pub icon: String,
+    /// À qui il sert.
+    #[serde(default = "default_scope")]
+    pub scope: Vec<Scope>,
+    /// Vrai si le module déconseille de l'ouvrir à qui n'a pas de profil.
+    #[serde(default)]
+    pub private: bool,
     /// Réglages à saisir.
     #[serde(default)]
     pub settings: Vec<Setting>,
@@ -406,6 +426,10 @@ pub struct Manifest {
     pub media: Media,
 }
 
+fn default_scope() -> Vec<Scope> {
+    vec![Scope::House]
+}
+
 fn default_refresh() -> u64 {
     300
 }
@@ -430,6 +454,9 @@ impl Manifest {
                 "identifiant de module invalide : {id} (attendu : auteur.module, en minuscules, chiffres et tirets, 30 au plus)",
                 id = format_args!("{:?}", manifest.id)
             )));
+        }
+        if manifest.scope.is_empty() {
+            return Err(Error::tool(tr!("module qui ne sert à personne")));
         }
         for tool in &manifest.tools {
             if !is_identifier(&tool.name) || !tool.parameters.is_object() {
@@ -462,6 +489,18 @@ impl Manifest {
         manifest.check_permissions()?;
         manifest.hosts = manifest.gather();
         Ok(manifest)
+    }
+
+    /// Vrai s'il a un exemplaire pour toute la maison.
+    #[must_use]
+    pub fn serves_house(&self) -> bool {
+        self.scope.contains(&Scope::House)
+    }
+
+    /// Vrai s'il a un exemplaire par personne.
+    #[must_use]
+    pub fn serves_each(&self) -> bool {
+        self.scope.contains(&Scope::User)
     }
 
     /// Permission demandée, avec sa raison.

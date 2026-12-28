@@ -178,6 +178,12 @@ msgstr "Cet écran est trop petit pour une autre taille d’affichage."
 msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
 msgstr "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
 
+msgid "Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."
+msgstr "Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."
+
+msgid "Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."
+msgstr "Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."
+
 msgid "Changer"
 msgstr "Changer"
 
@@ -205,6 +211,9 @@ msgstr "Chercher une enceinte"
 msgid "Chiffres et symboles"
 msgstr "Chiffres et symboles"
 
+msgid "Choisir quelqu’un d’autre"
+msgstr "Choisir quelqu’un d’autre"
+
 msgid "Choisir un Wi-Fi"
 msgstr "Choisir un Wi-Fi"
 
@@ -228,6 +237,9 @@ msgstr "Code QR vers {}"
 
 msgid "Code QR à photographier"
 msgstr "Code QR à photographier"
+
+msgid "Code de secours"
+msgstr "Code de secours"
 
 msgid "Code d’accès"
 msgstr "Code d’accès"
@@ -267,6 +279,9 @@ msgstr "Couper"
 
 msgid "Couper le son"
 msgstr "Couper le son"
+
+msgid "Créer le premier profil"
+msgstr "Créer le premier profil"
 
 msgid "Dans 10 min"
 msgstr "Dans 10 min"
@@ -318,6 +333,9 @@ msgstr "Effacer : {}"
 
 msgid "Effacer la recherche"
 msgstr "Effacer la recherche"
+
+msgid "Effacer le dernier chiffre"
+msgstr "Effacer le dernier chiffre"
 
 msgid "Effacer les derniers écoutés"
 msgstr "Effacer les derniers écoutés"
@@ -393,6 +411,9 @@ msgstr "Favoris"
 
 msgid "Fermer"
 msgstr "Fermer"
+
+msgid "Fermer mon profil"
+msgstr "Fermer mon profil"
 
 msgid "Fermer sans changer"
 msgstr "Fermer sans changer"
@@ -598,6 +619,9 @@ msgstr "Musique"
 msgid "Média"
 msgstr "Média"
 
+msgid "NIP oublié"
+msgstr "NIP oublié"
+
 msgid "Ne pas déranger"
 msgstr "Ne pas déranger"
 
@@ -651,6 +675,12 @@ msgstr "Ouvrir le magasin"
 
 msgid "Ouvrir les notifications"
 msgstr "Ouvrir les notifications"
+
+msgid "Ouvrir un profil"
+msgstr "Ouvrir un profil"
+
+msgid "Ouvrir un profil pour voir plus"
+msgstr "Ouvrir un profil pour voir plus"
 
 msgid "Page"
 msgstr "Page"
@@ -712,6 +742,12 @@ msgstr "Pour le rallumer, appuie sur son bouton."
 msgid "Problème"
 msgstr "Problème"
 
+msgid "Profil de {} ouvert"
+msgstr "Profil de {} ouvert"
+
+msgid "Profils"
+msgstr "Profils"
+
 msgid "Protégé"
 msgstr "Protégé"
 
@@ -723,6 +759,9 @@ msgstr "Prêt"
 
 msgid "Quand elles arrivent"
 msgstr "Quand elles arrivent"
+
+msgid "Qui est là ?"
+msgstr "Qui est là ?"
 
 msgid "Quitter le plein écran"
 msgstr "Quitter le plein écran"
@@ -1036,6 +1075,17 @@ msgstr "Widgets"
 msgid "espace"
 msgstr "espace"
 
+msgid "{n} chiffre tapé"
+msgid_plural "{n} chiffres tapés"
+msgstr[0] "{n} chiffre tapé"
+msgstr[1] "{n} chiffres tapés"
+
+msgid "{} : pour moi seulement. La montrer à toute la maison"
+msgstr "{} : pour moi seulement. La montrer à toute la maison"
+
+msgid "{} : pour toute la maison. La garder pour moi"
+msgstr "{} : pour toute la maison. La garder pour moi"
+
 msgid "{} h {}"
 msgstr "{} h {}"
 
@@ -1065,6 +1115,9 @@ msgstr "Écrire"
 
 msgid "Écrire une demande"
 msgstr "Écrire une demande"
+
+msgid "Écris le code de secours noté à la création du premier profil. Tu choisiras ensuite un nouveau NIP."
+msgstr "Écris le code de secours noté à la création du premier profil. Tu choisiras ensuite un nouveau NIP."
 
 msgid "Équilibre"
 msgstr "Équilibre"

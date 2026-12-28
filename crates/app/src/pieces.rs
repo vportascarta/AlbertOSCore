@@ -8,6 +8,7 @@ use albertos_core::Error;
 use albertos_core::attachment::{Attachment, MAX_BYTES, MAX_TEXT, Reads, Scribe, Sort};
 use albertos_core::config::Llm;
 use albertos_core::media::Kind;
+use albertos_core::people::Who;
 use albertos_core::provider::{Message, SpeechToText, ToolSpec};
 use albertos_core::tool::{ToolOutput, ToolProvider};
 use albertos_core::voice::wav;
@@ -225,7 +226,7 @@ pub(crate) struct Look(pub(crate) Pieces);
 
 #[async_trait]
 impl ToolProvider for Look {
-    fn specs(&self) -> Vec<ToolSpec> {
+    fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         // Rien d'ouvert, rien à regarder : un petit modèle n'a pas à y penser.
         if self.0.studio.player.now().view.is_none() {
             return Vec::new();
@@ -245,7 +246,7 @@ impl ToolProvider for Look {
         false
     }
 
-    async fn call(&self, _: &str, _: &Value) -> Result<ToolOutput, Error> {
+    async fn call(&self, _: &Who, _: &str, _: &Value) -> Result<ToolOutput, Error> {
         let missing = || Error::tool(tr!("aucune image n’est ouverte"));
         let image = self.0.seen().ok_or_else(missing)?;
         Ok(ToolOutput {
