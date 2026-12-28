@@ -20,6 +20,7 @@ use slint::{
 };
 use tokio::runtime::Runtime;
 
+use crate::music;
 use crate::stage::Stage;
 
 /// Images par seconde.
@@ -94,6 +95,7 @@ impl<'a> Camera<'a> {
         settings::connect(&self.ui, &self.stage.control);
         past::connect(&self.ui, &self.stage.control, &self.view);
         notices::connect(&self.ui, &self.stage.control, self.stage.commands());
+        music::connect(&self.ui);
         logic.on_list_sound({
             let ui = self.ui.as_weak();
             move || {
@@ -287,6 +289,8 @@ fn pretend(ui: &MainWindow, section: Section) {
         | Section::Language => {}
         Section::Voice => {
             state.set_local_words(models(&[
+                // Un mot que la personne ajoute : AlbertOS ne le fournit pas.
+                ("OK Albert", "ajouté par toi · 1 Mo"),
                 ("Hey Jarvis", "4 Mo · CC BY-NC-SA 4.0"),
                 ("Hey Mycroft", "4 Mo · CC BY-NC-SA 4.0"),
             ]));
@@ -299,7 +303,7 @@ fn pretend(ui: &MainWindow, section: Section) {
             state.set_speech_local(true);
             state.set_voice_local(true);
             state.set_wake_possible(true);
-            state.set_wake_word("Hey Jarvis".into());
+            state.set_wake_word("OK Albert".into());
         }
         Section::Notices => ui.global::<Logic>().invoke_list_channels(),
         Section::Sound => {
@@ -316,13 +320,18 @@ fn pretend(ui: &MainWindow, section: Section) {
             state.set_module_contract(Contract::current().name.into());
             state.set_modules_configured(true);
             state.set_modules_nightly(true);
-            state.set_modules(ModelRc::from([ModuleRow {
-                name: "Météo".into(),
-                about: "Version 0.2.0 · En marche".into(),
-                contract: "API v1.beta1, prise en charge".into(),
+            let row = |name: &str, version: &str| ModuleRow {
+                name: name.into(),
+                about: format!("Version {version} · En marche").into(),
+                contract: "API v1.beta2, prise en charge".into(),
                 supported: true,
                 ..ModuleRow::default()
-            }]));
+            };
+            state.set_modules(ModelRc::from([
+                row("Météo", "0.4.0"),
+                row("Radios", "0.1.0"),
+                row("Caméras", "0.2.3"),
+            ]));
         }
         Section::Network => state.set_network(groups(&[
             (

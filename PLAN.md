@@ -618,11 +618,9 @@ Les 18.0 à 18.11 font la 0.15.0 (décidé le 27 décembre 2026). Elles sortent 
 
 **Confirmé sur la C100 avec la beta.4 :** la caméra et son direct. Reste une alerte avec sa photo : la C100 les envoyait, le module Caméras 0.1.0 les ignorait. Le 0.2.0, publié avec la beta.5 le 28 décembre 2026, les prend et en fait une source de la page Média. Confirmée sur la vraie caméra le 28 décembre 2026. La C100 coupe chaque demande d'alertes tant que deux abonnements vivent chez elle, et garde dix minutes celui qu'on oublie : le 0.2.3 reprend le sien après un redémarrage. Une autre application abonnée en ONVIF, comme Home Assistant, aurait le même effet. Confirmé sur la vraie caméra : la reprise après un redémarrage, et les alertes de mouvement et de personne. Pour voir ce qu'une caméra répond : `scripts/essayer-alertes.py`, dans `AlbertOSModules`.
 
-**Où en est la 0.15 :** la 0.15.0-beta.5 reprend les essais de la personne sur la beta.4 : page Média qui se refermait, vidéo décodée à la taille de l'écran, pochettes, suppression dans Mes fichiers, chemin, titre qui défile, danse. La 0.15.0-beta.4 est publiée sur le canal bêta, avec six modules, le 27 décembre 2026. À faire dans la suivante :
+**La 0.15.0 (28 décembre 2026)** suit cinq bêtas. Confirmé sur le mini PC : page Média, téléphone en Bluetooth, caméra, son direct et ses alertes. **Reste à essayer dessus :** l'enceinte Bluetooth, les boutons de l'EMEET M1A, la charge d'une vidéo en 1080p, l'entrée ligne, le partage depuis Windows ou macOS, et une heure de radio. L'API des modules est restée la v1.beta2 depuis la beta.1.
 
-- **Réglé dans la beta.5.** Les deux points suivants : l'essai donnait un nom fini par des chiffres, que systemd change au lieu d'en ajouter, et le disque de l'ordinateur d'essai ralentissait QEMU. La demande bloquée après cinq essais, elle, s'est vue sur le mini PC.
-- **`essayer-partage.py` échouait** quand deux appareils ont le même nom : le changement de nom n'arrive jamais jusqu'à l'administration, relue chaque seconde. Relue toutes les 4 s, elle le montre. Cause probable, à confirmer : systemd bloque une demande répétée plus de cinq fois en dix secondes, donc `StartLimitIntervalSec=0` sur `albertos-request@`.
-- **La fin de cet essai n'a pas tourné** depuis la beta.2 : fermer le partage juste après une copie de 1 Go, corrigé par `60-albertos.conf`, reste à vérifier.
+**Appris en route :** un nom d'appareil fini par des chiffres voit ce numéro changé, et non complété, quand il est déjà pris ; et une demande répétée plus de cinq fois en dix secondes était bloquée par systemd (`StartLimitIntervalSec=0` sur `albertos-request@`).
 
 #### Vue d'ensemble
 

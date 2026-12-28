@@ -14,6 +14,7 @@ use slint::{ComponentHandle, Rgb8Pixel};
 use tokio::runtime::Runtime;
 
 use crate::camera::{Camera, RATE, update};
+use crate::music;
 use crate::services::loudness;
 use crate::stage::Stage;
 
@@ -33,8 +34,11 @@ const PACE: f32 = 3.0;
 
 // Boutons, en coordonnées de l'interface (1280 × 720).
 const TALK: (f32, f32) = (186.0, 602.0);
-const HISTORY: (f32, f32) = (186.0, 656.0);
-const SETTINGS: (f32, f32) = (291.0, 656.0);
+const MEDIA: (f32, f32) = (146.0, 656.0);
+const HISTORY: (f32, f32) = (225.0, 656.0);
+const SETTINGS: (f32, f32) = (304.0, 656.0);
+/// Premier favori de la page Média.
+const FAVORITE: (f32, f32) = (900.0, 373.0);
 const CLOSE: (f32, f32) = (1_198.0, 42.0);
 const BACK_HOME: (f32, f32) = (75.0, 42.0);
 const FACE: (f32, f32) = (186.0, 330.0);
@@ -182,6 +186,7 @@ impl Film<'_> {
         );
         self.wait(2.6)?;
 
+        self.listen()?;
         self.remember()?;
         self.arrange()?;
 
@@ -236,6 +241,33 @@ impl Film<'_> {
         self.fade(0.0)?;
         self.caption("AlbertOS", "Libre et écrit en Rust");
         self.wait(3.2)
+    }
+
+    /// La page Média : ses sources, un album, puis son rappel sur la page de repos.
+    fn listen(&mut self) -> anyhow::Result<()> {
+        self.caption(
+            "Ta musique, tes radios, tes balados",
+            "Et tes photos, tes vidéos et tes caméras, au même endroit",
+        );
+        self.tap(MEDIA)?;
+        self.wait(2.6)?;
+        self.caption(
+            "Au doigt ou à la voix",
+            "« Mets de la musique », « passe à la suivante »",
+        );
+        self.tap(FAVORITE)?;
+        ensure!(
+            self.camera.ui.global::<State>().get_media_open(),
+            "le doigt n'a rien lancé : corrige FAVORITE dans film.rs"
+        );
+        for second in 0..5_u8 {
+            music::play(&self.camera.ui, f64::from(second), false);
+            self.wait(1.0)?;
+        }
+        self.tap(CLOSE)?;
+        self.wait(2.2)?;
+        music::stop(&self.camera.ui);
+        self.wait(0.6)
     }
 
     /// Les appareils de la maison, sur plusieurs pages.

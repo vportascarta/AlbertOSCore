@@ -13,6 +13,7 @@
 mod camera;
 mod check;
 mod film;
+mod music;
 mod photos;
 mod scenario;
 mod services;

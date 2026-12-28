@@ -13,6 +13,7 @@ use slint::{ComponentHandle, Rgb8Pixel};
 use tokio::runtime::Runtime;
 
 use crate::camera::{Camera, update};
+use crate::music;
 use crate::scenario::CASES;
 use crate::stage::Stage;
 
@@ -76,8 +77,16 @@ pub fn shoot(runtime: &Runtime, stage: Stage, folder: &Path) -> anyhow::Result<(
         camera.skip(Duration::from_secs(1));
     }
 
-    settings(&mut camera, &mut album)?;
     let ui = camera.ui.as_weak().unwrap();
+    ui.global::<Logic>().invoke_open_media();
+    album.take(&mut camera, "media-sources")?;
+    music::play(&ui, 0.0, true);
+    album.take(&mut camera, "media-lecteur")?;
+    ui.global::<Logic>().invoke_leave_media();
+    album.take(&mut camera, "media-rappel")?;
+    music::stop(&ui);
+
+    settings(&mut camera, &mut album)?;
     for theme in [
         "foret",
         "amethyste",

@@ -108,7 +108,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   <p class="chapeau">Mot de réveil, compréhension et parole tournent dans l’appareil. Une fois les modèles téléchargés, ni serveur ni Internet.</p>
   <div class="ecran" style="margin-top:7mm"><img src="IMG/reglages-voix.png" alt="Réglage de la voix sur l’appareil, avec les modèles installés"></div>
   <div class="cases" style="margin-top:7mm">
-    <div><h2>Réveille-le à ta façon</h2><p>Hey Jarvis, Hey Mycroft, Alexa, ou ton propre mot, ajouté depuis l’administration.</p></div>
+    <div><h2>Réveille-le à ta façon</h2><p>« OK Albert », ou le mot que tu veux, ajouté depuis l’administration. Hey Jarvis, Hey Mycroft et Alexa sont déjà là.</p></div>
     <div><h2>Un toucher, et il n’écoute plus</h2><p>L’oreille sous le visage coupe le mot de réveil. Le micro reste fermé, sauf quand tu touches Parler.</p></div>
     <div><h2>Il se fait entendre</h2><p>La voix, les notifications et la musique ont chacune leur volume. Un minuteur sonne toujours.</p></div>
   </div>
@@ -133,6 +133,21 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
       <figure><div class="coupe"><img src="IMG/bloc-energie.png" style="margin-top:-83%" alt=""></div><figcaption><b>Barres</b> pour comparer les jours</figcaption></figure>
       <figure><img src="IMG/bloc-ambiance.png" alt=""><figcaption><b>Commandes</b> : lampes et musique ensemble</figcaption></figure>
     </div>
+  </div>
+</section>
+
+<section class="page">
+  <h1>Ta musique, et tout le reste.</h1>
+  <p class="chapeau">Une seule page pour tes fichiers, tes radios, tes balados, tes photos, tes vidéos et tes caméras. Au doigt, ou « mets de la musique ».</p>
+  <div class="ecran" style="margin-top:8mm"><img src="IMG/media-lecteur.png" alt="Lecteur, avec sa pochette et sa liste de lecture"></div>
+  <div class="cases" style="margin-top:8mm">
+    <div><h2>Reprends où tu étais</h2><p>Un balado, un livre ou un film retrouve sa place. Leurs chapitres se touchent dans une liste.</p></div>
+    <div><h2>Dépose tes fichiers</h2><p>Un dossier partagé, protégé par un mot de passe, les reçoit depuis ton ordinateur.</p></div>
+    <div><h2>Joue d’un téléphone</h2><p>En Bluetooth, il joue sur l’appareil, et l’appareil sur une enceinte.</p></div>
+  </div>
+  <div class="blocs bas">
+    <figure><img src="IMG/media-sources.png" alt=""><figcaption><b>Tes sources</b>, tes favoris et tes dernières écoutes</figcaption></figure>
+    <figure><img src="IMG/media-rappel.png" alt=""><figcaption><b>Sur la page de repos</b>, ce qui joue reste à portée</figcaption></figure>
   </div>
 </section>
 
@@ -167,7 +182,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   <div class="ecran" style="margin-top:9mm"><img src="IMG/conversation-accord.png" alt="Demande de confirmation avant de déverrouiller la porte"></div>
   <div class="cases" style="margin-top:8mm">
     <div><h2>Rien de sensible sans toi</h2><p>Serrures, alarmes et portes attendent ton doigt. Le modèle ne peut pas confirmer à ta place.</p></div>
-    <div><h2>Home Assistant</h2><p>Un module parmi d’autres, avec Météo et Google Maps : le modèle ne voit que ce que tu permets.</p></div>
+    <div><h2>Home Assistant</h2><p>Un module parmi d’autres, avec Météo, Radios, Balados, Caméras et Google Maps : le modèle ne voit que ce que tu permets.</p></div>
     <div><h2>Un module fautif ?</h2><p>Il est arrêté puis relancé, et le reste de l’appareil continue.</p></div>
   </div>
   <div class="rangee bas">
@@ -253,9 +268,9 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   <table class="bas">
     <tr><td>Socle</td><td>Rust, Slint, Wasmtime, Linux sur Buildroot, mises à jour RAUC</td></tr>
     <tr><td>Licence</td><td>Logiciel libre, GPLv3</td></tr>
-    <tr><td>Essayé</td><td><span class="etat" style="background:var(--vert)"></span>PC réel et machine virtuelle : écran, son, voix dans l’appareil, mises à jour</td></tr>
+    <tr><td>Essayé</td><td><span class="etat" style="background:var(--vert)"></span>PC réel et machine virtuelle : écran, son, voix dans l’appareil, musique, caméra, mises à jour</td></tr>
     <tr><td>À valider</td><td><span class="etat" style="background:var(--orange)"></span>Petites machines : leur processeur reste à mesurer</td></tr>
-    <tr><td>Prévu</td><td><span class="etat" style="background:var(--bleu)"></span>Profils par personne, musique, reconnaissance, image Raspberry Pi 4 et 5</td></tr>
+    <tr><td>Prévu</td><td><span class="etat" style="background:var(--bleu)"></span>Profils par personne, photos et vidéos comprises par le modèle, image Raspberry Pi 4 et 5</td></tr>
   </table>
 </section>
 </body>
