@@ -238,26 +238,34 @@ Pour Outlook, Google et les autres services où l'on se connecte sur leur propre
 2. Le téléphone ouvre directement la page de ce compte, déjà autorisé à la remplir.
 3. La page mène au service choisi. Une fois l'accord donné, l'écran affiche « Compte connecté » et le module continue.
 
-La page suit la méthode que permet le service ; la personne n'a pas à la connaître. Sur un ordinateur, on fait la même chose depuis la page Identifiants.
+Sur un ordinateur, on fait la même chose depuis la page Identifiants.
 
-**Méthode principale : le code d'appareil** (OAuth 2.0 *Device Authorization Grant*, [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628)). La page affiche le code, avec un bouton qui le copie et ouvre le service ; AlbertOS reçoit ensuite ses jetons seul. Vérifié dans la documentation des services le 28 décembre 2026 :
+**Méthode : la connexion normale dans le navigateur** (code d'autorisation avec PKCE), où rien ne se recopie :
 
-| Service | Code d'appareil | Conséquence |
+1. Le navigateur va chez le service, qui affiche sa vraie page et le nom de l'application.
+2. Le service renvoie vers une **page de retour** sur le site d'AlbertOS, une adresse publique en `https`.
+3. Cette page renvoie aussitôt le navigateur vers l'appareil, sur le réseau de la maison.
+4. L'appareil vérifie que la réponse correspond à la demande de ce téléphone (`state`), puis l'échange contre ses jetons.
+
+**Le site ne peut rien faire de ce qui passe :** la réponse ne sert à rien sans une preuve qui ne quitte jamais l'appareil (PKCE). La page n'a ni base, ni journal, et ne renvoie que vers une adresse de la maison, jamais vers Internet. Site en panne : les comptes déjà connectés continuent, on ne peut seulement pas en ajouter.
+
+**Deux méthodes écartées (décidé le 28 décembre 2026) :**
+
+| Méthode | Pourquoi |
+| --- | --- |
+| Code d'appareil | Un pirate envoie son propre code, et la personne qui le valide lui ouvre son compte. Microsoft conseille aux entreprises de le bloquer. Google ne l'offre ni pour Gmail, ni pour Agenda |
+| Coller l'adresse de retour | Même piège : l'attaque [ConsentFix](https://pushsecurity.com/blog/consentfix) consiste justement à faire coller cette adresse. AlbertOS ne doit pas en donner l'habitude |
+
+**Par service,** d'après leur documentation du 28 décembre 2026 :
+
+| Service | Page de retour | À essayer |
 | --- | --- | --- |
-| Microsoft, compte personnel | Oui, sans secret d'application | **Premier service à faire** |
-| Microsoft, compte de travail | Oui, mais Microsoft conseille aux entreprises de bloquer cette méthode | Peut être refusé par l'employeur ; l'écran doit le dire clairement |
-| Google | Seulement l'identité, une partie de Drive et YouTube : **ni Gmail, ni Agenda** | Une autre méthode, ci-dessous |
-| Serveur OpenID Connect de la maison | S'il l'annonce | Même code que Microsoft |
+| Microsoft, **premier à faire** | Adresse en `https` acceptée ; aucun secret pour une application publique | L'inscrire comme application native : comme page web simple, la connexion expire après 24 heures |
+| Google | Exige `https` et un domaine public : une adresse `.local` ne convient sans doute pas | Une application à soi, publiée : « en test », la connexion expire après 7 jours |
+| Serveur OpenID Connect de la maison | Pas besoin : il peut renvoyer droit à l'appareil | |
 
-**Google, pour Gmail et Agenda : par l'adresse de retour, à essayer.** Google renvoie le navigateur vers une adresse locale, `127.0.0.1`, que le téléphone ou l'ordinateur ne peut pas transmettre à AlbertOS.
-
-1. « Se connecter à Google » ouvre la page de Google.
-2. Une fois l'accord donné, le navigateur arrive sur une page qui ne s'affiche pas : c'est prévu, et l'administration le dit d'avance.
-3. On colle l'adresse de cette page dans l'administration. AlbertOS en tire un code à usage unique, vérifie qu'il répond bien à sa demande (`state` et PKCE), et l'échange contre ses jetons.
-
-- **À essayer tôt :** Google a retiré son ancien code à recopier. Coller l'adresse de retour s'appuie sur la méthode des ordinateurs, encore permise, mais n'est pas un usage qu'il décrit.
-- **Une application Google à soi,** publiée : « en test », la connexion expire après 7 jours. Une application publique commune devrait être vérifiée par Google.
-- **Pour un agenda en lecture seule,** son adresse iCal privée évite tout cela. C'est un secret : elle va dans le coffre.
+- **Un compte de travail** peut demander l'accord de l'employeur. L'écran le dit clairement.
+- **Pour un agenda en lecture seule,** une adresse iCal privée évite tout cela. C'est un secret : elle va dans le coffre.
 
 **Inscription de l'application :** Microsoft et Google exigent un numéro d'application. Pour Microsoft, un numéro commun à AlbertOS serait plus simple, et chacun pourrait mettre le sien. Pour Google, chacun met le sien.
 
@@ -450,7 +458,7 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 | Partie | Questions |
 | --- | --- |
 | Modules | Sortir du bac à sable, joindre une adresse refusée, épuiser la mémoire, lire la base ou le dossier d'un autre |
-| Coffre | Faire sortir un secret par une requête, une redirection, une erreur, le journal ou un rapport ; se servir de l'identifiant d'un autre module ; détourner une connexion OAuth |
+| Coffre | Faire sortir un secret par une requête, une redirection, une erreur, le journal ou un rapport ; se servir de l'identifiant d'un autre module ; détourner une connexion OAuth, ou la page de retour du site |
 | Profils | Passer de membre à administrateur, lire les données d'un autre, deviner un NIP, sortir du mode invité |
 | Assistant | Consigne cachée dans une page, un titre, une image ou un PDF ; action sans accord |
 | Administration | Code QR photographié, réutilisé ou élargi à une autre tâche ; session volée, requête forgée depuis un autre site, route sans contrôle de rôle |
@@ -498,7 +506,7 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 | Installer un module avant les profils | Toute personne devant l'écran, avec le code d'administration ; elle devient administrateur au passage aux profils |
 | Adresses | Les filtres actuels restent, pour `http`, `websocket` et `media` |
 | Identifiants | Désignés par un `id`, réutilisables par plusieurs modules, chacun avec son accord |
-| Comptes en ligne | OAuth et OpenID Connect, gérés par le core, par code d'appareil quand le service le permet |
+| Comptes en ligne | OAuth et OpenID Connect, gérés par le core, dans le navigateur avec PKCE et une page de retour sur le site ; ni code d'appareil, ni adresse à coller |
 | Connecter un compte | Seulement par l'administration, ouverte par un code QR qui autorise cette seule tâche |
 | Module qui interroge le modèle lui-même | Pas maintenant ; les notifications analysées couvrent le besoin |
 | Parler à Albert sans NIP | Oui, avec les modules et outils permis en mode invité |
@@ -507,7 +515,8 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 
 | Question | Quand | Ma proposition |
 | --- | --- | --- |
-| Google : la connexion par l'adresse de retour vaut-elle son effort ? | Étape 2, après un essai | iCal d'abord pour l'agenda ; la connexion complète si tu veux Gmail |
+| Une page de retour sur le site te convient-elle ? | Avant l'étape 2 | Oui : c'est la seule voie trouvée sans code à recopier |
+| Google vaut-il son effort ? | Étape 2, après un essai | iCal d'abord pour l'agenda ; la connexion complète si tu veux Gmail |
 | Numéro d'application Microsoft : commun, ou un par personne ? | Étape 2 | Commun, avec la possibilité de mettre le sien |
 
 ## Plus tard
