@@ -614,7 +614,7 @@ Une page, un lecteur et une pile `ffmpeg` pour le son, les photos, la vidéo et 
 | 18.11 Pochettes en ligne | Option éteinte par défaut | Rien ne part vers un service externe tant qu'elle est éteinte |
 | 18.12 Médias pour le modèle | Albert regarde une image, une photo ou une vidéo, et écoute un extrait | « Est-ce qu'il y a une auto dans la cour ? » reçoit une réponse juste avec un modèle local ; délai noté ici |
 
-Les 18.0 à 18.5 font la 0.15.0. Elles sortent en bêtas, et l'API n'est figée qu'à la fin : les modules publiés ne changent qu'une fois. Les suivantes sont indépendantes et peuvent changer d'ordre ; la 18.12 est possible dès la 18.3.
+Les 18.0 à 18.11 font la 0.15.0 (décidé le 27 décembre 2026). Elles sortent en bêtas, et l'API n'est figée qu'à la fin : les modules publiés ne changent qu'une fois. La 18.12 suivra.
 
 #### Vue d'ensemble
 
@@ -934,7 +934,7 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
 
 #### Nom de l'appareil (demandé et écrit le 27 décembre 2026)
 
-Demandé au premier démarrage, puis réglable à l'écran (Réseau) et dans l'administration. « Cuisine » répond à `cuisine.local`. Deux appareils du même nom : `systemd-resolved` ajoute un numéro à l'un des deux, et la page Réseau le dit. **Reste :** l'essai dans QEMU avec deux appareils sur le même réseau.
+Demandé au premier démarrage, puis réglable à l'écran (Réseau) et dans l'administration. « Cuisine » répond à `cuisine.local`. Deux appareils du même nom : `systemd-resolved` ajoute un numéro à l'un des deux, et la page Réseau le dit. Essayé pour de vrai : dans QEMU, l'appareil s'est renommé seul face au mini PC de la maison, qui répondait déjà à `albertos.local`.
 
 #### Mode application seule (demandé et fait le 27 décembre 2026)
 

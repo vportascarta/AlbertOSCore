@@ -413,5 +413,5 @@ async fn un_telephone_s_associe_et_joue_ici() {
             .unwrap();
     };
     heard(&mut playing, |playing| playing.sound.is_none()).await;
-    assert!(bluetooth.shops().is_empty());
+    assert_eq!(bluetooth.shops().len(), 0);
 }
