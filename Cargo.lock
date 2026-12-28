@@ -234,6 +234,7 @@ dependencies = [
  "albertos-i18n",
  "async-trait",
  "cpal",
+ "rustix 1.1.7",
  "tokio",
  "tracing",
  "wyoming",

@@ -1465,6 +1465,9 @@ msgstr "porta dell'amministrazione occupata, nuovo tentativo"
 msgid "portugais"
 msgstr "portoghese"
 
+msgid "priorité du son refusée"
+msgstr "priorità dell'audio negata"
+
 msgid "protocole non permis : {scheme}"
 msgstr "protocollo non consentito: {scheme}"
 
@@ -1551,6 +1554,9 @@ msgstr "solo un timer si può mettere in pausa"
 
 msgid "seule une tâche se lance à la demande"
 msgstr "solo un'attività si può avviare su richiesta"
+
+msgid "sortie audio ouverte"
+msgstr "uscita audio aperta"
 
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "systemd non riceve i segnali di vita"
@@ -1820,6 +1826,9 @@ msgstr "Stato"
 
 msgid "à-coup du son"
 msgstr "interruzione nell'audio"
+
+msgid "à-coups du son"
+msgstr "interruzioni nell'audio"
 
 msgid "échange interrompu"
 msgstr "scambio interrotto"

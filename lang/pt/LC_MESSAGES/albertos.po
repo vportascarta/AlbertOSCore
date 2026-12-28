@@ -1465,6 +1465,9 @@ msgstr "porta da administração ocupada, nova tentativa"
 msgid "portugais"
 msgstr "português"
 
+msgid "priorité du son refusée"
+msgstr "prioridade do som negada"
+
 msgid "protocole non permis : {scheme}"
 msgstr "protocolo não permitido: {scheme}"
 
@@ -1551,6 +1554,9 @@ msgstr "só um temporizador pode ser pausado"
 
 msgid "seule une tâche se lance à la demande"
 msgstr "só uma tarefa pode ser iniciada sob demanda"
+
+msgid "sortie audio ouverte"
+msgstr "saída de áudio aberta"
 
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "o systemd não recebe os sinais de vida"
@@ -1820,6 +1826,9 @@ msgstr "Estado"
 
 msgid "à-coup du son"
 msgstr "falha momentânea no som"
+
+msgid "à-coups du son"
+msgstr "falhas momentâneas no som"
 
 msgid "échange interrompu"
 msgstr "troca interrompida"

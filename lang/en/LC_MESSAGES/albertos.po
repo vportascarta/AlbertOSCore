@@ -1465,6 +1465,9 @@ msgstr "admin port in use, trying again"
 msgid "portugais"
 msgstr "Portuguese"
 
+msgid "priorité du son refusée"
+msgstr "sound priority denied"
+
 msgid "protocole non permis : {scheme}"
 msgstr "protocol not allowed: {scheme}"
 
@@ -1551,6 +1554,9 @@ msgstr "only a timer can be paused"
 
 msgid "seule une tâche se lance à la demande"
 msgstr "only a task can be run on demand"
+
+msgid "sortie audio ouverte"
+msgstr "audio output opened"
 
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "systemd isn't receiving the watchdog signals"
@@ -1820,6 +1826,9 @@ msgstr "State"
 
 msgid "à-coup du son"
 msgstr "sound glitch"
+
+msgid "à-coups du son"
+msgstr "sound glitches"
 
 msgid "échange interrompu"
 msgstr "exchange interrupted"

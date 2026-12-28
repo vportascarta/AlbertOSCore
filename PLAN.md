@@ -600,7 +600,7 @@ Une page, un lecteur et une pile `ffmpeg` pour le son, les photos, la vidéo et 
 
 | | Donne | Fini quand |
 | --- | --- | --- |
-| 18.0 Tampons audio | Une taille de bloc que chaque carte accepte, et une réserve à nous | Un son sort de `default`, de l'EMEET et de l'audio Intel du mini PC, sans à-coup pendant qu'Albert transcrit |
+| 18.0 Tampons audio | Une taille de bloc que chaque carte accepte, et un fil du son prioritaire | Un son sort de `default`, de l'EMEET et de l'audio Intel du mini PC, sans à-coup pendant qu'Albert transcrit |
 | 18.1 Pile `ffmpeg` | Programme isolé, relais du réseau, formats complétés | Une image de la C100 et une heure de radio passent par lui ; il ne joint rien d'autre |
 | 18.2 API v1.beta2 | `media`, notifications à bouton, listes complétées, HTTP en arrière-plan, images pour le modèle | Le module d'essai se sert de chaque nouveauté ; Météo, Google Maps et Home Assistant recompilés |
 | 18.3 Module caméra | ONVIF : image en tuile, mouvement, réglages selon la caméra | La C100 s'ajoute depuis l'administration ; passer devant elle notifie en moins de 5 s |
@@ -633,17 +633,18 @@ flowchart LR
 
 **Problème (journal du mini PC, 27 décembre 2026) :** `default` échoue avec « Buffer size 1920 is not in the supported range 1024..=1024 », et aucun son n'en sort. `crates/audio/src/output.rs` impose 1 920 trames, soit 40 ms.
 
-- **Taille du bloc :** demander à la carte l'intervalle qu'elle accepte et y ramener la nôtre. Si elle la refuse encore, prendre celle qu'elle propose. La taille retenue va dans le journal.
-- **Réserve à part :** 1 024 trames ne font que 21 ms, et un processeur occupé hacherait le son. Le mélange se calcule donc en avance, dans une réserve de 40 à 80 ms que la carte vide à son rythme. La taille du bloc n'a plus d'effet sur les à-coups.
-- **Couper reste immédiat :** « stop » vide la réserve au lieu de l'attendre.
-- **À-coups comptés :** aujourd'hui, ils ne vont qu'au journal détaillé. Leur nombre s'affichera dans la page Matériel, avec la carte et la taille du bloc.
-- **Tests :** une sortie imitée à taille fixe (1 024), une à intervalle, une qui refuse tout, et un calcul en retard.
+**Fait le 27 décembre 2026,** essayé avec des cartes imitées. **Reste :** le mini PC, pour les trois sorties.
+
+- **Taille du bloc :** la nôtre d'abord ; refusée, la plus proche parmi celles que la carte accepte ; refusée encore, la sienne. La taille retenue va dans le journal détaillé.
+- **Priorité du fil du son,** à la place de la réserve prévue d'abord : `cpal` ne garde que deux blocs, et le fil qui viderait une réserve est justement celui qui se réveillerait en retard. Il passe donc devant le dessin et les calculs (`LimitNICE=31`, sans temps réel ni droit de plus).
+- **À-coups comptés,** et dits en une ligne à la fermeture de la sortie : ils apparaissent dans les messages de la page Matériel.
+- **Si les à-coups restent** sur le mini PC : garder plus de deux blocs, ce qui demande de corriger `cpal`.
 
 **Les réserves de toute la chaîne,** pour qu'aucune ne s'ajoute en cachette. Valeurs de départ, à régler sur des mesures :
 
 | Endroit | Réserve | Si elle se vide |
 | --- | --- | --- |
-| Carte | 40 à 80 ms | À-coup compté |
+| Carte | Deux blocs, 42 à 80 ms | À-coup compté |
 | Radio, fichier | 2 à 5 s avant de jouer | Pause, « reconnexion », puis reprise |
 | Caméra en direct | La plus courte possible, moins de 1 s | Image sautée |
 | Vidéo d'un fichier | 1 s, le son mène | Image sautée |

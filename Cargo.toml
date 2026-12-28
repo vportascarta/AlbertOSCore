@@ -48,6 +48,8 @@ qrcodegen = { version = "1.8", default-features = false }
 rusqlite = { version = "0.44", default-features = false, features = ["bundled", "cache", "functions"] }
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto"] }
 reqwest = { version = "0.13", default-features = false }
+# Priorité du fil du son, sans code « unsafe ».
+rustix = { version = "1.1", default-features = false, features = ["std"] }
 serde = { version = "1", default-features = false, features = ["std", "derive"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
 slint-kit = { version = "0.10", default-features = false }

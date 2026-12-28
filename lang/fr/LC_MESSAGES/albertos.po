@@ -1465,6 +1465,9 @@ msgstr "port de l'administration pris, nouvel essai"
 msgid "portugais"
 msgstr "portugais"
 
+msgid "priorité du son refusée"
+msgstr "priorité du son refusée"
+
 msgid "protocole non permis : {scheme}"
 msgstr "protocole non permis : {scheme}"
 
@@ -1551,6 +1554,9 @@ msgstr "seul un minuteur se met en pause"
 
 msgid "seule une tâche se lance à la demande"
 msgstr "seule une tâche se lance à la demande"
+
+msgid "sortie audio ouverte"
+msgstr "sortie audio ouverte"
 
 msgid "systemd ne reçoit pas les signes de vie"
 msgstr "systemd ne reçoit pas les signes de vie"
@@ -1820,6 +1826,9 @@ msgstr "État"
 
 msgid "à-coup du son"
 msgstr "à-coup du son"
+
+msgid "à-coups du son"
+msgstr "à-coups du son"
 
 msgid "échange interrompu"
 msgstr "échange interrompu"

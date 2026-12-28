@@ -12,6 +12,7 @@ albertos-core = { workspace = true }
 albertos-i18n = { workspace = true }
 async-trait = { workspace = true }
 cpal = { workspace = true }
+rustix = { workspace = true, features = ["process", "thread"] }
 tokio = { workspace = true, features = ["sync", "time"] }
 tracing = { workspace = true }
 wyoming = { workspace = true }
