@@ -840,6 +840,8 @@ interface media {
 
 #### 18.5 Module Radio Browser
 
+**Écrit le 27 décembre 2026** (`modules/radio`, 0.1.0), essayé avec le vrai service : ICI Musique s'entend, en HLS comme par une redirection. **Reste :** une heure sans coupure et une panne du réseau, sur le mini PC.
+
 - **Service libre, sans clé.** Le module déclare ses serveurs actuels (`de1` et `fi1.api.radio-browser.info`), lit la liste à jour et passe au suivant en cas de panne.
 - **Accueil :** populaires dans le pays, par genre, par langue. Le pays est un réglage, jamais deviné par l'adresse IP. Les stations en panne sont cachées.
 - **Lecture :** `resolve` demande l'adresse au service, qui compte ainsi une écoute, comme il le souhaite. Les redirections et le HLS passent par le relais : ICI Musique a besoin des deux.

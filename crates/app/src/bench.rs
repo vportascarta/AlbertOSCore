@@ -304,6 +304,14 @@ async fn play(
     if request.wait > 0 {
         sleep(Duration::from_secs(request.wait)).await;
     }
+    refreshed(events, shown)
+}
+
+/// Tuiles arrivées depuis la première ; chacune remplace la précédente.
+fn refreshed(
+    events: &mut mpsc::UnboundedReceiver<Event>,
+    shown: &mut Vec<(String, Vec<Widget>)>,
+) -> anyhow::Result<()> {
     while let Ok(event) = events.try_recv() {
         if let Event::Tile {
             source, widgets, ..
