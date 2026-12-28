@@ -2,7 +2,7 @@ import { ButtonIntent, ControlSize, KitButton, KitIconButton, KitScrollArea, Kit
 import { Reach } from "reach.slint";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
-import { ActionButton } from "action.slint";
+import { ActionButton, ActionGroup } from "action.slint";
 import { Logic, Page, PastTalk, State } from "state.slint";
 import { EntryView } from "talk.slint";
 import { EntryField } from "entry.slint";
@@ -46,6 +46,7 @@ component TalkRow inherits Rectangle {
             alignment: center;
             KitIconButton {
                 control-size: ControlSize.comfortable;
+                intent: ButtonIntent.destructive-soft;
                 glyph: LucideIcons.trash();
                 accessible-name: @tr("Effacer « {} »", root.talk.title);
                 activated => { Logic.forget-talk(root.talk.id); }
@@ -79,15 +80,22 @@ export component HistoryPage inherits VerticalLayout {
             min-width: 0px;
             overflow: elide;
         }
-        if !root.reading && State.past-talks.length > 0 && !root.clearing: ActionButton {
-            glyph: LucideIcons.trash();
-            label: @tr("Tout effacer");
-            activated => { root.clearing = true; }
-        }
-        ActionButton {
-            glyph: LucideIcons.x();
-            label: @tr("Fermer");
-            activated => { root.clearing = false; State.page = Page.home; Logic.touched(); }
+        ActionGroup {
+            if !root.reading && State.past-talks.length > 0 && !root.clearing: ActionButton {
+                joined: true;
+                first: true;
+                intent: ButtonIntent.destructive-soft;
+                glyph: LucideIcons.trash();
+                label: @tr("Tout effacer");
+                activated => { root.clearing = true; }
+            }
+            ActionButton {
+                joined: true;
+                first: root.reading || State.past-talks.length == 0 || root.clearing;
+                glyph: LucideIcons.x();
+                label: @tr("Fermer");
+                activated => { root.clearing = false; State.page = Page.home; Logic.touched(); }
+            }
         }
     }
     if !root.reading && !root.clearing && (State.past-talks.length > 0 || State.past-search != ""): HorizontalLayout {

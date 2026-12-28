@@ -1,4 +1,4 @@
-import { ButtonIntent, ControlSize, ControlWidth, IconGlyph, KitButton, KitIconButton } from "@kit";
+import { ButtonIntent, ControlSize, ControlWidth, IconGlyph, KitButton, KitIconButton, KitThemeContext } from "@kit";
 import { Look } from "look.slint";
 
 // Commande de l'écran : l'icône seule sur un petit écran, avec son texte dès qu'il
@@ -9,13 +9,18 @@ export component ActionButton inherits HorizontalLayout {
     in property <ButtonIntent> intent: ButtonIntent.secondary;
     in property <bool> disabled;
     in property <bool> fill;
+    // Dans un groupe : sans contour à lui, avec un filet qui le sépare du précédent.
+    in property <bool> joined;
+    in property <bool> first;
     callback activated();
+    private property <ButtonIntent> shown: root.joined && root.intent == ButtonIntent.secondary ? ButtonIntent.quiet : root.intent;
+    if root.joined && !root.first: Rectangle { width: 1px; background: KitThemeContext.current.control-border; }
     private property <ControlWidth> extent: root.fill ? ControlWidth.fill : ControlWidth.intrinsic;
 
     if Look.compact: KitIconButton {
         control-size: ControlSize.comfortable;
         control-width: root.extent;
-        intent: root.intent;
+        intent: root.shown;
         disabled: root.disabled;
         glyph: root.glyph;
         accessible-name: root.label;
@@ -24,10 +29,24 @@ export component ActionButton inherits HorizontalLayout {
     if !Look.compact: KitButton {
         control-size: ControlSize.comfortable;
         control-width: root.extent;
-        intent: root.intent;
+        intent: root.shown;
         disabled: root.disabled;
         leading-icon: root.glyph;
         text: root.label;
         activated => { root.activated(); }
+    }
+}
+
+// Commandes voisines réunies dans un même cadre, en haut d'une page. Ses enfants sont des
+// `ActionButton` `joined` ; celui qui commence est `first`.
+export component ActionGroup inherits Rectangle {
+    border-radius: KitThemeContext.current.shape.radius-control;
+    background: KitThemeContext.current.control-fill;
+    horizontal-stretch: 0;
+    HorizontalLayout { @children }
+    Rectangle {
+        border-radius: root.border-radius;
+        border-width: 1px;
+        border-color: KitThemeContext.current.control-border;
     }
 }

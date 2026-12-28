@@ -164,7 +164,8 @@ component Talk inherits ActionButton {
     private property <bool> busy: State.phase == Phase.thinking || State.phase == Phase.speaking;
     horizontal-stretch: 1;
     fill: true;
-    intent: ButtonIntent.primary;
+    // Arrêter est rouge, partout.
+    intent: root.busy ? ButtonIntent.destructive : ButtonIntent.primary;
     disabled: !State.voice && !root.busy;
     glyph: root.busy ? LucideIcons.circle-stop() : LucideIcons.mic();
     label: root.busy ? @tr("Arrêter") : @tr("Parler");

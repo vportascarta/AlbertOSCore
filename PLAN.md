@@ -920,6 +920,10 @@ La voie retenue pour les services comme Spotify, car le téléphone joue n'impor
   - **Accès non officiel :** il peut cesser de marcher ou être bloqué. La fonction échoue en silence et ralentit ses essais. Elle ne doit rien empêcher d'autre. AudD et ACRCloud, payants, restent l'autre choix.
 - **Jamais le micro :** l'extrait vient du lecteur ou de l'entrée choisie.
 
+#### Mode application seule (demandé le 27 décembre 2026)
+
+En dernier, une fois le reste fini : passer en revue chaque fonction hors de l'OS (dossier partagé, Bluetooth, entrée ligne, autre sortie, décodeur sans isolation), désactiver et masquer ce qui n'y marche pas, puis l'écrire dans `docs/core.md` et dans le guide d'utilisation, en cinq langues.
+
 #### 18.12 Médias pour le modèle
 
 Le modèle ne reçoit que du texte pour l'instant. **Décidé le 27 décembre 2026 :** il recevra aussi des médias. Le détail est proposé.

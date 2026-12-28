@@ -1,6 +1,6 @@
 import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitScrollArea, ListView, KitSpinner, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
-import { ActionButton } from "action.slint";
+import { ActionButton, ActionGroup } from "action.slint";
 import { EntryField } from "entry.slint";
 import { Fade } from "fade.slint";
 import { Look } from "look.slint";
@@ -690,25 +690,35 @@ export component MediaPage inherits VerticalLayout {
             min-width: 0px;
             overflow: elide;
         }
-        if State.media-open && !State.media-browsing: ActionButton {
-            glyph: LucideIcons.folder-open();
-            label: @tr("Ouvrir");
-            activated => { Logic.browse-media(); }
-        }
-        if State.media-open && State.media-browsing: ActionButton {
-            glyph: LucideIcons.play();
-            label: @tr("En cours");
-            activated => { State.media-browsing = false; }
-        }
-        if State.media-open && !State.media-browsing: ActionButton {
-            glyph: LucideIcons.square();
-            label: @tr("Arrêter");
-            activated => { Logic.media(MediaOrder.stop, 0); }
-        }
-        ActionButton {
-            glyph: LucideIcons.x();
-            label: @tr("Fermer");
-            activated => { Logic.leave-media(); }
+        ActionGroup {
+            if State.media-open && !State.media-browsing: ActionButton {
+                joined: true;
+                first: true;
+                glyph: LucideIcons.folder-open();
+                label: @tr("Ouvrir");
+                activated => { Logic.browse-media(); }
+            }
+            if State.media-open && State.media-browsing: ActionButton {
+                joined: true;
+                first: true;
+                glyph: LucideIcons.play();
+                label: @tr("En cours");
+                activated => { State.media-browsing = false; }
+            }
+            if State.media-open && !State.media-browsing: ActionButton {
+                joined: true;
+                intent: ButtonIntent.destructive-soft;
+                glyph: LucideIcons.square();
+                label: @tr("Arrêter");
+                activated => { Logic.media(MediaOrder.stop, 0); }
+            }
+            ActionButton {
+                joined: true;
+                first: !State.media-open;
+                glyph: LucideIcons.x();
+                label: @tr("Fermer");
+                activated => { Logic.leave-media(); }
+            }
         }
     }
     if !root.looking && State.media.kind == MediaKind.sound: SoundView { vertical-stretch: 1; now: State.media; }

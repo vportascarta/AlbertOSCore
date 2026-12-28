@@ -209,6 +209,7 @@ component BoardRow inherits VerticalLayout {
         }
         if State.boards.length > 1: KitIconButton {
             control-size: ControlSize.comfortable;
+            intent: ButtonIntent.destructive-soft;
             glyph: LucideIcons.trash();
             accessible-name: @tr("Supprimer {}", root.title);
             activated => { Logic.remove-board(root.index); }
@@ -466,12 +467,14 @@ component ModelRow inherits VerticalLayout {
         }
         if root.loading: KitIconButton {
             control-size: ControlSize.comfortable;
+            intent: ButtonIntent.destructive-soft;
             glyph: LucideIcons.x();
             accessible-name: @tr("Arrêter le téléchargement de {}", root.item.name);
             activated => { Logic.stop-local(root.item.id); }
         }
         if root.item.installed: KitIconButton {
             control-size: ControlSize.comfortable;
+            intent: ButtonIntent.destructive-soft;
             glyph: LucideIcons.trash();
             accessible-name: @tr("Supprimer {}", root.item.name);
             activated => { Logic.remove-local(root.item.id); }
