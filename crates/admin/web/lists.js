@@ -1,6 +1,6 @@
 // Listes d'un module, comme les trajets : le module les décrit, cette page les dessine.
 // Chaque geste va droit au module, sans passer par le brouillon des réglages.
-import { api, h, icon, start, t } from "/ui.js";
+import { api, h, icon, line, start, t } from "/ui.js";
 
 const empty = (item) => (item.kind === "many" ? item.default ?? [] : item.default ?? "");
 
@@ -8,7 +8,7 @@ const empty = (item) => (item.kind === "many" ? item.default ?? [] : item.defaul
 function input(item, values, change) {
   const write = (value) => { values[item.key] = value; change(); };
   const value = values[item.key] ?? empty(item);
-  if (item.kind === "many") return h("fieldset", { class: "many" }, h("legend", {}, item.label),
+  if (item.kind === "many") return h("fieldset", { class: "many line full" }, h("legend", {}, item.label),
     h("div", { class: "wa-cluster" }, item.options.map((option) => h("label", {},
       h("input", { type: "checkbox", checked: value.includes(option.value), onchange: (event) => {
         const kept = new Set(values[item.key]);
@@ -27,13 +27,13 @@ function input(item, values, change) {
 /** Section d'une liste de module : ses éléments, puis le formulaire de celui qu'on change. */
 export function list(id, described) {
   const path = `/api/modules/${encodeURIComponent(id)}/lists/${encodeURIComponent(described.name)}`;
-  const box = h("div", { class: "wa-stack" });
+  const box = h("div", { class: "rows" });
   const problem = (error) => h("wa-callout", { variant: "danger", appearance: "outlined", size: "s", role: "alert" }, icon("circle-exclamation", { slot: "icon" }), error.message);
 
   const show = async () => {
     let items;
     try { items = await api("GET", path); } catch (error) {
-      box.replaceChildren(problem(error), h("div", {}, h("wa-button", { size: "s", appearance: "outlined", onclick: show }, start("rotate-right"), t("Réessayer"))));
+      box.replaceChildren(problem(error), h("div", { class: "line" }, h("wa-button", { size: "s", appearance: "outlined", onclick: show }, start("rotate-right"), t("Réessayer"))));
       return;
     }
     const message = h("div", { "aria-live": "polite" });
@@ -43,15 +43,12 @@ export function list(id, described) {
       try { await api("POST", `${path}/delete`, { id: item.id }); await show(); } catch (error) { trigger.loading = false; message.replaceChildren(problem(error)); }
     };
     box.replaceChildren(...[
-      described.hint && h("p", { class: "about" }, described.hint),
-      items.length === 0 && h("p", {}, t("Rien pour l’instant.")),
-      ...items.map((item) => h("div", { class: "option wa-split" },
-        h("div", {}, h("strong", {}, item.title), item.detail && h("p", { class: "about" }, item.detail)),
-        h("div", { class: "wa-cluster wa-gap-xs" },
-          h("wa-button", { size: "s", appearance: "outlined", "aria-label": t("Modifier « {name} »", { name: item.title }), onclick: () => edit(item) }, t("Modifier")),
-          h("wa-button", { size: "s", appearance: "plain", variant: "danger", "aria-label": t("Retirer « {name} »", { name: item.title }), onclick: (event) => remove(item, event.currentTarget) }, start("trash"), t("Retirer"))))),
+      items.length === 0 && line(t("Rien pour l’instant."), null),
+      ...items.map((item) => line(item.title, item.detail,
+        h("wa-button", { size: "s", appearance: "outlined", "aria-label": t("Modifier « {name} »", { name: item.title }), onclick: () => edit(item) }, t("Modifier")),
+        h("wa-button", { size: "s", appearance: "plain", variant: "danger", "aria-label": t("Retirer « {name} »", { name: item.title }), onclick: (event) => remove(item, event.currentTarget) }, start("trash"), t("Retirer")))),
       message,
-      h("div", {}, h("wa-button", { variant: "brand", appearance: "outlined", onclick: () => edit(null) }, t("Ajouter"))),
+      h("div", { class: "line" }, h("wa-button", { size: "s", variant: "brand", appearance: "outlined", onclick: () => edit(null) }, t("Ajouter"))),
     ].filter(Boolean));
   };
 
@@ -59,7 +56,7 @@ export function list(id, described) {
     const values = structuredClone(item?.values ?? Object.fromEntries(described.fields.map((field) => [field.key, empty(field)])));
     // Ce que le module a compris ; toute frappe demande de vérifier de nouveau.
     let checked = null, turn = 0;
-    const result = h("div", { class: "wa-stack", "aria-live": "polite" });
+    const result = h("div", { class: "rows", "aria-live": "polite" });
     const send = h("wa-button", { variant: "brand", type: "submit" });
     const settle = () => { send.textContent = checked ? t("Enregistrer") : t("Vérifier"); };
     const change = () => { turn += 1; if (checked) result.replaceChildren(); checked = null; settle(); };
@@ -88,11 +85,11 @@ export function list(id, described) {
       } finally { send.loading = false; settle(); }
     };
     settle();
-    box.replaceChildren(h("form", { class: "wa-stack", onsubmit: submit },
-      h("h3", { class: "wa-heading-s" }, item ? t("Modifier « {name} »", { name: item.title }) : t("Ajouter")),
+    box.replaceChildren(h("form", { class: "rows", onsubmit: submit },
+      h("h3", { class: "line form-title" }, item ? t("Modifier « {name} »", { name: item.title }) : t("Ajouter")),
       described.fields.map((field) => input({ ...field, kept: item?.secrets?.includes(field.key) }, values, change)),
       result,
-      h("div", { class: "wa-cluster wa-gap-xs" }, send, h("wa-button", { appearance: "plain", onclick: show }, t("Annuler")))));
+      h("div", { class: "line actions" }, send, h("wa-button", { appearance: "plain", onclick: show }, t("Annuler")))));
     // Le champ se dessine juste après son ajout ; avant, il refuse le curseur.
     const first = box.querySelector("wa-input");
     first?.updateComplete.then(() => first.focus());

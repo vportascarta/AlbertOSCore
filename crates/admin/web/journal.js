@@ -1,5 +1,5 @@
 // Échanges bruts des modules, tous mélangés dans l'ordre où ils arrivent.
-import { api, bounds, clock, date, duration, every, fold, h, heading, icon, lazy, number, pretty, save, say, start, t, tn } from "/ui.js";
+import { api, bounds, clock, date, duration, every, fold, h, icon, lazy, number, pretty, save, say, start, t, tn } from "/ui.js";
 
 const KINDS = {
   tool: t("Outil"), http: "HTTP", socket: "WebSocket", action: t("Bouton"), tile: t("Tuile"),
@@ -10,7 +10,7 @@ const MAX = 5000;
 // Échanges lus d'un coup dans la base de l'appareil.
 const BATCH = 200;
 
-export function journal(root, _argument, query) {
+export function journal(root, { query, actions }) {
   // `cursor` : plus ancien numéro rendu par la recherche en cours.
   let entries = [], last = 0, cursor = 0, paused = false, broken = false;
   const items = h("ol", { class: "entries" });
@@ -52,6 +52,7 @@ export function journal(root, _argument, query) {
     const shown = entries.filter(matches).length;
     counter.textContent = tn(shown, "{n} échange affiché sur {total}", "{n} échanges affichés sur {total}", { total: number(entries.length) }) + (paused ? t(", en pause") : "");
     none.hidden = shown > 0;
+    items.parentElement?.toggleAttribute("hidden", shown === 0);
     none.replaceChildren(icon("list-ul"), h("h2", { class: "wa-heading-m" }, entries.length ? t("Aucun échange ne correspond") : t("Aucun échange")),
       entries.length ? h("wa-button", { size: "s", onclick: reset }, t("Retirer les filtres")) : h("p", {}, t("Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande.")));
   }
@@ -116,9 +117,10 @@ export function journal(root, _argument, query) {
     save("albertos-journal.jsonl", entries.filter(matches).map((entry) => JSON.stringify(entry)).join("\n"), "application/x-ndjson");
   } }, start("download"), t("Télécharger"));
 
+  actions.append(pause, download);
   root.append(
-    heading(t("Journal"), t("Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."), pause, download),
-    h("div", { class: "filters" }, source, kind, text, day, failed), counter, none, items, h("div", { class: "wa-cluster" }, older));
+    h("p", { class: "about" }, t("Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager.")),
+    h("div", { class: "filters" }, source, kind, text, day, failed), counter, none, h("div", { class: "sheet entries-sheet" }, items), h("div", { class: "wa-cluster" }, older));
   count();
   return every(1500, refresh);
 }

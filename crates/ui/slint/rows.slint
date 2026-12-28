@@ -1,0 +1,391 @@
+import { ButtonIntent, ChoiceLabelPosition, ControlSize, ControlWidth, IconGlyph, KitButton, KitIcon, KitIconButton, KitProgress, KitSwitch, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Dropdown } from "dropdown.slint";
+import { EntryField } from "entry.slint";
+import { Look } from "look.slint";
+import { Reach } from "reach.slint";
+import { FormGroup, FormKind, FormRow, FormTone, Logic, Section, State } from "state.slint";
+
+// Les pages de réglages : des groupes de lignes, ce qu'elles règlent à gauche et de quoi
+// agir à droite. Tout s'aligne ainsi sur deux bords, quelle que soit la page.
+
+export component Note inherits Text {
+    color: KitThemeContext.current.text-secondary;
+    font-size: 15px;
+    wrap: word-wrap;
+}
+
+// Trait au milieu de l'espace entre deux lignes : un fond de survol ne le touche jamais.
+// Celui de la première ligne tombe hors de la feuille, qui le coupe.
+component Hairline inherits Rectangle {
+    y: -4px;
+    height: 1px;
+    background: KitThemeContext.current.border-subtle;
+}
+
+// Un groupe : son nom, une explication, puis ses lignes sur une même surface.
+export component Group inherits VerticalLayout {
+    in property <string> title;
+    in property <string> about;
+    spacing: 10px;
+    if root.title != "" || root.about != "": VerticalLayout {
+        spacing: 2px;
+        if root.title != "": Text {
+            text: root.title;
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: 600;
+            wrap: word-wrap;
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+        if root.about != "": Note { text: root.about; }
+    }
+    Rectangle {
+        background: KitThemeContext.current.surface;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: KitThemeContext.current.border-subtle;
+        VerticalLayout {
+            padding: 6px;
+            Rectangle {
+                clip: true;
+                VerticalLayout {
+                    spacing: 7px;
+                    @children
+                }
+            }
+        }
+    }
+}
+
+// Nom et explication d'une ligne. Ils restent en haut quand ce qui est à droite s'ouvre.
+component Caption inherits VerticalLayout {
+    in property <string> label;
+    in property <string> hint;
+    in property <color> ink: KitThemeContext.current.text-primary;
+    alignment: start;
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    VerticalLayout {
+        min-height: 48px;
+        alignment: center;
+        spacing: 2px;
+        if root.label != "": Text { text: root.label; color: root.ink; font-size: 17px; wrap: word-wrap; }
+        if root.hint != "": Note { text: root.hint; }
+    }
+}
+
+export component Line inherits Rectangle {
+    in property <string> label;
+    in property <string> hint;
+    // Vrai pour un champ ou une liste, tous de la même largeur ; un bouton garde la sienne.
+    in property <bool> field;
+    // La page d'un module partage sa largeur avec la liste.
+    private property <length> side: State.section == Section.modules && !Look.compact ? 300px : Look.compact ? 340px : 380px;
+    Hairline { x: 12px; width: root.width - 24px; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 20px;
+        Caption { label: root.label; hint: root.hint; }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            min-width: root.field ? root.side : 0px;
+            max-width: root.field ? root.side : 10000px;
+            @children
+        }
+    }
+}
+
+// Une ligne qui prend toute la largeur.
+export component Full inherits Rectangle {
+    in property <length> inset: 12px;
+    Hairline { x: 12px; width: root.width - 24px; }
+    VerticalLayout {
+        padding-left: root.inset;
+        padding-right: root.inset;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 10px;
+        @children
+    }
+}
+
+// Libellé d'abord, interrupteur au bord : la ligne entière se touche.
+export component SettingSwitch inherits Rectangle {
+    in property <bool> checked;
+    in property <string> label;
+    in property <string> description;
+    callback activated();
+    Hairline { x: 12px; width: root.width - 24px; }
+    VerticalLayout {
+        KitSwitch {
+            control-size: ControlSize.comfortable;
+            control-width: ControlWidth.fill;
+            label-position: ChoiceLabelPosition.start;
+            padding-inline: 12px;
+            checked: root.checked;
+            label: root.label;
+            description: root.description;
+            activated => { root.activated(); }
+        }
+    }
+}
+
+// Un état se lit, il ne se touche pas : un point et son texte, sans l'allure d'un bouton.
+export component Status inherits HorizontalLayout {
+    in property <string> text;
+    in property <FormTone> tone;
+    spacing: 8px;
+    horizontal-stretch: 0;
+    VerticalLayout {
+        horizontal-stretch: 0;
+        alignment: center;
+        Rectangle {
+            width: 9px;
+            height: 9px;
+            border-radius: 4.5px;
+            background: root.tone == FormTone.good ? Look.good : root.tone == FormTone.warning ? Look.warning
+                : root.tone == FormTone.danger ? Look.danger : KitThemeContext.current.text-secondary;
+        }
+    }
+    Text { text: root.text; color: KitThemeContext.current.text-primary; font-size: 15px; vertical-alignment: center; horizontal-stretch: 0; }
+}
+
+// Une ligne qui se touche en entier : un choix parmi d'autres, ou une page de plus.
+export component Pick inherits Rectangle {
+    in property <string> label;
+    in property <string> hint;
+    in property <bool> current;
+    // Vrai si elle mène ailleurs, au lieu de choisir.
+    in property <bool> leads;
+    in property <string> status;
+    in property <FormTone> tone;
+    callback chosen();
+    private property <string> spoken: root.status == "" ? root.label : root.label + ", " + root.status;
+    min-height: 60px;
+    Hairline { x: 12px; width: root.width - 24px; }
+    Rectangle {
+        border-radius: 10px;
+        background: touch.pressed ? KitThemeContext.current.pressed
+            : root.current ? KitThemeContext.current.accent-subtle
+            : touch.has-hover && !State.keyboard ? KitThemeContext.current.hover : transparent;
+        // Un rôle ne peut pas dépendre d'une valeur : une zone par rôle.
+        if root.leads: Rectangle {
+            accessible-role: button;
+            accessible-label: root.spoken;
+            accessible-action-default => { root.chosen(); }
+        }
+        if !root.leads: Rectangle {
+            accessible-role: radio-button;
+            accessible-label: root.spoken;
+            accessible-checked: root.current;
+            accessible-action-default => { root.chosen(); }
+        }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            spacing: 14px;
+            Caption { label: root.label; hint: root.hint; }
+            if root.status != "": Status { text: root.status; tone: root.tone; }
+            if root.current && !root.leads: VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.check(); ink: KitThemeContext.current.accent-ink; } }
+            if root.leads: VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.medium; glyph: LucideIcons.chevron-right(); ink: KitThemeContext.current.text-secondary; } }
+        }
+        Reach { border-radius: 10px; pressed => { root.chosen(); } }
+        touch := TouchArea { clicked => { root.chosen(); } }
+    }
+}
+
+// Une ligne décrite par le programme : voir `app/src/forms.rs`.
+component FormLine inherits VerticalLayout {
+    in property <FormRow> item;
+    in property <int> group;
+    in property <int> index;
+    private property <FormKind> kind: root.item.kind;
+    private property <bool> sure;
+    function tell(text: string, value: int) { Logic.form(root.group, root.index, text, value); }
+
+    if root.kind == FormKind.text || root.kind == FormKind.secret: Line {
+        label: root.item.label;
+        hint: root.item.hint;
+        field: true;
+        HorizontalLayout {
+            spacing: 8px;
+            entry := EntryField {
+                horizontal-stretch: 1;
+                eager: false;
+                name: root.item.label;
+                secret: root.kind == FormKind.secret;
+                placeholder: root.item.placeholder;
+                text: root.item.value;
+                // Au clavier de l'écran, le texte n'arrive qu'à la validation.
+                changed text => { if State.keyboard && self.text != root.item.value { root.tell(self.text, 0); } }
+                submitted => { root.tell(self.text, 0); }
+            }
+            if !State.keyboard && entry.text != root.item.value: KitIconButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.primary;
+                glyph: LucideIcons.check();
+                accessible-name: @tr("Enregistrer : {}", root.item.label);
+                activated => { root.tell(entry.text, 0); }
+            }
+            if root.kind == FormKind.secret && root.item.on: KitIconButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.destructive;
+                glyph: LucideIcons.trash();
+                accessible-name: @tr("Effacer : {}", root.item.label);
+                activated => { root.tell("", -1); }
+            }
+        }
+    }
+    if root.kind == FormKind.choice: Line {
+        label: root.item.label;
+        hint: root.item.hint;
+        field: true;
+        Dropdown {
+            name: root.item.label;
+            options: root.item.options;
+            current: root.item.current;
+            chosen(index) => { root.tell("", index); }
+        }
+    }
+    if root.kind == FormKind.toggle: SettingSwitch {
+        label: root.item.label;
+        description: root.item.hint;
+        checked: root.item.on;
+        activated => { root.tell("", root.item.on ? 0 : 1); }
+    }
+    if root.kind == FormKind.value: Line {
+        label: root.item.label;
+        hint: root.item.hint;
+        field: root.item.value.character-count > 24;
+        Text { text: root.item.value; color: KitThemeContext.current.text-secondary; font-size: 16px; horizontal-alignment: right; wrap: char-wrap; }
+    }
+    if root.kind == FormKind.state: Line {
+        label: root.item.label;
+        hint: root.item.hint;
+        Status { text: root.item.value; tone: root.item.tone; }
+    }
+    if root.kind == FormKind.open: Pick {
+        leads: true;
+        label: root.item.label;
+        hint: root.item.hint;
+        status: root.item.value;
+        tone: root.item.tone;
+        chosen => { root.tell("", 0); }
+    }
+    if root.kind == FormKind.button: Line {
+        label: root.sure ? root.item.confirm : root.item.label;
+        hint: root.sure ? "" : root.item.hint;
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: end;
+            if !root.sure && root.item.also != "": KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.secondary;
+                disabled: root.item.busy;
+                text: root.item.also;
+                activated => { root.tell("", 2); }
+            }
+            // « Annuler » prend la place du premier bouton : un double toucher ne fait rien.
+            if root.sure: KitButton {
+                control-size: ControlSize.comfortable;
+                intent: root.item.danger ? ButtonIntent.destructive : ButtonIntent.primary;
+                text: root.item.value;
+                activated => { root.sure = false; root.tell("", 1); }
+            }
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: root.item.on ? ButtonIntent.primary : root.item.danger && !root.sure ? ButtonIntent.destructive : ButtonIntent.secondary;
+                disabled: root.item.busy;
+                text: root.sure ? @tr("Annuler") : root.item.value;
+                activated => {
+                    if root.sure { root.sure = false; }
+                    else if root.item.confirm != "" { root.sure = true; }
+                    else { root.tell("", 1); }
+                }
+            }
+        }
+    }
+    if root.kind == FormKind.progress: Full {
+        if root.item.label != "": Note { text: root.item.label; }
+        KitProgress { value: root.item.part; }
+    }
+    if root.kind == FormKind.note: Full {
+        Text {
+            text: root.item.label;
+            color: root.item.tone == FormTone.danger ? KitThemeContext.current.danger : KitThemeContext.current.text-secondary;
+            font-size: 15px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component FormBox inherits VerticalLayout {
+    in property <FormGroup> group;
+    in property <int> index;
+    Group {
+        title: root.group.title;
+        about: root.group.about;
+        for row[index] in root.group.rows: FormLine { item: row; group: root.index; index: index; }
+    }
+}
+
+// Ouvre les réglages peu utiles au quotidien, dont il donne les noms.
+export component Advanced inherits Rectangle {
+    in property <string> names;
+    in-out property <bool> open;
+    min-height: 48px;
+    border-radius: 10px;
+    background: touch.pressed ? KitThemeContext.current.pressed
+        : touch.has-hover && !State.keyboard ? KitThemeContext.current.hover : transparent;
+    accessible-role: button;
+    accessible-label: @tr("Avancé") + ", " + root.names;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => { touch.clicked(); }
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 12px;
+        spacing: 10px;
+        VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.medium; glyph: root.open ? LucideIcons.chevron-down() : LucideIcons.chevron-right(); ink: KitThemeContext.current.text-secondary; } }
+        Text { text: @tr("Avancé"); color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 600; vertical-alignment: center; }
+        Text { text: root.names; color: KitThemeContext.current.text-secondary; font-size: 15px; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; overflow: elide; }
+    }
+    Reach { border-radius: 10px; pressed => { touch.clicked(); } }
+    touch := TouchArea { clicked => { root.open = !root.open; } }
+}
+
+// Groupes décrits par le programme ; les moins utiles au quotidien attendent sous « Avancé ».
+export component FormPage inherits VerticalLayout {
+    private property <bool> unfolded;
+    spacing: 28px;
+    if State.form-message != "": Text {
+        text: State.form-message;
+        color: KitThemeContext.current.danger;
+        font-size: 16px;
+        wrap: word-wrap;
+        accessible-role: text;
+        accessible-label: self.text;
+    }
+    for group[index] in State.form: VerticalLayout {
+        if !group.advanced: FormBox { group: group; index: index; }
+    }
+    if State.form-advanced != "": Advanced {
+        names: State.form-advanced;
+        open <=> root.unfolded;
+    }
+    if root.unfolded && State.form-advanced != "": VerticalLayout {
+        spacing: 28px;
+        for group[index] in State.form: VerticalLayout {
+            if group.advanced: FormBox { group: group; index: index; }
+        }
+    }
+}

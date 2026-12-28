@@ -4,13 +4,13 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
+use albertos::menu;
 use albertos::view::View;
 use albertos::{notices, past, settings};
 use albertos_core::Event;
-use albertos_host::Contract;
 use albertos_ui::{
-    Fact, FactGroup, Grip, LocalModel, Logic, MainWindow, ModuleRow, Section, State, UpdateInfo,
-    UpdateStep,
+    Fact, FactGroup, FormTone, Grip, LocalModel, Logic, MainWindow, ModulePick, Section, State,
+    UpdateInfo, UpdateStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -160,6 +160,7 @@ impl<'a> Camera<'a> {
         }
         let state = self.ui.global::<State>();
         state.set_os(true);
+        menu::show(&self.ui);
         state.set_keyboard(false);
         state.set_zone_name("Toronto".into());
         state.set_clock("8:05".into());
@@ -279,32 +280,24 @@ impl<'a> Camera<'a> {
 /// Informations d'un appareil imaginaire.
 fn pretend(ui: &MainWindow, section: Section) {
     let state = ui.global::<State>();
+    menu::place(ui, section);
     match section {
-        Section::Widgets
+        Section::Model
+        | Section::Files
+        | Section::Online
+        | Section::Store
+        | Section::Tasks
+        | Section::Talks
+        | Section::Journal
+        | Section::Hardware
+        | Section::Widgets
         | Section::Talk
         | Section::Themes
         | Section::Screen
         | Section::Time
         | Section::Bluetooth
         | Section::Language => {}
-        Section::Voice => {
-            state.set_local_words(models(&[
-                // Un mot que la personne ajoute : AlbertOS ne le fournit pas.
-                ("OK Albert", "ajouté par toi · 1 Mo"),
-                ("Hey Jarvis", "4 Mo · CC BY-NC-SA 4.0"),
-                ("Hey Mycroft", "4 Mo · CC BY-NC-SA 4.0"),
-            ]));
-            state.set_local_speech(models(&[("Fluid Speech Pro", "801 Mo · CC BY 4.0")]));
-            state.set_local_voices(models(&[
-                ("Siwis", "français · 64 Mo · CC BY 4.0"),
-                ("Tom", "français · 64 Mo · CC0"),
-            ]));
-            state.set_word_local(true);
-            state.set_speech_local(true);
-            state.set_voice_local(true);
-            state.set_wake_possible(true);
-            state.set_wake_word("OK Albert".into());
-        }
+        Section::Voice => voice(&state),
         Section::Notices => ui.global::<Logic>().invoke_list_channels(),
         Section::Sound => {
             let list = |texts: &[&str]| {
@@ -317,15 +310,12 @@ fn pretend(ui: &MainWindow, section: Section) {
             state.set_sound_input(1);
         }
         Section::Modules => {
-            state.set_module_contract(Contract::current().name.into());
-            state.set_modules_configured(true);
-            state.set_modules_nightly(true);
-            let row = |name: &str, version: &str| ModuleRow {
+            let row = |name: &str, version: &str| ModulePick {
+                id: name.into(),
                 name: name.into(),
-                about: format!("Version {version} · En marche").into(),
-                contract: "API v1.beta2, prise en charge".into(),
-                supported: true,
-                ..ModuleRow::default()
+                about: format!("Version {version}").into(),
+                status: "En marche".into(),
+                tone: FormTone::Good,
             };
             state.set_modules(ModelRc::from([
                 row("Météo", "0.4.0"),
@@ -351,9 +341,11 @@ fn pretend(ui: &MainWindow, section: Section) {
                 ],
             ),
         ])),
-        Section::About => {
+        Section::Access => {
             state.set_admin_address("https://albertos.local:8080".into());
             state.set_admin_code(crate::stage::CODE.into());
+        }
+        Section::About => {
             state.set_about(groups(&[
                 (
                     "Logiciel",
@@ -376,6 +368,26 @@ fn pretend(ui: &MainWindow, section: Section) {
         }
         Section::Update => update(ui, UpdateStep::Available, 0.0),
     }
+}
+
+/// Voix dans l'appareil : un modèle installé pour chaque usage.
+fn voice(state: &State) {
+    state.set_local_words(models(&[
+        // Un mot que la personne ajoute : AlbertOS ne le fournit pas.
+        ("OK Albert", "ajouté par toi · 1 Mo"),
+        ("Hey Jarvis", "4 Mo · CC BY-NC-SA 4.0"),
+        ("Hey Mycroft", "4 Mo · CC BY-NC-SA 4.0"),
+    ]));
+    state.set_local_speech(models(&[("Fluid Speech Pro", "801 Mo · CC BY 4.0")]));
+    state.set_local_voices(models(&[
+        ("Siwis", "français · 64 Mo · CC BY 4.0"),
+        ("Tom", "français · 64 Mo · CC0"),
+    ]));
+    state.set_word_local(true);
+    state.set_speech_local(true);
+    state.set_voice_local(true);
+    state.set_wake_possible(true);
+    state.set_wake_word("OK Albert".into());
 }
 
 /// Modèles de la voix dans l'appareil : le premier est installé et choisi.

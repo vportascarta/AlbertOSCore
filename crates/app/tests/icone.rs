@@ -85,10 +85,10 @@ async fn prend_l_icone_touchee() {
     draw("ferme");
     // Colonnes de 52 pixels, à partir du bord de la carte : la quatrième, puis la dernière,
     // seule sur la seconde rangée.
-    let left = 378.0;
+    let left = 372.0;
     let icons = state.get_board_icons();
-    for (rank, x, y) in [(3, left + 3.0 * 52.0, 354.0), (17, left, 406.0)] {
-        tap(left, 294.0);
+    for (rank, x, y) in [(3, left + 3.0 * 52.0, 257.0), (17, left, 309.0)] {
+        tap(left, 197.0);
         draw("ouvert");
         tap(x, y);
         draw("choisi");

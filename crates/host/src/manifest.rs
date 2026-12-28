@@ -146,19 +146,22 @@ impl Link {
 
 /// Outil offert au modèle.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub(crate) struct Tool {
-    pub(crate) name: String,
+pub struct Tool {
+    /// Nom, tel que le modèle l'appelle.
+    pub name: String,
     /// Nom affiché ; sinon, `name`.
     #[serde(default)]
-    pub(crate) title: String,
-    pub(crate) description: String,
+    pub title: String,
+    /// À quoi il sert.
+    pub description: String,
     /// Mode proposé par le module.
     #[serde(default)]
-    pub(crate) mode: ToolMode,
+    pub mode: ToolMode,
     /// Vrai s'il agit au lieu de renseigner.
     #[serde(default)]
-    pub(crate) acts: bool,
-    pub(crate) parameters: Value,
+    pub acts: bool,
+    /// Schéma JSON des arguments.
+    pub parameters: Value,
 }
 
 /// Canal de notification.
@@ -321,8 +324,9 @@ pub struct Manifest {
     /// Secondes entre deux rafraîchissements de la tuile.
     #[serde(default = "default_refresh")]
     pub refresh_seconds: u64,
+    /// Outils offerts au modèle.
     #[serde(default)]
-    pub(crate) tools: Vec<Tool>,
+    pub tools: Vec<Tool>,
     /// Vrai si le module garde des données dans sa base privée.
     #[serde(default)]
     pub database: bool,

@@ -250,6 +250,8 @@ pub struct Display {
     pub other_layouts: Vec<Layout>,
     /// Taille de l'affichage, en pour cent ; 0, elle suit l'écran.
     pub scale: u16,
+    /// Taille des réglages, qui se lisent de plus près ; 0, elle suit l'écran.
+    pub settings_scale: u16,
     /// Luminosité de l'écran, en pour cent ; 0, elle reste telle quelle.
     pub brightness: u8,
     /// Secondes entre deux pages de widgets quand personne ne touche l'écran ; 0, elles ne
@@ -269,6 +271,7 @@ impl Default for Display {
             layout: Vec::new(),
             other_layouts: Vec::new(),
             scale: 0,
+            settings_scale: 0,
             brightness: 0,
             rotation: 0,
             history: true,

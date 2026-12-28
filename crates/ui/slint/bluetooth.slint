@@ -1,18 +1,13 @@
-import { ButtonIntent, ChoiceLabelPosition, ControlSize, ControlWidth, KitButton, KitIcon, KitIconButton, KitSpinner, KitSwitch, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitIcon, KitIconButton, KitSpinner, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Look } from "look.slint";
+import { Full, Group, Line, Note, SettingSwitch } from "rows.slint";
 import { BluetoothAction, BluetoothDevice, Logic, State } from "state.slint";
 
-component Note inherits Text {
-    color: KitThemeContext.current.text-secondary;
-    font-size: 15px;
-    wrap: word-wrap;
-}
-
-component DeviceRow inherits HorizontalLayout {
+component DeviceRow inherits Full {
     in property <BluetoothDevice> device;
-    min-height: 60px;
+    HorizontalLayout {
     spacing: 16px;
     VerticalLayout {
         alignment: center;
@@ -53,49 +48,48 @@ component DeviceRow inherits HorizontalLayout {
             activated => { Logic.bluetooth(BluetoothAction.forget, root.device.path); }
         }
     }
+    }
 }
 
-// Contenu de Réglages > Bluetooth, à mettre dans un groupe.
+// La page Bluetooth des réglages.
 export component BluetoothPicker inherits VerticalLayout {
-    spacing: 14px;
-    if !State.bluetooth-available: Note { text: @tr("Cet appareil n’a pas de Bluetooth, ou son service ne répond pas."); }
-    if State.bluetooth-available: KitSwitch {
-        control-size: ControlSize.comfortable;
-        control-width: ControlWidth.fill;
-        label-position: ChoiceLabelPosition.start;
-        padding-inline: 0px;
-        checked: State.bluetooth-on;
-        label: @tr("Bluetooth");
-        description: @tr("Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte.");
-        activated => { Logic.bluetooth(BluetoothAction.power, ""); }
-    }
-    if State.bluetooth-on: HorizontalLayout {
-        alignment: start;
-        spacing: 12px;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
-            disabled: State.bluetooth-visible;
-            text: State.bluetooth-visible ? @tr("Visible…") : @tr("Associer un téléphone");
-            activated => { Logic.bluetooth(BluetoothAction.show, ""); }
+    spacing: 28px;
+    Group {
+        title: @tr("Connexion");
+        if !State.bluetooth-available: Full { Note { text: @tr("Cet appareil n’a pas de Bluetooth, ou son service ne répond pas."); } }
+        if State.bluetooth-available: SettingSwitch {
+            checked: State.bluetooth-on;
+            label: @tr("Bluetooth");
+            description: @tr("Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte.");
+            activated => { Logic.bluetooth(BluetoothAction.power, ""); }
         }
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
-            disabled: State.bluetooth-searching;
-            text: State.bluetooth-searching ? @tr("Recherche…") : @tr("Chercher une enceinte");
-            activated => { Logic.bluetooth(BluetoothAction.search, ""); }
+        if State.bluetooth-on: Line {
+            label: @tr("Un téléphone");
+            hint: State.bluetooth-visible ? @tr("Pendant deux minutes, « {} » apparaît dans les réglages Bluetooth du téléphone. Choisis-le là-bas, puis confirme le code ici.", State.device-name) : @tr("Il jouera sa musique sur cet appareil.");
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.primary;
+                disabled: State.bluetooth-visible;
+                text: State.bluetooth-visible ? @tr("Visible…") : @tr("Associer un téléphone");
+                activated => { Logic.bluetooth(BluetoothAction.show, ""); }
+            }
         }
+        if State.bluetooth-on: Line {
+            label: @tr("Une enceinte");
+            hint: @tr("Mets-la en mode association avant de chercher.");
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.secondary;
+                disabled: State.bluetooth-searching;
+                text: State.bluetooth-searching ? @tr("Recherche…") : @tr("Chercher une enceinte");
+                activated => { Logic.bluetooth(BluetoothAction.search, ""); }
+            }
+        }
+        if State.bluetooth-message != "": Full { Note { text: State.bluetooth-message; color: KitThemeContext.current.danger; } }
+        if State.bluetooth-busy: Full { HorizontalLayout { alignment: start; KitSpinner { } } }
     }
-    if State.bluetooth-on && State.bluetooth-visible: Note { text: @tr("Pendant deux minutes, « {} » apparaît dans les réglages Bluetooth du téléphone. Choisis-le là-bas, puis confirme le code ici.", State.device-name); }
-    if State.bluetooth-busy: HorizontalLayout { alignment: start; KitSpinner { } }
-    if State.bluetooth-message != "": Text {
-        text: State.bluetooth-message;
-        color: KitThemeContext.current.danger;
-        font-size: 15px;
-        wrap: word-wrap;
-    }
-    if State.bluetooth-on: VerticalLayout {
+    if State.bluetooth-on && State.bluetooth-devices.length > 0: Group {
+        title: @tr("Appareils");
         for device in State.bluetooth-devices: DeviceRow { device: device; }
     }
 }

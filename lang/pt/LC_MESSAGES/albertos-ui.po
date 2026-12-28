@@ -10,17 +10,11 @@ msgstr "+ 1 min"
 msgid "Accents"
 msgstr "Acentos"
 
-msgid "Accepter cette version"
-msgstr "Aceitar esta versão"
-
 msgid "Activer le son"
 msgstr "Ativar o som"
 
 msgid "Administration"
 msgstr "Administração"
-
-msgid "Affichage"
-msgstr "Exibição"
 
 msgid "Afficher ce module"
 msgstr "Mostrar este módulo"
@@ -34,8 +28,8 @@ msgstr "Adicionar aos favoritos"
 msgid "Ajouter une page"
 msgstr "Adicionar uma página"
 
-msgid "Albert écoute, répond et écrit dans cette langue. La voix, elle, se choisit dans la page d’administration."
-msgstr "O Albert ouve, responde e escreve neste idioma. A voz é escolhida na página de administração."
+msgid "Albert écoute, répond et écrit dans cette langue. Sa voix la suit."
+msgstr "O Albert ouve, responde e escreve neste idioma. A voz dele acompanha."
 
 msgid "Alimentation"
 msgstr "Energia"
@@ -57,6 +51,12 @@ msgstr "Ano"
 
 msgid "Apostrophe"
 msgstr "Apóstrofo"
+
+msgid "Appareil"
+msgstr "Dispositivo"
+
+msgid "Appareils"
+msgstr "Dispositivos"
 
 msgid "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."
 msgstr "Após 5 minutos sem toque. Um toque, a sua voz ou um temporizador a desperta."
@@ -94,11 +94,14 @@ msgstr "Nenhuma: só o botão"
 msgid "Aucun : l’assistant reste à l’écrit"
 msgstr "Nenhum: o assistente fica só por escrito"
 
-msgid "Aucun module installé. Ajoute-les depuis la page d’administration."
-msgstr "Nenhum módulo instalado. Adicione-os pela página de administração."
+msgid "Aucun module installé"
+msgstr "Nenhum módulo instalado"
 
-msgid "Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."
-msgstr "Nenhum módulo mostra widgets por enquanto. Autorize um módulo na página de administração."
+msgid "Aucun module n’affiche de widget pour l’instant. Autorise un module dans Modules."
+msgstr "Nenhum módulo mostra widgets por enquanto. Autorize um módulo em Módulos."
+
+msgid "Aucun réglage ne correspond."
+msgstr "Nenhuma configuração corresponde."
 
 msgid "Aucun réseau"
 msgstr "Sem rede"
@@ -124,8 +127,11 @@ msgstr "Nenhuma fonte por enquanto. Instale um módulo de rádio na administraç
 msgid "Augmenter : {}"
 msgstr "Aumentar: {}"
 
-msgid "Autorise un module dans la page d’administration, ou choisis des widgets dans Réglages."
-msgstr "Autorize um módulo na página de administração ou escolha widgets em Configurações."
+msgid "Automatique"
+msgstr "Automático"
+
+msgid "Autorise un module, ou choisis des widgets, dans Réglages."
+msgstr "Autorize um módulo, ou escolha widgets, em Configurações."
 
 msgid "Autre sortie pour la musique"
 msgstr "Outra saída para a música"
@@ -135,6 +141,9 @@ msgstr "Progresso"
 
 msgid "Avancer de 30 secondes"
 msgstr "Avançar 30 segundos"
+
+msgid "Avancé"
+msgstr "Avançado"
 
 msgid "Bluetooth"
 msgstr "Bluetooth"
@@ -147,9 +156,6 @@ msgstr "O que o assistente deve fazer com ela"
 
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "Este dispositivo mantém a versão beta até a próxima versão estável mais recente: ele nunca volta atrás."
-
-msgid "Cet appareil lit l’API {}. Une nouvelle version garde les réglages du module et attend ton accord."
-msgstr "Este dispositivo lê a API {}. Uma nova versão mantém as configurações do módulo e aguarda sua autorização."
 
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Este dispositivo não se atualiza sozinho."
@@ -172,9 +178,6 @@ msgstr "Esta tela é pequena demais para outro tamanho de exibição."
 msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."
 msgstr "O brilho desta tela não pode ser ajustado daqui. Em um monitor, ative “DDC/CI” no menu dele e volte a esta página."
 
-msgid "Cette nouvelle version demande à :"
-msgstr "Esta nova versão pede para:"
-
 msgid "Changer"
 msgstr "Alterar"
 
@@ -193,6 +196,9 @@ msgstr "Buscar redes"
 msgid "Chercher un média"
 msgstr "Buscar mídia"
 
+msgid "Chercher un réglage"
+msgstr "Buscar uma configuração"
+
 msgid "Chercher une enceinte"
 msgstr "Buscar uma caixa de som"
 
@@ -201,12 +207,6 @@ msgstr "Números e símbolos"
 
 msgid "Choisir un Wi-Fi"
 msgstr "Escolher uma rede Wi-Fi"
-
-msgid "Choisis ce qui s’affiche sur la page de repos. Un widget non affiché reste disponible dans les conversations."
-msgstr "Escolha o que aparece na página de repouso. Um widget não mostrado continua disponível nas conversas."
-
-msgid "Choisis la page de chaque widget. Un widget non affiché reste disponible dans les conversations."
-msgstr "Escolha a página de cada widget. Um widget não mostrado continua disponível nas conversas."
 
 msgid "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."
 msgstr "Escolha o alto-falante e o microfone e teste-os. Sem eles, você ainda pode me escrever."
@@ -220,17 +220,17 @@ msgstr "Escolha a sua rede"
 msgid "Choisis un code d’administration"
 msgstr "Escolha um código de administração"
 
+msgid "Code QR de l’administration"
+msgstr "Código QR da administração"
+
 msgid "Code QR vers {}"
 msgstr "Código QR para {}"
 
+msgid "Code d’accès"
+msgstr "Código de acesso"
+
 msgid "Code d’administration"
 msgstr "Código de administração"
-
-msgid "Code et système"
-msgstr "Código e sistema"
-
-msgid "Code et version"
-msgstr "Código e versão"
 
 msgid "Commencer"
 msgstr "Começar"
@@ -244,8 +244,8 @@ msgstr "Entender a fala"
 msgid "Connecté"
 msgstr "Conectado"
 
-msgid "Connexion et adresses"
-msgstr "Conexão e endereços"
+msgid "Connexion"
+msgstr "Conexão"
 
 msgid "Continuer"
 msgstr "Continuar"
@@ -259,9 +259,6 @@ msgstr "Conversa"
 msgid "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même."
 msgstr "Conversas, notificações e erros. Sem som, tudo aparece na tela mesmo assim."
 
-msgid "Couleurs et animations"
-msgstr "Cores e animações"
-
 msgid "Couper"
 msgstr "Desconectar"
 
@@ -271,23 +268,14 @@ msgstr "Silenciar"
 msgid "Dans 10 min"
 msgstr "Em 10 min"
 
-msgid "Dans Réglages > Widgets, choisis cette page pour les widgets à montrer ici."
-msgstr "Em Configurações > Widgets, escolha esta página para os widgets a mostrar aqui."
-
-msgid "Dans cet appareil"
-msgstr "Neste dispositivo"
-
-msgid "Date et heure"
-msgstr "Data e hora"
+msgid "Dans Réglages > Pages et widgets, choisis cette page pour les widgets à montrer ici."
+msgstr "Em Configurações > Páginas e widgets, escolha esta página para os widgets a mostrar aqui."
 
 msgid "De"
 msgstr "Das"
 
 msgid "Demande une synthèse vocale."
 msgstr "Requer síntese de voz."
-
-msgid "Demande à Albert un minuteur, un rappel, ou une vérification régulière comme « vérifie la maison toutes les heures »."
-msgstr "Peça ao Albert um temporizador, um lembrete ou uma verificação regular, como “verifique a casa a cada hora”."
 
 msgid "Demande écrite"
 msgstr "Pedido escrito"
@@ -307,11 +295,20 @@ msgstr "Diminuir: {}"
 msgid "Dis « {} »"
 msgstr "Diga “{}”"
 
+msgid "Disposition"
+msgstr "Disposição"
+
+msgid "Dit une phrase avec cette voix."
+msgstr "Diz uma frase com esta voz."
+
 msgid "Déplacer les widgets"
 msgstr "Mover os widgets"
 
 msgid "Effacer"
 msgstr "Apagar"
+
+msgid "Effacer : {}"
+msgstr "Apagar: {}"
 
 msgid "Effacer la recherche"
 msgstr "Limpar a busca"
@@ -346,14 +343,23 @@ msgstr "Conversar sobre isso"
 msgid "Enregistrer"
 msgstr "Salvar"
 
+msgid "Enregistrer : {}"
+msgstr "Salvar: {}"
+
 msgid "Enregistré"
 msgstr "Salva"
+
+msgid "Entrée"
+msgstr "Entrada"
 
 msgid "Entrée ligne"
 msgstr "Entrada de linha"
 
 msgid "Envoyer"
 msgstr "Enviar"
+
+msgid "Essai"
+msgstr "Teste"
 
 msgid "Essayer cette sortie"
 msgstr "Testar esta saída"
@@ -394,6 +400,9 @@ msgstr "Guardar em silêncio"
 msgid "Garder l’historique"
 msgstr "Manter o histórico"
 
+msgid "Glisse chaque widget à sa place, puis touche « Terminé »."
+msgstr "Arraste cada widget para o lugar e toque em “Concluído”."
+
 msgid "Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». Elles défilent après une minute sans toucher l’écran ; une page vide est sautée."
 msgstr "Deslize o dedo para passar de uma a outra, ou peça: “mostre a página Energia”. Elas se alternam após um minuto sem tocar na tela; uma página vazia é pulada."
 
@@ -421,17 +430,17 @@ msgstr "Histórico"
 msgid "Icône de {}"
 msgstr "Ícone de {}"
 
+msgid "Il jouera sa musique sur cet appareil."
+msgstr "Ele vai tocar a música dele neste dispositivo."
+
 msgid "Il manque « {} » sur cet ordinateur pour lire de la musique et des vidéos. Le guide dit comment l’installer."
 msgstr "Falta “{}” neste computador para tocar músicas e vídeos. O guia explica como instalá-lo."
 
 msgid "Il reste à me régler"
 msgstr "Falta me configurar"
 
-msgid "Indique l’adresse des mises à jour dans la page d’administration, page Appareil."
-msgstr "Informe o endereço das atualizações na página de administração, página Dispositivo."
-
-msgid "Indique où trouver les versions dans la page d’administration, page Appareil, ou branche une clé USB qui en contient une."
-msgstr "Informe onde encontrar as versões na página de administração, seção Dispositivo, ou conecte um pendrive que contenha uma."
+msgid "Indique plus bas où trouver les versions, ou branche une clé USB qui en contient une."
+msgstr "Informe abaixo onde encontrar as versões, ou conecte um pendrive que contenha uma."
 
 msgid "Installation de la version {}"
 msgstr "Instalando a versão {}"
@@ -508,14 +517,14 @@ msgstr "Brilho"
 msgid "Luminosité de l’écran"
 msgstr "Brilho da tela"
 
-msgid "Luminosité et taille"
-msgstr "Brilho e tamanho"
-
 msgid "L’appareil demande l’heure exacte sur Internet."
 msgstr "O dispositivo obtém a hora exata pela Internet."
 
 msgid "L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages."
 msgstr "O dispositivo não está conectado a nenhuma rede: a página só abrirá com um cabo conectado ou o Wi-Fi configurado em Configurações."
+
+msgid "L’appareil revient en moins d’une minute."
+msgstr "O dispositivo volta em menos de um minuto."
 
 msgid "L’historique est désactivé dans les réglages"
 msgstr "O histórico está desativado nas configurações"
@@ -532,35 +541,23 @@ msgstr "Maiúsculas travadas"
 msgid "Masquer {}"
 msgstr "Ocultar {}"
 
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Mets-la en mode association avant de chercher."
+msgstr "Coloque-a em modo de pareamento antes de buscar."
+
 msgid "Mettre la musique en pause"
 msgstr "Pausar a música"
 
-msgid "Mettre à jour"
-msgstr "Atualizar"
-
-msgid "Mettre à jour la nuit"
-msgstr "Atualizar à noite"
-
 msgid "Micro"
 msgstr "Microfone"
-
-msgid "Micro et haut-parleur"
-msgstr "Microfone e alto-falante"
 
 msgid "Minute"
 msgstr "Minuto"
 
 msgid "Minuteur, reste {}"
 msgstr "Temporizador, restam {}"
-
-msgid "Minuteurs et rappels"
-msgstr "Temporizadores e lembretes"
-
-msgid "Mise à jour"
-msgstr "Atualização"
-
-msgid "Modules"
-msgstr "Módulos"
 
 msgid "Mois"
 msgstr "Mês"
@@ -579,6 +576,9 @@ msgstr "Palavra de ativação"
 
 msgid "Mot de réveil coupé"
 msgstr "Palavra de ativação desligada"
+
+msgid "Mouvement"
+msgstr "Movimento"
 
 msgid "Musique"
 msgstr "Música"
@@ -601,9 +601,6 @@ msgstr "Nome da página {}"
 msgid "Nom de l’appareil"
 msgstr "Nome do dispositivo"
 
-msgid "Non signée : installe-la seulement si tu connais son auteur."
-msgstr "Não assinada: instale-a apenas se conhecer o autor."
-
 msgid "Notification : {}"
 msgstr "Notificação: {}"
 
@@ -625,17 +622,8 @@ msgstr "Aberta"
 msgid "Ouverture"
 msgstr "Abrindo"
 
-msgid "Ouvre cette adresse dans un navigateur du même réseau, puis entre le code."
-msgstr "Abra este endereço em um navegador da mesma rede e digite o código."
-
-msgid "Ouvre cette adresse dans un navigateur, ici ou sur le même réseau, puis entre le code."
-msgstr "Abra este endereço em um navegador, aqui ou na mesma rede, e digite o código."
-
 msgid "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Abra este endereço neste computador, ou escaneie o código com um telefone da mesma rede, e escolha o modelo de linguagem, a voz e os seus módulos."
-
-msgid "Ouvre la page de repos : glisse chaque widget à sa place, puis touche « Terminé »."
-msgstr "Abre a página de repouso: arraste cada widget para o lugar e toque em “Concluído”."
 
 msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
 msgstr "Abre o microfone sem tocar na tela. A sua própria palavra é adicionada pela administração."
@@ -646,14 +634,17 @@ msgstr "Abrir"
 msgid "Ouvrir la page Média : {}"
 msgstr "Abrir a página Mídia: {}"
 
+msgid "Ouvrir le magasin"
+msgstr "Abrir a loja"
+
 msgid "Ouvrir les notifications"
 msgstr "Abrir as notificações"
 
 msgid "Page"
 msgstr "Página"
 
-msgid "Page de repos"
-msgstr "Página inicial"
+msgid "Page de repos et conversations"
+msgstr "Página inicial e conversas"
 
 msgid "Page précédente"
 msgstr "Página anterior"
@@ -673,11 +664,17 @@ msgstr "Páginas"
 msgid "Par exemple LUNE42"
 msgstr "Por exemplo LUA420"
 
-msgid "Par le serveur réglé dans l’administration"
-msgstr "Pelo servidor definido na administração"
+msgid "Par le serveur réglé plus bas, sous « Avancé »"
+msgstr "Pelo servidor definido abaixo, em “Avançado”"
+
+msgid "Par module"
+msgstr "Por módulo"
 
 msgid "Parle pendant quatre secondes, la barre doit bouger."
 msgstr "Fale por quatro segundos; a barra deve se mexer."
+
+msgid "Parle pendant quatre secondes, puis réécoute-toi."
+msgstr "Fale por quatro segundos e depois se ouça."
 
 msgid "Parler"
 msgstr "Falar"
@@ -697,6 +694,9 @@ msgstr "Menor, a tela mostra mais colunas de widgets. Cada número de colunas ma
 msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
 msgstr "Para tocar aqui a música de um telefone, ou a daqui em uma caixa de som."
 
+msgid "Pour le rallumer, appuie sur son bouton."
+msgstr "Para ligá-lo de novo, aperte o botão dele."
+
 msgid "Problème"
 msgstr "Problema"
 
@@ -708,6 +708,9 @@ msgstr "Anterior"
 
 msgid "Prêt"
 msgstr "Pronto"
+
+msgid "Quand elles arrivent"
+msgstr "Quando chegam"
 
 msgid "Quitter le plein écran"
 msgstr "Sair da tela cheia"
@@ -747,6 +750,9 @@ msgstr "Recusar"
 
 msgid "Relier"
 msgstr "Conectar"
+
+msgid "Relire les conversations"
+msgstr "Reler as conversas"
 
 msgid "Relié"
 msgstr "Conectado"
@@ -790,9 +796,6 @@ msgstr "Redefinição"
 msgid "Réinitialiser l’appareil"
 msgstr "Redefinir o dispositivo"
 
-msgid "Réseau"
-msgstr "Rede"
-
 msgid "Résume, et dis-moi si je dois agir"
 msgstr "Resuma e diga se preciso agir"
 
@@ -805,14 +808,14 @@ msgstr "Conectar"
 msgid "Selon l’écran, pour se lire de loin."
 msgstr "Conforme a tela, para ser lida de longe."
 
+msgid "Sensibilité"
+msgstr "Sensibilidade"
+
 msgid "Sensibilité du micro"
 msgstr "Sensibilidade do microfone"
 
 msgid "Service en ligne utilisé"
 msgstr "Serviço on-line em uso"
-
-msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
-msgstr "Apenas os módulos assinados pelo AlbertOS, e se a nova versão não pedir nada a mais. Os outros aguardam sua autorização."
 
 msgid "Si l’assistant pose une question"
 msgstr "Se o assistente fizer uma pergunta"
@@ -820,17 +823,17 @@ msgstr "Se o assistente fizer uma pergunta"
 msgid "Si tu en as plusieurs, donne à chacun son nom, comme « Cuisine ». Tu pourras le changer dans Réglages."
 msgstr "Se você tem vários, dê a cada um seu nome, como “Cozinha”. Você poderá mudar em Configurações."
 
-msgid "Signée par AlbertOS."
-msgstr "Assinada pelo AlbertOS."
-
-msgid "Son"
-msgstr "Som"
-
 msgid "Son adresse sur le réseau : {}"
 msgstr "Seu endereço na rede: {}"
 
 msgid "Sons"
 msgstr "Sons"
+
+msgid "Sortie de la musique"
+msgstr "Saída da música"
+
+msgid "Sortie de la musique, entrée ligne"
+msgstr "Saída da música, entrada de linha"
 
 msgid "Suivant"
 msgstr "Próximo"
@@ -862,9 +865,6 @@ msgstr "Terminar"
 msgid "Terminé"
 msgstr "Concluído"
 
-msgid "Thèmes"
-msgstr "Temas"
-
 msgid "Titre, artiste ou station"
 msgstr "Título, artista ou estação"
 
@@ -882,6 +882,12 @@ msgstr "Apagar tudo e reiniciar"
 
 msgid "Tout est à jour"
 msgstr "Está tudo atualizado"
+
+msgid "Tout se règle aussi dans un navigateur, ici ou sur le même réseau."
+msgstr "Tudo também se ajusta em um navegador, aqui ou na mesma rede."
+
+msgid "Tout se règle aussi depuis un téléphone ou un ordinateur du même réseau."
+msgstr "Tudo também se ajusta por um telefone ou computador da mesma rede."
 
 msgid "Tout écarter"
 msgstr "Dispensar tudo"
@@ -916,17 +922,14 @@ msgstr "Você se ouviu? Está tudo pronto."
 msgid "Téléchargement de la version {}"
 msgstr "Baixando a versão {}"
 
-msgid "Téléchargement…"
-msgstr "Baixando…"
-
-msgid "Téléphones et enceintes"
-msgstr "Telefones e caixas de som"
-
 msgid "Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre."
 msgstr "Outro dispositivo já tem este nome: este responde a {}. Escolha outro."
 
 msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
 msgstr "Um timer sempre é ouvido, mesmo com as notificações em zero."
+
+msgid "Un module ajoute des outils à l’assistant et des widgets à l’écran."
+msgstr "Um módulo adiciona ferramentas ao assistente e widgets à tela."
 
 msgid "Un modèle choisi ici tourne dans l’appareil : ta voix n’en sort pas, même sans Internet. Il reste en mémoire pour répondre vite. Compte 1 Go de mémoire pour les trois."
 msgstr "Um modelo escolhido aqui funciona no dispositivo: a sua voz não sai dele, mesmo sem Internet. Ele fica na memória para responder rápido. Conte 1 GB de memória para os três."
@@ -937,11 +940,23 @@ msgstr "Uma palavra, um dia ou uma data"
 msgid "Un problème est survenu"
 msgstr "Ocorreu um problema"
 
+msgid "Un téléphone"
+msgstr "Um telefone"
+
+msgid "Un widget non affiché reste disponible dans les conversations."
+msgstr "Um widget não exibido continua disponível nas conversas."
+
 msgid "Une demi-heure plus tard"
 msgstr "Meia hora mais tarde"
 
 msgid "Une demi-heure plus tôt"
 msgstr "Meia hora mais cedo"
+
+msgid "Une enceinte"
+msgstr "Uma caixa de som"
+
+msgid "Une page de plus"
+msgstr "Mais uma página"
 
 msgid "Une platine ou un téléviseur branché ici se choisit dans la page Média."
 msgstr "Um toca-discos ou uma TV conectada aqui é escolhida na página Mídia."
@@ -951,6 +966,9 @@ msgstr "Confirmar"
 
 msgid "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre."
 msgstr "Por volta das 3h30, o dispositivo instala uma nova versão e reinicia."
+
+msgid "Version"
+msgstr "Versão"
 
 msgid "Version actuelle : {}"
 msgstr "Versão atual: {}"
@@ -963,9 +981,6 @@ msgstr "Versão {} disponível"
 
 msgid "Version {} installée"
 msgstr "Versão {} instalada"
-
-msgid "Versions et accords"
-msgstr "Versões e autorizações"
 
 msgid "Visible…"
 msgstr "Visível…"
@@ -981,9 +996,6 @@ msgstr "Ver mais"
 
 msgid "Voir les notifications"
 msgstr "Ver as notificações"
-
-msgid "Voix"
-msgstr "Voz"
 
 msgid "Voix d’Albert"
 msgstr "Voz do Albert"
@@ -1018,29 +1030,26 @@ msgstr "Às"
 msgid "À portée"
 msgstr "Ao alcance"
 
-msgid "À propos"
-msgstr "Sobre"
-
 msgid "À venir"
 msgstr "A seguir"
-
-msgid "Écoute et historique"
-msgstr "Escuta e histórico"
 
 msgid "Écouter de nouveau le mot de réveil"
 msgstr "Voltar a escutar a palavra de ativação"
 
+msgid "Écouter le mot de réveil"
+msgstr "Ouvir a palavra de ativação"
+
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Tela apagada. Toque para despertá-la"
-
-msgid "Écran, voix et réponses"
-msgstr "Tela, voz e respostas"
 
 msgid "Écrire"
 msgstr "Escrever"
 
 msgid "Écrire une demande"
 msgstr "Escrever um pedido"
+
+msgid "Équilibre"
+msgstr "Equilíbrio"
 
 msgid "Éteindre"
 msgstr "Desligar"
@@ -1053,3 +1062,6 @@ msgstr "Desligar a tela"
 
 msgid "Éteindre {}"
 msgstr "Desligar {}"
+
+msgid "Éteint, seul le bouton ouvre le micro. Aussi à côté du visage."
+msgstr "Desligado, só o botão abre o microfone. Também ao lado do rosto."

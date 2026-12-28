@@ -1,12 +1,14 @@
 import { ControlSize, KitIcon, KitThemeContext } from "@kit";
 import { Reach } from "reach.slint";
 import { LucideIcons } from "@kit-icons/all.slint";
-import { Look } from "look.slint";
+import { State } from "state.slint";
 
 // Liste déroulante au doigt. Elle s'ouvre dans la page, qui défile : une fenêtre
 // flottante sortirait d'un écran de 480 pixels de haut.
 export component Dropdown inherits VerticalLayout {
     in property <string> label;
+    // Nom lu par un lecteur d'écran, quand il est écrit ailleurs.
+    in property <string> name: root.label;
     in property <[string]> options;
     in property <int> current;
     callback chosen(index: int);
@@ -27,9 +29,10 @@ export component Dropdown inherits VerticalLayout {
         VerticalLayout {
             Rectangle {
                 min-height: 50px;
-                background: head.pressed ? KitThemeContext.current.pressed : transparent;
+                background: head.pressed ? KitThemeContext.current.pressed
+                    : head.has-hover && !State.keyboard ? KitThemeContext.current.hover : transparent;
                 accessible-role: combobox;
-                accessible-label: root.label;
+                accessible-label: root.name;
                 accessible-value: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : "";
                 accessible-expanded: root.open;
                 accessible-expandable: true;
@@ -64,7 +67,8 @@ export component Dropdown inherits VerticalLayout {
                 for option[index] in root.options: Rectangle {
                     min-height: 48px;
                     background: row.pressed ? KitThemeContext.current.pressed
-                        : index == root.current ? KitThemeContext.current.accent-subtle : transparent;
+                        : index == root.current ? KitThemeContext.current.accent-subtle
+                        : row.has-hover && !State.keyboard ? KitThemeContext.current.hover : transparent;
                     accessible-role: list-item;
                     accessible-label: option;
                     accessible-item-selected: index == root.current;

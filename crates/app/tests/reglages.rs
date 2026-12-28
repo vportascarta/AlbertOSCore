@@ -1,0 +1,389 @@
+//! Réglages à l'écran, sur une vraie configuration : le menu, puis chaque page.
+//!
+//! `ALBERTOS_APERCUS=dossier cargo test -p albertos --test reglages` enregistre les images.
+
+use std::cell::{Cell, RefCell};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+use albertos::control::Control;
+use albertos::menu;
+use albertos::settings;
+use albertos::view::View;
+use albertos::zoom;
+use albertos_admin::Backend;
+use albertos_core::Event;
+use albertos_core::config::{LlmKind, Secret};
+use albertos_ui::{FormKind, Logic, MainWindow, Page, Section, State};
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::{
+    ComponentHandle, LogicalPosition, Model, PhysicalSize, PlatformError, Rgb8Pixel,
+    SharedPixelBuffer,
+};
+use tokio::sync::mpsc;
+
+/// Pages dessinées par l'écran ; les conversations ont la leur, à côté du visage.
+const SECTIONS: [Section; 22] = [
+    Section::Model,
+    Section::Voice,
+    Section::Talk,
+    Section::Widgets,
+    Section::Themes,
+    Section::Screen,
+    Section::Language,
+    Section::Sound,
+    Section::Bluetooth,
+    Section::Files,
+    Section::Online,
+    Section::Modules,
+    Section::Store,
+    Section::Notices,
+    Section::Tasks,
+    Section::Journal,
+    Section::Time,
+    Section::Network,
+    Section::Update,
+    Section::Access,
+    Section::Hardware,
+    Section::About,
+];
+
+struct Offscreen(Rc<MinimalSoftwareWindow>, Rc<Cell<Duration>>);
+
+impl Platform for Offscreen {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(Rc::<MinimalSoftwareWindow>::clone(&self.0))
+    }
+
+    fn duration_since_start(&self) -> Duration {
+        self.1.get()
+    }
+}
+
+struct Bench {
+    window: Rc<MinimalSoftwareWindow>,
+    clock: Rc<Cell<Duration>>,
+    ui: MainWindow,
+    view: Rc<RefCell<View>>,
+    control: Control,
+    events: RefCell<mpsc::UnboundedReceiver<Event>>,
+}
+
+impl Bench {
+    fn new(folder: &Path) -> Self {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let clock = Rc::new(Cell::new(Duration::from_secs(1)));
+        let platform = Offscreen(Rc::clone(&window), Rc::clone(&clock));
+        slint::platform::set_platform(Box::new(platform)).unwrap();
+        let ui = MainWindow::new().unwrap();
+        albertos_ui::connect(&ui);
+        let view = Rc::new(RefCell::new(View::with_clock(&ui, {
+            let clock = Rc::clone(&clock);
+            move || clock.get()
+        })));
+        let (events, received) = mpsc::unbounded_channel();
+        let control = Control::new(folder, events).unwrap();
+        control.change(|config| config.welcomed = true).unwrap();
+        zoom::connect(&ui);
+        settings::connect(&ui, &control);
+        // Montre un appareil complet, quel que soit l'ordinateur.
+        ui.global::<State>().set_os(true);
+        ui.global::<State>().set_keyboard(true);
+        menu::show(&ui);
+        ui.show().unwrap();
+        let bench = Self {
+            window,
+            clock,
+            ui,
+            view,
+            control,
+            events: RefCell::new(received),
+        };
+        bench.size(800, 480);
+        bench
+    }
+
+    fn pass(&self, millis: u64) {
+        for _ in 0..millis.div_ceil(8) {
+            while let Ok(event) = self.events.borrow_mut().try_recv() {
+                self.view.borrow_mut().apply(&self.ui, event);
+            }
+            self.clock.set(self.clock.get() + Duration::from_millis(8));
+            slint::platform::update_timers_and_animations();
+        }
+    }
+
+    fn size(&self, width: u32, height: u32) {
+        self.window.set_size(PhysicalSize::new(width, height));
+        self.pass(50);
+    }
+
+    fn open(&self, section: Section) {
+        let state = self.ui.global::<State>();
+        state.set_menu_open(false);
+        state.set_section(section);
+        state.set_page(Page::Settings);
+        self.ui.global::<Logic>().invoke_opened(section);
+        self.pass(50);
+    }
+
+    fn draw(&self, name: &str) -> Vec<u8> {
+        self.pass(300);
+        let size = self.window.size();
+        let (width, height) = (size.width, size.height);
+        let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
+        self.window.request_redraw();
+        self.window.draw_if_needed(|renderer| {
+            renderer.render(pixels.make_mut_slice(), width as usize);
+        });
+        if let Some(folder) = std::env::var_os("ALBERTOS_APERCUS").map(PathBuf::from) {
+            let path = folder.join(format!("reglages-{height}-{name}.png"));
+            let color = image::ColorType::Rgb8;
+            image::save_buffer(path, pixels.as_bytes(), width, height, color).unwrap();
+        }
+        pixels.as_bytes().to_vec()
+    }
+
+    fn tap(&self, x: f32, y: f32) {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        self.window
+            .dispatch_event(WindowEvent::PointerMoved { position });
+        self.window
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        // La page qui défile garde le doigt un instant avant de le laisser au bouton.
+        self.pass(200);
+        self.window
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+        self.window.dispatch_event(WindowEvent::PointerExited);
+        self.pass(100);
+    }
+
+    /// Rang d'une ligne : son groupe, puis sa place, d'après son nom.
+    fn find(&self, label: &str) -> (i32, i32) {
+        let form = self.ui.global::<State>().get_form();
+        for (group, content) in form.iter().enumerate() {
+            if let Some(row) = content.rows.iter().position(|row| row.label == label) {
+                return (i32::try_from(group).unwrap(), i32::try_from(row).unwrap());
+            }
+        }
+        panic!("aucune ligne « {label} »");
+    }
+
+    fn act(&self, label: &str, text: &str, value: i32) {
+        let (group, row) = self.find(label);
+        let logic = self.ui.global::<Logic>();
+        logic.invoke_form(group, row, text.into(), value);
+        self.pass(50);
+    }
+
+    fn message(&self) -> String {
+        self.ui.global::<State>().get_form_message().into()
+    }
+}
+
+#[test]
+fn chaque_page_de_reglages() {
+    let folder = tempfile::tempdir().unwrap();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _context = runtime.enter();
+    let bench = Bench::new(folder.path());
+    menu_a_l_ecran(&bench);
+    let mut seen: Vec<Vec<u8>> = Vec::new();
+    for (width, height) in [(1920, 1080), (1280, 720), (800, 480)] {
+        bench.size(width, height);
+        seen.clear();
+        for section in SECTIONS {
+            bench.open(section);
+            let picture = bench.draw(&format!("{section:?}").to_lowercase());
+            assert!(
+                !seen.contains(&picture),
+                "{section:?} ressemble à une autre"
+            );
+            seen.push(picture);
+        }
+    }
+    modele(&bench);
+    acces(&bench);
+    tailles(&bench);
+}
+
+/// Le menu en pavés, sa recherche, et le retour d'une page vers lui.
+fn menu_a_l_ecran(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    state.set_menu_open(true);
+    state.set_page(Page::Settings);
+    bench.draw("menu");
+    // Le deuxième pavé : « Voix et réveil ».
+    bench.tap(400.0, 140.0);
+    assert_eq!(
+        (state.get_section(), state.get_menu_open()),
+        (Section::Voice, false)
+    );
+    assert_eq!(state.get_section_group(), "Assistant");
+    bench.draw("page");
+    bench.tap(60.0, 42.0);
+    assert!(state.get_menu_open());
+    state.set_menu_query("luminosité".into());
+    bench
+        .ui
+        .global::<Logic>()
+        .invoke_search_settings("luminosité".into());
+    assert_eq!(state.get_menu_found().row_count(), 1);
+    bench.draw("recherche");
+    bench.tap(120.0, 120.0);
+    assert_eq!(state.get_section(), Section::Screen);
+    assert_eq!(state.get_menu_query(), "");
+}
+
+/// Un fournisseur sans modèle attend le reste ; sa clé ne part jamais chez un autre.
+fn modele(bench: &Bench) {
+    bench.open(Section::Model);
+    let llm = || bench.control.config().llm;
+    let before = llm();
+    // OpenAI : le modèle manque encore, rien n'est enregistré.
+    bench.act("Fournisseur", "", 2);
+    assert_ne!(bench.message(), "");
+    assert_eq!(llm(), before);
+    bench.draw("incomplet");
+    bench.act("Modèle", " gpt-6 ", 0);
+    // Puis la clé.
+    assert_ne!(bench.message(), "");
+    assert_eq!(llm(), before);
+    bench.act("Clé d’API", "sk-1234", 0);
+    assert_eq!(bench.message(), "");
+    assert_eq!(
+        (llm().url.as_str(), llm().model.as_str()),
+        ("https://api.openai.com/v1", "gpt-6")
+    );
+    assert_eq!(llm().api_key, Secret::new("sk-1234"));
+    // Enregistrée, elle ne se relit pas.
+    let (group, row) = bench.find("Clé d’API");
+    let form = bench.ui.global::<State>().get_form();
+    let group = form.row_data(usize::try_from(group).unwrap()).unwrap();
+    let shown = group.rows.row_data(usize::try_from(row).unwrap()).unwrap();
+    assert!(shown.on && shown.value.is_empty() && shown.kind == FormKind::Secret);
+    // Chez un autre, elle est redemandée.
+    bench.act("Fournisseur", "", 1);
+    assert_ne!(bench.message(), "");
+    assert_eq!(llm().kind, LlmKind::OpenAi);
+    bench.act("Clé d’API", "sk-ant-5678", 0);
+    assert_eq!(llm().kind, LlmKind::Claude);
+    assert_eq!(llm().api_key, Secret::new("sk-ant-5678"));
+    // Abandonné en changeant de page, un choix incomplet ne revient pas.
+    bench.act("Fournisseur", "", 3);
+    assert_ne!(bench.message(), "");
+    bench.open(Section::Online);
+    assert_eq!(bench.message(), "");
+    bench.act("Chercher les pochettes manquantes", "", 1);
+    assert!(bench.control.config().online.covers);
+    assert_eq!(llm().kind, LlmKind::Claude);
+}
+
+/// Un code trop faible est refusé, et effacer le champ garde celui qui sert.
+fn acces(bench: &Bench) {
+    bench.open(Section::Access);
+    let code = || bench.control.config().admin.code;
+    let before = code();
+    bench.act("Nouveau code", "abc", 0);
+    assert_ne!(bench.message(), "");
+    assert_eq!(code(), before);
+    bench.open(Section::Access);
+    bench.act("Nouveau code", "maison27", 0);
+    assert_eq!(code(), Secret::new("MAISON27"));
+    bench.act("Nouveau code", "", -1);
+    assert_eq!(code(), Secret::new("MAISON27"));
+}
+
+/// Un module installé à l'écran : son accord, ses réglages, puis une de ses listes.
+#[test]
+#[ignore = "demande les modules compilés"]
+fn un_module_se_regle_a_l_ecran() {
+    let folder = tempfile::tempdir().unwrap();
+    let modules = folder.path().join("modules");
+    std::fs::create_dir(&modules).unwrap();
+    std::fs::copy(albertos_test::module("essai"), modules.join("essai.wasm")).unwrap();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _context = runtime.enter();
+    let bench = Bench::new(folder.path());
+    let watched = bench.control.modules().clone();
+    tokio::spawn(async move { watched.watch().await });
+    let state = bench.ui.global::<State>();
+    let logic = bench.ui.global::<Logic>();
+    // La page se relit chaque seconde ; ici, tant qu'il le faut.
+    let until = |what: &str, ready: &dyn Fn() -> bool| {
+        for _ in 0..400 {
+            if ready() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(25));
+            settings::refresh(&bench.ui, &bench.control);
+            bench.pass(8);
+        }
+        panic!("{what} ne vient pas");
+    };
+    let shows = |label: &str| {
+        let form = state.get_form();
+        form.iter()
+            .any(|group| group.rows.iter().any(|row| row.label == label))
+    };
+    bench.open(Section::Modules);
+    let status = || {
+        let first = state.get_modules().row_data(0);
+        first.map_or_else(String::new, |module| module.status.into())
+    };
+    until("le module", &|| status() == "À autoriser");
+    logic.invoke_open_module(0);
+    bench.draw("module-accord");
+    let id: String = state.get_modules().row_data(0).unwrap().id.into();
+    let own = || bench.control.config().modules.get(&id).cloned();
+    assert!(own().is_none_or(|own| !own.enabled));
+    // Le bouton de l'accord est la seconde ligne du premier groupe.
+    logic.invoke_form(0, 1, "".into(), 1);
+    assert_eq!(bench.message(), "");
+    assert!(own().unwrap().enabled);
+    until("sa marche", &|| status() == "En marche" && shows("Un"));
+    bench.act("Mot", "bonjour", 0);
+    assert_eq!(own().unwrap().settings["mot"], Secret::new("bonjour"));
+    until("sa relance", &|| status() == "En marche" && shows("Un"));
+    for (width, height) in [(1920, 1080), (800, 480)] {
+        bench.size(width, height);
+        bench.draw("module");
+    }
+    // Changer un élément : le module vérifie, puis refuse, et la page dit pourquoi.
+    bench.act("Un", "", 2);
+    assert!(shows("Mot") && !shows("Ses échanges"));
+    bench.act("Mot", "trois", 0);
+    bench.act("", "", 1);
+    until("la vérification", &|| shows("Tout est bon."));
+    bench.draw("module-liste");
+    bench.act("", "", 1);
+    until("le refus", &|| shows("mot refusé"));
+    logic.invoke_leave_form();
+    bench.pass(50);
+    // Retiré, il ne laisse ni réglage ni fichier.
+    bench.act("Retirer ce module", "", 1);
+    assert!(own().is_none());
+    until("son départ", &|| state.get_modules().row_count() == 0);
+}
+
+/// Les réglages ont leur propre taille, et la page de repos retrouve la sienne.
+fn tailles(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    bench.size(1920, 1080);
+    let scale = || (bench.ui.window().scale_factor() * 100.0).round();
+    let expect = |found: f32, wanted: f32| assert!((found - wanted).abs() < 1.0, "{found}");
+    state.set_page(Page::Home);
+    bench.pass(50);
+    expect(scale(), 150.0);
+    bench.open(Section::Screen);
+    expect(scale(), 125.0);
+    bench.act("Taille des réglages", "", 1);
+    expect(scale(), 100.0);
+    assert_eq!(bench.control.config().display.settings_scale, 100);
+    state.set_page(Page::Home);
+    bench.pass(50);
+    expect(scale(), 150.0);
+}

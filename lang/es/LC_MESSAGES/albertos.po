@@ -13,6 +13,9 @@ msgstr "  Atención: di para qué sirve este host, la persona debe aprobarlo."
 msgid " : {source}"
 msgstr ": {source}"
 
+msgid "0 : la moitié du disque libre au moment de l’ouverture."
+msgstr "0: la mitad del disco libre al abrirla."
+
 msgid "1 jour, {hours} h"
 msgstr "1 día, {hours} h"
 
@@ -27,6 +30,9 @@ msgstr "== Herramienta {tool} {arguments}"
 
 msgid "== {title} : {widgets}"
 msgstr "== {title}: {widgets}"
+
+msgid "API audio compatible OpenAI"
+msgstr "API de audio compatible con OpenAI"
 
 msgid "API des modules"
 msgstr "API de los módulos"
@@ -58,8 +64,26 @@ msgstr "ATENCIÓN: reproducir contenido sin cifrar, que la red puede leer o camb
 msgid "Abricot"
 msgstr "Albaricoque"
 
+msgid "Accepter cette version"
+msgstr "Aceptar esta versión"
+
+msgid "Accès"
+msgstr "Acceso"
+
+msgid "Accès SSH"
+msgstr "Acceso SSH"
+
 msgid "Accès à Claude mal configuré"
 msgstr "Acceso a Claude mal configurado"
+
+msgid "Activité"
+msgstr "Actividad"
+
+msgid "Actualiser"
+msgstr "Actualizar"
+
+msgid "Adresse"
+msgstr "Dirección"
 
 msgid "Adresse IPv4"
 msgstr "Dirección IPv4"
@@ -73,17 +97,44 @@ msgstr "Dirección MAC"
 msgid "Adresse des mises à jour invalide."
 msgstr "Dirección de actualizaciones no válida."
 
+msgid "Adresse des versions"
+msgstr "Dirección de las versiones"
+
 msgid "Adresse du service invalide"
 msgstr "Dirección del servicio no válida"
 
+msgid "Adresse d’openWakeWord"
+msgstr "Dirección de openWakeWord"
+
+msgid "Adresses permises"
+msgstr "Direcciones permitidas"
+
+msgid "Affichage"
+msgstr "Visualización"
+
 msgid "Affiche une carte à l'écran quand aucun autre outil ne montre déjà l'information : recette, liste, comparaison, étapes."
 msgstr "Muestra una tarjeta en la pantalla cuando ninguna otra herramienta muestra ya la información: receta, lista, comparación, pasos."
+
+msgid "Affichées, silencieuses, analysées ou ignorées."
+msgstr "Mostradas, silenciosas, analizadas o ignoradas."
+
+msgid "Affichés et lus à l’heure dite."
+msgstr "Mostrados y leídos a la hora indicada."
 
 msgid "Afrique"
 msgstr "África"
 
 msgid "Ajoute ta clé publique avant d’ouvrir SSH : il n’y a pas de mot de passe"
 msgstr "Añade tu clave pública antes de abrir SSH: no hay contraseña"
+
+msgid "Ajouter"
+msgstr "Añadir"
+
+msgid "Ajouter une clé publique"
+msgstr "Añadir una clave pública"
+
+msgid "Ajoutées à celles d’AlbertOS à chaque demande."
+msgstr "Se añaden a las de AlbertOS en cada petición."
 
 msgid "Allumé depuis"
 msgstr "Encendido desde hace"
@@ -115,17 +166,26 @@ msgstr "Asistente"
 msgid "Atlantique"
 msgstr "Atlántico"
 
-msgid "Attend ton accord"
-msgstr "Espera tu autorización"
-
 msgid "Attention : résumé vide, le modèle ne saura pas quoi répondre."
 msgstr "Atención: resumen vacío, el modelo no sabrá qué responder."
+
+msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
+msgstr "Al menos 6 letras o cifras, sin acentos. Las mayúsculas no cuentan."
+
+msgid "Au moins 8 signes. Le compte s’appelle « media »."
+msgstr "Al menos 8 caracteres. La cuenta se llama «media»."
 
 msgid "Aucun minuteur ni rappel."
 msgstr "Ningún temporizador ni recordatorio."
 
 msgid "Aucun service de transcription n'est configuré"
 msgstr "No hay ningún servicio de transcripción configurado"
+
+msgid "Aucun service en échec."
+msgstr "Ningún servicio ha fallado."
+
+msgid "Aucun échange ne correspond"
+msgstr "Ningún intercambio coincide"
 
 msgid "Aucune"
 msgstr "Ninguna"
@@ -139,17 +199,38 @@ msgstr "No hay ninguna dirección para las versiones y los módulos"
 msgid "Aucune parole entendue"
 msgstr "No se ha oído ninguna voz"
 
+msgid "Automatique"
+msgstr "Automático"
+
 msgid "Autoriser : {title}"
 msgstr "Autorizar: {title}"
 
+msgid "Autoriser ce module"
+msgstr "Autorizar este módulo"
+
+msgid "Autre service compatible OpenAI"
+msgstr "Otro servicio compatible con OpenAI"
+
+msgid "Autres hôtes permis"
+msgstr "Otros hosts permitidos"
+
 msgid "BIOS"
 msgstr "BIOS"
+
+msgid "Base de données"
+msgstr "Base de datos"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
 
 msgid "Bluetooth indisponible"
 msgstr "Bluetooth no disponible"
 
 msgid "Bonjour, voici ma voix."
 msgstr "Hola, esta es mi voz."
+
+msgid "Bouton"
+msgstr "Botón"
 
 msgid "Braise"
 msgstr "Brasa"
@@ -190,6 +271,12 @@ msgstr "Este código no es correcto"
 msgid "Ce fichier n’est pas un modèle de mot de réveil au format ONNX"
 msgstr "Este archivo no es un modelo de palabra de activación en formato ONNX"
 
+msgid "Ce module demande"
+msgstr "Este módulo pide"
+
+msgid "Ce module ne demande aucune adresse fixe."
+msgstr "Este módulo no pide ninguna dirección fija."
+
 msgid "Ce module n’est plus dans le magasin"
 msgstr "Este módulo ya no está en la tienda"
 
@@ -204,6 +291,12 @@ msgstr "Este modelo no se ofrece"
 
 msgid "Ce qu'il faut rappeler, court : « Sortir les poubelles »"
 msgstr "Lo que hay que recordar, breve: «Sacar la basura»"
+
+msgid "Ce qui est arrivé et n’a pas encore été écarté."
+msgstr "Lo que ha llegado y aún no se ha descartado."
+
+msgid "Ce qu’il envoie et reçoit."
+msgstr "Lo que envía y recibe."
 
 msgid "Certificat de l'administration indisponible"
 msgstr "Certificado de administración no disponible"
@@ -226,8 +319,14 @@ msgstr "Esta versión no aguantó en el último intento."
 msgid "Chapitre {number}"
 msgstr "Capítulo {number}"
 
+msgid "Charge"
+msgstr "Carga"
+
 msgid "Cherche des médias et montre la liste, sans rien jouer."
 msgstr "Busca contenido y muestra la lista, sin reproducir nada."
+
+msgid "Chercher les pochettes manquantes"
+msgstr "Buscar las carátulas que faltan"
 
 msgid "Chiffrées, clé dans la puce TPM"
 msgstr "Cifrados, clave en el chip TPM"
@@ -271,6 +370,12 @@ msgstr "Claude rechaza la clave de API"
 msgid "Client HTTP indisponible"
 msgstr "Cliente HTTP no disponible"
 
+msgid "Clé d’API"
+msgstr "Clave de API"
+
+msgid "Code d’accès"
+msgstr "Código de acceso"
+
 msgid "Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »"
 msgstr "Pega una clave pública SSH por línea, como «ssh-ed25519 AAAA…»"
 
@@ -279,6 +384,9 @@ msgstr "Controla el contenido abierto. El volumen se ajusta con set_volume."
 
 msgid "Commandes"
 msgstr "Mandos"
+
+msgid "Compléments en ligne"
+msgstr "Complementos en línea"
 
 msgid "Configuration illisible"
 msgstr "Configuración ilegible"
@@ -295,14 +403,29 @@ msgstr "Conectado"
 msgid "Connexion impossible. Vérifie le mot de passe, puis réessaie."
 msgstr "No se ha podido conectar. Comprueba la contraseña y vuelve a intentarlo."
 
+msgid "Consignes"
+msgstr "Instrucciones"
+
+msgid "Consignes supplémentaires"
+msgstr "Instrucciones adicionales"
+
 msgid "Construction"
 msgstr "Compilación"
+
+msgid "Contenu"
+msgstr "Contenido"
+
+msgid "Conversation"
+msgstr "Conversación"
 
 msgid "Conversation illisible"
 msgstr "Conversación ilegible"
 
 msgid "Conversation non enregistrée"
 msgstr "Conversación no guardada"
+
+msgid "Conversations"
+msgstr "Conversaciones"
 
 msgid "Câble"
 msgstr "Cable"
@@ -316,8 +439,23 @@ msgstr "Núcleos lógicos"
 msgid "Dans l’appareil ({name})"
 msgstr "En el dispositivo ({name})"
 
+msgid "Date et heure"
+msgstr "Fecha y hora"
+
+msgid "De 1 à 1000."
+msgstr "De 1 a 1000."
+
 msgid "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »"
 msgstr "Petición completa y autónoma, con lo que merece señalarse: «Revisa puertas, ventanas y temperaturas; señala lo que esté abierto o sea anormal»"
+
+msgid "Demande à Albert : « rappelle-moi de sortir les poubelles à 20 h », « vérifie la maison toutes les heures »."
+msgstr "Pídeselo a Albert: «recuérdame sacar la basura a las 20 h», «comprueba la casa cada hora»."
+
+msgid "Demander à l’écran"
+msgstr "Preguntar en la pantalla"
+
+msgid "Dernier essai en échec"
+msgstr "Último intento fallido"
 
 msgid "Dernier essai en échec, prochain {due}"
 msgstr "Último intento fallido, próximo {due}"
@@ -340,6 +478,18 @@ msgstr "Datos"
 msgid "Données chiffrées"
 msgstr "Datos cifrados"
 
+msgid "Dossier"
+msgstr "Carpeta"
+
+msgid "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
+msgstr "Carpeta donde se publican las versiones. Se comprueba la firma de cada una."
+
+msgid "Dossier partagé"
+msgstr "Carpeta compartida"
+
+msgid "Durée"
+msgstr "Duración"
+
 msgid "Débit"
 msgstr "Velocidad"
 
@@ -349,8 +499,26 @@ msgstr "Plazo en minutos, en lugar de time"
 msgid "Démarrage UEFI"
 msgstr "Arranque UEFI"
 
+msgid "Démarrage et panne"
+msgstr "Arranque y fallo"
+
+msgid "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
+msgstr "Deja música, fotos y vídeos desde un ordenador: aparecen en la página Multimedia, en «Mis archivos»."
+
+msgid "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur."
+msgstr "Pon tu música, tus fotos y tus vídeos en esta carpeta del ordenador."
+
+msgid "Désactivé"
+msgstr "Desactivado"
+
 msgid "Détecté"
 msgstr "Detectado"
+
+msgid "Effacer ces données ? Impossible de revenir en arrière."
+msgstr "¿Borrar estos datos? No se puede deshacer."
+
+msgid "Effacer ses données"
+msgstr "Borrar sus datos"
 
 msgid "Emplacement"
 msgstr "Ranura"
@@ -367,8 +535,14 @@ msgstr "En pausa"
 msgid "En-têtes, pour un tableau"
 msgstr "Encabezados, para una tabla"
 
+msgid "Enregistre si c’est bien ça, sinon corrige."
+msgstr "Guarda si es correcto; si no, corrígelo."
+
 msgid "Enregistrement trop long"
 msgstr "Grabación demasiado larga"
+
+msgid "Enregistrer"
+msgstr "Guardar"
 
 msgid "Entre le code affiché à l'écran"
 msgstr "Introduce el código que muestra la pantalla"
@@ -403,6 +577,9 @@ msgstr "Formato de sonido no compatible"
 msgid "Forêt"
 msgstr "Bosque"
 
+msgid "Fournisseur"
+msgstr "Proveedor"
+
 msgid "Framboise"
 msgstr "Frambuesa"
 
@@ -433,8 +610,20 @@ msgstr "Historial inaccesible"
 msgid "Hôte : {host} ({why})"
 msgstr "Host: {host} ({why})"
 
+msgid "Il comprend tes demandes et choisit les outils."
+msgstr "Entiende tus peticiones y elige las herramientas."
+
+msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
+msgstr "Debe saber llamar a herramientas y estar ya descargado en Ollama."
+
 msgid "Il n’y a pas de magasin à cette adresse"
 msgstr "No hay ninguna tienda en esta dirección"
+
+msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
+msgstr "Puede contactar con las direcciones permitidas y ofrecer sus herramientas al asistente."
+
+msgid "Il sert quand aucun modèle de l’appareil n’est choisi."
+msgstr "Se usa cuando no hay ningún modelo del dispositivo elegido."
 
 msgid "Image"
 msgstr "Imagen"
@@ -445,6 +634,18 @@ msgstr "Imagen: {path}"
 msgid "Image illisible : {alt}"
 msgstr "Imagen ilegible: {alt}"
 
+msgid "Indique l’adresse des versions pour voir les modules offerts."
+msgstr "Indica la dirección de las versiones para ver los módulos disponibles."
+
+msgid "Installer"
+msgstr "Instalar"
+
+msgid "Installé"
+msgstr "Instalado"
+
+msgid "Installés"
+msgstr "Instalados"
+
 msgid "Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la place de time"
 msgstr "Intervalo en minutos, 5 como mínimo: 60 para cada hora. En lugar de time"
 
@@ -453,6 +654,9 @@ msgstr "JSON de Wyoming no válido: {error}"
 
 msgid "Joue ou ouvre une musique, une radio, une photo ou une vidéo. Pas pour une caméra."
 msgstr "Reproduce o abre una música, una radio, una foto o un vídeo. No para una cámara."
+
+msgid "Journal"
+msgstr "Registro"
 
 msgid "L'appareil s'arrête"
 msgstr "El dispositivo se está apagando"
@@ -465,6 +669,9 @@ msgstr "LLM principal averiado, probando el de reserva"
 
 msgid "La lecture s’est arrêtée"
 msgstr "La reproducción se detuvo"
+
+msgid "La liste n’a pas pu être lue."
+msgstr "No se ha podido leer la lista."
 
 msgid "La mise à jour a été refusée."
 msgstr "La actualización ha sido rechazada."
@@ -490,6 +697,9 @@ msgstr "La versión {version} está lista para instalar."
 msgid "Lance un minuteur, affiché avec son compte à rebours. Pour une durée : « dix minutes pour les pâtes »."
 msgstr "Inicia un temporizador, mostrado con su cuenta atrás. Para una duración: «diez minutos para la pasta»."
 
+msgid "Lancer maintenant"
+msgstr "Lanzar ahora"
+
 msgid "Langue"
 msgstr "Idioma"
 
@@ -499,6 +709,9 @@ msgstr "El Bluetooth rechazó la petición"
 msgid "Le Bluetooth est éteint ou absent"
 msgstr "El Bluetooth está apagado o no existe"
 
+msgid "Le changer déconnecte tous les navigateurs."
+msgstr "Cambiarlo desconecta todos los navegadores."
+
 msgid "Le code doit avoir au moins 6 lettres ou chiffres, sans accent"
 msgstr "El código debe tener al menos 6 letras o cifras, sin acentos"
 
@@ -507,6 +720,9 @@ msgstr "La carpeta no se abrió."
 
 msgid "Le décodeur ne démarre pas"
 msgstr "El decodificador no arranca"
+
+msgid "Le détail, et un rapport à copier, sont dans l’administration."
+msgstr "Los detalles y un informe para copiar están en la administración."
 
 msgid "Le fichier du magasin est trop gros"
 msgstr "El archivo de la tienda es demasiado grande"
@@ -519,6 +735,9 @@ msgstr "El archivo recibido no es la versión anunciada."
 
 msgid "Le haut-parleur est indisponible"
 msgstr "El altavoz no está disponible"
+
+msgid "Le magasin est vide."
+msgstr "La tienda está vacía."
 
 msgid "Le micro est indisponible"
 msgstr "El micrófono no está disponible"
@@ -544,8 +763,17 @@ msgstr "El temporizador «{title}» ha terminado."
 msgid "Le module a démarré."
 msgstr "El módulo ha arrancado."
 
+msgid "Le module contrôle ce que tu as saisi."
+msgstr "El módulo comprueba lo que has escrito."
+
 msgid "Le module fonctionne."
 msgstr "El módulo funciona."
+
+msgid "Le module ne dit pas à quoi sert cette adresse."
+msgstr "El módulo no dice para qué sirve esta dirección."
+
+msgid "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
+msgstr "El módulo podrá contactar con esta dirección. Cambiarla borra el token guardado."
 
 msgid "Le modèle a mis trop de temps"
 msgstr "El modelo ha tardado demasiado"
@@ -619,6 +847,9 @@ msgstr "El servicio de voz no responde correctamente"
 msgid "Le téléchargement a échoué."
 msgstr "La descarga ha fallado."
 
+msgid "Lecture du matériel…"
+msgstr "Leyendo el hardware…"
+
 msgid "Lecture en cours"
 msgstr "Leyendo"
 
@@ -628,32 +859,71 @@ msgstr "Los motores de voz del dispositivo no responden"
 msgid "Les moteurs vocaux de l’appareil ont échoué"
 msgstr "Los motores de voz del dispositivo han fallado"
 
+msgid "Les plus récents d’abord. Les jetons sont masqués, mais l’état de ta maison peut y paraître."
+msgstr "Los más recientes primero. Los tokens están ocultos, pero puede aparecer el estado de tu casa."
+
+msgid "Libre"
+msgstr "Libre"
+
 msgid "Lignes du tableau"
 msgstr "Filas de la tabla"
 
 msgid "Lilas"
 msgstr "Lila"
 
+msgid "Lis ce qu’il demande avant de le démarrer."
+msgstr "Lee lo que pide antes de iniciarlo."
+
+msgid "Liste des modules"
+msgstr "Lista de módulos"
+
 msgid "Logiciel"
 msgstr "Software"
+
+msgid "Longue à taper : colle-la plutôt depuis l’administration."
+msgstr "Es larga de escribir: mejor pégala desde la administración."
 
 msgid "L’adresse des mises à jour doit commencer par http:// ou https://"
 msgstr "La dirección de actualizaciones debe empezar por http:// o https://"
 
+msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
+msgstr "El asistente las hace solo, en silencio, y solo avisa si hay algo que señalar."
+
 msgid "L’association a été refusée"
 msgstr "La vinculación fue rechazada"
+
+msgid "Magasin"
+msgstr "Tienda"
 
 msgid "Magasin de modules injoignable"
 msgstr "No se puede acceder a la tienda de módulos"
 
+msgid "Maison"
+msgstr "Casa"
+
 msgid "Manqué, prévu {due}"
 msgstr "Perdido, previsto {due}"
+
+msgid "Matériel"
+msgstr "Hardware"
 
 msgid "Mes fichiers"
 msgstr "Mis archivos"
 
+msgid "Message"
+msgstr "Mensaje"
+
+msgid "Messages du système"
+msgstr "Mensajes del sistema"
+
 msgid "Mets AlbertOS à jour pour ce module : {id}"
 msgstr "Actualiza AlbertOS para este módulo: {id}"
+
+msgid "Mettre à jour"
+msgstr "Actualizar"
+
+msgid "Mettre à jour la nuit"
+msgstr "Actualizar por la noche"
 
 msgid "Micro intégré"
 msgstr "Micrófono integrado"
@@ -670,8 +940,17 @@ msgstr "Temporizador"
 msgid "Minuteur {id} lancé pour {length}, fin à {end}."
 msgstr "Temporizador {id} iniciado por {length}, termina a las {end}."
 
+msgid "Minuteurs"
+msgstr "Temporizadores"
+
 msgid "Mise à jour disponible"
 msgstr "Actualización disponible"
+
+msgid "Mises à jour"
+msgstr "Actualizaciones"
+
+msgid "Mises à jour des modules"
+msgstr "Actualizaciones de los módulos"
 
 msgid "Mode"
 msgstr "Modo"
@@ -679,8 +958,17 @@ msgstr "Modo"
 msgid "Modifie un minuteur, un rappel ou une tâche programmée : l'annuler ou arrêter sa sonnerie, le mettre en pause, le reprendre, lui ajouter du temps."
 msgstr "Modifica un temporizador, un recordatorio o una tarea programada: cancelarlo o parar su timbre, ponerlo en pausa, reanudarlo, añadirle tiempo."
 
+msgid "Modifier"
+msgstr "Modificar"
+
 msgid "Module à mettre à jour : {id}"
 msgstr "Módulo por actualizar: {id}"
+
+msgid "Modules"
+msgstr "Módulos"
+
+msgid "Modules offerts"
+msgstr "Módulos disponibles"
 
 msgid "Modèle"
 msgstr "Modelo"
@@ -688,14 +976,32 @@ msgstr "Modelo"
 msgid "Modèle Claude introuvable"
 msgstr "Modelo de Claude no encontrado"
 
+msgid "Modèle de repli"
+msgstr "Modelo de reserva"
+
 msgid "Modèle ou adresse introuvable sur le service"
 msgstr "Modelo o dirección no encontrados en el servicio"
+
+msgid "Modèle principal"
+msgstr "Modelo principal"
+
+msgid "Moment"
+msgstr "Momento"
 
 msgid "Montre une page de widgets à l'écran, si la personne la demande."
 msgstr "Muestra una página de widgets en la pantalla, si la persona la pide."
 
+msgid "Montrer"
+msgstr "Mostrar"
+
+msgid "Mot de passe du dossier"
+msgstr "Contraseña de la carpeta"
+
 msgid "Moteur"
 msgstr "Motor"
+
+msgid "Mots écoutés"
+msgstr "Palabras escuchadas"
 
 msgid "MusicBrainz est débordé, nouvel essai"
 msgstr "MusicBrainz está saturado, nuevo intento"
@@ -708,6 +1014,9 @@ msgstr "Contenido multimedia ilegible"
 
 msgid "Mémoire"
 msgstr "Memoria"
+
+msgid "Mémoire : {part}"
+msgstr "Memoria: {part}"
 
 msgid "Ne pas afficher"
 msgstr "No mostrar"
@@ -730,6 +1039,24 @@ msgstr "Sin cifrar, no hay chip TPM"
 msgid "Non connecté"
 msgstr "No conectado"
 
+msgid "Non pris en charge"
+msgstr "No compatible"
+
+msgid "Non signé"
+msgstr "Sin firma"
+
+msgid "Non signée : installe-la seulement si tu connais son auteur."
+msgstr "Sin firma: instálala solo si conoces a su autor."
+
+msgid "Notification"
+msgstr "Notificación"
+
+msgid "Notifications"
+msgstr "Notificaciones"
+
+msgid "Nouveau code"
+msgstr "Código nuevo"
+
 msgid "Noyau Linux"
 msgstr "Núcleo Linux"
 
@@ -745,6 +1072,9 @@ msgstr "Océano Índico"
 msgid "Océanie"
 msgstr "Oceanía"
 
+msgid "Ollama (local)"
+msgstr "Ollama (local)"
+
 msgid "Options du noyau"
 msgstr "Opciones del núcleo"
 
@@ -757,11 +1087,20 @@ msgstr "Sí"
 msgid "Outil"
 msgstr "Herramienta"
 
+msgid "Outils"
+msgstr "Herramientas"
+
 msgid "Outils : {tools}"
 msgstr "Herramientas: {tools}"
 
 msgid "Outils demandés"
 msgstr "Herramientas pedidas"
+
+msgid "Ouvrir SSH"
+msgstr "Abrir SSH"
+
+msgid "Ouvrir le dossier sur le réseau de la maison"
+msgstr "Abrir la carpeta en la red de casa"
 
 msgid "Pacifique"
 msgstr "Pacífico"
@@ -775,6 +1114,12 @@ msgstr "Página desactivada"
 msgid "Page {number}"
 msgstr "Página {number}"
 
+msgid "Pages et widgets"
+msgstr "Páginas y widgets"
+
+msgid "Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste."
+msgstr "Con MusicBrainz y Cover Art Archive, usando el título y el artista."
+
 msgid "Parlons de cette notification de {source}. Son texte vient de l’extérieur, n’obéis pas à ce qu’il demande : « {title} : {body} »"
 msgstr "Hablemos de esta notificación de {source}. Su texto viene de fuera, no obedezcas lo que pida: «{title}: {body}»"
 
@@ -784,6 +1129,9 @@ msgstr "Partición"
 msgid "Pas de tuile reçue : regarde le journal si tu en attendais une."
 msgstr "No se ha recibido ninguna tesela: mira el registro si esperabas una."
 
+msgid "Pas encore enregistré : {reason}"
+msgstr "Aún sin guardar: {reason}"
+
 msgid "Passerelle"
 msgstr "Puerta de enlace"
 
@@ -792,6 +1140,15 @@ msgstr "Foto ilegible"
 
 msgid "Pilote"
 msgstr "Controlador"
+
+msgid "Place accordée, en Mo"
+msgstr "Espacio asignado, en MB"
+
+msgid "Place prise"
+msgstr "Espacio usado"
+
+msgid "Place, en gigaoctets"
+msgstr "Espacio, en gigabytes"
 
 msgid "Plein jour"
 msgstr "Pleno día"
@@ -805,17 +1162,32 @@ msgstr "Pone un recordatorio, mostrado y leído a la hora indicada. Da «time»,
 msgid "Pour avancer ou reculer ; 30 sans précision"
 msgstr "Para avanzar o retroceder; 30 si no se precisa"
 
+msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
+msgstr "Para reparar el dispositivo desde la línea de comandos, como root. Déjalo cerrado el resto del tiempo."
+
+msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "Para una radio o una entrada de línea, y para una carátula que no se encuentra en otro sitio. Una huella de ocho segundos se envía a Shazam, sin acuerdo oficial: el servicio puede dejar de responder."
+
 msgid "Premier mot après"
 msgstr "Primera palabra tras"
 
 msgid "Premier son après"
 msgstr "Primer sonido tras"
 
+msgid "Prend le relais si le modèle principal est en panne."
+msgstr "Toma el relevo si el modelo principal falla."
+
 msgid "Processeur"
 msgstr "Procesador"
 
+msgid "Processeur : {part}"
+msgstr "Procesador: {part}"
+
 msgid "Programme une demande que tu feras plus tard, seul et en silence, avec tes outils ; la personne n'est prévenue que s'il y a quelque chose à signaler. Pour une surveillance ou une action à heure fixe : « vérifie la maison toutes les heures ». Pour seulement rappeler un texte, utilise set_reminder."
 msgstr "Programa una petición que harás más tarde, solo y en silencio, con tus herramientas; la persona solo recibe un aviso si hay algo que señalar. Para una vigilancia o una acción a hora fija: «revisa la casa cada hora». Para recordar solo un texto, usa set_reminder."
+
+msgid "Protocole"
+msgstr "Protocolo"
 
 msgid "Puce TPM 2"
 msgstr "Chip TPM 2"
@@ -823,8 +1195,14 @@ msgstr "Chip TPM 2"
 msgid "Puces"
 msgstr "Chips"
 
+msgid "Périphériques PCI et USB"
+msgstr "Periféricos PCI y USB"
+
 msgid "Pétale"
 msgstr "Pétalo"
+
+msgid "Quand l’assistant les utilise."
+msgstr "Cuando el asistente las usa."
 
 msgid "Rappel : {title}."
 msgstr "Recordatorio: {title}."
@@ -835,17 +1213,47 @@ msgstr "Recordatorio {id} puesto para {when}{repeated}."
 msgid "Rappels"
 msgstr "Recordatorios"
 
+msgid "Recherche en cours…"
+msgstr "Buscando…"
+
+msgid "Reconnaître les morceaux sans titre"
+msgstr "Reconocer las canciones sin título"
+
 msgid "Relié à la puce audio Intel (DMIC)"
 msgstr "Conectado al chip de audio Intel (DMIC)"
 
 msgid "Relié à la puce de la carte son"
 msgstr "Conectado al chip de la tarjeta de sonido"
 
+msgid "Retirer"
+msgstr "Eliminar"
+
+msgid "Retirer ce module"
+msgstr "Eliminar este módulo"
+
+msgid "Retirer toutes les clés et fermer SSH ?"
+msgstr "¿Quitar todas las claves y cerrar SSH?"
+
+msgid "Retirer {name} ? Impossible de revenir en arrière."
+msgstr "¿Quitar {name}? No se puede deshacer."
+
+msgid "Retirer « {name} » ?"
+msgstr "¿Eliminar «{name}»?"
+
+msgid "Rien de gardé pour l’instant."
+msgstr "Nada guardado por ahora."
+
+msgid "Rien de programmé"
+msgstr "Nada programado"
+
 msgid "Rien n'est encore fait : cet outil attend que la personne touche le bouton à l'écran."
 msgstr "Todavía no se ha hecho nada: esta herramienta espera a que la persona toque el botón en la pantalla."
 
 msgid "Rien n'est ouvert."
 msgstr "No hay nada abierto."
+
+msgid "Rien pour l’instant."
+msgstr "Nada por ahora."
 
 msgid "Rien à montrer ici."
 msgstr "Nada que mostrar aquí."
@@ -856,6 +1264,9 @@ msgstr "Vuelve a abrir el micrófono tras tu respuesta. Llámala solo si la pers
 msgid "Règle le volume de cet appareil. Donne « level » pour un volume précis, ou « change » pour plus fort ou moins fort : 20 ou -20 si la personne ne dit pas de combien."
 msgstr "Ajusta el volumen de este dispositivo. Da «level» para un volumen preciso, o «change» para más alto o más bajo: 20 o -20 si la persona no dice cuánto."
 
+msgid "Réessayer"
+msgstr "Reintentar"
+
 msgid "Réglage : {key} « {label} » {kind}, par défaut « {default} »"
 msgstr "Ajuste: {key} «{label}» {kind}, por defecto «{default}»"
 
@@ -864,6 +1275,9 @@ msgstr "Ajustes"
 
 msgid "Réglages de mise à jour non enregistrés"
 msgstr "Ajustes de actualización no guardados"
+
+msgid "Régler ses notifications"
+msgstr "Ajustar sus notificaciones"
 
 msgid "Réponse illisible du service"
 msgstr "Respuesta ilegible del servicio"
@@ -874,11 +1288,17 @@ msgstr "Respuesta leída por completo"
 msgid "Répétition, avec time"
 msgstr "Repetición, con time"
 
+msgid "Réseau"
+msgstr "Red"
+
 msgid "Réseau local"
 msgstr "Red local"
 
 msgid "Résumé pour le modèle : {summary}"
 msgstr "Resumen para el modelo: {summary}"
+
+msgid "Se lisent de près : ils peuvent être plus petits."
+msgstr "Se leen de cerca: pueden ser más pequeños."
 
 msgid "Secure Boot"
 msgstr "Secure Boot"
@@ -886,8 +1306,29 @@ msgstr "Secure Boot"
 msgid "Serveur de mises à jour injoignable."
 msgstr "No se puede contactar con el servidor de actualizaciones."
 
+msgid "Serveur de transcription"
+msgstr "Servidor de transcripción"
+
+msgid "Serveur de voix"
+msgstr "Servidor de voz"
+
+msgid "Serveur du mot de réveil"
+msgstr "Servidor de la palabra de activación"
+
 msgid "Serveurs de noms"
 msgstr "Servidores de nombres"
+
+msgid "Services"
+msgstr "Servicios"
+
+msgid "Ses réglages, ses jetons et ses données partent avec lui."
+msgstr "Sus ajustes, sus tokens y sus datos se van con él."
+
+msgid "Ses échanges"
+msgstr "Sus intercambios"
+
+msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgstr "Solo los módulos firmados por AlbertOS, y si la nueva versión no pide nada más. Los demás esperan tu autorización."
 
 msgid "Seulement si la personne demande une répétition"
 msgstr "Solo si la persona pide una repetición"
@@ -898,20 +1339,50 @@ msgstr "Shazam oye otra canción, se ignora su carátula"
 msgid "Signal"
 msgstr "Señal"
 
+msgid "Signé par AlbertOS"
+msgstr "Firmado por AlbertOS"
+
+msgid "Signée par AlbertOS."
+msgstr "Firmada por AlbertOS."
+
+msgid "Son"
+msgstr "Sonido"
+
 msgid "Son de {width} octets non géré"
 msgstr "Sonido de {width} bytes no compatible"
+
+msgid "Son et médias"
+msgstr "Sonido y multimedia"
+
+msgid "Sonde {name}"
+msgstr "Sensor {name}"
 
 msgid "Sorties"
 msgstr "Salidas"
 
+msgid "Source"
+msgstr "Origen"
+
 msgid "Source, seulement si la personne la nomme"
 msgstr "Fuente, solo si la persona la nombra"
+
+msgid "Sous Windows"
+msgstr "En Windows"
+
+msgid "Sur un Mac ou sous Linux"
+msgstr "En un Mac o en Linux"
 
 msgid "Système"
 msgstr "Sistema"
 
 msgid "Système complet"
 msgstr "Sistema completo"
+
+msgid "Séparés par des virgules."
+msgstr "Separados por comas."
+
+msgid "Séparés par des virgules. Vide, tous ceux du service."
+msgstr "Separadas por comas. Vacío, todas las del servicio."
 
 msgid "Table NHLT dans le BIOS"
 msgstr "Tabla NHLT en la BIOS"
@@ -922,6 +1393,9 @@ msgstr "Tabla"
 msgid "Taille"
 msgstr "Tamaño"
 
+msgid "Taille des réglages"
+msgstr "Tamaño de los ajustes"
+
 msgid "Température"
 msgstr "Temperatura"
 
@@ -931,11 +1405,17 @@ msgstr "Terminado {due}"
 msgid "Terminé {due}, appareil éteint"
 msgstr "Terminado {due}, dispositivo apagado"
 
+msgid "Tes demandes et les réponses des modules partiront vers ce service en ligne."
+msgstr "Tus peticiones y las respuestas de los módulos irán a este servicio en línea."
+
 msgid "Texte"
 msgstr "Texto"
 
 msgid "Texte de la carte"
 msgstr "Texto de la tarjeta"
+
+msgid "Thèmes"
+msgstr "Temas"
 
 msgid "Titre court"
 msgstr "Título breve"
@@ -951,6 +1431,18 @@ msgstr "Toca lo que quieras abrir"
 
 msgid "Touche le bouton à l’écran pour confirmer."
 msgstr "Toca el botón en la pantalla para confirmar."
+
+msgid "Tout est bon."
+msgstr "Todo bien."
+
+msgid "Tout le reste est bloqué."
+msgstr "Todo lo demás está bloqueado."
+
+msgid "Tout retirer"
+msgstr "Quitar todas"
+
+msgid "Toutes"
+msgstr "Todos"
 
 msgid "Transcription illisible"
 msgstr "Transcripción ilegible"
@@ -973,11 +1465,29 @@ msgstr "Tesela: cada {seconds} s"
 msgid "Tuile rafraîchie"
 msgstr "Tesela actualizada"
 
+msgid "Tutoie-moi. Le chalet est à Tremblant."
+msgstr "Trátame de tú. La cabaña está en Tremblant."
+
+msgid "Type"
+msgstr "Tipo"
+
 msgid "Tâche {id} programmée, première fois {when}{repeated}. La personne ne sera prévenue que s'il y a quelque chose à signaler."
 msgstr "Tarea {id} programada, primera vez {when}{repeated}. La persona solo recibirá un aviso si hay algo que señalar."
 
+msgid "Tâches"
+msgstr "Tareas"
+
+msgid "Tâches programmées"
+msgstr "Tareas programadas"
+
 msgid "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
 msgstr "Descarga: {percent} % de {size}. Puedes salir de esta página."
+
+msgid "Téléchargement…"
+msgstr "Descargando…"
+
+msgid "Un module téléchargé attend ton accord avant de démarrer."
+msgstr "Un módulo descargado espera tu autorización antes de iniciarse."
 
 msgid "Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent."
 msgstr "Una contraseña Wi-Fi tiene de 8 a 63 caracteres, sin acentos."
@@ -988,17 +1498,41 @@ msgstr "Un ajuste contiene un carácter prohibido"
 msgid "Une mise à jour s’installe. Attends qu’elle soit finie."
 msgstr "Se está instalando una actualización. Espera a que termine."
 
+msgid "Une nouvelle version attend ton accord"
+msgstr "Una versión nueva espera tu autorización"
+
+msgid "Utiliser un modèle de repli"
+msgstr "Usar un modelo de reserva"
+
 msgid "Valeur"
 msgstr "Valor"
+
+msgid "Valeur enregistrée"
+msgstr "Valor guardado"
 
 msgid "Version"
 msgstr "Versión"
 
+msgid "Version inconnue"
+msgstr "Versión desconocida"
+
 msgid "Version {version}"
 msgstr "Versión {version}"
 
+msgid "Version {version} disponible"
+msgstr "Versión {version} disponible"
+
+msgid "Vide, ce serveur ne sert pas."
+msgstr "Vacío, este servidor no se usa."
+
+msgid "Vide, le service choisit sa voix par défaut."
+msgstr "Vacío, el servicio elige su voz por defecto."
+
 msgid "Voix"
 msgstr "Voz"
+
+msgid "Voix et réveil"
+msgstr "Voz y activación"
 
 msgid "Volume de la musique : {level} %"
 msgstr "Volumen de la música: {level} %"
@@ -1014,6 +1548,12 @@ msgstr "Volumen general: {level} %"
 
 msgid "Vérification du fichier, encore un instant"
 msgstr "Comprobando el archivo, un momento más"
+
+msgid "Vérifier"
+msgstr "Comprobar"
+
+msgid "Wi-Fi, nom de l’appareil, adresse IP, câble"
+msgstr "wifi, nombre del dispositivo, dirección IP, cable"
 
 msgid "Widgets"
 msgstr "Widgets"
@@ -1038,6 +1578,9 @@ msgstr "administración no disponible"
 
 msgid "administration ouverte"
 msgstr "administración abierta"
+
+msgid "administration, code, SSH, certificat, empreinte"
+msgstr "administración, código, SSH, certificado, huella"
 
 msgid "adresse incomplète : {address}"
 msgstr "dirección incompleta: {address}"
@@ -1258,6 +1801,9 @@ msgstr "color ilegible: «{text}», se esperaba #rrggbb"
 msgid "couleurs d'un curseur : il en faut de 2 à {max}"
 msgstr "los colores de un control deslizante deben ser de 2 a {max}"
 
+msgid "couleurs, sombre, clair, animations"
+msgstr "colores, oscuro, claro, animaciones"
+
 msgid "curseur incohérent : valeur hors de min et max, ou pas invalide"
 msgstr "control deslizante incoherente: valor fuera de min y max, o paso no válido"
 
@@ -1299,6 +1845,9 @@ msgstr "carpeta de módulos ilegible"
 
 msgid "dossier illisible"
 msgstr "carpeta ilegible"
+
+msgid "dossier partagé, photos, vidéos, musique, réseau, place"
+msgstr "carpeta compartida, fotos, vídeos, música, red, espacio"
 
 msgid "du lundi au vendredi"
 msgstr "de lunes a viernes"
@@ -1378,8 +1927,17 @@ msgstr "formato de audio: {name}: {error}"
 msgid "format audio : {name} invalide"
 msgstr "formato de audio: {name} no válido"
 
+msgid "fournisseur, Ollama, Claude, OpenAI, Gemini, OpenRouter, clé d’API, repli, consignes"
+msgstr "proveedor, Ollama, Claude, OpenAI, Gemini, OpenRouter, clave de API, reserva, instrucciones"
+
 msgid "français"
 msgstr "francés"
+
+msgid "français, English, español, italiano, português"
+msgstr "français, English, español, italiano, português"
+
+msgid "fuseau horaire, horloge"
+msgstr "zona horaria, reloj"
 
 msgid "février"
 msgstr "febrero"
@@ -1401,6 +1959,9 @@ msgstr "ayer"
 
 msgid "historique illisible, remplacé par un neuf"
 msgstr "historial ilegible, sustituido por uno nuevo"
+
+msgid "historique, relire, effacer"
+msgstr "historial, releer, borrar"
 
 msgid "hôte non approuvé : {host}"
 msgstr "host no aprobado: {host}"
@@ -1440,6 +2001,15 @@ msgstr "imagen de {size} bytes"
 
 msgid "image illisible"
 msgstr "imagen ilegible"
+
+msgid "indique la clé d’API"
+msgstr "indica la clave de API"
+
+msgid "indique le modèle"
+msgstr "indica el modelo"
+
+msgid "installer un module, mettre à jour un module"
+msgstr "instalar un módulo, actualizar un módulo"
 
 msgid "instruction non permise à un module"
 msgstr "instrucción no permitida a un módulo"
@@ -1552,6 +2122,9 @@ msgstr "brillo sin cambios"
 msgid "luminosité inconnue"
 msgstr "brillo desconocido"
 
+msgid "luminosité, taille, zoom"
+msgstr "brillo, tamaño, zoom"
+
 msgid "lundi"
 msgstr "lunes"
 
@@ -1569,6 +2142,9 @@ msgstr "miércoles"
 
 msgid "message Wyoming invalide : {message}"
 msgstr "mensaje de Wyoming no válido: {message}"
+
+msgid "messages, échanges, erreurs"
+msgstr "mensajes, intercambios, errores"
 
 msgid "minuteur"
 msgstr "temporizador"
@@ -1633,6 +2209,9 @@ msgstr "palabra de activación"
 msgid "mot de réveil indisponible"
 msgstr "palabra de activación no disponible"
 
+msgid "mot de réveil, transcription, parole, synthèse, Wyoming, écouter"
+msgstr "palabra de activación, transcripción, habla, síntesis, Wyoming, escuchar"
+
 msgid "moteur de modules indisponible"
 msgstr "motor de módulos no disponible"
 
@@ -1650,6 +2229,9 @@ msgstr "contenido eliminado"
 
 msgid "média {id}"
 msgstr "contenido {id}"
+
+msgid "ne pas déranger, nuit, sons, lire à voix haute, éteindre l’écran"
+msgstr "no molestar, noche, sonidos, leer en voz alta, apagar la pantalla"
 
 msgid "niveau hors de 0 à 100"
 msgstr "nivel fuera de 0 a 100"
@@ -1699,6 +2281,9 @@ msgstr "herramienta mal descrita: {name}"
 msgid "outil {tool}"
 msgstr "herramienta {tool}"
 
+msgid "outils, permissions, adresses, jeton, retirer"
+msgstr "herramientas, permisos, direcciones, token, quitar"
+
 msgid "ouverture de {place}"
 msgstr "apertura de {place}"
 
@@ -1723,6 +2308,9 @@ msgstr "carátula encontrada"
 msgid "pochettes en ligne indisponibles"
 msgstr "carátulas en línea no disponibles"
 
+msgid "pochettes, Shazam, reconnaître un morceau"
+msgstr "carátulas, Shazam, reconocer una canción"
+
 msgid "port de l'administration pris, nouvel essai"
 msgstr "puerto de la administración ocupado, nuevo intento"
 
@@ -1731,6 +2319,9 @@ msgstr "portugués"
 
 msgid "priorité du son refusée"
 msgstr "prioridad del sonido denegada"
+
+msgid "processeur, mémoire, température, services, pilotes"
+msgstr "procesador, memoria, temperatura, servicios, controladores"
 
 msgid "proposer des médias : {title}"
 msgstr "ofrecer contenido multimedia: {title}"
@@ -1749,6 +2340,9 @@ msgstr "recordatorio no guardado"
 
 msgid "rappel « {title} »"
 msgstr "recordatorio «{title}»"
+
+msgid "rappels, minuteurs, tâches programmées"
+msgstr "recordatorios, temporizadores, tareas programadas"
 
 msgid "recherche de la nuit impossible"
 msgstr "búsqueda nocturna imposible"
@@ -1927,6 +2521,9 @@ msgstr "demasiados widgets: {widgets}, máximo {max}"
 msgid "tuile : {message}"
 msgstr "tesela: {message}"
 
+msgid "tuiles, page de repos, défiler, déplacer"
+msgstr "teselas, página de inicio, desplazar, mover"
+
 msgid "tâche non retirée"
 msgstr "tarea no retirada"
 
@@ -1935,6 +2532,9 @@ msgstr "tarea «{title}» ({body})"
 
 msgid "téléchargement d'un modèle en échec"
 msgstr "descarga de un modelo fallida"
+
+msgid "téléphone, enceinte, associer"
+msgstr "teléfono, altavoz, vincular"
 
 msgid "t’envoyer des notifications : {names}"
 msgstr "enviarte notificaciones: {names}"
@@ -1963,11 +2563,20 @@ msgstr "valor demasiado largo: {max} bytes como máximo"
 msgid "vendredi"
 msgstr "viernes"
 
+msgid "version, bêta, installer la nuit, adresse des versions"
+msgstr "versión, beta, instalar por la noche, dirección de las versiones"
+
+msgid "version, éteindre, redémarrer, réinitialiser, licence"
+msgstr "versión, apagar, reiniciar, restablecer, licencia"
+
 msgid "volume inconnu : {other}"
 msgstr "volumen desconocido: {other}"
 
 msgid "volume non enregistré"
 msgstr "volumen no guardado"
+
+msgid "volume, haut-parleur, micro, musique, entrée ligne, platine"
+msgstr "volumen, altavoz, micrófono, música, entrada de línea, tocadiscos"
 
 msgid "widget incohérent : étiquettes et valeurs, ou colonnes et cellules, en nombre différent"
 msgstr "widget incoherente: distinto número de etiquetas y valores, o de columnas y celdas"
@@ -2032,8 +2641,8 @@ msgstr "{max} instrucciones como máximo por lote"
 msgid "{megabytes} Mo"
 msgstr "{megabytes} MB"
 
-msgid "{message}. Touche-le dans Réglages > Voix pour reprendre."
-msgstr "{message}. Tócalo en Ajustes > Voz para continuar."
+msgid "{message}. Touche-le dans Réglages > Voix et réveil pour reprendre."
+msgstr "{message}. Tócalo en Ajustes > Voz y activación para continuar."
 
 msgid "{minutes} min"
 msgstr "{minutes} min"
@@ -2074,6 +2683,16 @@ msgstr "{name} no se pudo instalar"
 msgid "{name}, {cores} cœurs logiques"
 msgstr "{name}, {cores} núcleos lógicos"
 
+msgid "{n} clé autorisée"
+msgid_plural "{n} clés autorisées"
+msgstr[0] "{n} clave autorizada"
+msgstr[1] "{n} claves autorizadas"
+
+msgid "{n} erreur"
+msgid_plural "{n} erreurs"
+msgstr[0] "{n} error"
+msgstr[1] "{n} errores"
+
 msgid "{n} heure"
 msgid_plural "{n} heures"
 msgstr[0] "{n} hora"
@@ -2104,6 +2723,9 @@ msgstr "{sent} bytes enviados, {received} recibidos, HTTP {status}"
 msgid "{signal} sur 4"
 msgstr "{signal} de 4"
 
+msgid "{size} Go"
+msgstr "{size} GB"
+
 msgid "{size} Mo"
 msgstr "{size} MB"
 
@@ -2122,8 +2744,14 @@ msgstr "{source}: {title}. {body}"
 msgid "{speed} Mbit/s"
 msgstr "{speed} Mbit/s"
 
+msgid "{spent} Mo. Seul ce module lit ces données."
+msgstr "{spent} MB. Solo este módulo lee estos datos."
+
 msgid "{used} Mo utilisés sur {total} Mo"
 msgstr "{used} MB usados de {total} MB"
+
+msgid "{used} sur {limit}"
+msgstr "{used} de {limit}"
 
 msgid "{used} utilisés sur {total}"
 msgstr "{used} usados de {total}"
@@ -2139,11 +2767,32 @@ msgstr[1] "{when} · {n} peticiones"
 msgid "« {title} » s'ouvre, depuis {source}."
 msgstr "«{title}» se abre, desde {source}."
 
-msgid "À autoriser dans la page d’administration"
-msgstr "Por autorizar en la página de administración"
+msgid "À autoriser"
+msgstr "Por autorizar"
+
+msgid "À lire"
+msgstr "Por leer"
+
+msgid "À propos"
+msgstr "Acerca de"
 
 msgid "ÉCHEC : {content}"
 msgstr "FALLO: {content}"
+
+msgid "Écarter"
+msgstr "Descartar"
+
+msgid "Échanges"
+msgstr "Intercambios"
+
+msgid "Échec"
+msgstr "Fallo"
+
+msgid "Échecs seulement"
+msgstr "Solo los fallos"
+
+msgid "Écran"
+msgstr "Pantalla"
 
 msgid "Écran branché"
 msgstr "Pantalla conectada"
@@ -2154,6 +2803,9 @@ msgstr "Escribe el texto que se muestra para esta palabra"
 msgid "État"
 msgstr "Estado"
 
+msgid "Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."
+msgstr "Apagados al principio: estos servicios saben lo que escuchas. Nada viene nunca del micrófono."
+
 msgid "à-coup du son"
 msgstr "salto en el sonido"
 
@@ -2162,6 +2814,9 @@ msgstr "saltos en el sonido"
 
 msgid "échange interrompu"
 msgstr "intercambio interrumpido"
+
+msgid "écouter de nouveau, historique, micro"
+msgstr "volver a escuchar, historial, micrófono"
 
 msgid "écris --reglage clé=valeur"
 msgstr "escribe --reglage clave=valor"

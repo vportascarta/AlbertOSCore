@@ -224,6 +224,7 @@ async fn entree_lecture_et_enregistrement() {
     for cookie in ["", "albertos=", "albertos=x"] {
         for path in [
             "/api/config",
+            "/api/menu",
             "/api/modules",
             "/api/device",
             "/api/hardware",
@@ -304,6 +305,9 @@ async fn entree_lecture_et_enregistrement() {
     };
     let device: Value = get("/api/device").await.json().await.unwrap();
     assert_eq!(device["mode"], "app");
+    let menu: Vec<Value> = get("/api/menu").await.json().await.unwrap();
+    assert_eq!(menu[0]["pages"][0]["id"], "modele");
+    assert!(menu[0]["icon"]["stroke"].is_string());
     let list: Vec<Value> = get("/api/conversations").await.json().await.unwrap();
     assert_eq!(list[0]["request"], "Bonjour");
     let sound = get("/api/conversations/1/sound").await;

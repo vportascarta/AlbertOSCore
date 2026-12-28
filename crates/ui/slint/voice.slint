@@ -271,7 +271,7 @@ export component VoicePanel inherits Rectangle {
             PanelButton {
                 glyph: LucideIcons.settings();
                 label: @tr("Réglages");
-                activated => { State.page = Page.settings; Logic.opened(State.section); }
+                activated => { State.menu-open = true; State.menu-query = ""; State.page = Page.settings; Logic.opened(State.section); }
             }
         }
     }

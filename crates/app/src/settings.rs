@@ -14,7 +14,7 @@ use crate::control::Control;
 use crate::helper::Helper;
 use crate::system;
 use crate::view::choose;
-use crate::{local, notices, past, screen, shelf, sound, update, welcome};
+use crate::{forms, local, menu, notices, past, screen, sound, update, welcome, zoom};
 use albertos_admin::Backend;
 use albertos_admin::device::{Facts, Request, Step};
 
@@ -25,7 +25,9 @@ pub fn connect(window: &MainWindow, control: &Control) {
         let (window, control) = (window.as_weak(), control.clone());
         move |section| {
             if let Some(window) = window.upgrade() {
+                menu::place(&window, section);
                 fill(&window, &control, section);
+                forms::open(&window, &control, section);
             }
         }
     });
@@ -61,7 +63,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
         }
     });
     connect_update(window, control);
-    shelf::connect(window, control);
+    forms::connect(window, control);
     local::connect(window, control);
     logic.on_factory_reset({
         let control = control.clone();
@@ -75,6 +77,8 @@ pub fn connect(window: &MainWindow, control: &Control) {
     });
     fill(window, control, Section::Update);
     welcome::connect(window, control);
+    // Après l'accueil, qui dit si l'image est complète : le menu en dépend.
+    menu::connect(window);
 }
 
 /// Mises à jour, redémarrage et arrêt.
@@ -171,6 +175,8 @@ pub fn mirror(window: &MainWindow, control: &Control) {
     sound::show_volumes(window, control);
     local::show(window, control);
     welcome::show_language(window, control);
+    menu::show(window);
+    zoom::choose_settings(window, control.config().display.settings_scale);
 }
 
 /// Met à jour la page de paramètres ouverte ; à appeler chaque seconde.
@@ -181,9 +187,6 @@ pub fn refresh(window: &MainWindow, control: &Control) {
         return;
     }
     let section = state.get_section();
-    if section == Section::Modules {
-        shelf::show(window, control);
-    }
     if section == Section::Voice {
         local::show(window, control);
     }
@@ -195,6 +198,7 @@ pub fn refresh(window: &MainWindow, control: &Control) {
     if section == Section::Screen {
         show_brightness(window);
     }
+    forms::refresh(window, control);
 }
 
 /// Montre la luminosité lue, sauf si elle n'a pas changé : la dernière lecture peut
@@ -213,21 +217,26 @@ fn show_brightness(window: &MainWindow) {
 fn fill(window: &MainWindow, control: &Control, section: Section) {
     let state = window.global::<State>();
     match section {
-        Section::Widgets
+        Section::Model
+        | Section::Widgets
         | Section::Themes
         | Section::Time
         | Section::Sound
-        | Section::Bluetooth => {}
+        | Section::Bluetooth
+        | Section::Files
+        | Section::Online
+        | Section::Modules
+        | Section::Store
+        | Section::Tasks
+        | Section::Talks
+        | Section::Journal
+        | Section::Hardware => {}
         Section::Screen => {
             if state.get_os()
                 && let Err(error) = screen::look_at_brightness(&Helper::default())
             {
                 tracing::warn!(%error, "{}", tr!("luminosité inconnue"));
             }
-        }
-        Section::Modules => {
-            shelf::search(control);
-            shelf::show(window, control);
         }
         Section::Voice => local::show(window, control),
         Section::Language => welcome::show_language(window, control),
@@ -238,10 +247,8 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
             welcome::check_name();
             window.global::<Logic>().invoke_scan_wifi();
         }
-        Section::About => {
-            welcome::show_address(window, control);
-            state.set_about(groups(system::about()));
-        }
+        Section::Access => welcome::show_address(window, control),
+        Section::About => state.set_about(groups(system::about())),
         Section::Update => {
             let status = update::status(&Helper::default());
             let update = control.config().update;

@@ -10,6 +10,9 @@ msgstr ", em pausa"
 msgid "0 : la moitié du disque libre au moment de l’ouverture."
 msgstr "0: metade do disco livre no momento da abertura."
 
+msgid "API"
+msgstr "API"
+
 msgid "API audio compatible OpenAI"
 msgstr "API de áudio compatível com OpenAI"
 
@@ -18,9 +21,6 @@ msgstr "API {name}: instale uma nova versão deste módulo."
 
 msgid "API {name} : mets d’abord AlbertOS à jour."
 msgstr "API {name}: atualize primeiro o AlbertOS."
-
-msgid "API {name}, prise en charge."
-msgstr "API {name}, suportada."
 
 msgid "Abricot"
 msgstr "Damasco"
@@ -34,11 +34,11 @@ msgstr "Acesso SSH"
 msgid "Actif"
 msgstr "Ativo"
 
+msgid "Activer le Bluetooth"
+msgstr "Ativar o Bluetooth"
+
 msgid "Actualiser"
 msgstr "Atualizar"
-
-msgid "Administration"
-msgstr "Administração"
 
 msgid "Adresse"
 msgstr "Endereço"
@@ -48,6 +48,12 @@ msgstr "Endereço das versões"
 
 msgid "Adresse d’openWakeWord"
 msgstr "Endereço do openWakeWord"
+
+msgid "Adresses permises"
+msgstr "Endereços permitidos"
+
+msgid "Afficher ce module"
+msgstr "Mostrar este módulo"
 
 msgid "Afficher et sonner"
 msgstr "Mostrar e tocar"
@@ -61,9 +67,6 @@ msgstr "Mostrados e lidos na hora indicada."
 msgid "Ajouter"
 msgstr "Adicionar"
 
-msgid "Ajouter ton propre mot de réveil"
-msgstr "Adicionar sua própria palavra de ativação"
-
 msgid "Ajouter un fichier .onnx"
 msgstr "Adicionar um arquivo .onnx"
 
@@ -76,11 +79,11 @@ msgstr "O AlbertOS não responde: está parado ou fora da rede. A página se rec
 msgid "AlbertOS répond de nouveau."
 msgstr "O AlbertOS voltou a responder."
 
-msgid "AlbertOS tourne ici comme un programme : le réseau, l’heure et les mises à jour se règlent dans le système de l’ordinateur."
-msgstr "O AlbertOS funciona aqui como um programa: a rede, a hora e as atualizações são configuradas no sistema do computador."
-
 msgid "Alimentation"
 msgstr "Energia"
+
+msgid "Aller au contenu"
+msgstr "Ir para o conteúdo"
 
 msgid "Améthyste"
 msgstr "Ametista"
@@ -94,20 +97,11 @@ msgstr "Cancelar"
 msgid "Annuler les modifications"
 msgstr "Descartar as alterações"
 
-msgid "Appareil"
-msgstr "Dispositivo"
-
-msgid "Apparence"
-msgstr "Aparência"
-
-msgid "Application"
-msgstr "Aplicativo"
-
 msgid "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."
 msgstr "Após 5 minutos sem toque. Um toque, a sua voz ou um temporizador a desperta."
 
-msgid "Après une réponse, écouter de nouveau"
-msgstr "Após uma resposta, ouvir de novo"
+msgid "Après une réponse"
+msgstr "Depois de uma resposta"
 
 msgid "Arguments"
 msgstr "Argumentos"
@@ -121,8 +115,8 @@ msgstr "Parar"
 msgid "Arrêté"
 msgstr "Parado"
 
-msgid "Assistant"
-msgstr "Assistente"
+msgid "Associer un appareil"
+msgstr "Parear um dispositivo"
 
 msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 msgstr "Pelo menos 6 letras ou números, sem acentos. Maiúsculas não fazem diferença."
@@ -145,8 +139,14 @@ msgstr "Nenhum módulo mostra widgets por enquanto. Autorize um em Módulos."
 msgid "Aucun modèle n’est proposé pour l’instant."
 msgstr "Nenhum modelo está disponível por enquanto."
 
+msgid "Aucun réglage ne correspond."
+msgstr "Nenhuma configuração corresponde."
+
 msgid "Aucun service en échec."
 msgstr "Nenhum serviço com falha."
+
+msgid "Aucun widget"
+msgstr "Nenhum widget"
 
 msgid "Aucun échange"
 msgstr "Nenhuma troca"
@@ -190,6 +190,9 @@ msgstr "Outra saída para a música"
 msgid "Autres hôtes permis"
 msgstr "Outros hosts permitidos"
 
+msgid "Avancé"
+msgstr "Avançado"
+
 msgid "Avertissement"
 msgstr "Aviso"
 
@@ -198,6 +201,9 @@ msgstr "Avisos e erros desde a inicialização, os mais recentes primeiro. Muito
 
 msgid "Base de données"
 msgstr "Banco de dados"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
 
 msgid "Bouton"
 msgstr "Botão"
@@ -235,11 +241,17 @@ msgstr "Este módulo poderá reproduzir mídia sem criptografia de qualquer site
 msgid "Ce que l’assistant doit en faire"
 msgstr "O que o assistente deve fazer com ela"
 
-msgid "Ce que tu demandes à Albert apparaîtra ici."
-msgstr "O que você pedir ao Albert aparecerá aqui."
+msgid "Ce qui a été dit, compris et répondu."
+msgstr "O que foi dito, entendido e respondido."
 
 msgid "Ce qui est arrivé et n’a pas encore été écarté."
 msgstr "O que chegou e ainda não foi dispensado."
+
+msgid "Ce qu’il advient de chacune."
+msgstr "O que acontece com cada uma."
+
+msgid "Ce qu’il envoie et reçoit."
+msgstr "O que ele envia e recebe."
 
 msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
 msgstr "O da tela, da voz, das respostas, dos módulos e desta página."
@@ -250,20 +262,17 @@ msgstr "O do sistema"
 msgid "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."
 msgstr "O que se digita para abrir esta página. Alterá-lo desconecta todos os navegadores."
 
-msgid "Ces réglages se changent aussi sur l’appareil, dans Réglages."
-msgstr "Estas configurações também podem ser alteradas no dispositivo, em Configurações."
-
 msgid "Cet appareil ne se met pas à jour lui-même."
 msgstr "Este dispositivo não se atualiza sozinho."
 
 msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis ouvre Réglages > Affichage sur l’appareil."
 msgstr "O brilho desta tela não pode ser ajustado daqui. Em um monitor, ative “DDC/CI” no menu dele e abra Configurações > Exibição no dispositivo."
 
+msgid "Ceux de l’appareil, pas de ce navigateur."
+msgstr "Os do dispositivo, não os deste navegador."
+
 msgid "Chaque jour, entre deux heures"
 msgstr "Todos os dias, entre dois horários"
-
-msgid "Chaque module est isolé : il ne voit que ses réglages et les hôtes que tu lui permets."
-msgstr "Cada módulo é isolado: só vê as próprias configurações e os hosts que você permitir."
 
 msgid "Charge"
 msgstr "Carga"
@@ -277,11 +286,11 @@ msgstr "Buscar as capas que faltam"
 msgid "Chercher plus loin"
 msgstr "Buscar mais atrás"
 
+msgid "Chercher un réglage"
+msgstr "Buscar uma configuração"
+
 msgid "Choisi"
 msgstr "Escolhido"
-
-msgid "Choisis ceux de l’appareil, pas de ce navigateur."
-msgstr "Escolha os do dispositivo, não os deste navegador."
 
 msgid "Clairière"
 msgstr "Clareira"
@@ -301,17 +310,17 @@ msgstr "Código de acesso"
 msgid "Compléments en ligne"
 msgstr "Complementos online"
 
-msgid "Comportement"
-msgstr "Comportamento"
+msgid "Comprendre la parole"
+msgstr "Entender a fala"
+
+msgid "Consignes"
+msgstr "Instruções"
 
 msgid "Consignes supplémentaires"
 msgstr "Instruções adicionais"
 
 msgid "Contient"
 msgstr "Contém"
-
-msgid "Conversation"
-msgstr "Conversa"
 
 msgid "Conversation effacée"
 msgstr "Conversa apagada"
@@ -328,11 +337,17 @@ msgstr "Conversas"
 msgid "Conversations et journal effacés."
 msgstr "Conversas e registro apagados."
 
+msgid "Conversations gardées"
+msgstr "Conversas guardadas"
+
 msgid "Conversations, notifications et erreurs. Sans son, tout s’affiche quand même."
 msgstr "Conversas, notificações e erros. Sem som, tudo aparece na tela mesmo assim."
 
 msgid "Copier le rapport"
 msgstr "Copiar o relatório"
+
+msgid "Couleurs"
+msgstr "Cores"
 
 msgid "Cœur {n}"
 msgstr "Núcleo {n}"
@@ -343,17 +358,14 @@ msgstr "Removido."
 msgid "Dans cet appareil"
 msgstr "Neste dispositivo"
 
-msgid "Dans l’appareil, par un serveur de ton réseau, ou par un service en ligne."
-msgstr "No dispositivo, por um servidor da sua rede ou por um serviço on-line."
-
-msgid "Date et heure"
-msgstr "Data e hora"
-
 msgid "De"
 msgstr "Das"
 
 msgid "De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter."
 msgstr "De 1 a 1000. Um limite abaixo do espaço já usado mantém os dados e recusa adicionar mais."
+
+msgid "De l’écran de l’appareil. Cette page suit le thème de ton navigateur."
+msgstr "Da tela do dispositivo. Esta página segue o tema do seu navegador."
 
 msgid "Demande : "
 msgstr "Pedido: "
@@ -364,14 +376,17 @@ msgstr "Pedido não entendido"
 msgid "Demande une synthèse vocale."
 msgstr "Requer síntese de voz."
 
+msgid "Demande à Albert : « rappelle-moi de sortir les poubelles à 20 h », « vérifie la maison toutes les heures »."
+msgstr "Peça ao Albert: “me lembre de levar o lixo às 20 h”, “verifique a casa a cada hora”."
+
 msgid "Demande écrite"
 msgstr "Pedido escrito"
 
-msgid "Demande-les à Albert : « rappelle-moi de sortir les poubelles à 20 h », « vérifie la maison toutes les heures »."
-msgstr "Peça ao Albert: “me lembre de levar o lixo às 20h”, “verifique a casa a cada hora”."
-
 msgid "Demander à l’écran"
 msgstr "Perguntar na tela"
+
+msgid "Dernier essai en échec"
+msgstr "Última tentativa falhou"
 
 msgid "Dernier message reçu"
 msgstr "Última mensagem recebida"
@@ -382,8 +397,8 @@ msgstr "Dados"
 msgid "Données effacées. Le module redémarre."
 msgstr "Dados apagados. O módulo está reiniciando."
 
-msgid "Dont {cached} Mo de fichiers gardés, rendus au besoin."
-msgstr "Incluindo {cached} MB de arquivos em cache, liberados quando necessário."
+msgid "Dossier"
+msgstr "Pasta"
 
 msgid "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
 msgstr "Pasta onde as versões são publicadas. A assinatura de cada uma é verificada."
@@ -403,8 +418,8 @@ msgstr "Iniciando"
 msgid "Dépose de la musique, des photos et des vidéos depuis un ordinateur : elles apparaissent dans la page Média, sous « Mes fichiers »."
 msgstr "Coloque músicas, fotos e vídeos a partir de um computador: eles aparecem na página Mídia, em “Meus arquivos”."
 
-msgid "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur : {folder}"
-msgstr "Coloque suas músicas, fotos e vídeos nesta pasta do computador: {folder}"
+msgid "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur."
+msgstr "Coloque suas músicas, fotos e vídeos nesta pasta do computador."
 
 msgid "Dépôt des modules sur GitHub"
 msgstr "Repositório dos módulos no GitHub"
@@ -435,6 +450,9 @@ msgstr "Ela abaixa sozinha quando o Albert escuta ou fala."
 
 msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
 msgstr "Elas chegam antes e podem funcionar mal. Para voltar às versões estáveis, o dispositivo espera a próxima que seja mais recente."
+
+msgid "Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."
+msgstr "Elas são adicionadas, nomeadas e organizadas na tela, em Páginas e widgets."
 
 msgid "En cours"
 msgstr "Em andamento"
@@ -472,8 +490,14 @@ msgstr "Salve um endereço das versões para poder buscar."
 msgid "Enregistrer"
 msgstr "Salvar"
 
+msgid "Entraîné ailleurs, pour openWakeWord."
+msgstr "Treinado em outro lugar, para openWakeWord."
+
 msgid "Entrer"
 msgstr "Entrar"
+
+msgid "Entrée"
+msgstr "Entrada"
 
 msgid "Entrée ligne"
 msgstr "Entrada de linha"
@@ -495,6 +519,9 @@ msgstr "Fim da escuta"
 
 msgid "Fin le {when}"
 msgstr "Termina em {when}"
+
+msgid "Force de l’entrée ligne"
+msgstr "Nível da entrada de linha"
 
 msgid "Forêt"
 msgstr "Floresta"
@@ -519,6 +546,15 @@ msgstr "Alto-falante"
 
 msgid "Haut-parleur de la musique"
 msgstr "Alto-falante da música"
+
+msgid "Heure"
+msgstr "Hora"
+
+msgid "Historique"
+msgstr "Histórico"
+
+msgid "Il comprend tes demandes et choisit les outils."
+msgstr "Ele entende seus pedidos e escolhe as ferramentas."
 
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Ele deve saber chamar ferramentas e já estar baixado no Ollama."
@@ -550,8 +586,8 @@ msgstr "Instalar"
 msgid "Installer la nuit"
 msgstr "Instalar à noite"
 
-msgid "Installer un module"
-msgstr "Instalar um módulo"
+msgid "Installer un fichier .wasm"
+msgstr "Instalar um arquivo .wasm"
 
 msgid "Installé"
 msgstr "Instalado"
@@ -564,12 +600,6 @@ msgstr "Nunca"
 
 msgid "Jour"
 msgstr "Dia"
-
-msgid "Journal"
-msgstr "Registro"
-
-msgid "La dernière exécution a échoué ; le détail est dans Conversations."
-msgstr "A última execução falhou; o detalhe está em Conversas."
 
 msgid "La mise à jour a échoué."
 msgstr "A atualização falhou."
@@ -598,6 +628,9 @@ msgstr "O botão de falar deixa de funcionar: você escreve."
 msgid "Le code de ces modules est public, avec un guide pour écrire le tien."
 msgstr "O código destes módulos é público, com um guia para escrever o seu."
 
+msgid "Le détail est dans Conversations."
+msgstr "Os detalhes estão em Conversas."
+
 msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord."
 msgstr "O arquivo deste módulo mudou. A nova versão aguarda a sua aprovação."
 
@@ -607,23 +640,23 @@ msgstr "O arquivo deste módulo mudou. A nova versão espera sua autorização. 
 msgid "Le magasin est vide."
 msgstr "A loja está vazia."
 
-msgid "Le micro ne s’ouvre alors qu’avec le bouton. Aussi sur l’écran, à côté du visage."
-msgstr "O microfone então só abre com o botão. Também na tela, ao lado do rosto."
-
 msgid "Le module ne dit pas à quoi sert cette adresse."
 msgstr "O módulo não diz para que serve este endereço."
 
 msgid "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
 msgstr "O módulo poderá acessar este endereço. Alterá-lo apaga o token salvo."
 
-msgid "Le modèle qui comprend tes demandes et choisit les outils."
-msgstr "O modelo que entende os seus pedidos e escolhe as ferramentas."
-
 msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "O navegador recusou a cópia: o relatório foi baixado."
 
+msgid "Le retour à l’usine se demande sur l’écran, pour qu’une session volée ne puisse pas tout effacer."
+msgstr "A redefinição de fábrica é pedida na tela, para que uma sessão roubada não possa apagar tudo."
+
 msgid "Le texte des réponses lui est envoyé."
 msgstr "O texto das respostas é enviado a ele."
+
+msgid "Le texte est montré sur l’écran à la place du nom du fichier."
+msgstr "O texto aparece na tela no lugar do nome do arquivo."
 
 msgid "Le travail se fait ici, sans serveur, et rien n’en sort. Il faut télécharger un modèle."
 msgstr "O trabalho é feito aqui, sem servidor, e nada sai dele. É preciso baixar um modelo."
@@ -637,8 +670,8 @@ msgstr "Lendo o hardware…"
 msgid "Lecture en cours"
 msgstr "Lendo"
 
-msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé. Pour ne rien garder après un redémarrage, désactive l’historique dans les réglages."
-msgstr "Os 500 últimos pedidos, com as suas palavras, guardados só no dispositivo. A gravação do microfone nunca é guardada. Para não manter nada após reiniciar, desative o histórico nas configurações."
+msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
+msgstr "Os últimos 500 pedidos, com as suas palavras, guardados só no dispositivo. A gravação do microfone nunca é guardada."
 
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "As notificações esperam no painel: sem aviso, sem som, sem leitura em voz alta."
@@ -661,20 +694,23 @@ msgstr "Ler em voz alta"
 msgid "Lit les réponses à voix haute."
 msgstr "Lê as respostas em voz alta."
 
-msgid "Lu à l’adresse des versions. Un module téléchargé attend ton accord, comme un fichier."
-msgstr "Lida no endereço das versões. Um módulo baixado espera sua autorização, como um arquivo."
+msgid "Luminosité"
+msgstr "Brilho"
 
 msgid "Luminosité de l’écran"
 msgstr "Brilho da tela"
 
-msgid "L’appareil demande l’heure exacte sur Internet. Pour la régler à la main, utilise l’écran."
-msgstr "O dispositivo obtém a hora exata pela Internet. Para ajustá-la à mão, use a tela."
+msgid "L’appareil demande l’heure exacte sur Internet."
+msgstr "O dispositivo obtém a hora exata pela Internet."
+
+msgid "L’appareil revient en moins d’une minute."
+msgstr "O dispositivo volta em menos de um minuto."
 
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "O assistente as faz sozinho, em silêncio, e só avisa se houver algo a informar."
 
-msgid "Magasin de modules"
-msgstr "Loja de módulos"
+msgid "Magasin injoignable"
+msgstr "Loja inacessível"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Agora, até eu desativar"
@@ -682,8 +718,8 @@ msgstr "Agora, até eu desativar"
 msgid "Manqué, prévu le {when}"
 msgstr "Perdido, previsto para {when}"
 
-msgid "Matériel"
-msgstr "Hardware"
+msgid "Menu"
+msgstr "Menu"
 
 msgid "Mes fichiers"
 msgstr "Meus arquivos"
@@ -712,9 +748,6 @@ msgstr "Atualizar à noite"
 msgid "Micro"
 msgstr "Microfone"
 
-msgid "Micro et haut-parleur"
-msgstr "Microfone e alto-falante"
-
 msgid "Minuteur"
 msgstr "Temporizador"
 
@@ -724,11 +757,8 @@ msgstr "Temporizadores"
 msgid "Minuteurs, rappels et ce que trouvent les tâches programmées."
 msgstr "Temporizadores, lembretes e o que as tarefas programadas encontram."
 
-msgid "Mise à jour"
-msgstr "Atualização"
-
-msgid "Mises à jour, accès, réseau et système."
-msgstr "Atualizações, acesso, rede e sistema."
+msgid "Mises à jour des modules"
+msgstr "Atualizações dos módulos"
 
 msgid "Modifications non enregistrées"
 msgstr "Alterações não salvas"
@@ -748,14 +778,17 @@ msgstr "Módulo atualizado, com suas configurações. Aceite esta versão para i
 msgid "Module retiré."
 msgstr "Módulo removido."
 
-msgid "Modules"
-msgstr "Módulos"
+msgid "Modules installés"
+msgstr "Módulos instalados"
 
 msgid "Modèle"
 msgstr "Modelo"
 
 msgid "Modèle de repli"
 msgstr "Modelo reserva"
+
+msgid "Modèle du mot"
+msgstr "Modelo da palavra"
 
 msgid "Modèle principal"
 msgstr "Modelo principal"
@@ -778,6 +811,9 @@ msgstr "Palavra de ativação"
 msgid "Mots écoutés"
 msgstr "Palavras ouvidas"
 
+msgid "Mouvement"
+msgstr "Movimento"
+
 msgid "Musique"
 msgstr "Música"
 
@@ -786,9 +822,6 @@ msgstr "Memória"
 
 msgid "Ne pas déranger"
 msgstr "Não perturbe"
-
-msgid "Ne pas écouter le mot de réveil"
-msgstr "Não escutar a palavra de ativação"
 
 msgid "Ne rien montrer"
 msgstr "Não mostrar nada"
@@ -801,9 +834,6 @@ msgstr "Nome do dispositivo"
 
 msgid "Nom de l’entrée ligne"
 msgstr "Nome da entrada de linha"
-
-msgid "Non pris en charge"
-msgstr "Não suportado"
 
 msgid "Non signé"
 msgstr "Não assinado"
@@ -832,11 +862,11 @@ msgstr "Ollama (local)"
 msgid "Outil"
 msgstr "Ferramenta"
 
+msgid "Outils"
+msgstr "Ferramentas"
+
 msgid "Outils offerts au modèle"
 msgstr "Ferramentas oferecidas ao modelo"
-
-msgid "Ouvert, compte « media ». Sous Windows : \\\\{host}.local\\media. Sur un Mac ou sous Linux : smb://{host}.local/media."
-msgstr "Aberta, conta “media”. No Windows: \\\\{host}.local\\media. No Mac ou no Linux: smb://{host}.local/media."
 
 msgid "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
 msgstr "Abre o microfone sem tocar na tela. A escuta fica na sua casa."
@@ -847,11 +877,20 @@ msgstr "Abrir SSH"
 msgid "Ouvrir le dossier sur le réseau de la maison"
 msgstr "Abrir a pasta na rede da casa"
 
-msgid "Ouvrir le menu"
-msgstr "Abrir o menu"
+msgid "Ouvrir le journal"
+msgstr "Abrir o registro"
+
+msgid "Ouvrir le magasin"
+msgstr "Abrir a loja"
+
+msgid "Ouvrir les modules"
+msgstr "Abrir os módulos"
 
 msgid "Où se fait le travail"
 msgstr "Onde o trabalho é feito"
+
+msgid "Page de repos"
+msgstr "Página inicial"
 
 msgid "Pages de widgets"
 msgstr "Páginas de widgets"
@@ -871,8 +910,14 @@ msgstr "Permitir usar as ferramentas"
 msgid "Pilote"
 msgstr "Driver"
 
+msgid "Place"
+msgstr "Espaço"
+
 msgid "Place accordée, en Mo"
 msgstr "Espaço concedido, em MB"
+
+msgid "Place prise"
+msgstr "Espaço usado"
 
 msgid "Place, en gigaoctets"
 msgstr "Espaço, em gigabytes"
@@ -883,14 +928,23 @@ msgstr "Toca-discos"
 msgid "Plein jour"
 msgstr "Dia claro"
 
-msgid "Pour dépanner : cette page montre l’appareil sans rien changer."
-msgstr "Para resolver problemas: esta página mostra o dispositivo sem alterar nada."
+msgid "Plus petit, l’écran montre plus de choses à la fois."
+msgstr "Menor, a tela mostra mais coisas de uma vez."
 
 msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
 msgstr "Para consertar o dispositivo pela linha de comando, como root. Deixe fechado no resto do tempo."
 
-msgid "Pour les essayer, ouvre Réglages > Son sur l’écran."
-msgstr "Para testá-los, abra Configurações > Som na tela."
+msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
+msgstr "Para tocar aqui a música de um telefone, ou a daqui em uma caixa de som."
+
+msgid "Pour la régler à la main, ouvre la même page sur l’écran."
+msgstr "Para ajustá-la à mão, abra a mesma página na tela."
+
+msgid "Pour le rallumer, appuie sur son bouton."
+msgstr "Para ligá-lo de novo, aperte o botão dele."
+
+msgid "Pour les essayer, ouvre la même page sur l’écran."
+msgstr "Para testá-los, abra a mesma página na tela."
 
 msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
 msgstr "Para uma rádio ou uma entrada de linha, e para uma capa não encontrada em outro lugar. Uma impressão de oito segundos vai para o Shazam, sem acordo oficial: o serviço pode parar de responder."
@@ -922,20 +976,17 @@ msgstr "Pétala"
 msgid "Quand"
 msgstr "Quando"
 
-msgid "Quand elle arrive"
-msgstr "Quando ela chega"
+msgid "Quand elles arrivent"
+msgstr "Quando chegam"
 
-msgid "Quand l’assistant l’utilise"
-msgstr "Quando o assistente a usa"
+msgid "Quand l’assistant les utilise."
+msgstr "Quando o assistente as usa."
 
 msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
 msgstr "Quando ninguém toca na tela há um minuto. Uma página vazia é pulada."
 
 msgid "Rappels"
 msgstr "Lembretes"
-
-msgid "Rappels et tâches"
-msgstr "Lembretes e tarefas"
 
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Relatório copiado. Leia-o antes de compartilhar: ele descreve o seu dispositivo."
@@ -964,6 +1015,9 @@ msgstr "Reiniciar o dispositivo? Ele volta em menos de um minuto."
 msgid "Redémarrer maintenant"
 msgstr "Reiniciar agora"
 
+msgid "Relire"
+msgstr "Reler"
+
 msgid "Remplacer"
 msgstr "Substituir"
 
@@ -988,6 +1042,9 @@ msgstr "Remover “{name}”"
 msgid "Retirer « {name} » ?"
 msgstr "Remover “{name}”?"
 
+msgid "Reviens plus tard, ou installe un fichier .wasm."
+msgstr "Volte mais tarde ou instale um arquivo .wasm."
+
 msgid "Rien de gardé pour l’instant."
 msgstr "Nada guardado por enquanto."
 
@@ -1006,20 +1063,23 @@ msgstr "Reduzir as animações"
 msgid "Réessayer"
 msgstr "Tentar de novo"
 
+msgid "Réglages"
+msgstr "Configurações"
+
 msgid "Réglages enregistrés."
 msgstr "Configurações salvas."
 
 msgid "Réglages enregistrés. L’adresse a changé : saisis de nouveau le jeton ou la clé."
 msgstr "Configurações salvas. O endereço mudou: digite de novo o token ou a chave."
 
-msgid "Réglages et permissions"
-msgstr "Configurações e permissões"
-
 msgid "Régler"
 msgstr "Configurar"
 
 msgid "Régler l’heure automatiquement"
 msgstr "Ajustar a hora automaticamente"
+
+msgid "Réinitialiser"
+msgstr "Redefinir"
 
 msgid "Réponse : "
 msgstr "Resposta: "
@@ -1029,9 +1089,6 @@ msgstr "Resposta do modelo"
 
 msgid "Réponse parlée"
 msgstr "Resposta falada"
-
-msgid "Réseau"
-msgstr "Rede"
 
 msgid "Résultat"
 msgstr "Resultado"
@@ -1054,6 +1111,12 @@ msgstr "Sem fotos nem som. Desativar apaga as conversas guardadas."
 msgid "Se déconnecter"
 msgstr "Sair"
 
+msgid "Se lisent de près : ils peuvent être plus petits."
+msgstr "São lidas de perto: podem ser menores."
+
+msgid "Se lit de loin."
+msgstr "É lida de longe."
+
 msgid "Sensibilité du micro"
 msgstr "Sensibilidade do microfone"
 
@@ -1062,6 +1125,12 @@ msgstr "Serviço"
 
 msgid "Services"
 msgstr "Serviços"
+
+msgid "Ses réglages, ses jetons et ses données partent avec lui."
+msgstr "Suas configurações, seus tokens e seus dados vão com ele."
+
+msgid "Ses échanges"
+msgstr "Suas trocas"
 
 msgid "Seul le bouton ouvre le micro."
 msgstr "Só o botão abre o microfone."
@@ -1081,29 +1150,32 @@ msgstr "Sensor {name}"
 msgid "Sons"
 msgstr "Sons"
 
+msgid "Sortie de la musique"
+msgstr "Saída da música"
+
 msgid "Source"
 msgstr "Origem"
 
-msgid "Suivre"
-msgstr "Acompanhar"
+msgid "Sous Windows"
+msgstr "No Windows"
 
 msgid "Supprimer"
 msgstr "Excluir"
 
-msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »."
-msgstr "Na tela do AlbertOS, toque em “Configurações” e depois em “Sobre”."
+msgid "Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »."
+msgstr "Na tela do AlbertOS, toque em “Configurações” e depois em “Acesso”."
 
 msgid "Sur ton réseau"
 msgstr "Na sua rede"
 
-msgid "Synthèse"
-msgstr "Síntese"
+msgid "Sur un Mac ou sous Linux"
+msgstr "No Mac ou no Linux"
 
 msgid "Synthèse et lecture"
 msgstr "Síntese e leitura"
 
-msgid "Séparés par des virgules. Tout le reste est bloqué."
-msgstr "Separados por vírgulas. Todo o resto é bloqueado."
+msgid "Séparés par des virgules."
+msgstr "Separados por vírgulas."
 
 msgid "Séparés par des virgules. Vide, tous ceux du service."
 msgstr "Separadas por vírgulas. Vazio, todas as do serviço."
@@ -1114,8 +1186,8 @@ msgstr "Parando"
 msgid "Ta parole lui est envoyée."
 msgstr "O que você diz é enviado a ele."
 
-msgid "Taille de l’affichage"
-msgstr "Tamanho da exibição"
+msgid "Taille"
+msgstr "Tamanho"
 
 msgid "Telle quelle, {value} %"
 msgstr "Inalterado, {value}%"
@@ -1141,6 +1213,9 @@ msgstr "Tema"
 msgid "Tokens"
 msgstr "Tokens"
 
+msgid "Ton propre mot de réveil"
+msgstr "Sua própria palavra de ativação"
+
 msgid "Toujours, jusqu’à un silence"
 msgstr "Sempre, até um silêncio"
 
@@ -1155,6 +1230,9 @@ msgstr "Tudo certo."
 
 msgid "Tout est à jour."
 msgstr "Está tudo atualizado."
+
+msgid "Tout le reste est bloqué."
+msgstr "Todo o resto fica bloqueado."
 
 msgid "Toutes"
 msgstr "Todas"
@@ -1210,14 +1288,17 @@ msgstr "Baixando a versão {version}…"
 msgid "Télécharger"
 msgstr "Baixar"
 
+msgid "Un code se confirme sur l’écran : ouvre-y la même page."
+msgstr "Um código é confirmado na tela: abra a mesma página nela."
+
 msgid "Un minuteur s’entend toujours, même à zéro."
 msgstr "Um timer sempre é ouvido, mesmo em zero."
 
-msgid "Un module ajoute des outils à l’assistant et des tuiles à l’écran. Choisis-en un dans le magasin, plus bas, ou installe un fichier .wasm."
-msgstr "Um módulo adiciona ferramentas ao assistente e blocos à tela. Escolha um na loja, abaixo, ou instale um arquivo .wasm."
+msgid "Un module ajoute des outils à l’assistant et des widgets à l’écran."
+msgstr "Um módulo adiciona ferramentas ao assistente e widgets à tela."
 
-msgid "Un modèle openWakeWord entraîné ailleurs. Le texte est montré sur l’écran à la place du nom du fichier."
-msgstr "Um modelo openWakeWord treinado em outro lugar. O texto aparece na tela no lugar do nome do arquivo."
+msgid "Un module téléchargé attend ton accord avant de démarrer."
+msgstr "Um módulo baixado espera a sua autorização antes de iniciar."
 
 msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 msgstr "Um computador da casa faz o trabalho. Nada sai da sua casa."
@@ -1225,8 +1306,8 @@ msgstr "Um computador da casa faz o trabalho. Nada sai da sua casa."
 msgid "Un service sur Internet, souvent payant."
 msgstr "Um serviço na Internet, muitas vezes pago."
 
-msgid "Un widget masqué reste disponible dans les conversations."
-msgstr "Um widget oculto continua disponível nas conversas."
+msgid "Une nouvelle version attend ton accord"
+msgstr "Uma nova versão espera a sua autorização"
 
 msgid "Une par ligne. Il n’y a pas de mot de passe."
 msgstr "Uma por linha. Não há senha."
@@ -1243,8 +1324,14 @@ msgstr "Valor salvo"
 msgid "Vers 3 h 30, l’appareil installe une nouvelle version et redémarre."
 msgstr "Por volta das 3h30, o dispositivo instala uma nova versão e reinicia."
 
-msgid "Version actuelle : {version}"
-msgstr "Versão atual: {version}"
+msgid "Version"
+msgstr "Versão"
+
+msgid "Version actuelle"
+msgstr "Versão atual"
+
+msgid "Version inconnue"
+msgstr "Versão desconhecida"
 
 msgid "Version {version}"
 msgstr "Versão {version}"
@@ -1264,9 +1351,6 @@ msgstr "Vazio, o serviço escolhe a voz padrão."
 msgid "Voir les conversations"
 msgstr "Ver as conversas"
 
-msgid "Voir ses échanges"
-msgstr "Ver as trocas dele"
-
 msgid "Voix"
 msgstr "Voz"
 
@@ -1285,8 +1369,8 @@ msgstr "Verificando o arquivo, só mais um instante"
 msgid "Vérifier"
 msgstr "Verificar"
 
-msgid "Widgets de la page de repos"
-msgstr "Widgets da página inicial"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
 
 msgid "ajouté par toi"
 msgstr "adicionada por você"
@@ -1371,11 +1455,6 @@ msgid_plural "{n} erreurs sur {total} messages"
 msgstr[0] "{n} erro em {total} mensagens"
 msgstr[1] "{n} erros em {total} mensagens"
 
-msgid "{n} outil offert à l’assistant"
-msgid_plural "{n} outils offerts à l’assistant"
-msgstr[0] "{n} ferramenta oferecida ao assistente"
-msgstr[1] "{n} ferramentas oferecidas ao assistente"
-
 msgid "{n} périphérique PCI ou USB"
 msgid_plural "{n} périphériques PCI et USB"
 msgstr[0] "{n} dispositivo PCI ou USB"
@@ -1385,11 +1464,6 @@ msgid "{n} service"
 msgid_plural "{n} services"
 msgstr[0] "{n} serviço"
 msgstr[1] "{n} serviços"
-
-msgid "{n} sorte de notification"
-msgid_plural "{n} sortes de notifications"
-msgstr[0] "{n} tipo de notificação"
-msgstr[1] "{n} tipos de notificações"
 
 msgid "{n} échange affiché sur {total}"
 msgid_plural "{n} échanges affichés sur {total}"
@@ -1410,14 +1484,17 @@ msgstr "{spent} usados. Só este módulo lê estes dados."
 msgid "{used} Mo sur {total} Mo"
 msgstr "{used} MB de {total} MB"
 
-msgid "{used} pris sur {limit}."
-msgstr "{used} ocupados de {limit}."
+msgid "{used} sur {limit}"
+msgstr "{used} de {limit}"
 
 msgid "À"
 msgstr "Às"
 
 msgid "À autoriser"
 msgstr "A autorizar"
+
+msgid "À choisir sur l’écran de l’appareil, au même endroit du menu."
+msgstr "Escolha na tela do dispositivo, no mesmo lugar do menu."
 
 msgid "À enregistrer"
 msgstr "A salvar"
@@ -1443,11 +1520,20 @@ msgstr "Ouvindo…"
 msgid "Écoute interrompue"
 msgstr "Escuta interrompida"
 
-msgid "Écran"
-msgstr "Tela"
+msgid "Écouter de nouveau"
+msgstr "Ouvir de novo"
+
+msgid "Écouter le mot de réveil"
+msgstr "Ouvir a palavra de ativação"
+
+msgid "Écrire un module"
+msgstr "Escrever um módulo"
 
 msgid "Écris d’abord le texte à afficher."
 msgstr "Escreva primeiro o texto a exibir."
+
+msgid "Équilibre"
+msgstr "Equilíbrio"
 
 msgid "État"
 msgstr "Estado"
@@ -1460,6 +1546,9 @@ msgstr "Desligar o dispositivo? Para ligá-lo de novo, pressione o botão dele. 
 
 msgid "Éteindre l’écran"
 msgstr "Desligar a tela"
+
+msgid "Éteint, le micro ne s’ouvre qu’avec le bouton. Aussi sur l’écran, à côté du visage."
+msgstr "Desligado, o microfone só abre com o botão. Também na tela, ao lado do rosto."
 
 msgid "Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."
 msgstr "Desligados no início: esses serviços ficam sabendo o que você ouve. Nada vem do microfone."

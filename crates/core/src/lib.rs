@@ -23,6 +23,7 @@ mod event;
 pub mod icon;
 pub mod journal;
 pub mod media;
+pub mod menu;
 pub mod page;
 pub mod provider;
 pub mod reach;

@@ -285,6 +285,8 @@ fn elapsed(left: u64, length: u64) -> f32 {
 fn open(window: &MainWindow, section: Section) {
     let state = window.global::<State>();
     state.set_shade(false);
+    // Sur un petit écran, la page passe devant le menu.
+    state.set_menu_open(false);
     state.set_section(section);
     window.global::<Logic>().invoke_opened(section);
     state.set_page(Page::Settings);

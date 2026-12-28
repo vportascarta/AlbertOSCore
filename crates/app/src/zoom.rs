@@ -8,7 +8,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use albertos_ui::{Logic, MainWindow, State};
+use albertos_ui::{Logic, MainWindow, Page, State};
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, Timer, Window};
 
@@ -44,10 +44,21 @@ pub fn largest(width: f32, height: f32) -> u16 {
     percent / STEP * STEP
 }
 
+/// Taille des réglages quand elle suit l'écran : on les lit de près, le doigt dessus, et ils
+/// ont besoin de place. Ils grandissent donc deux fois moins que la page de repos.
+#[must_use]
+pub fn settings(width: f32, height: f32) -> f32 {
+    1.0 + (zoom(width, height) - 1.0) / 2.0
+}
+
 /// Échelle de `chosen`, en pour cent, ou celle de l'écran s'il vaut 0.
-fn scale(chosen: u16, width: f32, height: f32) -> f32 {
+fn scale(chosen: u16, width: f32, height: f32, near: bool) -> f32 {
     if chosen == 0 {
-        zoom(width, height)
+        if near {
+            settings(width, height)
+        } else {
+            zoom(width, height)
+        }
     } else {
         f32::from(chosen.clamp(100, largest(width, height))) / 100.0
     }
@@ -71,16 +82,42 @@ pub fn choose(window: &MainWindow, percent: u16) {
     });
 }
 
+thread_local! {
+    /// Taille choisie pour les réglages, en pour cent ; 0 suit l'écran.
+    static SETTINGS: Cell<u16> = const { Cell::new(0) };
+}
+
+/// Suit la taille choisie pour les réglages.
+pub fn choose_settings(window: &MainWindow, percent: u16) {
+    if SETTINGS.replace(percent) == percent {
+        return;
+    }
+    let weak = window.as_weak();
+    Timer::single_shot(Duration::ZERO, move || {
+        if let Some(window) = weak.upgrade() {
+            window.global::<Logic>().invoke_resized();
+        }
+    });
+}
+
 /// Ajuste l'échelle de `window` au démarrage, puis à chaque changement de taille.
 pub fn connect(window: &MainWindow) {
     let (weak, zoom) = (window.as_weak(), Zoom::default());
     let fit = Rc::new(move || {
         if let Some(window) = weak.upgrade() {
             let state = window.global::<State>();
-            let chosen = u16::try_from(state.get_scale()).unwrap_or(0);
-            if let Some((largest, applied)) = zoom.fit(window.window(), chosen) {
+            let near = state.get_page() == Page::Settings;
+            let chosen = if near {
+                SETTINGS.get()
+            } else {
+                u16::try_from(state.get_scale()).unwrap_or(0)
+            };
+            if let Some((largest, applied)) = zoom.fit(window.window(), chosen, near) {
                 state.set_scale_largest(largest.into());
-                state.set_scale_applied(applied);
+                // Le curseur de la page de repos part de sa propre taille.
+                if !near {
+                    state.set_scale_applied(applied);
+                }
             }
         }
     });
@@ -104,10 +141,11 @@ pub struct Zoom {
 
 impl Zoom {
     /// Ajuste l'échelle de `window` si sa taille, ou celle qui est `chosen`, a changé.
+    /// `near` est vrai pour les réglages, qui se lisent de près.
     ///
     /// Rend la plus grande taille possible et celle qui vaut maintenant, en pour cent ;
     /// rien tant que la fenêtre n'a pas de taille.
-    pub fn fit(&self, window: &Window, chosen: u16) -> Option<(u16, f32)> {
+    pub fn fit(&self, window: &Window, chosen: u16, near: bool) -> Option<(u16, f32)> {
         let current = window.scale_factor();
         if (current - self.applied.get()).abs() > f32::EPSILON {
             self.system.set(current);
@@ -118,7 +156,7 @@ impl Zoom {
         if size.width < 1.0 || size.height < 1.0 {
             return None;
         }
-        let own = scale(chosen, size.width, size.height);
+        let own = scale(chosen, size.width, size.height, near);
         let largest = largest(size.width, size.height);
         let scale = system * own;
         self.applied.set(scale);
@@ -150,9 +188,22 @@ mod tests {
             assert_eq!(largest(width, height), expected, "{width} × {height}");
         }
         for (chosen, expected) in [(0, 1.5), (100, 1.0), (125, 1.25), (50, 1.0), (900, 2.0)] {
-            let found = scale(chosen, 1920.0, 1080.0);
+            let found = scale(chosen, 1920.0, 1080.0, false);
             assert!((found - expected).abs() < 0.001, "{chosen} : {found}");
         }
+    }
+
+    #[test]
+    fn les_reglages_grandissent_moins() {
+        for (width, height, expected) in [
+            (800.0, 480.0, 1.0),
+            (1920.0, 1080.0, 1.25),
+            (3840.0, 2160.0, 1.5),
+        ] {
+            let found = scale(0, width, height, true);
+            assert!((found - expected).abs() < 0.001, "{width} : {found}");
+        }
+        assert!((scale(110, 1920.0, 1080.0, true) - 1.1).abs() < 0.001);
     }
 
     #[test]

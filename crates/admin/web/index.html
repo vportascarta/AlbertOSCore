@@ -15,35 +15,26 @@
   <wa-card>
     <form class="wa-stack">
       <h1 class="wa-heading-l">AlbertOS</h1>
-      <wa-input id="code" label="Code d’accès" hint="Sur l’écran d’AlbertOS, touche « Réglages », puis « À propos »." autocomplete="one-time-code" autocapitalize="characters" required></wa-input>
+      <wa-input id="code" label="Code d’accès" hint="Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »." autocomplete="one-time-code" autocapitalize="characters" required></wa-input>
       <p id="login-error" class="error" role="alert"></p>
       <wa-button type="submit" variant="brand">Entrer</wa-button>
     </form>
   </wa-card>
 </main>
 
-<wa-page id="shell" mobile-breakpoint="800" hidden>
-  <header slot="header" class="wa-split">
+<div id="shell" class="shell" hidden>
+  <a class="skip" href="#page">Aller au contenu</a>
+  <nav class="menu" aria-label="Réglages">
     <span class="brand"><span class="orb" aria-hidden="true"></span>AlbertOS</span>
-    <wa-button data-toggle-nav appearance="plain"><wa-icon name="bars" label="Ouvrir le menu"></wa-icon></wa-button>
-  </header>
-  <nav slot="navigation" class="menu" aria-label="Administration">
-    <span class="brand"><span class="orb" aria-hidden="true"></span>AlbertOS</span>
-    <h2 class="menu-title">Suivre</h2>
-    <a href="#/conversations" data-drawer="close"><wa-icon name="comments"></wa-icon>Conversations</a>
-    <a href="#/rappels" data-drawer="close"><wa-icon name="rotate-right"></wa-icon>Rappels et tâches</a>
-    <a href="#/journal" data-drawer="close"><wa-icon name="list-ul"></wa-icon>Journal</a>
-    <a href="#/materiel" data-drawer="close"><wa-icon name="cubes"></wa-icon>Matériel</a>
-    <h2 class="menu-title">Régler</h2>
-    <a href="#/assistant" data-drawer="close"><wa-icon name="brain"></wa-icon>Assistant</a>
-    <a href="#/voix" data-drawer="close"><wa-icon name="microphone"></wa-icon>Voix</a>
-    <a href="#/modules" data-drawer="close"><wa-icon name="puzzle-piece"></wa-icon>Modules</a>
-    <a href="#/ecran" data-drawer="close"><wa-icon name="desktop"></wa-icon>Écran</a>
-    <a href="#/appareil" data-drawer="close"><wa-icon name="wrench"></wa-icon><span id="device-name">Appareil</span></a>
+    <label class="search">
+      <wa-icon name="magnifying-glass"></wa-icon>
+      <input id="search" type="search" placeholder="Chercher un réglage" aria-label="Chercher un réglage" autocomplete="off">
+    </label>
+    <div id="menu" class="sections"></div>
     <wa-button id="logout" appearance="plain" size="s"><wa-icon slot="start" name="lock"></wa-icon>Se déconnecter</wa-button>
   </nav>
   <main id="page" tabindex="-1"></main>
-</wa-page>
+</div>
 
 <div id="save" class="save" hidden>
   <span>Modifications non enregistrées</span>

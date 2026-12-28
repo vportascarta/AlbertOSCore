@@ -129,7 +129,7 @@ pub fn announce(reminders: &Reminders, change: &Change) {
             *id,
             tr!("{name} n’a pas pu être installé", name),
             tr!(
-                "{message}. Touche-le dans Réglages > Voix pour reprendre.",
+                "{message}. Touche-le dans Réglages > Voix et réveil pour reprendre.",
                 message
             ),
         ),

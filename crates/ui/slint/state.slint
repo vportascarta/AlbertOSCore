@@ -42,7 +42,39 @@ export struct MediaSource { id: string, title: string, glyph: IconGlyph }
 export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, removable: bool, glyph: IconGlyph }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
-export enum Section { widgets, talk, notices, sound, voice, themes, screen, language, network, bluetooth, time, modules, update, about }
+// Une page de réglages. Le menu lui-même vient d'`albertos-core`, comme celui de
+// l'administration : voir `app/src/menu.rs`.
+export enum Section { model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, store, notices, tasks, talks, journal, time, network, update, access, hardware, about }
+export struct MenuPage { section: Section, title: string, glyph: IconGlyph }
+export struct MenuGroup { id: string, title: string, glyph: IconGlyph, pages: [MenuPage] }
+
+// Ce qu'une ligne décrite par le programme permet de faire.
+export enum FormKind { text, secret, choice, toggle, value, state, open, button, progress, note }
+export enum FormTone { neutral, good, warning, danger }
+export struct FormRow {
+    kind: FormKind,
+    label: string,
+    hint: string,
+    // Texte saisi, valeur montrée, état, ou nom du bouton.
+    value: string,
+    placeholder: string,
+    options: [string],
+    current: int,
+    // Interrupteur allumé, secret enregistré, ou bouton principal.
+    on: bool,
+    danger: bool,
+    busy: bool,
+    // Second bouton, à gauche du premier ; vide, il n'y en a pas.
+    also: string,
+    // Question posée avant d'agir ; vide, le bouton agit tout de suite.
+    confirm: string,
+    // Part faite, entre 0 et 1.
+    part: float,
+    tone: FormTone,
+}
+export struct FormGroup { title: string, about: string, advanced: bool, rows: [FormRow] }
+// Un module installé, dans la liste à côté de sa page.
+export struct ModulePick { id: string, name: string, about: string, status: string, tone: FormTone }
 export enum WelcomeStep { language, name, code, wifi, sound, finish }
 export enum RestMode { off, schedule, always }
 
@@ -133,28 +165,6 @@ export struct ThemeChoice { id: string, name: string, canvas: color, surface: co
 export struct Fact { label: string, value: string }
 export struct FactGroup { title: string, facts: [Fact] }
 
-// Un module installé. Les listes sont des lignes prêtes à afficher.
-export struct ModuleRow {
-    id: string,
-    // Son identifiant dans le magasin.
-    store: string,
-    // Empreinte du fichier montré : l'accord ne vaut que pour lui.
-    digest: string,
-    name: string,
-    about: string,
-    contract: string,
-    supported: bool,
-    error: string,
-    // Version plus récente au magasin, et ce qu'elle change ; vide sinon.
-    next: string,
-    notes: string,
-    // Vrai si AlbertOS a signé cette version plus récente.
-    signed: bool,
-    // Ce que demande une version qui attend un accord ; vide sinon.
-    asks: string,
-    busy: bool,
-}
-
 export enum UpdateStep { unavailable, idle, checking, latest, available, downloading, installing, ready, failed }
 export struct UpdateInfo {
     step: UpdateStep,
@@ -174,6 +184,24 @@ export struct UpdateInfo {
 export global State {
     in-out property <Page> page;
     in-out property <Section> section;
+    // Le menu, puis ce qui répond à une recherche. Nom de la page ouverte et de sa section.
+    in property <[MenuGroup]> menu;
+    in property <[MenuPage]> menu-found;
+    in-out property <string> menu-query;
+    in property <string> section-title;
+    in property <string> section-group;
+    // Sur un petit écran, le menu prend toute la place : vrai quand il est montré.
+    in-out property <bool> menu-open;
+    // Section dépliée dans le menu de gauche.
+    in-out property <string> menu-unfolded;
+    // Page décrite par le programme. `form-advanced` : noms des groupes repliés.
+    in property <[FormGroup]> form;
+    in property <string> form-advanced;
+    in property <string> form-message;
+    // Ce qui est ouvert dans la page, comme un module ; vide, la page elle-même.
+    in property <string> form-inside;
+    in property <[ModulePick]> modules;
+    in property <int> module-current: -1;
     // Vrai dans l'image complète : le système se règle aussi d'ici. Faux pour le programme
     // lancé sur un ordinateur.
     in property <bool> os;
@@ -376,13 +404,6 @@ export global State {
     // Année, mois, jour, heure et minute, prêts à afficher.
     in property <[string]> clock-parts;
     in property <UpdateInfo> update;
-    in property <[ModuleRow]> modules;
-    in property <string> module-contract;
-    in property <bool> modules-searching;
-    // Vrai si l'adresse du magasin est connue.
-    in property <bool> modules-configured;
-    in property <string> modules-message;
-    in property <bool> modules-nightly;
 }
 
 export global Logic {
@@ -475,6 +496,14 @@ export global Logic {
 
     // Paramètres.
     callback opened(section: Section);
+    callback search-settings(text: string);
+    // Ligne touchée d'une page décrite par le programme : son groupe, son rang, le texte
+    // saisi, puis le rang du choix, ou 1 pour oui. Un second bouton rend 2, un
+    // secret effacé -1.
+    callback form(group: int, row: int, text: string, value: int);
+    callback open-module(index: int);
+    // Ferme ce qui est ouvert dans la page.
+    callback leave-form();
     callback show-group(module: string, shown: bool);
     callback show-widget(module: string, key: string, shown: bool);
     // Montre un widget sur la page `board`.
@@ -489,10 +518,6 @@ export global Logic {
     callback reduce-motion(on: bool);
     callback check-update();
     callback install-update();
-    callback check-modules();
-    callback nightly-modules(on: bool);
-    callback update-module(store: string);
-    callback accept-module(id: string, digest: string);
     callback restart();
     callback shut-down();
     callback factory-reset();

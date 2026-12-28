@@ -7,7 +7,9 @@ use std::time::Duration;
 use albertos_core::Error;
 use albertos_core::config::Secret;
 use albertos_core::database::Search;
+use albertos_core::icon;
 use albertos_core::journal::Journal;
+use albertos_core::menu::MENU;
 use albertos_core::reminder::Action;
 use albertos_host::Gesture;
 use albertos_i18n::{Language, tr};
@@ -72,9 +74,9 @@ const FILES: [(&str, &str, &str); 14] = [
         include_str!("../web/conversations.js"),
     ),
     (
-        "/reminders.js",
+        "/tasks.js",
         "text/javascript",
-        include_str!("../web/reminders.js"),
+        include_str!("../web/tasks.js"),
     ),
     (
         "/hardware.js",
@@ -183,6 +185,7 @@ pub async fn serve(
     });
     let private = Router::new()
         .route("/api/logout", post(logout))
+        .route("/api/menu", get(menu))
         .route("/api/config", get(read).put(write))
         .route("/api/device", get(read_device))
         .route("/api/device/{request}", post(ask))
@@ -249,6 +252,31 @@ async fn texts(State(admin): Shared) -> impl IntoResponse {
     );
     let kind = "text/javascript; charset=utf-8";
     ([(header::CONTENT_TYPE, kind)], script)
+}
+
+/// Menu des réglages, avec le dessin de ses icônes : le même qu'à l'écran.
+async fn menu() -> Json<Value> {
+    let drawn = |name: &str| {
+        icon::find(name).map(|icon| json!({ "stroke": icon.stroke, "fill": icon.fill }))
+    };
+    let sections = MENU.iter().map(|section| {
+        let pages = section.pages.iter().map(|page| {
+            json!({
+                "id": page.id,
+                "title": page.title(),
+                "words": page.words(),
+                "system": page.system,
+                "icon": drawn(page.icon),
+            })
+        });
+        json!({
+            "id": section.id,
+            "title": section.title(),
+            "icon": drawn(section.icon),
+            "pages": pages.collect::<Vec<_>>(),
+        })
+    });
+    Json(sections.collect())
 }
 
 async fn harden(request: Request, next: Next) -> Response {

@@ -53,7 +53,7 @@ export function translate(root) {
     const node = walker.currentNode, text = node.data.trim();
     if (text) node.data = node.data.replace(text, () => t(text));
   }
-  for (const name of ["label", "hint", "aria-label"]) {
+  for (const name of ["label", "hint", "aria-label", "placeholder"]) {
     for (const element of root.querySelectorAll(`[${name}]`)) element.setAttribute(name, t(element.getAttribute(name)));
   }
 }
@@ -164,10 +164,42 @@ export function save(name, text, type) {
   URL.revokeObjectURL(link.href);
 }
 
-/** Titre de page, avec ses actions. */
-export const heading = (title, about, ...actions) => h("header", { class: "wa-stack wa-gap-xs" },
-  h("div", { class: "wa-split" }, h("h1", { class: "wa-heading-xl" }, title), h("div", { class: "wa-cluster wa-gap-s" }, ...actions)),
-  about && h("p", { class: "about" }, about));
+/** Dessin d'une icône du menu, le même que sur l'écran de l'appareil. */
+export function drawing(icon) {
+  const image = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  image.setAttribute("viewBox", "0 0 24 24");
+  image.setAttribute("aria-hidden", "true");
+  image.setAttribute("class", "drawing");
+  for (const kind of ["stroke", "fill"]) {
+    if (!icon?.[kind]) continue;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", icon[kind]);
+    path.setAttribute("class", kind);
+    image.append(path);
+  }
+  return image;
+}
+
+/** Une ligne : ce qu'elle règle à gauche, avec une explication, et de quoi agir à droite. */
+export const line = (label, hint, ...end) => h("div", { class: "line" },
+  h("div", { class: "line-text" }, h("div", { class: "line-label" }, label), hint && h("div", { class: "about" }, hint)),
+  end.flat().filter(Boolean).length > 0 && h("div", { class: "line-end" }, ...end));
+
+/** Des lignes qui se redessinent ensemble, à l'intérieur d'un groupe. */
+export const rows = (...children) => h("div", { class: "rows" }, ...children);
+
+/** Un groupe : son nom, une explication, puis ses lignes sur une même surface. */
+export const group = (title, about, ...children) => h("section", { class: "group" },
+  h("div", { class: "group-title" }, h("h2", {}, title), about && h("p", { class: "about" }, about)),
+  h("div", { class: "sheet" }, ...children));
+
+/** Groupes peu utiles au quotidien, repliés sous « Avancé ». */
+export const advanced = (...groups) => h("details", { class: "advanced" },
+  h("summary", {}, h("span", {}, t("Avancé")), h("span", { class: "about" }, groups.map((box) => box.querySelector("h2").textContent).join(", "))),
+  h("div", { class: "groups" }, ...groups));
+
+/** Une page vide : ce qu'elle montrera, et comment la remplir. */
+export const empty = (name, title, about, ...actions) => h("div", { class: "empty" }, icon(name), h("h2", { class: "wa-heading-m" }, title), h("p", {}, about), ...actions);
 
 /** Répète `work` tant que la page est ouverte et visible ; rend de quoi arrêter. */
 export function every(ms, work) {

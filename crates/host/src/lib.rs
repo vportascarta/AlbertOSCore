@@ -27,7 +27,9 @@ pub use contract::{Contract, Support};
 #[doc(inline)]
 pub use instance::Limits;
 #[doc(inline)]
-pub use manifest::{Access, Choice, Field, FieldKind, List, Manifest, Setting, SettingKind, Topic};
+pub use manifest::{
+    Access, Choice, Field, FieldKind, List, Manifest, Setting, SettingKind, Tool, Topic,
+};
 pub use modules::{Edited, Gesture};
 #[doc(inline)]
 pub use modules::{Installed, Modules, State, Status, digest, host_of};

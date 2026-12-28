@@ -1,182 +1,39 @@
-import { ButtonIntent, ChoiceLabelPosition, ControlSize, ControlWidth, IconGlyph, KitButton, KitIcon, KitIconButton, KitProgress, KitScrollArea, KitSpinner, KitSwitch, KitThemeContext } from "@kit";
-import { Reach } from "reach.slint";
+import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitIconButton, KitProgress, KitScrollArea, KitSpinner, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
-import { Stepper, ZonePicker } from "clock.slint";
-import { WifiPicker } from "wifi.slint";
 import { BluetoothPicker } from "bluetooth.slint";
-import { Dropdown } from "dropdown.slint";
-import { EntryField } from "entry.slint";
+import { Stepper, ZonePicker } from "clock.slint";
 import { TintSlider } from "controls.slint";
 import { SizePicker } from "display.slint";
-import { SoundPicker } from "sound.slint";
+import { Dropdown } from "dropdown.slint";
+import { EntryField } from "entry.slint";
 import { Look } from "look.slint";
-import { Board, Channel, FactGroup, FollowUp, LocalModel, Logic, ModuleRow, Page, RestMode, Section, State, ThemeChoice, UpdateStep, WidgetChoice } from "state.slint";
-
-component Title inherits Text {
-    color: KitThemeContext.current.text-primary;
-    font-size: 24px;
-    font-weight: 600;
-    wrap: word-wrap;
-}
-
-component Note inherits Text {
-    color: KitThemeContext.current.text-secondary;
-    font-size: 15px;
-    wrap: word-wrap;
-}
-
-// Groupe de lignes sur une même surface, séparé des autres par l'espace.
-component Group inherits VerticalLayout {
-    in property <string> title;
-    spacing: 8px;
-    if root.title != "": Text {
-        text: root.title;
-        color: KitThemeContext.current.accent-ink;
-        font-size: 15px;
-        font-weight: 600;
-    }
-    Rectangle {
-        background: KitThemeContext.current.surface;
-        border-radius: 16px;
-        border-width: 1px;
-        border-color: KitThemeContext.current.border-subtle;
-        VerticalLayout {
-            padding: Look.margin;
-            spacing: 12px;
-            @children
-        }
-    }
-}
-
-// Libellé d'abord, interrupteur au bord : la ligne entière se touche. La zone claire
-// garde une marge avec le bloc, et le texte une marge avec elle.
-component SettingSwitch inherits KitSwitch {
-    control-size: ControlSize.comfortable;
-    control-width: ControlWidth.fill;
-    label-position: ChoiceLabelPosition.start;
-    padding-inline: 14px;
-}
-
-component ChoiceRow inherits Rectangle {
-    in property <string> label;
-    in property <bool> current;
-    callback chosen();
-    min-height: 48px;
-    border-radius: 12px;
-    background: touch.pressed ? KitThemeContext.current.pressed : root.current ? KitThemeContext.current.accent-subtle : transparent;
-    accessible-role: radio-button;
-    accessible-label: root.label;
-    accessible-checked: root.current;
-    accessible-action-default => { root.chosen(); }
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 12px;
-        Text { text: root.label; color: KitThemeContext.current.text-primary; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
-        if root.current: VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.check(); ink: KitThemeContext.current.accent-ink; } }
-    }
-    Reach { border-radius: 12px; pressed => { touch.clicked(); } }
-    touch := TouchArea { clicked => { root.chosen(); } }
-}
-
-component NavItem inherits Rectangle {
-    in property <Section> section;
-    in property <IconGlyph> glyph;
-    in property <string> title;
-    in property <string> about;
-    private property <bool> current: State.section == root.section;
-
-    min-height: Look.compact ? 54px : 60px;
-    border-radius: 14px;
-    background: root.current ? KitThemeContext.current.accent-subtle
-        : touch.pressed ? KitThemeContext.current.pressed : transparent;
-    accessible-role: tab;
-    accessible-label: root.title;
-    accessible-item-selected: root.current;
-    accessible-action-default => { touch.clicked(); }
-
-    HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 10px;
-        spacing: 14px;
-        VerticalLayout {
-            alignment: center;
-            KitIcon {
-                control-size: ControlSize.comfortable;
-                glyph: root.glyph;
-                ink: root.current ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
-            }
-        }
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 1;
-            Text {
-                text: root.title;
-                color: KitThemeContext.current.text-primary;
-                font-size: 17px;
-                font-weight: root.current ? 600 : 500;
-            }
-            Text {
-                text: root.about;
-                color: KitThemeContext.current.text-secondary;
-                font-size: 14px;
-                overflow: elide;
-            }
-        }
-    }
-    focus := FocusScope {
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == Key.Space { touch.clicked(); return accept; }
-            reject
-        }
-    }
-    if focus.has-focus: Rectangle {
-        border-width: 2px;
-        border-color: KitThemeContext.current.focus.color;
-        border-radius: root.border-radius;
-    }
-    touch := TouchArea {
-        clicked => { State.section = root.section; Logic.opened(root.section); }
-    }
-}
+import { Reach } from "reach.slint";
+import { Advanced, FormPage, Full, Group, Line, Note, Pick, SettingSwitch } from "rows.slint";
+import { SoundStatus, SpeakerTest, VolumeSlider } from "sound.slint";
+import { WifiPicker } from "wifi.slint";
+import { Board, Channel, FactGroup, FollowUp, LocalModel, Logic, MenuPage, Page, RestMode, Section, SoundLevel, SoundPort, State, ThemeChoice, UpdateStep, WidgetChoice } from "state.slint";
 
 component Facts inherits VerticalLayout {
     in property <[FactGroup]> groups;
-    spacing: 20px;
+    spacing: 28px;
     for group in root.groups: Group {
         title: group.title;
-        for fact in group.facts: HorizontalLayout {
-            spacing: 16px;
-            Text {
-                text: fact.label;
-                color: KitThemeContext.current.text-secondary;
-                font-size: 16px;
-                horizontal-stretch: 1;
-                preferred-width: 0px;
-                wrap: word-wrap;
-            }
-            Text {
-                text: fact.value;
-                color: KitThemeContext.current.text-primary;
-                font-size: 16px;
-                horizontal-stretch: 2;
-                preferred-width: 0px;
-                horizontal-alignment: right;
-                // Un identifiant long, comme une adresse IPv6, peut se couper partout.
-                wrap: char-wrap;
-            }
+        for fact in group.facts: Line {
+            label: fact.label;
+            field: fact.value.character-count > 24;
+            // Un identifiant long, comme une adresse IPv6, peut se couper partout.
+            Text { text: fact.value; color: KitThemeContext.current.text-secondary; font-size: 16px; horizontal-alignment: right; wrap: char-wrap; }
         }
     }
 }
 
 // Une page : son icône, son nom, sa place. L'effacer rend ses widgets à la première.
-component BoardRow inherits VerticalLayout {
+component BoardRow inherits Full {
     in property <Board> board;
     in property <int> index;
     private property <bool> choosing;
     private property <string> title: root.board.name == "" ? @tr("Page {}", root.index + 1) : root.board.name;
-    spacing: 8px;
     HorizontalLayout {
         spacing: 8px;
         KitIconButton {
@@ -242,50 +99,31 @@ component WidgetRow inherits VerticalLayout {
         label: root.widget.title;
         activated => { Logic.show-widget(root.module, root.widget.key, !root.widget.shown); }
     }
-    if State.boards.length >= 2: Dropdown {
+    if State.boards.length >= 2: Line {
         label: root.widget.title;
-        options: State.widget-places;
-        current: root.widget.shown ? root.widget.board + 1 : 0;
-        chosen(index) => {
-            if index == 0 { Logic.show-widget(root.module, root.widget.key, false); }
-            else { Logic.place-widget(root.module, root.widget.key, index - 1); }
+        field: true;
+        Dropdown {
+            name: root.widget.title;
+            options: State.widget-places;
+            current: root.widget.shown ? root.widget.board + 1 : 0;
+            chosen(index) => {
+                if index == 0 { Logic.show-widget(root.module, root.widget.key, false); }
+                else { Logic.place-widget(root.module, root.widget.key, index - 1); }
+            }
         }
     }
 }
 
 component WidgetsPage inherits VerticalLayout {
-    spacing: 20px;
-    Note {
-        text: State.boards.length < 2 ? @tr("Choisis ce qui s’affiche sur la page de repos. Un widget non affiché reste disponible dans les conversations.")
-            : @tr("Choisis la page de chaque widget. Un widget non affiché reste disponible dans les conversations.");
-    }
-    if State.widget-groups.length == 0: Group {
-        Note { text: @tr("Aucun module n’affiche de widget pour l’instant. Autorise un module dans la page d’administration."); }
-    }
-    if State.widget-groups.length > 0: VerticalLayout {
-        spacing: 8px;
-        HorizontalLayout {
-            alignment: start;
-            KitButton {
-                control-size: ControlSize.comfortable;
-                intent: ButtonIntent.primary;
-                leading-icon: LucideIcons.grip-vertical();
-                text: @tr("Déplacer les widgets");
-                activated => { Logic.edit-home(true); }
-            }
-        }
-        Note { text: @tr("Ouvre la page de repos : glisse chaque widget à sa place, puis touche « Terminé »."); }
-    }
+    spacing: 28px;
     Group {
         title: @tr("Pages");
-        Note {
-            text: State.rotation == 0 || State.boards.length < 2
-                ? @tr("Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme.")
-                : @tr("Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». Elles défilent après une minute sans toucher l’écran ; une page vide est sautée.");
-        }
+        about: State.rotation == 0 || State.boards.length < 2
+            ? @tr("Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». La première revient après une minute de calme.")
+            : @tr("Glisse d’un doigt pour passer de l’une à l’autre, ou demande : « montre la page Énergie ». Elles défilent après une minute sans toucher l’écran ; une page vide est sautée.");
         for board[index] in State.boards: BoardRow { board: board; index: index; }
-        if State.boards.length < State.most-boards: HorizontalLayout {
-            alignment: start;
+        if State.boards.length < State.most-boards: Line {
+            label: @tr("Une page de plus");
             KitButton {
                 control-size: ControlSize.comfortable;
                 intent: ButtonIntent.secondary;
@@ -294,12 +132,31 @@ component WidgetsPage inherits VerticalLayout {
                 activated => { Logic.add-board(); }
             }
         }
-        if State.boards.length >= 2: Dropdown {
+        if State.boards.length >= 2: Line {
             label: @tr("Faire défiler les pages");
-            options: [@tr("Jamais"), @tr("Toutes les 10 secondes"), @tr("Toutes les 30 secondes"), @tr("Toutes les minutes"), @tr("Toutes les 5 minutes")];
-            current: State.rotation;
-            chosen(index) => { Logic.choose-rotation(index); }
+            field: true;
+            Dropdown {
+                name: @tr("Faire défiler les pages");
+                options: [@tr("Jamais"), @tr("Toutes les 10 secondes"), @tr("Toutes les 30 secondes"), @tr("Toutes les minutes"), @tr("Toutes les 5 minutes")];
+                current: State.rotation;
+                chosen(index) => { Logic.choose-rotation(index); }
+            }
         }
+        if State.widget-groups.length > 0: Line {
+            label: @tr("Disposition");
+            hint: @tr("Glisse chaque widget à sa place, puis touche « Terminé ».");
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.primary;
+                leading-icon: LucideIcons.grip-vertical();
+                text: @tr("Déplacer les widgets");
+                activated => { Logic.edit-home(true); }
+            }
+        }
+    }
+    if State.widget-groups.length == 0: Group {
+        title: @tr("Widgets");
+        Full { Note { text: @tr("Aucun module n’affiche de widget pour l’instant. Autorise un module dans Modules."); } }
     }
     for group in State.widget-groups: Group {
         title: group.source;
@@ -308,9 +165,9 @@ component WidgetsPage inherits VerticalLayout {
             label: @tr("Afficher ce module");
             activated => { Logic.show-group(group.module, !group.shown); }
         }
-        if group.widgets.length > 1: Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
         for widget in group.widgets: WidgetRow { module: group.module; widget: widget; }
     }
+    if State.widget-groups.length > 0: Note { text: @tr("Un widget non affiché reste disponible dans les conversations."); }
 }
 
 // Aperçu fidèle : le fond, une carte et la couleur principale du thème.
@@ -349,18 +206,22 @@ component ThemeCard inherits Rectangle {
 component ThemesPage inherits VerticalLayout {
     in property <length> available;
     private property <int> per-row: root.available >= 640px ? 3 : 2;
-    spacing: 20px;
-    for row in ceil(State.themes.length / root.per-row): HorizontalLayout {
+    spacing: 28px;
+    VerticalLayout {
         spacing: 12px;
-        for place in root.per-row: Rectangle {
-            height: 124px;
-            private property <int> index: row * root.per-row + place;
-            horizontal-stretch: 1;
-            preferred-width: 0px;
-            if self.index < State.themes.length: ThemeCard { theme: State.themes[parent.index]; }
+        for row in ceil(State.themes.length / root.per-row): HorizontalLayout {
+            spacing: 12px;
+            for place in root.per-row: Rectangle {
+                height: 124px;
+                private property <int> index: row * root.per-row + place;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                if self.index < State.themes.length: ThemeCard { theme: State.themes[parent.index]; }
+            }
         }
     }
     Group {
+        title: @tr("Mouvement");
         SettingSwitch {
             checked: Look.reduce-motion;
             label: @tr("Réduire les animations");
@@ -371,67 +232,170 @@ component ThemesPage inherits VerticalLayout {
 }
 
 component ScreenPage inherits VerticalLayout {
-    spacing: 20px;
+    spacing: 28px;
     if State.brightness >= 0: Group {
         title: @tr("Luminosité");
-        // Jamais noir : il faut encore voir le curseur pour la remonter.
-        TintSlider {
-            item: { label: @tr("Luminosité de l’écran"), value: max(State.brightness, 10), minimum: 10, maximum: 100, step: 5, unit: "%" };
-            chosen(value) => { Logic.choose-brightness(value); }
+        Line {
+            label: @tr("Luminosité de l’écran");
+            field: true;
+            // Jamais noir : il faut encore voir le curseur pour la remonter.
+            TintSlider {
+                name: @tr("Luminosité de l’écran");
+                item: { value: max(State.brightness, 10), minimum: 10, maximum: 100, step: 5, unit: "%" };
+                chosen(value) => { Logic.choose-brightness(value); }
+            }
         }
     }
     if State.os && State.brightness < 0: Group {
         title: @tr("Luminosité");
-        Note { text: @tr("Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."); }
+        Full { Note { text: @tr("Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis reviens sur cette page."); } }
     }
     if State.scale-largest > 100: Group {
-        title: @tr("Taille");
-        SizePicker { }
-        Note { text: @tr("Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."); }
+        title: @tr("Page de repos et conversations");
+        about: @tr("Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition.");
+        Full { SizePicker { } }
     }
+    if State.scale-largest > 100: FormPage { }
     if State.scale-largest <= 100: Group {
-        Note { text: @tr("Cet écran est trop petit pour une autre taille d’affichage."); }
+        title: @tr("Taille");
+        Full { Note { text: @tr("Cet écran est trop petit pour une autre taille d’affichage."); } }
     }
 }
 
 component LanguagePage inherits VerticalLayout {
-    spacing: 20px;
-    Note { text: @tr("Albert écoute, répond et écrit dans cette langue. La voix, elle, se choisit dans la page d’administration."); }
+    spacing: 28px;
     Group {
-        Dropdown {
-            label: @tr("Langue");
-            options: State.languages;
-            current: State.language-index;
-            chosen(index) => { Logic.choose-language(index); }
+        title: @tr("Langue");
+        about: @tr("Albert écoute, répond et écrit dans cette langue. Sa voix la suit.");
+        for name[index] in State.languages: Pick {
+            label: name;
+            current: State.language-index == index;
+            chosen => { Logic.choose-language(index); }
         }
     }
 }
 
 component TalkSettings inherits VerticalLayout {
-    spacing: 20px;
+    spacing: 28px;
     Group {
         title: @tr("Après une réponse, écouter de nouveau");
-        for mode[index] in [FollowUp.question, FollowUp.always, FollowUp.off]: ChoiceRow {
+        for mode[index] in [FollowUp.question, FollowUp.always, FollowUp.off]: Pick {
             label: [@tr("Si l’assistant pose une question"), @tr("Toujours, jusqu’à un silence"), @tr("Jamais")][index];
             current: State.follow-up == mode;
             chosen => { Logic.choose-follow-up(mode); }
         }
     }
     Group {
+        title: @tr("Historique");
         SettingSwitch {
             checked: State.keep-history;
             label: @tr("Garder l’historique");
             description: @tr("Les conversations restent sur l’appareil, sans photo ni son. Le désactiver efface celles qui sont gardées.");
             activated => { Logic.keep-history(!State.keep-history); }
         }
+        Pick {
+            leads: true;
+            label: @tr("Relire les conversations");
+            chosen => { Logic.open-history(); }
+        }
+    }
+}
+
+component SoundPage inherits VerticalLayout {
+    private property <bool> unfolded;
+    spacing: 28px;
+    init => { Logic.list-sound(); }
+    Group {
+        title: @tr("Haut-parleur");
+        Line {
+            label: @tr("Appareil");
+            field: true;
+            Dropdown { name: @tr("Haut-parleur"); options: State.sound-outputs; current: State.sound-output; chosen(index) => { Logic.choose-sound(SoundPort.speaker, index); } }
+        }
+        Line { label: @tr("Volume général"); field: true; VolumeSlider { name: @tr("Volume général"); } }
+        Line {
+            label: @tr("Essai");
+            hint: @tr("Tu devrais entendre un son.");
+            SpeakerTest { text: @tr("Essayer le son"); }
+        }
+    }
+    Group {
+        title: @tr("Micro");
+        Line {
+            label: @tr("Appareil");
+            field: true;
+            Dropdown { name: @tr("Micro"); options: State.sound-inputs; current: State.sound-input; chosen(index) => { Logic.choose-sound(SoundPort.microphone, index); } }
+        }
+        Line {
+            label: @tr("Sensibilité");
+            field: true;
+            TintSlider {
+                name: @tr("Sensibilité du micro");
+                item: { value: State.sound-input-volume, minimum: 0, maximum: 100, step: 5, unit: "%" };
+                chosen(value) => { Logic.choose-volume(SoundLevel.microphone, value); }
+            }
+        }
+        Line {
+            label: @tr("Essai");
+            hint: @tr("Parle pendant quatre secondes, puis réécoute-toi.");
+            SpeakerTest { microphone: true; text: @tr("Essayer le micro"); }
+        }
+        SoundStatus { }
+    }
+    Group {
+        title: @tr("Équilibre");
+        about: @tr("Un minuteur s’entend toujours, même si les notifications sont à zéro.");
+        Line { label: @tr("Voix d’Albert"); field: true; VolumeSlider { level: SoundLevel.voice; name: @tr("Voix d’Albert"); value: State.sound-voice-volume; minimum: 0; } }
+        Line { label: @tr("Notifications"); field: true; VolumeSlider { level: SoundLevel.notices; name: @tr("Notifications"); value: State.sound-notice-volume; minimum: 0; } }
+        Line { label: @tr("Musique"); field: true; VolumeSlider { level: SoundLevel.music; name: @tr("Musique"); value: State.sound-music-volume; minimum: 0; } }
+    }
+    Advanced {
+        names: @tr("Sortie de la musique, entrée ligne");
+        open <=> root.unfolded;
+    }
+    if root.unfolded: Group {
+        title: @tr("Sortie de la musique");
+        SettingSwitch {
+            checked: State.sound-apart;
+            label: @tr("Autre sortie pour la musique");
+            description: @tr("La voix et les notifications restent sur le haut-parleur principal.");
+            activated => { Logic.music-apart(!State.sound-apart); }
+        }
+        if State.sound-apart: Line {
+            label: @tr("Haut-parleur de la musique");
+            field: true;
+            Dropdown { name: @tr("Haut-parleur de la musique"); options: State.sound-outputs; current: State.sound-music-output; chosen(index) => { Logic.choose-sound(SoundPort.music, index); } }
+        }
+        if State.sound-apart: Line {
+            label: @tr("Essai");
+            SpeakerTest { level: SoundLevel.music; text: @tr("Essayer cette sortie"); }
+        }
+    }
+    if root.unfolded: Group {
+        title: @tr("Entrée ligne");
+        about: @tr("Une platine ou un téléviseur branché ici se choisit dans la page Média.");
+        Line {
+            label: @tr("Entrée");
+            field: true;
+            Dropdown { name: @tr("Entrée ligne"); options: State.sound-lines; current: State.sound-line; chosen(index) => { Logic.choose-sound(SoundPort.line, index); } }
+        }
+        if State.sound-line > 0: Line {
+            label: @tr("Force de l’entrée ligne");
+            field: true;
+            TintSlider {
+                name: @tr("Force de l’entrée ligne");
+                item: { value: State.sound-line-volume, minimum: 0, maximum: 100, step: 5, unit: "%" };
+                chosen(value) => { Logic.choose-volume(SoundLevel.line, value); }
+            }
+        }
     }
 }
 
 // Un modèle : le toucher le choisit, et le télécharge s'il manque.
-component ModelRow inherits VerticalLayout {
+component ModelRow inherits Full {
+    inset: 0px;
     in property <LocalModel> item;
     private property <bool> loading: root.item.progress >= 0;
-    spacing: 6px;
     HorizontalLayout {
         spacing: 8px;
         Rectangle {
@@ -481,28 +445,31 @@ component ModelRow inherits VerticalLayout {
             activated => { Logic.remove-local(root.item.id); }
         }
     }
-    if root.loading: KitProgress { value: root.item.progress; }
-    if root.item.status != "": Note { text: root.item.status; }
-    if root.item.message != "": Text {
-        text: root.item.message;
-        color: KitThemeContext.current.danger;
-        font-size: 15px;
-        wrap: word-wrap;
+    if root.loading || root.item.status != "" || root.item.message != "": VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        if root.loading: KitProgress { value: root.item.progress; }
+        if root.item.status != "": Note { text: root.item.status; }
+        if root.item.message != "": Text {
+            text: root.item.message;
+            color: KitThemeContext.current.danger;
+            font-size: 15px;
+            wrap: word-wrap;
+        }
     }
 }
 
-// Un usage de la voix : le serveur, ou un modèle de l'appareil.
+// Un usage de la voix : un serveur, ou un modèle de l'appareil.
 component LocalGroup inherits Group {
     in property <int> kind;
     in property <[LocalModel]> models;
     in property <bool> served;
     // Vrai si aucun modèle n'est choisi.
     in property <bool> free;
-    in property <string> about;
     in property <string> off;
-    Note { text: root.about; }
-    ChoiceRow {
-        label: root.served ? @tr("Par le serveur réglé dans l’administration") : root.off;
+    Pick {
+        label: root.served ? @tr("Par le serveur réglé plus bas, sous « Avancé »") : root.off;
         current: root.free;
         chosen => { Logic.drop-local(root.kind); }
     }
@@ -511,7 +478,7 @@ component LocalGroup inherits Group {
 }
 
 component VoicePage inherits VerticalLayout {
-    spacing: 20px;
+    spacing: 28px;
     Note { text: @tr("Un modèle choisi ici tourne dans l’appareil : ta voix n’en sort pas, même sans Internet. Il reste en mémoire pour répondre vite. Compte 1 Go de mémoire pour les trois."); }
     LocalGroup {
         title: @tr("Mot de réveil");
@@ -521,6 +488,12 @@ component VoicePage inherits VerticalLayout {
         free: !State.word-local;
         about: @tr("Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration.");
         off: @tr("Aucun : le bouton seulement");
+        if State.wake-possible: SettingSwitch {
+            checked: !State.wake-paused;
+            label: @tr("Écouter le mot de réveil");
+            description: @tr("Éteint, seul le bouton ouvre le micro. Aussi à côté du visage.");
+            activated => { Logic.pause-wake(!State.wake-paused); }
+        }
     }
     LocalGroup {
         title: @tr("Comprendre la parole");
@@ -539,8 +512,9 @@ component VoicePage inherits VerticalLayout {
         free: !State.voice-local;
         about: @tr("Lit les réponses à voix haute.");
         off: @tr("Aucune : les réponses restent écrites");
-        HorizontalLayout {
-            alignment: start;
+        Line {
+            label: @tr("Essai");
+            hint: @tr("Dit une phrase avec cette voix.");
             KitButton {
                 control-size: ControlSize.comfortable;
                 intent: ButtonIntent.secondary;
@@ -550,50 +524,48 @@ component VoicePage inherits VerticalLayout {
             }
         }
     }
+    // Les serveurs qui remplacent l'appareil.
+    FormPage { }
 }
 
 component ChannelRow inherits VerticalLayout {
     in property <Channel> channel;
-    spacing: 10px;
-    VerticalLayout {
-        spacing: 2px;
-        Text { text: root.channel.name; color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 600; wrap: word-wrap; }
-        if root.channel.about != "": Note { text: root.channel.about; }
+    spacing: 7px;
+    Line {
+        label: root.channel.name;
+        hint: root.channel.about;
+        field: true;
+        Dropdown {
+            name: root.channel.name;
+            options: [@tr("Afficher et sonner"), @tr("Garder en silence"), @tr("Analyser avec l’assistant"), @tr("Ne rien montrer")];
+            current: root.channel.mode;
+            chosen(index) => { Logic.choose-channel(root.channel.module, root.channel.id, index); }
+        }
     }
-    Dropdown {
-        options: [@tr("Afficher et sonner"), @tr("Garder en silence"), @tr("Analyser avec l’assistant"), @tr("Ne rien montrer")];
-        current: root.channel.mode;
-        chosen(index) => { Logic.choose-channel(root.channel.module, root.channel.id, index); }
-    }
-    if root.channel.mode == 2: EntryField {
-        eager: false;
-        name: @tr("Ce que l’assistant doit en faire");
-        placeholder: @tr("Résume, et dis-moi si je dois agir");
-        text: root.channel.prompt;
-        changed text => {
-            if self.text != root.channel.prompt { Logic.set-channel-prompt(root.channel.module, root.channel.id, self.text); }
+    if root.channel.mode == 2: Line {
+        label: @tr("Ce que l’assistant doit en faire");
+        field: true;
+        EntryField {
+            eager: false;
+            name: @tr("Ce que l’assistant doit en faire");
+            placeholder: @tr("Résume, et dis-moi si je dois agir");
+            text: root.channel.prompt;
+            changed text => {
+                if self.text != root.channel.prompt { Logic.set-channel-prompt(root.channel.module, root.channel.id, self.text); }
+            }
         }
     }
 }
 
-component Heading inherits Text {
-    color: KitThemeContext.current.text-primary;
-    font-size: 19px;
-    font-weight: 600;
-}
-
 // Heure que l'on avance ou recule d'une demi-heure, en gardant le doigt dessus au besoin.
-component HourRow inherits HorizontalLayout {
-    in property <string> label;
+component HourRow inherits Line {
     in property <int> minutes;
     callback chosen(int);
     private property <string> reading: @tr("{} h {}", floor(root.minutes / 60), (mod(root.minutes, 60) < 10 ? "0" : "") + mod(root.minutes, 60));
-    padding-left: 14px;
-    padding-right: 14px;
-    spacing: 8px;
     accessible-role: groupbox;
     accessible-label: "\{root.label} \{root.reading}";
-    Text { text: root.label; color: KitThemeContext.current.text-primary; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; }
+    HorizontalLayout {
+    spacing: 8px;
     KitIconButton {
         control-size: ControlSize.comfortable;
         intent: ButtonIntent.secondary;
@@ -611,25 +583,16 @@ component HourRow inherits HorizontalLayout {
         repeat-on-hold: true;
         activated => { root.chosen(mod(root.minutes + 30, 1440)); }
     }
+    }
 }
 
 component NoticesPage inherits VerticalLayout {
     function rest(mode: RestMode, start: int, end: int) {
         Logic.rest(mode, start, end, State.rest-alarms, State.rest-screen);
     }
-    spacing: 20px;
-    Note { text: @tr("Demande à Albert un minuteur, un rappel, ou une vérification régulière comme « vérifie la maison toutes les heures »."); }
-    HorizontalLayout {
-        alignment: start;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
-            leading-icon: LucideIcons.bell();
-            text: @tr("Voir les notifications");
-            activated => { State.shade = true; }
-        }
-    }
+    spacing: 28px;
     Group {
+        title: @tr("Quand elles arrivent");
         SettingSwitch {
             checked: State.notify-sound;
             label: @tr("Sons");
@@ -642,16 +605,18 @@ component NoticesPage inherits VerticalLayout {
             description: @tr("Demande une synthèse vocale.");
             activated => { Logic.notify(State.notify-sound, !State.notify-speak); }
         }
-    }
-    Heading { text: @tr("Ne pas déranger"); }
-    Group {
-        Note { text: @tr("Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute. Tu peux toujours parler à Albert."); }
-        VerticalLayout {
-            spacing: 4px;
-            ChoiceRow { label: @tr("Jamais"); current: State.rest-mode == RestMode.off; chosen => { root.rest(RestMode.off, State.rest-start, State.rest-end); } }
-            ChoiceRow { label: @tr("Chaque jour, entre deux heures"); current: State.rest-mode == RestMode.schedule; chosen => { root.rest(RestMode.schedule, State.rest-start, State.rest-end); } }
-            ChoiceRow { label: @tr("Maintenant, jusqu’à ce que je l’arrête"); current: State.rest-mode == RestMode.always; chosen => { root.rest(RestMode.always, State.rest-start, State.rest-end); } }
+        Pick {
+            leads: true;
+            label: @tr("Voir les notifications");
+            chosen => { State.shade = true; }
         }
+    }
+    Group {
+        title: @tr("Ne pas déranger");
+        about: @tr("Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute. Tu peux toujours parler à Albert.");
+        Pick { label: @tr("Jamais"); current: State.rest-mode == RestMode.off; chosen => { root.rest(RestMode.off, State.rest-start, State.rest-end); } }
+        Pick { label: @tr("Chaque jour, entre deux heures"); current: State.rest-mode == RestMode.schedule; chosen => { root.rest(RestMode.schedule, State.rest-start, State.rest-end); } }
+        Pick { label: @tr("Maintenant, jusqu’à ce que je l’arrête"); current: State.rest-mode == RestMode.always; chosen => { root.rest(RestMode.always, State.rest-start, State.rest-end); } }
         if State.rest-mode == RestMode.schedule: HourRow {
             label: @tr("De");
             minutes: State.rest-start;
@@ -675,13 +640,19 @@ component NoticesPage inherits VerticalLayout {
             activated => { Logic.rest(State.rest-mode, State.rest-start, State.rest-end, State.rest-alarms, !State.rest-screen); }
         }
     }
-    for channel in State.channels: Group { ChannelRow { channel: channel; } }
+    if State.channels.length > 0: Group {
+        title: @tr("Par module");
+        for channel in State.channels: ChannelRow { channel: channel; }
+    }
 }
 
 // Nom de l'appareil, et l'adresse qui en vient.
 component NameGroup inherits Group {
     title: @tr("Nom de l’appareil");
-    HorizontalLayout {
+    about: State.device-renamed
+        ? @tr("Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre.", State.device-host)
+        : @tr("Son adresse sur le réseau : {}", State.device-host);
+    Full { HorizontalLayout {
         spacing: 8px;
         name := EntryField {
             horizontal-stretch: 1;
@@ -697,46 +668,43 @@ component NameGroup inherits Group {
             text: @tr("Enregistrer");
             activated => { Logic.name-device(name.text); }
         }
-    }
-    Note {
-        text: State.device-renamed
-            ? @tr("Un autre appareil porte déjà ce nom : celui-ci répond à {}. Choisis-en un autre.", State.device-host)
-            : @tr("Son adresse sur le réseau : {}", State.device-host);
-    }
+    } }
     init => { name.text = State.device-name; }
 }
 
 component NetworkPage inherits VerticalLayout {
-    spacing: 20px;
+    spacing: 28px;
     if State.os: NameGroup { }
-    Facts { groups: State.network; }
     Group {
         title: @tr("Choisir un Wi-Fi");
-        WifiPicker { }
+        Full { WifiPicker { } }
     }
+    Facts { groups: State.network; }
 }
 
 component TimePage inherits VerticalLayout {
-    spacing: 20px;
+    spacing: 28px;
     Group {
         title: @tr("Fuseau horaire");
-        ZonePicker { }
+        about: State.os ? "" : @tr("La date et l’heure sont celles de l’ordinateur.");
+        Full { ZonePicker { } }
     }
-    if !State.os: Note { text: @tr("La date et l’heure sont celles de l’ordinateur."); }
     if State.os: Group {
-        title: @tr("Date et heure");
+        title: @tr("Heure");
         SettingSwitch {
             checked: State.clock-automatic;
             label: @tr("Régler automatiquement");
             description: @tr("L’appareil demande l’heure exacte sur Internet.");
             activated => { Logic.clock-automatic(!State.clock-automatic); }
         }
-        if !State.clock-automatic: HorizontalLayout {
-            spacing: 8px;
-            for name[index] in [@tr("Année"), @tr("Mois"), @tr("Jour"), @tr("Heure"), @tr("Minute")]: Stepper {
-                name: name;
-                value: State.clock-parts[index];
-                moved(by) => { Logic.move-clock(index, by); }
+        if !State.clock-automatic: Full {
+            HorizontalLayout {
+                spacing: 8px;
+                for name[index] in [@tr("Année"), @tr("Mois"), @tr("Jour"), @tr("Heure"), @tr("Minute")]: Stepper {
+                    name: name;
+                    value: State.clock-parts[index];
+                    moved(by) => { Logic.move-clock(index, by); }
+                }
             }
         }
     }
@@ -745,10 +713,11 @@ component TimePage inherits VerticalLayout {
 component UpdatePage inherits VerticalLayout {
     private property <UpdateStep> step: State.update.step;
     private property <bool> busy: root.step == UpdateStep.checking || root.step == UpdateStep.downloading || root.step == UpdateStep.installing;
-    spacing: 20px;
+    spacing: 28px;
     Group {
-        Text {
-            text: root.step == UpdateStep.available ? @tr("Version {} disponible", State.update.next)
+        title: @tr("Version");
+        Line {
+            label: root.step == UpdateStep.available ? @tr("Version {} disponible", State.update.next)
                 : root.step == UpdateStep.checking ? @tr("Recherche en cours…")
                 : root.step == UpdateStep.downloading ? @tr("Téléchargement de la version {}", State.update.next)
                 : root.step == UpdateStep.installing ? @tr("Installation de la version {}", State.update.next)
@@ -756,44 +725,40 @@ component UpdatePage inherits VerticalLayout {
                 : root.step == UpdateStep.failed ? @tr("La mise à jour a échoué")
                 : root.step == UpdateStep.latest ? @tr("Tout est à jour")
                 : @tr("Version {}", State.update.current);
-            color: KitThemeContext.current.text-primary;
-            font-size: 19px;
-            font-weight: 600;
-            wrap: word-wrap;
-        }
-        Note {
-            text: root.step == UpdateStep.unavailable ? @tr("Cet appareil ne se met pas à jour lui-même.")
-                : !State.update.configured && root.step == UpdateStep.idle ? @tr("Indique où trouver les versions dans la page d’administration, page Appareil, ou branche une clé USB qui en contient une.")
+            hint: root.step == UpdateStep.unavailable ? @tr("Cet appareil ne se met pas à jour lui-même.")
+                : !State.update.configured && root.step == UpdateStep.idle ? @tr("Indique plus bas où trouver les versions, ou branche une clé USB qui en contient une.")
                 : root.step == UpdateStep.ready ? @tr("Redémarre pour l’utiliser. Si elle ne tient pas, l’appareil revient seul à la version actuelle.")
                 : State.update.message != "" ? State.update.message
                 : @tr("Version actuelle : {}", State.update.current);
+            if root.step == UpdateStep.checking || root.step == UpdateStep.installing: KitSpinner { }
+            if root.step == UpdateStep.ready: KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.primary;
+                leading-icon: LucideIcons.power();
+                text: @tr("Redémarrer maintenant");
+                activated => { Logic.restart(); }
+            }
+            if root.step == UpdateStep.available: KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.primary;
+                leading-icon: LucideIcons.download();
+                text: @tr("Installer");
+                activated => { Logic.install-update(); }
+            }
+            if root.step == UpdateStep.idle || root.step == UpdateStep.latest || root.step == UpdateStep.failed: KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.secondary;
+                disabled: root.busy || !State.update.configured;
+                leading-icon: LucideIcons.refresh-cw();
+                text: @tr("Rechercher une mise à jour");
+                activated => { Logic.check-update(); }
+            }
         }
-        if root.step == UpdateStep.downloading: KitProgress { value: State.update.progress; }
-        if root.step == UpdateStep.checking || root.step == UpdateStep.installing: HorizontalLayout { alignment: start; KitSpinner { } }
-        if root.step == UpdateStep.ready: KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
-            leading-icon: LucideIcons.power();
-            text: @tr("Redémarrer maintenant");
-            activated => { Logic.restart(); }
-        }
-        if root.step == UpdateStep.available: KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
-            leading-icon: LucideIcons.download();
-            text: @tr("Installer");
-            activated => { Logic.install-update(); }
-        }
-        if root.step == UpdateStep.idle || root.step == UpdateStep.latest || root.step == UpdateStep.failed || root.step == UpdateStep.checking: KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
-            disabled: root.busy || !State.update.configured;
-            leading-icon: LucideIcons.refresh-cw();
-            text: @tr("Rechercher une mise à jour");
-            activated => { Logic.check-update(); }
-        }
+        if root.step == UpdateStep.downloading: Full { KitProgress { value: State.update.progress; } }
     }
     if root.step != UpdateStep.unavailable: Group {
+        title: @tr("Automatique");
+        about: State.update.trial && !State.update.beta ? @tr("Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais.") : "";
         SettingSwitch {
             checked: State.update.nightly;
             label: @tr("Installer la nuit");
@@ -806,75 +771,41 @@ component UpdatePage inherits VerticalLayout {
             description: @tr("Elles arrivent plus tôt et peuvent mal marcher. L’appareil revient seul à la version précédente si l’une d’elles ne démarre pas.");
             activated => { Logic.beta(!State.update.beta); }
         }
-        if State.update.trial && !State.update.beta: Note { text: @tr("Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."); }
     }
+    FormPage { }
 }
 
-component ModuleBox inherits Group {
-    in property <ModuleRow> module;
-    VerticalLayout {
-        spacing: 2px;
-        Text { text: root.module.name; color: KitThemeContext.current.text-primary; font-size: 19px; font-weight: 600; wrap: word-wrap; }
-        Note { text: root.module.about; }
-        if root.module.contract != "": Note {
-            text: root.module.contract;
-            color: root.module.supported ? KitThemeContext.current.text-secondary : KitThemeContext.current.danger;
-        }
+component ModulesPage inherits HorizontalLayout {
+    private property <bool> inside: State.form-inside != "";
+    spacing: 28px;
+    if State.modules.length == 0: Group {
+        horizontal-stretch: 1;
+        title: @tr("Aucun module installé");
+        about: @tr("Un module ajoute des outils à l’assistant et des widgets à l’écran.");
+        Pick { leads: true; label: @tr("Ouvrir le magasin"); chosen => { State.section = Section.store; Logic.opened(Section.store); } }
     }
-    if root.module.error != "": Note { text: root.module.error; color: KitThemeContext.current.danger; }
-    if root.module.asks != "": Text { text: @tr("Cette nouvelle version demande à :"); color: KitThemeContext.current.text-primary; font-size: 17px; wrap: word-wrap; }
-    if root.module.asks != "": Note { text: root.module.asks; }
-    if root.module.asks != "": HorizontalLayout {
+    // Sur un petit écran, la page d'un module remplace la liste.
+    if State.modules.length > 0 && (!Look.compact || !root.inside): VerticalLayout {
         alignment: start;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
-            leading-icon: LucideIcons.check();
-            text: @tr("Accepter cette version");
-            activated => { Logic.accept-module(root.module.id, root.module.digest); }
+        horizontal-stretch: Look.compact ? 1 : 0;
+        min-width: Look.compact ? 0px : 340px;
+        max-width: Look.compact ? 10000px : 340px;
+        Group {
+            for module[index] in State.modules: Pick {
+                leads: Look.compact;
+                label: module.name;
+                hint: module.about;
+                status: module.status;
+                tone: module.tone;
+                current: !Look.compact && index == State.module-current;
+                chosen => { Logic.open-module(index); }
+            }
         }
     }
-    if root.module.next != "": Text { text: @tr("Version {} disponible", root.module.next); color: KitThemeContext.current.text-primary; font-size: 17px; wrap: word-wrap; }
-    if root.module.next != "": Note { text: root.module.signed ? @tr("Signée par AlbertOS.") : @tr("Non signée : installe-la seulement si tu connais son auteur."); }
-    if root.module.next != "" && root.module.notes != "": Note { text: root.module.notes; }
-    if root.module.next != "": HorizontalLayout {
+    if State.modules.length > 0 && (!Look.compact || root.inside): VerticalLayout {
         alignment: start;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: root.module.asks != "" ? ButtonIntent.secondary : ButtonIntent.primary;
-            disabled: root.module.busy;
-            leading-icon: LucideIcons.download();
-            text: root.module.busy ? @tr("Téléchargement…") : @tr("Mettre à jour");
-            activated => { Logic.update-module(root.module.store); }
-        }
-    }
-}
-
-component ModulesPage inherits VerticalLayout {
-    spacing: 20px;
-    Note { text: @tr("Cet appareil lit l’API {}. Une nouvelle version garde les réglages du module et attend ton accord.", State.module-contract); }
-    if State.modules.length == 0: Note { text: @tr("Aucun module installé. Ajoute-les depuis la page d’administration."); }
-    for module in State.modules: ModuleBox { module: module; }
-    if State.modules-message != "": Note { text: State.modules-message; color: KitThemeContext.current.danger; }
-    if !State.modules-configured: Note { text: @tr("Indique l’adresse des mises à jour dans la page d’administration, page Appareil."); }
-    HorizontalLayout {
-        alignment: start;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
-            disabled: State.modules-searching || !State.modules-configured;
-            leading-icon: LucideIcons.refresh-cw();
-            text: State.modules-searching ? @tr("Recherche en cours…") : @tr("Rechercher une mise à jour");
-            activated => { Logic.check-modules(); }
-        }
-    }
-    Group {
-        SettingSwitch {
-            checked: State.modules-nightly;
-            label: @tr("Mettre à jour la nuit");
-            description: @tr("Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord.");
-            activated => { Logic.nightly-modules(!State.modules-nightly); }
-        }
+        horizontal-stretch: 1;
+        FormPage { }
     }
 }
 
@@ -884,9 +815,9 @@ enum PowerChoice { none, restart, shut-down }
 component PowerGroup inherits Group {
     private property <PowerChoice> choice;
     title: @tr("Alimentation");
-    if root.choice == PowerChoice.none: HorizontalLayout {
-        alignment: start;
-        spacing: 12px;
+    if root.choice == PowerChoice.none: Line {
+        label: @tr("Redémarrer");
+        hint: @tr("L’appareil revient en moins d’une minute.");
         KitButton {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.secondary;
@@ -894,15 +825,20 @@ component PowerGroup inherits Group {
             text: @tr("Redémarrer");
             activated => { root.choice = PowerChoice.restart; }
         }
+    }
+    if root.choice == PowerChoice.none: Line {
+        label: @tr("Éteindre");
+        hint: @tr("Pour le rallumer, appuie sur son bouton.");
         KitButton {
             control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
+            intent: ButtonIntent.destructive;
             leading-icon: LucideIcons.power();
             text: @tr("Éteindre");
             activated => { root.choice = PowerChoice.shut-down; }
         }
     }
-    if root.choice != PowerChoice.none: Text {
+    if root.choice != PowerChoice.none: Full {
+    Text {
         text: root.choice == PowerChoice.restart ? @tr("Redémarrer l’appareil ? Il revient en moins d’une minute.")
             : @tr("Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas.");
         color: KitThemeContext.current.text-primary;
@@ -910,7 +846,7 @@ component PowerGroup inherits Group {
         wrap: word-wrap;
     }
     // « Annuler » prend la place du premier bouton : un double toucher n'arrête rien.
-    if root.choice != PowerChoice.none: HorizontalLayout {
+    HorizontalLayout {
         alignment: start;
         spacing: 12px;
         KitButton {
@@ -923,7 +859,7 @@ component PowerGroup inherits Group {
         Rectangle { width: 120px; }
         KitButton {
             control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
+            intent: ButtonIntent.destructive;
             text: root.choice == PowerChoice.restart ? @tr("Redémarrer") : @tr("Éteindre");
             activated => {
                 if root.choice == PowerChoice.restart { Logic.restart(); } else { Logic.shut-down(); }
@@ -931,152 +867,342 @@ component PowerGroup inherits Group {
             }
         }
     }
+    }
+}
+
+component AccessPage inherits VerticalLayout {
+    spacing: 28px;
+    Group {
+        title: @tr("Administration");
+        about: State.os ? @tr("Tout se règle aussi depuis un téléphone ou un ordinateur du même réseau.") : @tr("Tout se règle aussi dans un navigateur, ici ou sur le même réseau.");
+        Full {
+            HorizontalLayout {
+                spacing: 20px;
+                if State.admin-qr.width > 0: VerticalLayout {
+                    alignment: start;
+                    Rectangle {
+                        width: 132px;
+                        height: 132px;
+                        border-radius: 8px;
+                        background: #ffffff;
+                        Image { width: 120px; height: 120px; source: State.admin-qr; image-rendering: pixelated; accessible-role: image; accessible-label: @tr("Code QR de l’administration"); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    spacing: 6px;
+                    Text { text: State.admin-address; color: KitThemeContext.current.text-primary; font-size: 19px; font-weight: 600; wrap: char-wrap; }
+                    if State.admin-code != "": Note { text: @tr("Code d’accès"); }
+                    if State.admin-code != "": Text { text: State.admin-code; color: KitThemeContext.current.accent-ink; font-size: 28px; font-weight: 700; letter-spacing: 4px; }
+                }
+            }
+        }
+        if State.admin-fingerprint != "": Full {
+            Note { text: @tr("Le navigateur avertit que le certificat n’est pas reconnu : l’appareil l’a fait lui-même. Pour vérifier que tu parles bien à lui, compare cette empreinte SHA-256."); }
+            Text { text: State.admin-fingerprint; color: KitThemeContext.current.text-secondary; font-size: 14px; wrap: char-wrap; }
+        }
+    }
+    FormPage { }
 }
 
 component AboutPage inherits VerticalLayout {
     private property <bool> resetting;
-    spacing: 20px;
-    Group {
-        title: @tr("Administration");
-        Note { text: State.os ? @tr("Ouvre cette adresse dans un navigateur du même réseau, puis entre le code.") : @tr("Ouvre cette adresse dans un navigateur, ici ou sur le même réseau, puis entre le code."); }
-        Text { text: State.admin-address; color: KitThemeContext.current.text-primary; font-size: 19px; font-weight: 600; wrap: char-wrap; }
-        if State.admin-code != "": Text {
-            text: State.admin-code;
-            color: KitThemeContext.current.accent-ink;
-            font-size: 30px;
-            font-weight: 700;
-            letter-spacing: 4px;
-        }
-        if State.admin-fingerprint != "": Note { text: @tr("Le navigateur avertit que le certificat n’est pas reconnu : l’appareil l’a fait lui-même. Pour vérifier que tu parles bien à lui, compare cette empreinte SHA-256."); }
-        if State.admin-fingerprint != "": Text {
-            text: State.admin-fingerprint;
-            color: KitThemeContext.current.text-secondary;
-            font-size: 14px;
-            wrap: char-wrap;
-        }
-    }
-    Facts { groups: State.about; }
+    spacing: 28px;
     if State.os: PowerGroup { }
+    Facts { groups: State.about; }
     if State.os: Group {
         title: @tr("Réinitialisation");
-        if !root.resetting: Note { text: @tr("Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."); }
-        if root.resetting: Text {
-            text: @tr("Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver.");
-            color: KitThemeContext.current.text-primary;
-            font-size: 17px;
-            wrap: word-wrap;
-        }
-        if !root.resetting: HorizontalLayout {
-            alignment: start;
+        if !root.resetting: Line {
+            label: @tr("Tout effacer");
+            hint: @tr("Remet l’appareil comme à sa sortie d’usine. La version du système reste la même.");
             KitButton {
                 control-size: ControlSize.comfortable;
-                intent: ButtonIntent.secondary;
+                intent: ButtonIntent.destructive;
                 text: @tr("Réinitialiser l’appareil");
                 activated => { root.resetting = true; }
             }
         }
-        // « Annuler » prend la place du premier bouton : un double toucher n'efface rien.
-        if root.resetting: HorizontalLayout {
-            alignment: start;
-            spacing: 12px;
-            KitButton {
-                control-size: ControlSize.comfortable;
-                intent: ButtonIntent.secondary;
-                text: @tr("Annuler");
-                activated => { root.resetting = false; }
+        if root.resetting: Full {
+            Text {
+                text: @tr("Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver.");
+                color: KitThemeContext.current.text-primary;
+                font-size: 17px;
+                wrap: word-wrap;
             }
-            KitButton {
-                control-size: ControlSize.comfortable;
-                intent: ButtonIntent.destructive;
-                text: @tr("Tout effacer et redémarrer");
-                activated => { root.resetting = false; Logic.factory-reset(); }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 12px;
+                KitButton {
+                    control-size: ControlSize.comfortable;
+                    intent: ButtonIntent.secondary;
+                    text: @tr("Annuler");
+                    activated => { root.resetting = false; }
+                }
+                // Loin du premier bouton : un double toucher n'efface rien.
+                Rectangle { width: 120px; }
+                KitButton {
+                    control-size: ControlSize.comfortable;
+                    intent: ButtonIntent.destructive;
+                    text: @tr("Tout effacer et redémarrer");
+                    activated => { root.resetting = false; Logic.factory-reset(); }
+                }
             }
         }
     }
 }
 
-export component SettingsPage inherits HorizontalLayout {
-    padding: Look.margin;
-    spacing: 20px;
-    VerticalLayout {
-        width: min(300px, root.width * 0.36);
-        spacing: 6px;
-        HorizontalLayout {
-            alignment: start;
-            ActionButton {
-                glyph: LucideIcons.chevron-left();
-                label: @tr("Retour");
-                activated => { State.page = Page.home; Logic.touched(); }
+// Ouvre une page. Les conversations gardées ont la leur, à côté du visage.
+global Menu {
+    public function open(section: Section) {
+        State.menu-query = "";
+        if section == Section.talks { Logic.open-history(); return; }
+        State.section = section;
+        State.menu-open = false;
+        Logic.opened(section);
+    }
+}
+
+component MenuItem inherits Rectangle {
+    in property <MenuPage> page;
+    // En pavé sur un petit écran, en ligne dans le menu de gauche.
+    in property <bool> tile;
+    private property <bool> current: !root.tile && State.section == root.page.section;
+    min-height: root.tile ? 60px : 48px;
+    border-radius: root.tile ? 14px : 10px;
+    border-width: root.tile ? 1px : 0px;
+    border-color: KitThemeContext.current.border-subtle;
+    background: touch.pressed ? KitThemeContext.current.pressed
+        : root.current ? KitThemeContext.current.accent-subtle
+        : touch.has-hover && !State.keyboard ? KitThemeContext.current.hover
+        : root.tile ? KitThemeContext.current.surface : transparent;
+    accessible-role: tab;
+    accessible-label: root.page.title;
+    accessible-item-selected: root.current;
+    accessible-action-default => { touch.clicked(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            KitIcon {
+                control-size: ControlSize.comfortable;
+                glyph: root.page.glyph;
+                ink: root.tile || root.current ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
             }
         }
-        Rectangle { height: 4px; }
+        Text {
+            text: root.page.title;
+            color: KitThemeContext.current.text-primary;
+            font-size: 17px;
+            font-weight: root.current ? 600 : 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+        }
+    }
+    Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
+    touch := TouchArea { clicked => { Menu.open(root.page.section); } }
+}
+
+component MenuTitle inherits Rectangle {
+    in property <string> id;
+    in property <string> title;
+    in property <IconGlyph> glyph;
+    private property <bool> open: State.menu-unfolded == root.id;
+    min-height: 48px;
+    border-radius: 10px;
+    background: touch.pressed ? KitThemeContext.current.pressed : touch.has-hover && !State.keyboard ? KitThemeContext.current.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.title;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => { touch.clicked(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.comfortable; glyph: root.glyph; ink: KitThemeContext.current.text-secondary; } }
+        Text { text: root.title; color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; overflow: elide; }
+        VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.medium; glyph: root.open ? LucideIcons.chevron-down() : LucideIcons.chevron-right(); ink: KitThemeContext.current.text-secondary; } }
+    }
+    Reach { border-radius: 10px; pressed => { touch.clicked(); } }
+    touch := TouchArea { clicked => { State.menu-unfolded = root.open ? "" : root.id; } }
+}
+
+component MenuSearch inherits VerticalLayout {
+    EntryField {
+        eager: false;
+        name: @tr("Chercher un réglage");
+        placeholder: @tr("Chercher un réglage");
+        text <=> State.menu-query;
+        changed text => { Logic.search-settings(self.text); }
+    }
+}
+
+component Nothing inherits Note { text: @tr("Aucun réglage ne correspond."); }
+
+// Des pavés sur toute la largeur, pour un petit écran.
+component Tiles inherits VerticalLayout {
+    in property <[MenuPage]> pages;
+    in property <int> across;
+    spacing: 10px;
+    for row in ceil(root.pages.length / root.across): HorizontalLayout {
+        spacing: 10px;
+        for place in root.across: Rectangle {
+            private property <int> index: row * root.across + place;
+            min-height: 60px;
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            if self.index < root.pages.length: MenuItem { tile: true; page: root.pages[parent.index]; }
+        }
+    }
+}
+
+component MenuPageView inherits Rectangle {
+    private property <int> across: max(2, floor((root.width - 32px) / 240px));
+    VerticalLayout {
+        padding: Look.margin;
+        padding-right: 0px;
+        padding-bottom: 0px;
+        spacing: 12px;
+        HorizontalLayout {
+            padding-right: Look.margin;
+            spacing: 14px;
+            ActionButton { glyph: LucideIcons.chevron-left(); label: @tr("Retour"); activated => { State.page = Page.home; Logic.touched(); } }
+            Text { text: @tr("Réglages"); color: KitThemeContext.current.text-primary; font-size: 24px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+            MenuSearch { min-width: 280px; max-width: 280px; }
+        }
         KitScrollArea {
             vertical-stretch: 1;
             overlay-scrollbars: true;
             VerticalLayout {
                 alignment: start;
-                // La place de l'ascenseur, sur un petit écran.
-                padding-right: 12px;
-                spacing: 6px;
-                NavItem { section: Section.widgets; glyph: LucideIcons.layout-grid(); title: @tr("Widgets"); about: @tr("Page de repos"); }
-                NavItem { section: Section.talk; glyph: LucideIcons.messages-square(); title: @tr("Conversation"); about: @tr("Écoute et historique"); }
-                NavItem { section: Section.notices; glyph: LucideIcons.bell(); title: @tr("Notifications"); about: @tr("Minuteurs et rappels"); }
-                NavItem { section: Section.sound; glyph: LucideIcons.volume-2(); title: @tr("Son"); about: @tr("Micro et haut-parleur"); }
-                NavItem { section: Section.voice; glyph: LucideIcons.audio-lines(); title: @tr("Voix"); about: @tr("Dans cet appareil"); }
-                NavItem { section: Section.themes; glyph: LucideIcons.palette(); title: @tr("Thèmes"); about: @tr("Couleurs et animations"); }
-                NavItem { section: Section.screen; glyph: LucideIcons.monitor(); title: @tr("Affichage"); about: State.os ? @tr("Luminosité et taille") : @tr("Taille"); }
-                NavItem { section: Section.language; glyph: LucideIcons.globe(); title: @tr("Langue"); about: @tr("Écran, voix et réponses"); }
-                if State.os: NavItem { section: Section.network; glyph: LucideIcons.wifi(); title: @tr("Réseau"); about: @tr("Connexion et adresses"); }
-                if State.os: NavItem { section: Section.bluetooth; glyph: LucideIcons.bluetooth(); title: @tr("Bluetooth"); about: @tr("Téléphones et enceintes"); }
-                NavItem { section: Section.time; glyph: LucideIcons.clock(); title: State.os ? @tr("Date et heure") : @tr("Fuseau horaire"); about: State.zone-name; }
-                NavItem { section: Section.modules; glyph: LucideIcons.blocks(); title: @tr("Modules"); about: @tr("Versions et accords"); }
-                if State.os: NavItem { section: Section.update; glyph: LucideIcons.download(); title: @tr("Mise à jour"); about: @tr("Version {}", State.update.current); }
-                NavItem { section: Section.about; glyph: LucideIcons.info(); title: @tr("À propos"); about: State.os ? @tr("Code et système") : @tr("Code et version"); }
+                padding-right: Look.margin;
+                padding-bottom: Look.margin;
+                spacing: 16px;
+                if State.menu-query != "" && State.menu-found.length == 0: Nothing { }
+                if State.menu-query != "": Tiles { pages: State.menu-found; across: root.across; }
+                for group in State.menu: VerticalLayout {
+                    if State.menu-query == "": VerticalLayout {
+                        spacing: 8px;
+                        Text { text: group.title; color: KitThemeContext.current.accent-ink; font-size: 15px; font-weight: 600; }
+                        Tiles { pages: group.pages; across: root.across; }
+                    }
+                }
             }
         }
     }
-    // Un défilement par section : chacune s'ouvre en haut.
-    for section in [State.section]: pane := Rectangle {
-        horizontal-stretch: 1;
-        KitScrollArea {
-            // L'ascenseur passe dans la marge, à côté du contenu.
-            x: 0px;
-            width: pane.width + Look.margin;
-            overlay-scrollbars: true;
-            VerticalLayout {
-                alignment: start;
-                padding-right: Look.margin;
-                spacing: 20px;
-                Title {
-                    text: section == Section.widgets ? @tr("Widgets")
-                        : section == Section.talk ? @tr("Conversation")
-                        : section == Section.notices ? @tr("Notifications")
-                        : section == Section.sound ? @tr("Son")
-                        : section == Section.voice ? @tr("Voix")
-                    : section == Section.themes ? @tr("Thèmes")
-                        : section == Section.screen ? @tr("Affichage")
-                        : section == Section.language ? @tr("Langue")
-                        : section == Section.network ? @tr("Réseau")
-                        : section == Section.bluetooth ? @tr("Bluetooth")
-                        : section == Section.time ? (State.os ? @tr("Date et heure") : @tr("Fuseau horaire"))
-                        : section == Section.modules ? @tr("Modules")
-                    : section == Section.update ? @tr("Mise à jour") : @tr("À propos");
+}
+
+component SideMenu inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        alignment: start;
+        ActionButton { glyph: LucideIcons.chevron-left(); label: @tr("Retour"); activated => { State.page = Page.home; Logic.touched(); } }
+    }
+    MenuSearch { }
+    KitScrollArea {
+        vertical-stretch: 1;
+        overlay-scrollbars: true;
+        VerticalLayout {
+            alignment: start;
+            spacing: 4px;
+            if State.menu-query != "" && State.menu-found.length == 0: Nothing { }
+            for page in State.menu-query == "" ? [] : State.menu-found: MenuItem { page: page; }
+            for group in State.menu: VerticalLayout {
+                spacing: 4px;
+                if State.menu-query == "": MenuTitle { id: group.id; title: group.title; glyph: group.glyph; }
+                if State.menu-query == "" && State.menu-unfolded == group.id: HorizontalLayout {
+                    padding-left: 21px;
+                    padding-bottom: 6px;
+                    spacing: 10px;
+                    Rectangle { width: 1px; background: KitThemeContext.current.border-subtle; }
+                    VerticalLayout {
+                        spacing: 4px;
+                        for page in group.pages: MenuItem { page: page; }
+                    }
                 }
-                if section == Section.widgets: WidgetsPage { }
-                if section == Section.talk: TalkSettings { }
-                if section == Section.notices: NoticesPage { }
-                if section == Section.sound: Group { SoundPicker { detailed: true; } }
-                if section == Section.voice: VoicePage { }
-            if section == Section.themes: ThemesPage { available: pane.width; }
-                if section == Section.screen: ScreenPage { }
-                if section == Section.language: LanguagePage { }
-                if section == Section.network: NetworkPage { }
-                if section == Section.bluetooth: Group { BluetoothPicker { } }
-                if section == Section.time: TimePage { }
-                if section == Section.modules: ModulesPage { }
-            if section == Section.update: UpdatePage { }
-                if section == Section.about: AboutPage { }
             }
         }
+    }
+}
+
+component PageView inherits Rectangle {
+    in property <Section> section;
+    // Une page de module a sa liste à côté : elle prend toute la place.
+    private property <bool> wide: root.section == Section.modules;
+    private property <length> room: root.width - (Look.compact ? 2 : 1) * Look.margin;
+    private property <length> column: root.wide ? root.room : min(root.room, 960px);
+    KitScrollArea {
+        overlay-scrollbars: true;
+        VerticalLayout {
+            alignment: start;
+            padding-top: Look.margin;
+            padding-bottom: 2 * Look.margin;
+            padding-left: Look.compact ? Look.margin : max(0px, (root.room - root.column) / 2);
+            padding-right: Look.margin + (Look.compact ? 0px : max(0px, (root.room - root.column) / 2));
+            spacing: 22px;
+            HorizontalLayout {
+                spacing: 14px;
+                if Look.compact || (State.form-inside != "" && !root.wide): VerticalLayout {
+                    alignment: center;
+                    ActionButton {
+                        glyph: LucideIcons.chevron-left();
+                        label: State.form-inside != "" ? @tr("Retour") : @tr("Menu");
+                        activated => { if State.form-inside != "" { Logic.leave-form(); } else { State.menu-open = true; } }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text { text: State.section-group; color: KitThemeContext.current.text-secondary; font-size: 15px; }
+                    Text {
+                        text: State.form-inside != "" && (Look.compact || !root.wide) ? State.form-inside : State.section-title;
+                        color: KitThemeContext.current.text-primary;
+                        font-size: 24px;
+                        font-weight: 600;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if root.section == Section.widgets: WidgetsPage { }
+            if root.section == Section.talk: TalkSettings { }
+            if root.section == Section.notices: NoticesPage { }
+            if root.section == Section.sound: SoundPage { }
+            if root.section == Section.voice: VoicePage { }
+            if root.section == Section.themes: ThemesPage { available: root.column; }
+            if root.section == Section.screen: ScreenPage { }
+            if root.section == Section.language: LanguagePage { }
+            if root.section == Section.network: NetworkPage { }
+            if root.section == Section.bluetooth: BluetoothPicker { }
+            if root.section == Section.time: TimePage { }
+            if root.section == Section.modules: ModulesPage { }
+            if root.section == Section.update: UpdatePage { }
+            if root.section == Section.access: AccessPage { }
+            if root.section == Section.about: AboutPage { }
+            if root.section == Section.model || root.section == Section.files || root.section == Section.online || root.section == Section.store
+                || root.section == Section.tasks || root.section == Section.journal || root.section == Section.hardware: FormPage { }
+        }
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    if Look.compact && State.menu-open: MenuPageView { }
+    if Look.compact && !State.menu-open: Rectangle {
+        // Une page à la fois : chacune s'ouvre en haut.
+        for section in [State.section]: PageView { section: section; }
+    }
+    if !Look.compact: HorizontalLayout {
+        padding-left: Look.margin;
+        spacing: 28px;
+        SideMenu {
+            padding-top: Look.margin;
+            padding-bottom: Look.margin;
+            min-width: 284px;
+            max-width: 284px;
+        }
+        for section in [State.section]: PageView { section: section; horizontal-stretch: 1; }
     }
 }

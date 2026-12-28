@@ -49,6 +49,8 @@ export global Swipe {
 // Nom et valeur au-dessus d'une barre ; toute la hauteur se saisit du doigt.
 export component TintSlider inherits Rectangle {
     in property <SliderItem> item;
+    // Nom lu par un lecteur d'écran, quand il est écrit ailleurs.
+    in property <string> name: root.item.label;
     // Suit une valeur changée ailleurs, sauf sous le doigt.
     in property <bool> follows;
     private property <float> wanted: root.item.value;
@@ -101,7 +103,7 @@ export component TintSlider inherits Rectangle {
     height: 56px;
     horizontal-stretch: 1;
     accessible-role: slider;
-    accessible-label: root.item.tab-label == "" ? root.item.label : root.item.label + ", " + root.item.tab-label;
+    accessible-label: root.item.tab-label == "" ? root.name : root.name + ", " + root.item.tab-label;
     accessible-value: root.value;
     accessible-value-minimum: root.item.minimum;
     accessible-value-maximum: root.item.maximum;

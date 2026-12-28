@@ -21,7 +21,7 @@ use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_i18n::Language;
 use albertos_ui::{
-    Card, Channel, EntryKind, Fact, FactGroup, Grip, Keys, Logic, MainWindow, ModuleRow,
+    Card, Channel, EntryKind, Fact, FactGroup, FormTone, Grip, Keys, Logic, MainWindow, ModulePick,
     NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel, SoundPort, SoundStep, State,
     Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
@@ -1179,26 +1179,26 @@ fn survol(bench: &Bench) {
 }
 
 fn modules_a_mettre_a_jour(state: &State<'_>) {
-    state.set_module_contract("v1.beta1".into());
-    state.set_modules_configured(true);
+    let pick = |name: &str, about: &str, status: &str, tone| ModulePick {
+        id: name.into(),
+        name: name.into(),
+        about: about.into(),
+        status: status.into(),
+        tone,
+    };
     state.set_modules(ModelRc::from([
-        ModuleRow {
-            name: "Home Assistant".into(),
-            about: "Version 0.3.0 · Attend ton accord".into(),
-            contract: "API v1.beta1, prise en charge".into(),
-            supported: true,
-            asks: "• joindre l’adresse saisie dans ses réglages\n• garder des données sur l’appareil, 10 Mo au plus".into(),
-            ..ModuleRow::default()
-        },
-        ModuleRow {
-            name: "Météo".into(),
-            about: "En panne".into(),
-            contract: "API 0.2, non prise en charge : mets ce module à jour".into(),
-            next: "0.2.0".into(),
-            signed: true,
-            notes: "• Le module suit l’API v1.beta1. Tes réglages restent.".into(),
-            ..ModuleRow::default()
-        },
+        pick(
+            "Home Assistant",
+            "Version 0.3.0",
+            "À autoriser",
+            FormTone::Warning,
+        ),
+        pick(
+            "Météo",
+            "Version 0.2.0 disponible",
+            "En panne",
+            FormTone::Danger,
+        ),
     ]));
 }
 

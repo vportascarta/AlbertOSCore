@@ -918,7 +918,7 @@ const _: [&str; 4] = [
 ];
 
 /// Ce que le système dit du dossier partagé.
-fn share(helper: &Helper) -> Share {
+pub(crate) fn share(helper: &Helper) -> Share {
     // La place prise change sans que personne ne le demande : la réponse servira au prochain
     // passage. Sans service, il n'y a pas de dossier.
     drop(helper.ask("share-status", &[]));
@@ -1004,7 +1004,7 @@ pub fn check_code(code: &str) -> Result<(), Error> {
 const SHARED: &str = "/data/media";
 
 /// Dossier des médias : partagé sur un appareil, simple dossier sur un ordinateur.
-fn files(folder: &Path) -> PathBuf {
+pub(crate) fn files(folder: &Path) -> PathBuf {
     match system::mode() {
         Mode::Os => PathBuf::from(SHARED),
         Mode::App => folder.join("media/fichiers"),
