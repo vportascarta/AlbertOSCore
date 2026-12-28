@@ -11,7 +11,7 @@ Ce plan part de la 0.15.0 et couvre la suite. [PLAN.md](PLAN.md) reste la réfé
 | [1. Réglages](#1-réglages) | 0.16 | Menu en sections, plus de place, tout se règle à l'écran, administration élargie |
 | [2. Permissions et identifiants](#2-permissions-et-identifiants) | 0.17 | API v1.beta3, permissions à la Android, position de la maison, coffre des mots de passe et connexion aux comptes (OAuth) |
 | [3. Magasin](#3-magasin) | 0.18 | Le menu Modules devient un magasin, avec une page par module |
-| [4. Tâches longues](#4-tâches-longues) | 0.19 | Travail en arrière-plan, visible et annulable |
+| [4. Tâches longues](#4-tâches-longues) | 0.19 | Travail en arrière-plan et tâches à venir sur une seule page, visibles et annulables |
 | [5. Pièces jointes](#5-pièces-jointes) | 0.20 | Images, documents et sons donnés au modèle, selon ce qu'il sait lire |
 | [6. Profils](#6-profils) | 0.21 | Personnes, NIP, mode invité, modules et identifiants de chacun |
 | [7. Analyse de sécurité](#7-analyse-de-sécurité) | 0.22 | Examen complet, puis corrections |
@@ -74,7 +74,7 @@ Les mêmes sections, dans le même ordre, à l'écran et dans l'administration :
 | **Écran** | Pages et widgets, Thèmes, Affichage, Langue |
 | **Son et médias** | Son, Bluetooth, Dossier partagé, Pochettes en ligne |
 | **Modules** | [Magasin](#3-magasin), Installés, Permissions, Identifiants |
-| **Activité** | Notifications, Rappels et tâches, En cours, Conversations, Journal |
+| **Activité** | Notifications, [Tâches](#4-tâches-longues) (en cours, à venir, terminées), Conversations, Journal |
 | **Maison** | Personnes (étape 6), Position, Date et heure |
 | **Appareil** | Nom et réseau, Mises à jour, Matériel, Accès (administration, SSH), À propos |
 
@@ -324,16 +324,26 @@ Le menu Modules s'ouvre sur le magasin.
 **À l'écran :**
 
 - **Une pastille** sous l'heure, avec les minuteurs, dès qu'une tâche dure plus de quelques secondes.
-- **Une page Activité > En cours :** qui travaille, sur quoi, depuis quand, avancement s'il est connu, et « Arrêter ». Dessous, les dernières finies ou en échec.
-- **Un widget** « En cours », facultatif.
-- **À la voix :** « qu'est-ce que tu fais ? », « arrête l'analyse ».
+- **Une seule page, Activité > Tâches (décidé),** à la place de « Rappels et tâches » :
+
+  | Partie | Contenu | On peut |
+  | --- | --- | --- |
+  | En cours | Qui travaille, sur quoi, depuis quand, avancement s'il est connu | Arrêter |
+  | À venir | Tâches programmées, rappels et minuteurs, avec leur prochaine heure | Lancer maintenant, annuler |
+  | Terminées | Les dernières, réussies ou en échec, avec la raison | Relancer, voir la conversation |
+
+- **Une tâche programmée passe d'une partie à l'autre :** à venir, en cours, terminée, puis de nouveau à venir si elle se répète. C'est la même ligne, pas trois objets.
+- **Rappels et minuteurs** n'y sont qu'« à venir » : ils sonnent, sans travail en arrière-plan.
+- **La même page dans l'administration.**
+- **Un widget** « Tâches », facultatif : celles en cours, puis les prochaines.
+- **À la voix :** « qu'est-ce que tu fais ? », « qu'est-ce qui est prévu ce soir ? », « arrête l'analyse ».
 
 **Ce qui y passe :**
 
 | Travail | Aujourd'hui | Ensuite |
 | --- | --- | --- |
 | Analyse d'une notification par le modèle | Une à une, invisible | Visible, annulable |
-| Tâche programmée | Idem | Idem |
+| Tâche programmée | Une à une ; à venir seulement, sur la page « Rappels et tâches » | Suivie du début à la fin, au même endroit |
 | Calcul d'un module | 30 secondes au plus | Des minutes, avec la permission |
 | Téléchargement d'un modèle vocal, index du dossier partagé | Chacun son affichage | Au même endroit |
 
@@ -346,7 +356,7 @@ Le menu Modules s'ouvre sur le magasin.
 
 **Pour le modèle :** une seule file, où une demande parlée passe devant. À mesurer : couper une analyse en cours quand quelqu'un parle, puis la reprendre au début. Avec un modèle local, les deux se disputent la même carte.
 
-**Fini quand :** un calcul de dix minutes tourne sans gêner une conversation ni la musique, se voit, et s'arrête d'un toucher.
+**Fini quand :** un calcul de dix minutes tourne sans gêner une conversation ni la musique, se voit, et s'arrête d'un toucher ; une tâche programmée se suit d'« à venir » à « terminée » sur la même page.
 
 ## 5. Pièces jointes
 
@@ -506,6 +516,7 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 | Installer un module avant les profils | Toute personne devant l'écran, avec le code d'administration ; elle devient administrateur au passage aux profils |
 | Adresses | Les filtres actuels restent, pour `http`, `websocket` et `media` |
 | Identifiants | Désignés par un `id`, réutilisables par plusieurs modules, chacun avec son accord |
+| Tâches à venir | Sur la même page que les tâches en arrière-plan |
 | Comptes en ligne | OAuth et OpenID Connect, gérés par le core, dans le navigateur avec PKCE et une page de retour sur le site ; ni code d'appareil, ni adresse à coller |
 | Connecter un compte | Seulement par l'administration, ouverte par un code QR qui autorise cette seule tâche |
 | Module qui interroge le modèle lui-même | Pas maintenant ; les notifications analysées couvrent le besoin |
