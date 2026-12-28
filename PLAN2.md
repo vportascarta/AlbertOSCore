@@ -6,15 +6,17 @@ Ce plan part de la 0.15.0 et couvre la suite. [PLAN.md](PLAN.md) reste la réfé
 
 ## En bref
 
-| Étape | Version | Donne |
-| --- | --- | --- |
-| [1. Réglages](#1-réglages) | 0.16 | Menu en sections, plus de place, tout se règle à l'écran, administration élargie |
-| [2. Permissions et identifiants](#2-permissions-et-identifiants) | 0.17 | API v1.beta3, permissions à la Android, position de la maison, coffre des mots de passe et connexion aux comptes (OAuth) |
-| [3. Magasin](#3-magasin) | 0.18 | Le menu Modules devient un magasin, avec une page par module |
-| [4. Tâches longues](#4-tâches-longues) | 0.19 | Travail en arrière-plan et tâches à venir sur une seule page, visibles et annulables |
-| [5. Pièces jointes](#5-pièces-jointes) | 0.20 | Images, documents et sons donnés au modèle, selon ce qu'il sait lire |
-| [6. Profils](#6-profils) | 0.21 | Personnes, NIP, mode invité, modules et identifiants de chacun |
-| [7. Analyse de sécurité](#7-analyse-de-sécurité) | 0.22 | Examen complet, puis corrections |
+| Étape | Donne |
+| --- | --- |
+| [1. Réglages](#1-réglages) | Menu en sections, plus de place, tout se règle à l'écran, administration élargie |
+| [2. Permissions et identifiants](#2-permissions-et-identifiants) | API v1.beta3, permissions à la Android, position de la maison, coffre des mots de passe et connexion aux comptes (OAuth) |
+| [3. Magasin](#3-magasin) | Le menu Modules devient un magasin, avec une page par module |
+| [4. Tâches longues](#4-tâches-longues) | Travail en arrière-plan et tâches à venir sur une seule page, visibles et annulables |
+| [5. Pièces jointes](#5-pièces-jointes) | Images, documents et sons donnés au modèle, selon ce qu'il sait lire |
+| [6. Profils](#6-profils) | Personnes, NIP, mode invité, modules et identifiants de chacun |
+| [7. Analyse de sécurité](#7-analyse-de-sécurité) | Examen complet, puis corrections |
+
+**Versions (décidé) :** tout sort en bêtas de la 0.16.0, `0.16.0-beta.1`, puis `beta.2` et ainsi de suite, sans version stable à chaque étape. Chaque bêta est publiée sur le canal bêta dès que ses contrôles passent. **La 0.16.0 stable attend ta décision.** Un défaut de la 0.15 se corrige à part, en 0.15.x, depuis l'étiquette `v0.15.0`.
 
 **Pourquoi cet ordre :**
 
@@ -66,7 +68,7 @@ Oui, tout doit pouvoir se régler à l'écran. Réduire le zoom aide, mais ne su
 
 ### Menu
 
-Les mêmes sections, dans le même ordre, à l'écran et dans l'administration :
+**Un seul menu (décidé) :** mêmes sections, mêmes noms, même ordre et mêmes icônes, à l'écran et dans l'administration.
 
 | Section | Pages |
 | --- | --- |
@@ -82,7 +84,7 @@ Les mêmes sections, dans le même ordre, à l'écran et dans l'administration :
 - **Ce qui ne s'applique pas ne s'affiche pas,** comme aujourd'hui en mode application.
 - **Rien ne disparaît :** un tableau de correspondance entre l'ancien et le nouveau menu sert de contrôle, puis de mise à jour du guide.
 
-### Largeur de l'administration
+### Disposition de l'administration
 
 Sur un écran 4K, la page n'occupe qu'une colonne étroite au milieu. Étirer cette colonne donnerait des champs et des lignes de texte interminables : la place sert plutôt à montrer plus de choses à la fois.
 
@@ -97,7 +99,8 @@ Sur un écran 4K, la page n'occupe qu'une colonne étroite au milieu. Étirer ce
 - **L'ordre reste le même** au clavier et pour un lecteur d'écran, quel que soit le nombre de colonnes.
 - **À contrôler** sur téléphone, en 1080p et en 4K.
 
-Ce changement ne dépend de rien d'autre : il peut sortir en premier.
+- **Sur un téléphone,** le menu d'abord, puis la page, comme sur le petit écran d'AlbertOS.
+- **Refaite avec le menu commun,** et non avant, pour ne pas dessiner chaque page deux fois.
 
 ### Une seule description des réglages
 
@@ -108,9 +111,9 @@ L'écran et l'administration décrivent aujourd'hui les mêmes réglages chacun 
 - **Pages dessinées à la main** quand il le faut : Wi-Fi, Bluetooth, disposition des widgets, choix des modèles vocaux.
 - **Un test** refuse un réglage de la configuration absent d'un des deux côtés, sauf une courte liste d'exceptions écrites.
 
-**Réservé à l'écran,** comme aujourd'hui : Wi-Fi, heure à la main, retour à l'usine.
+**Réservé à l'écran,** comme aujourd'hui : Wi-Fi, heure à la main, retour à l'usine. L'administration le dit au même endroit du menu, pour qu'on ne les y cherche pas.
 
-**Ordre de travail :** largeur de l'administration, description commune, menu et sections, taille, puis les pages manquantes, l'assistant en premier et les listes des modules en dernier.
+**Ordre de travail :** aperçu à approuver, description commune, menu et sections des deux côtés avec la nouvelle disposition, taille, puis les pages manquantes, l'assistant en premier et les listes des modules en dernier.
 
 **Fini quand :** un appareil neuf se règle en entier sans ouvrir l'administration, en 800 × 480 comme en 1080p ; l'administration remplit un écran 4K ; un aperçu de chaque page est approuvé avant d'écrire la suite.
 
@@ -284,7 +287,7 @@ Il ouvre une page précise de l'administration sur le téléphone, sans taper le
 
 **Rangement :** un fichier à part, chiffré, dont la clé est protégée par la puce TPM s'il y en a une. Cela protège une copie du fichier ou un rapport envoyé par erreur. Sans puce, la clé est sur le même disque : l'écran doit le dire. Rien ne protège contre quelqu'un qui a les droits root.
 
-**Retour à la version précédente :** elle ne connaît pas le coffre. Les secrets sont donc copiés, puis effacés des anciens fichiers seulement une version plus tard. L'écart est annoncé dans les nouveautés.
+**Retour à la version précédente :** elle ne connaît pas le coffre. Les secrets sont donc copiés, puis effacés des anciens fichiers seulement une version stable plus tard. L'écart est annoncé dans les nouveautés.
 
 **Ordre de travail :** attaques à empêcher, contrat complet, permissions et filtres, position, coffre et partage, les six modules et les exemples, code QR vers l'administration, puis OAuth avec Microsoft.
 
@@ -459,7 +462,7 @@ Sans profil ouvert, l'écran est en mode Maison. On peut parler à Albert sans N
 
 ## 7. Analyse de sécurité
 
-Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la version stable suivante.
+Sur tout le projet, une fois les étapes 1 à 6 en place, avant la 0.16.0 stable.
 
 **1. Qui attaque, et pour obtenir quoi.** Invité devant l'écran, appareil du réseau, module malveillant, site ou flux piégé, texte piégé donné au modèle, membre curieux, voleur de l'appareil, serveur de mises à jour compromis.
 
@@ -491,7 +494,7 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 
 ## Pour chaque étape
 
-- **Bêta d'abord,** sur le canal bêta, puis essai sur le mini PC, puis version stable.
+- **Une bêta au moins,** publiée sur le canal bêta, puis essayée sur le mini PC. Pas de version stable avant ta décision.
 - **Une mise à jour garde tout, et un retour en arrière reste possible.**
 - **Aperçu avant de coder une page :** en 800 × 480 et en 1080p.
 - **Cinq langues, guide d'utilisation et guide des modules** dans la même version.
@@ -513,6 +516,8 @@ Sur tout le projet, une fois les étapes 1 à 6 en place, avant d'en publier la 
 | --- | --- |
 | Ordre des étapes | Celui de ce plan |
 | Taille des réglages en 1080p | 125 % |
+| Versions | Des bêtas de la 0.16.0, publiées sans redemander ; la stable sur décision |
+| Menu | Le même à l'écran et dans l'administration, dont la disposition est refaite |
 | Installer un module avant les profils | Toute personne devant l'écran, avec le code d'administration ; elle devient administrateur au passage aux profils |
 | Adresses | Les filtres actuels restent, pour `http`, `websocket` et `media` |
 | Identifiants | Désignés par un `id`, réutilisables par plusieurs modules, chacun avec son accord |
