@@ -25,6 +25,7 @@ mod permission;
 mod seal;
 mod sources;
 mod storage;
+mod task;
 mod worker;
 
 #[doc(inline)]

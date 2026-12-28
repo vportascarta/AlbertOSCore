@@ -8,13 +8,15 @@ mod bindings {
 use std::cell::{Cell, RefCell};
 
 use bindings::albertos::module::{
-    context, credentials, database, files, http, location, log, media, notifications, websocket,
+    context, credentials, database, files, http, location, log, media, notifications, tasks,
+    websocket,
 };
 use bindings::exports::albertos::module::guest::{Guest, Outcome, Reply};
 use serde_json::{Value, json};
 
 thread_local! {
     static CONFIG: RefCell<String> = const { RefCell::new(String::new()) };
+    static ENDS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     static CALLS: Cell<u32> = const { Cell::new(0) };
     static HEARD: RefCell<String> = const { RefCell::new(String::new()) };
 }
@@ -83,7 +85,7 @@ impl Guest for Essai {
         let tools = [
             "compte", "config", "http", "ws", "boucle", "memoire", "panique", "fichier", "notifie",
             "sql", "lot", "connait", "octets", "attend", "image", "ouvre", "annonce", "permission",
-            "range", "lieu", "demande", "porte", "rend",
+            "range", "lieu", "demande", "porte", "rend", "tache", "arrete", "fins",
         ]
         .map(|name| {
             json!({ "name": name, "description": "Essai", "parameters": { "type": "object" } })
@@ -96,6 +98,7 @@ impl Guest for Essai {
                 { "name": "notifications" }, { "name": "database" }, { "name": "files" },
                 { "name": "location", "level": "exact", "optional": true, "why": "Savoir où" },
                 { "name": "credentials", "optional": true },
+                { "name": "background", "optional": true },
             ],
             "settings": [
                 { "key": "mot", "label": "Mot", "default": "défaut" },
@@ -133,6 +136,18 @@ impl Guest for Essai {
         let summary = match tool.as_str() {
             "@mots/list" => r#"[{"id":"1","title":"Un"}]"#.to_owned(),
             "@mots/check" | "@media/search" => args,
+            "tache" => {
+                let args: Value = serde_json::from_str(&args).unwrap_or_default();
+                let word = |key: &str| args[key].as_str().unwrap_or_default();
+                let started = tasks::start(word("name"), word("args"), word("title"));
+                started.map_err(|error| format!("{error:?}"))?.to_string()
+            }
+            "arrete" => {
+                let task = args.parse().unwrap_or_default();
+                tasks::stop(task).map_err(|error| format!("{error:?}"))?;
+                String::new()
+            }
+            "fins" => ENDS.with_borrow(|ends| ends.join("\n")),
             "@mots/save" => return Err("mot refusé".to_owned()),
             // Rend le mot de passe reçu : l'hôte ne doit pas le laisser passer.
             "@lieux/list" => r#"[{"id":"7","values":{"url":"x","pass":"fuite"}}]"#.to_owned(),
@@ -313,12 +328,37 @@ impl Guest for Essai {
         true
     }
 
-    fn on_task(_task: u32, _outcome: Outcome, _answer: String) -> bool {
+    fn on_task(task: u32, outcome: Outcome, answer: String) -> bool {
+        ENDS.with_borrow_mut(|ends| ends.push(format!("{task} {outcome:?} {answer}")));
         false
     }
 
-    fn run(_name: String, _args: String) -> Result<String, String> {
-        Err("rien à faire".to_owned())
+    fn run(name: String, args: String) -> Result<String, String> {
+        match name.as_str() {
+            // Compte jusqu'à ce qu'on l'arrête, en disant où il en est.
+            "compte" => {
+                let most: u32 = args.parse().unwrap_or(u32::MAX);
+                for step in 0..most {
+                    let part = f64::from(step) / f64::from(most);
+                    #[allow(clippy::cast_possible_truncation, reason = "entre 0 et 1")]
+                    if tasks::progress(Some(part as f32), &format!("étape {step}")) {
+                        return Err("arrêté à temps".to_owned());
+                    }
+                }
+                // Sa mémoire est à lui, ses réglages sont ceux du module.
+                let own = ENDS.with_borrow(Vec::len);
+                Ok(format!("{most} étapes, {own}, {}", CONFIG.take().len() > 2))
+            }
+            // Ne regarde jamais s'il doit s'arrêter.
+            "sourd" => loop {
+                std::hint::black_box(0);
+            },
+            "enfant" => match tasks::start("compte", "1", "Enfant") {
+                Err(tasks::Error::Denied) => Ok("refusé".to_owned()),
+                other => Err(format!("{other:?}")),
+            },
+            _ => Err("rien à faire".to_owned()),
+        }
     }
 }
 

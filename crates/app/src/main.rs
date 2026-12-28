@@ -14,7 +14,7 @@ use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
 use albertos::{
-    bluetooth, media, notices, past, remote, screen, settings, sound, system, update, zoom,
+    bluetooth, media, notices, past, remote, screen, settings, sound, system, update, works, zoom,
 };
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
@@ -307,7 +307,14 @@ fn connect(
                 control.offered(module, source, widgets);
             }
             match event {
-                Event::Settings { .. } => settings::mirror(&window, &control),
+                Event::Settings { .. } => {
+                    settings::mirror(&window, &control);
+                    // La personne vient peut-être de la demander, ou de la retirer.
+                    control.emit(works::tile(&control));
+                }
+                Event::Works(_) | Event::Reminders(_) if control.config().display.tasks => {
+                    control.emit(works::tile(&control));
+                }
                 Event::Failure(_) => chime(&control, Sound::Error),
                 // Le module confirme une annulation : elle a déjà son propre son.
                 Event::Acted if refused.take().is_some_and(|at| at.elapsed() < ANSWER) => {}

@@ -1,8 +1,10 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use albertos_core::journal::{Kind, Recorder};
 use albertos_core::reach::Reach;
 use albertos_core::tool::ToolOutput;
+use albertos_core::work::{Outcome, Running as Work, Works};
 use albertos_core::{Error, Event, widget};
 use albertos_i18n::tr;
 use tokio::sync::{mpsc, oneshot};
@@ -16,6 +18,7 @@ use crate::manifest::Manifest;
 use crate::network::{Incoming, ready};
 use crate::permission::{Permission, Rights};
 use crate::storage::Drawer;
+use crate::task::{Tasks, number};
 
 /// Écart minimal entre deux tuiles : regroupe une rafale de changements d'état.
 const MIN_REFRESH: Duration = Duration::from_millis(500);
@@ -64,6 +67,8 @@ pub(crate) enum Request {
     Permission(Permission, bool),
     /// Un identifiant répond à un besoin, ou n'y répond plus.
     Credential(String, Option<String>),
+    /// Une tâche a fini, avec ce qu'elle a donné.
+    Task(u32, Outcome, String),
 }
 
 /// Ce qu'il faut pour lancer, et relancer, un module.
@@ -84,12 +89,21 @@ pub(crate) struct Program {
     pub(crate) folder: Folder,
     pub(crate) rights: Rights,
     pub(crate) keyring: Keyring,
+    pub(crate) works: Works,
+    /// Durée permise à une tâche.
+    pub(crate) limit: Duration,
 }
 
 type Running = (Instance, mpsc::Receiver<Incoming>);
 
 impl Program {
-    async fn start(&self) -> Result<Running, Error> {
+    /// Crée un exemplaire : celui qui répond, avec de quoi lancer des `tasks`, ou celui qui
+    /// fait `work`.
+    pub(crate) async fn start(
+        &self,
+        tasks: Option<Tasks>,
+        work: Option<Arc<Work>>,
+    ) -> Result<Running, Error> {
         let start = self.runtime.start(
             &self.id,
             &self.component,
@@ -103,6 +117,8 @@ impl Program {
                 folder: self.folder.clone(),
                 rights: self.rights.clone(),
                 keyring: self.keyring.clone(),
+                tasks,
+                work,
             }),
         );
         let (mut instance, inbox) = start.await?;
@@ -126,8 +142,21 @@ pub(crate) async fn spawn(
     manifest: Manifest,
     events: mpsc::UnboundedSender<Event>,
 ) -> Result<Handle, Error> {
-    let running = program.start().await?;
     let (requests, queue) = mpsc::channel(QUEUE);
+    let tasks = Tasks {
+        works: program.works.clone(),
+        queue: requests.downgrade(),
+        limit: program.limit,
+        current: Arc::default(),
+        program: Box::new(program.clone()),
+    };
+    let running = program.start(Some(tasks.clone()), None).await?;
+    // Ce que faisait le module quand il s'est arrêté : à lui de voir s'il recommence.
+    for work in program.works.untold(&program.id) {
+        let lost = Request::Task(number(work.id), Outcome::Interrupted, String::new());
+        // Une file pleine ne perd que des tâches déjà perdues.
+        drop(requests.try_send(lost));
+    }
     let handle = Handle {
         name: program.name.clone(),
         manifest: manifest.clone(),
@@ -137,6 +166,7 @@ pub(crate) async fn spawn(
     let worker = Worker {
         period: Duration::from_secs(manifest.refresh_seconds.max(MIN_PERIOD)),
         program,
+        tasks,
         events,
         due: Instant::now(),
         refreshed: None,
@@ -148,6 +178,7 @@ pub(crate) async fn spawn(
 
 struct Worker {
     program: Program,
+    tasks: Tasks,
     events: mpsc::UnboundedSender<Event>,
     period: Duration,
     /// Prochain rafraîchissement.
@@ -179,7 +210,7 @@ impl Worker {
                         }
                     }
                 }
-                match self.program.start().await {
+                match self.program.start(Some(self.tasks.clone()), None).await {
                     Ok(started) => {
                         self.due = Instant::now();
                         running = Some(started);
@@ -301,6 +332,10 @@ impl Worker {
             }
             Request::Credential(need, id) => {
                 let changed = instance.supplied(&need, id).await;
+                self.told(changed)
+            }
+            Request::Task(id, outcome, answer) => {
+                let changed = instance.ended(id, outcome, &answer).await;
                 self.told(changed)
             }
             Request::Action(id) => {

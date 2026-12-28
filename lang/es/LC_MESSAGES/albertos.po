@@ -13,6 +13,9 @@ msgstr "  Atención: di para qué sirve este host, la persona debe aprobarlo."
 msgid " : {source}"
 msgstr ": {source}"
 
+msgid ", {minutes} min au plus"
+msgstr ", {minutes} min como máximo"
+
 msgid "0 : la moitié du disque libre au moment de l’ouverture."
 msgstr "0: la mitad del disco libre al abrirla."
 
@@ -162,6 +165,15 @@ msgstr "Dispositivo"
 
 msgid "Application"
 msgstr "Aplicación"
+
+msgid "Arrête un travail en arrière-plan que list_reminders montre en cours, comme une analyse."
+msgstr "Detiene un trabajo en segundo plano que list_reminders muestra en curso, como un análisis."
+
+msgid "Arrêter"
+msgstr "Detener"
+
+msgid "Arrêtée"
+msgstr "Detenida"
 
 msgid "Asie"
 msgstr "Asia"
@@ -358,6 +370,9 @@ msgstr "Lo que envía y recibe."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "Lo que puede hacer. Puedes cambiar de opinión en cualquier momento."
 
+msgid "Ce travail est déjà fini."
+msgstr "Este trabajo ya ha terminado."
+
 msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
 msgstr "El que pide el módulo. El servicio sigue la norma OpenID Connect."
 
@@ -550,6 +565,9 @@ msgstr "Fecha y hora"
 msgid "De 1 à 1000."
 msgstr "De 1 a 1000."
 
+msgid "De 1 à 240. Plus longue, elle est arrêtée."
+msgstr "De 1 a 240. Si dura más, se detiene."
+
 msgid "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »"
 msgstr "Petición completa y autónoma, con lo que merece señalarse: «Revisa puertas, ventanas y temperaturas; señala lo que esté abierto o sea anormal»"
 
@@ -607,6 +625,9 @@ msgstr "Carpeta compartida"
 msgid "Durée"
 msgstr "Duración"
 
+msgid "Durée permise à une tâche, en minutes"
+msgstr "Duración permitida a una tarea, en minutos"
+
 msgid "Débit"
 msgstr "Velocidad"
 
@@ -649,6 +670,12 @@ msgstr "Ranura"
 msgid "En attente"
 msgstr "En espera"
 
+msgid "En cours"
+msgstr "En curso"
+
+msgid "En cours, travail {id} : « {title} » ({name}), depuis {time}{part}"
+msgstr "En curso, trabajo {id}: «{title}» ({name}), desde hace {time}{part}"
+
 msgid "En marche"
 msgstr "En marcha"
 
@@ -657,6 +684,9 @@ msgstr "Averiado"
 
 msgid "En pause"
 msgstr "En pausa"
+
+msgid "En échec"
+msgstr "Fallido"
 
 msgid "En-têtes, pour un tableau"
 msgstr "Encabezados, para una tabla"
@@ -840,6 +870,9 @@ msgstr "Instalado"
 
 msgid "Installés"
 msgstr "Instalados"
+
+msgid "Interrompue"
+msgstr "Interrumpida"
 
 msgid "Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la place de time"
 msgstr "Intervalo en minutos, 5 como mínimo: 60 para cada hora. En lugar de time"
@@ -1234,6 +1267,9 @@ msgstr "Muestra una página de widgets en la pantalla, si la persona la pide."
 msgid "Montrer"
 msgstr "Mostrar"
 
+msgid "Montrer les tâches"
+msgstr "Mostrar las tareas"
+
 msgid "Montréal"
 msgstr "Montreal"
 
@@ -1324,6 +1360,9 @@ msgstr "Núcleo Linux"
 msgid "Numéro donné par list_reminders. Inutile s'il n'y en a qu'un"
 msgstr "Número dado por list_reminders. Innecesario si solo hay uno"
 
+msgid "Numéro du travail. Inutile s'il n'y en a qu'un"
+msgstr "Número del trabajo. Innecesario si solo hay uno"
+
 msgid "Océan"
 msgstr "Océano"
 
@@ -1377,6 +1416,9 @@ msgstr "Pacífico"
 
 msgid "Page affichée. Réponds en quelques mots : l'écran la montre déjà."
 msgstr "Página mostrada. Responde en pocas palabras: la pantalla ya la muestra."
+
+msgid "Page de repos"
+msgstr "Página de inicio"
 
 msgid "Page désactivée"
 msgstr "Página desactivada"
@@ -1536,6 +1578,9 @@ msgstr "Volver a conectar"
 
 msgid "Refuser"
 msgstr "Rechazar"
+
+msgid "Relancer"
+msgstr "Volver a lanzar"
 
 msgid "Relier un compte"
 msgstr "Vincular una cuenta"
@@ -1780,6 +1825,12 @@ msgstr "Terminado {due}"
 msgid "Terminé {due}, appareil éteint"
 msgstr "Terminado {due}, dispositivo apagado"
 
+msgid "Terminée"
+msgstr "Terminada"
+
+msgid "Terminées"
+msgstr "Terminadas"
+
 msgid "Tes demandes et les réponses des modules partiront vers ce service en ligne."
 msgstr "Tus peticiones y las respuestas de los módulos irán a este servicio en línea."
 
@@ -1822,6 +1873,9 @@ msgstr "Todos"
 msgid "Transcription illisible"
 msgstr "Transcripción ilegible"
 
+msgid "Travail en arrière-plan"
+msgstr "Trabajo en segundo plano"
+
 msgid "Travailler en arrière-plan"
 msgstr "Trabajar en segundo plano"
 
@@ -1858,14 +1912,14 @@ msgstr "Tarea {id} programada, primera vez {when}{repeated}. La persona solo rec
 msgid "Tâches"
 msgstr "Tareas"
 
-msgid "Tâches programmées"
-msgstr "Tareas programadas"
-
 msgid "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
 msgstr "Descarga: {percent} % de {size}. Puedes salir de esta página."
 
 msgid "Téléchargement…"
 msgstr "Descargando…"
+
+msgid "Télécharger {name}"
+msgstr "Descargar {name}"
 
 msgid "Téléphone"
 msgstr "Teléfono"
@@ -1887,6 +1941,9 @@ msgstr "Una contraseña Wi-Fi tiene de 8 a 63 caracteres, sin acentos."
 
 msgid "Un réglage contient un caractère interdit"
 msgstr "Un ajuste contiene un carácter prohibido"
+
+msgid "Un widget avec celles en cours, puis les prochaines."
+msgstr "Un widget con las que están en curso y luego las próximas."
 
 msgid "Une base à lui seul, sur l’appareil, avec une place limitée."
 msgstr "Una base solo suya, en el dispositivo, con espacio limitado."
@@ -2041,6 +2098,9 @@ msgstr "llegado, aún sin descartar"
 msgid "arrêt non surveillé"
 msgstr "apagado no vigilado"
 
+msgid "arrêtée après {minutes} minutes, la durée permise"
+msgstr "detenida tras {minutes} minutos, la duración permitida"
+
 msgid "aucun"
 msgstr "ninguno"
 
@@ -2052,6 +2112,9 @@ msgstr "ningún temporizador ni recordatorio con el número {id}"
 
 msgid "aucun média dans ce dossier"
 msgstr "ningún contenido en esta carpeta"
+
+msgid "aucun travail n’est en cours"
+msgstr "no hay ningún trabajo en curso"
 
 msgid "aucun téléphone n’est relié"
 msgstr "ningún teléfono está conectado"
@@ -2178,6 +2241,9 @@ msgstr "esta fuente no se modifica desde aquí"
 
 msgid "cette source n’est plus là"
 msgstr "esta fuente ya no está"
+
+msgid "cette tâche n’est plus en cours"
+msgstr "esta tarea ya no está en curso"
 
 msgid "champ « type » absent"
 msgstr "falta el campo «type»"
@@ -2401,6 +2467,9 @@ msgstr "archivo de módulo ilegible"
 msgid "fichier de module invalide"
 msgstr "archivo de módulo no válido"
 
+msgid "fin de la tâche {task}"
+msgstr "fin de la tarea {task}"
+
 msgid "format audio : rate : {error}"
 msgstr "formato de audio: rate: {error}"
 
@@ -2478,6 +2547,9 @@ msgstr "credencial denegada"
 
 msgid "identifiant {id}"
 msgstr "credencial {id}"
+
+msgid "il faut un nom, un titre, et 1 Mo d’arguments au plus"
+msgstr "hacen falta un nombre, un título y 1 MB de argumentos como máximo"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "falta lo que hay que recordar"
@@ -3055,6 +3127,12 @@ msgstr "trazas de la conversación desconocidas"
 msgid "travail en arrière-plan en échec"
 msgstr "trabajo en segundo plano fallido"
 
+msgid "travail non effacé"
+msgstr "trabajo no borrado"
+
+msgid "travail non enregistré"
+msgstr "trabajo no guardado"
+
 msgid "trop de boutons : {max} au plus"
 msgstr "demasiados botones: {max} como máximo"
 
@@ -3087,6 +3165,12 @@ msgstr "teselas, página de inicio, desplazar, mover"
 
 msgid "tâche non retirée"
 msgstr "tarea no retirada"
+
+msgid "tâche {name}"
+msgstr "tarea {name}"
+
+msgid "tâche « {title} »"
+msgstr "tarea «{title}»"
 
 msgid "tâche « {title} » ({body})"
 msgstr "tarea «{title}» ({body})"
@@ -3256,6 +3340,9 @@ msgstr "{name} está listo"
 msgid "{name} n’a pas pu être installé"
 msgstr "{name} no se pudo instalar"
 
+msgid "{name}, depuis {time}"
+msgstr "{name}, desde las {time}"
+
 msgid "{name}, {cores} cœurs logiques"
 msgstr "{name}, {cores} núcleos lógicos"
 
@@ -3325,6 +3412,9 @@ msgstr "{source}: {label}"
 msgid "{source} : {service}"
 msgstr "{source}: {service}"
 
+msgid "{source} : {title}"
+msgstr "{source}: {title}"
+
 msgid "{source} : {title}."
 msgstr "{source}: {title}."
 
@@ -3369,6 +3459,9 @@ msgstr "{why}\nSolo se usará hacia: {hosts}. {source} no verá la contraseña."
 msgid "« {title} » s'ouvre, depuis {source}."
 msgstr "«{title}» se abre, desde {source}."
 
+msgid "« {title} » s’arrête."
+msgstr "«{title}» se detiene."
+
 msgid "À 10 km près"
 msgstr "Con 10 km de margen"
 
@@ -3395,6 +3488,12 @@ msgstr "Por reconectar"
 
 msgid "À refaire"
 msgstr "Por rehacer"
+
+msgid "À venir : rappels"
+msgstr "Próximos: recordatorios"
+
+msgid "À venir : tâches"
+msgstr "Próximas: tareas"
 
 msgid "ÉCHEC : {content}"
 msgstr "FALLO: {content}"

@@ -13,6 +13,9 @@ msgstr "  Attention : dis à quoi sert cet hôte, la personne doit l'approuver."
 msgid " : {source}"
 msgstr " : {source}"
 
+msgid ", {minutes} min au plus"
+msgstr ", {minutes} min au plus"
+
 msgid "0 : la moitié du disque libre au moment de l’ouverture."
 msgstr "0 : la moitié du disque libre au moment de l’ouverture."
 
@@ -162,6 +165,15 @@ msgstr "Appareil"
 
 msgid "Application"
 msgstr "Application"
+
+msgid "Arrête un travail en arrière-plan que list_reminders montre en cours, comme une analyse."
+msgstr "Arrête un travail en arrière-plan que list_reminders montre en cours, comme une analyse."
+
+msgid "Arrêter"
+msgstr "Arrêter"
+
+msgid "Arrêtée"
+msgstr "Arrêtée"
 
 msgid "Asie"
 msgstr "Asie"
@@ -358,6 +370,9 @@ msgstr "Ce qu’il envoie et reçoit."
 msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 msgstr "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 
+msgid "Ce travail est déjà fini."
+msgstr "Ce travail est déjà fini."
+
 msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
 msgstr "Celui que le module demande. Le service suit la norme OpenID Connect."
 
@@ -550,6 +565,9 @@ msgstr "Date et heure"
 msgid "De 1 à 1000."
 msgstr "De 1 à 1000."
 
+msgid "De 1 à 240. Plus longue, elle est arrêtée."
+msgstr "De 1 à 240. Plus longue, elle est arrêtée."
+
 msgid "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »"
 msgstr "Demande complète et autonome, avec ce qui mérite d'être signalé : « Vérifie portes, fenêtres et températures ; signale ce qui est ouvert ou anormal »"
 
@@ -607,6 +625,9 @@ msgstr "Dossier partagé"
 msgid "Durée"
 msgstr "Durée"
 
+msgid "Durée permise à une tâche, en minutes"
+msgstr "Durée permise à une tâche, en minutes"
+
 msgid "Débit"
 msgstr "Débit"
 
@@ -649,6 +670,12 @@ msgstr "Emplacement"
 msgid "En attente"
 msgstr "En attente"
 
+msgid "En cours"
+msgstr "En cours"
+
+msgid "En cours, travail {id} : « {title} » ({name}), depuis {time}{part}"
+msgstr "En cours, travail {id} : « {title} » ({name}), depuis {time}{part}"
+
 msgid "En marche"
 msgstr "En marche"
 
@@ -657,6 +684,9 @@ msgstr "En panne"
 
 msgid "En pause"
 msgstr "En pause"
+
+msgid "En échec"
+msgstr "En échec"
 
 msgid "En-têtes, pour un tableau"
 msgstr "En-têtes, pour un tableau"
@@ -840,6 +870,9 @@ msgstr "Installé"
 
 msgid "Installés"
 msgstr "Installés"
+
+msgid "Interrompue"
+msgstr "Interrompue"
 
 msgid "Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la place de time"
 msgstr "Intervalle en minutes, 5 au moins : 60 pour toutes les heures. À la place de time"
@@ -1234,6 +1267,9 @@ msgstr "Montre une page de widgets à l'écran, si la personne la demande."
 msgid "Montrer"
 msgstr "Montrer"
 
+msgid "Montrer les tâches"
+msgstr "Montrer les tâches"
+
 msgid "Montréal"
 msgstr "Montréal"
 
@@ -1324,6 +1360,9 @@ msgstr "Noyau Linux"
 msgid "Numéro donné par list_reminders. Inutile s'il n'y en a qu'un"
 msgstr "Numéro donné par list_reminders. Inutile s'il n'y en a qu'un"
 
+msgid "Numéro du travail. Inutile s'il n'y en a qu'un"
+msgstr "Numéro du travail. Inutile s'il n'y en a qu'un"
+
 msgid "Océan"
 msgstr "Océan"
 
@@ -1377,6 +1416,9 @@ msgstr "Pacifique"
 
 msgid "Page affichée. Réponds en quelques mots : l'écran la montre déjà."
 msgstr "Page affichée. Réponds en quelques mots : l'écran la montre déjà."
+
+msgid "Page de repos"
+msgstr "Page de repos"
 
 msgid "Page désactivée"
 msgstr "Page désactivée"
@@ -1536,6 +1578,9 @@ msgstr "Reconnecter"
 
 msgid "Refuser"
 msgstr "Refuser"
+
+msgid "Relancer"
+msgstr "Relancer"
 
 msgid "Relier un compte"
 msgstr "Relier un compte"
@@ -1780,6 +1825,12 @@ msgstr "Terminé {due}"
 msgid "Terminé {due}, appareil éteint"
 msgstr "Terminé {due}, appareil éteint"
 
+msgid "Terminée"
+msgstr "Terminée"
+
+msgid "Terminées"
+msgstr "Terminées"
+
 msgid "Tes demandes et les réponses des modules partiront vers ce service en ligne."
 msgstr "Tes demandes et les réponses des modules partiront vers ce service en ligne."
 
@@ -1822,6 +1873,9 @@ msgstr "Toutes"
 msgid "Transcription illisible"
 msgstr "Transcription illisible"
 
+msgid "Travail en arrière-plan"
+msgstr "Travail en arrière-plan"
+
 msgid "Travailler en arrière-plan"
 msgstr "Travailler en arrière-plan"
 
@@ -1858,14 +1912,14 @@ msgstr "Tâche {id} programmée, première fois {when}{repeated}. La personne ne
 msgid "Tâches"
 msgstr "Tâches"
 
-msgid "Tâches programmées"
-msgstr "Tâches programmées"
-
 msgid "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
 msgstr "Téléchargement : {percent} % de {size}. Tu peux quitter cette page."
 
 msgid "Téléchargement…"
 msgstr "Téléchargement…"
+
+msgid "Télécharger {name}"
+msgstr "Télécharger {name}"
 
 msgid "Téléphone"
 msgstr "Téléphone"
@@ -1887,6 +1941,9 @@ msgstr "Un mot de passe Wi-Fi a de 8 à 63 caractères, sans accent."
 
 msgid "Un réglage contient un caractère interdit"
 msgstr "Un réglage contient un caractère interdit"
+
+msgid "Un widget avec celles en cours, puis les prochaines."
+msgstr "Un widget avec celles en cours, puis les prochaines."
 
 msgid "Une base à lui seul, sur l’appareil, avec une place limitée."
 msgstr "Une base à lui seul, sur l’appareil, avec une place limitée."
@@ -2041,6 +2098,9 @@ msgstr "arrivé, pas encore écarté"
 msgid "arrêt non surveillé"
 msgstr "arrêt non surveillé"
 
+msgid "arrêtée après {minutes} minutes, la durée permise"
+msgstr "arrêtée après {minutes} minutes, la durée permise"
+
 msgid "aucun"
 msgstr "aucun"
 
@@ -2052,6 +2112,9 @@ msgstr "aucun minuteur ni rappel numéro {id}"
 
 msgid "aucun média dans ce dossier"
 msgstr "aucun média dans ce dossier"
+
+msgid "aucun travail n’est en cours"
+msgstr "aucun travail n’est en cours"
 
 msgid "aucun téléphone n’est relié"
 msgstr "aucun téléphone n’est relié"
@@ -2178,6 +2241,9 @@ msgstr "cette source ne se modifie pas d’ici"
 
 msgid "cette source n’est plus là"
 msgstr "cette source n’est plus là"
+
+msgid "cette tâche n’est plus en cours"
+msgstr "cette tâche n’est plus en cours"
 
 msgid "champ « type » absent"
 msgstr "champ « type » absent"
@@ -2401,6 +2467,9 @@ msgstr "fichier de module illisible"
 msgid "fichier de module invalide"
 msgstr "fichier de module invalide"
 
+msgid "fin de la tâche {task}"
+msgstr "fin de la tâche {task}"
+
 msgid "format audio : rate : {error}"
 msgstr "format audio : rate : {error}"
 
@@ -2478,6 +2547,9 @@ msgstr "identifiant refusé"
 
 msgid "identifiant {id}"
 msgstr "identifiant {id}"
+
+msgid "il faut un nom, un titre, et 1 Mo d’arguments au plus"
+msgstr "il faut un nom, un titre, et 1 Mo d’arguments au plus"
 
 msgid "il manque ce qu'il faut rappeler"
 msgstr "il manque ce qu'il faut rappeler"
@@ -3055,6 +3127,12 @@ msgstr "traces de la conversation inconnues"
 msgid "travail en arrière-plan en échec"
 msgstr "travail en arrière-plan en échec"
 
+msgid "travail non effacé"
+msgstr "travail non effacé"
+
+msgid "travail non enregistré"
+msgstr "travail non enregistré"
+
 msgid "trop de boutons : {max} au plus"
 msgstr "trop de boutons : {max} au plus"
 
@@ -3087,6 +3165,12 @@ msgstr "tuiles, page de repos, défiler, déplacer"
 
 msgid "tâche non retirée"
 msgstr "tâche non retirée"
+
+msgid "tâche {name}"
+msgstr "tâche {name}"
+
+msgid "tâche « {title} »"
+msgstr "tâche « {title} »"
 
 msgid "tâche « {title} » ({body})"
 msgstr "tâche « {title} » ({body})"
@@ -3256,6 +3340,9 @@ msgstr "{name} est prêt"
 msgid "{name} n’a pas pu être installé"
 msgstr "{name} n’a pas pu être installé"
 
+msgid "{name}, depuis {time}"
+msgstr "{name}, depuis {time}"
+
 msgid "{name}, {cores} cœurs logiques"
 msgstr "{name}, {cores} cœurs logiques"
 
@@ -3325,6 +3412,9 @@ msgstr "{source} : {label}"
 msgid "{source} : {service}"
 msgstr "{source} : {service}"
 
+msgid "{source} : {title}"
+msgstr "{source} : {title}"
+
 msgid "{source} : {title}."
 msgstr "{source} : {title}."
 
@@ -3369,6 +3459,9 @@ msgstr "{why}\nIl servira seulement vers : {hosts}. {source} ne verra pas le mot
 msgid "« {title} » s'ouvre, depuis {source}."
 msgstr "« {title} » s'ouvre, depuis {source}."
 
+msgid "« {title} » s’arrête."
+msgstr "« {title} » s’arrête."
+
 msgid "À 10 km près"
 msgstr "À 10 km près"
 
@@ -3395,6 +3488,12 @@ msgstr "À reconnecter"
 
 msgid "À refaire"
 msgstr "À refaire"
+
+msgid "À venir : rappels"
+msgstr "À venir : rappels"
+
+msgid "À venir : tâches"
+msgstr "À venir : tâches"
 
 msgid "ÉCHEC : {content}"
 msgstr "ÉCHEC : {content}"

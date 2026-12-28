@@ -8,7 +8,9 @@ use albertos_admin::store::Offered;
 use albertos_core::config::{Config, Module, Secret, ToolMode};
 use albertos_core::database::fold;
 use albertos_core::reach::{allows, withdraw};
-use albertos_host::{Category, Setting, SettingKind, State as Condition, Status, Support, Tool};
+use albertos_host::{
+    Category, Permission, Setting, SettingKind, State as Condition, Status, Support, Tool,
+};
 use albertos_i18n::tr;
 use albertos_ui::{Logic, MainWindow, ModulePick, Section, State};
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -336,6 +338,7 @@ fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) ->
     groups.extend(permissions::of_module(status, &settings));
     groups.extend(lent(control, &id));
     groups.push(hosts(&id, manifest, &settings));
+    groups.extend(duration(&id, manifest, &settings));
     if manifest.keeps() {
         groups.push(storage(&id, status.used, &settings));
     }
@@ -648,6 +651,24 @@ struct Wanted {
 
 thread_local! {
     static WANTED: RefCell<Wanted> = RefCell::default();
+}
+
+/// Durée permise à ses tâches, s'il peut en faire.
+fn duration(id: &str, manifest: &albertos_host::Manifest, settings: &Module) -> Option<Group> {
+    manifest.wish(Permission::Background)?;
+    let module = id.to_owned();
+    let row = Row::text(
+        tr!("Durée permise à une tâche, en minutes"),
+        settings.minutes.to_string(),
+        move |config, text| {
+            let own = own(config, &module);
+            own.minutes = text
+                .parse()
+                .map_or(own.minutes, |minutes: u32| minutes.clamp(1, 240));
+        },
+    );
+    let row = row.hint(tr!("De 1 à 240. Plus longue, elle est arrêtée."));
+    Some(Group::new(tr!("Travail en arrière-plan"), vec![row]))
 }
 
 /// Modules offerts qui répondent à la recherche, puis ceux d'ici que le magasin n'a pas.

@@ -7,6 +7,9 @@ msgstr ""
 msgid ", en pause"
 msgstr ", en pausa"
 
+msgid ", {minutes} min au plus"
+msgstr ", {minutes} min como máximo"
+
 msgid "0 : la moitié du disque libre au moment de l’ouverture."
 msgstr "0: la mitad del disco libre al abrirla."
 
@@ -120,6 +123,9 @@ msgstr "Detener"
 
 msgid "Arrêté"
 msgstr "Detenido"
+
+msgid "Arrêtée"
+msgstr "Detenida"
 
 msgid "Associer un appareil"
 msgstr "Vincular un dispositivo"
@@ -448,6 +454,9 @@ msgstr "De"
 msgid "De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter."
 msgstr "De 1 a 1000. Un límite inferior al espacio ya usado conserva los datos y se niega a añadir más."
 
+msgid "De 1 à 240. Plus longue, elle est arrêtée."
+msgstr "De 1 a 240. Si dura más, se detiene."
+
 msgid "De l’écran de l’appareil. Cette page suit le thème de ton navigateur."
 msgstr "De la pantalla del dispositivo. Esta página sigue el tema de tu navegador."
 
@@ -492,6 +501,9 @@ msgstr "Carpeta donde se publican las versiones. Se comprueba la firma de cada u
 
 msgid "Dossier partagé"
 msgstr "Carpeta compartida"
+
+msgid "Durée permise à une tâche, en minutes"
+msgstr "Duración permitida a una tarea, en minutos"
 
 msgid "Déjà enregistré"
 msgstr "Ya guardada"
@@ -865,6 +877,9 @@ msgstr "El dispositivo consulta la hora exacta en Internet."
 msgid "L’appareil revient en moins d’une minute."
 msgstr "El dispositivo vuelve en menos de un minuto."
 
+msgid "L’arrêt est demandé."
+msgstr "Se ha pedido que se detenga."
+
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "El asistente las hace solo, en silencio, y solo avisa si hay algo que señalar."
 
@@ -969,6 +984,9 @@ msgstr "Momento"
 
 msgid "Mon compte"
 msgstr "Mi cuenta"
+
+msgid "Montrer les tâches"
+msgstr "Mostrar las tareas"
 
 msgid "Montréal"
 msgstr "Montreal"
@@ -1210,9 +1228,6 @@ msgstr "Cuando el asistente las usa."
 msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
 msgstr "Cuando nadie toca la pantalla desde hace un minuto. Una página vacía se salta."
 
-msgid "Rappels"
-msgstr "Recordatorios"
-
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Informe copiado. Revísalo antes de compartirlo: describe tu dispositivo."
 
@@ -1245,6 +1260,9 @@ msgstr "Reiniciar ahora"
 
 msgid "Refuser"
 msgstr "Rechazar"
+
+msgid "Relancer"
+msgstr "Volver a lanzar"
 
 msgid "Relier un compte"
 msgstr "Vincular una cuenta"
@@ -1465,6 +1483,9 @@ msgstr "Sin cambios, {value} %"
 msgid "Terminée"
 msgstr "Terminada"
 
+msgid "Terminées"
+msgstr "Terminadas"
+
 msgid "Tes demandes et les réponses des modules partiront vers ce service en ligne."
 msgstr "Tus peticiones y las respuestas de los módulos irán a este servicio en línea."
 
@@ -1525,6 +1546,9 @@ msgstr "Transcripción"
 msgid "Transforme ta parole en texte."
 msgstr "Convierte lo que dices en texto."
 
+msgid "Travail en arrière-plan"
+msgstr "Trabajo en segundo plano"
+
 msgid "Tu as refusé, ou le service l’a fait."
 msgstr "Lo has rechazado, o lo ha hecho el servicio."
 
@@ -1545,9 +1569,6 @@ msgstr "Tarea lanzada. El resultado estará en Conversaciones."
 
 msgid "Tâche programmée"
 msgstr "Tarea programada"
-
-msgid "Tâches programmées"
-msgstr "Tareas programadas"
 
 msgid "Téléchargement"
 msgstr "Descarga"
@@ -1584,6 +1605,9 @@ msgstr "Un servidor de cuentas, en casa o en Internet."
 
 msgid "Un service sur Internet, souvent payant."
 msgstr "Un servicio en Internet, a menudo de pago."
+
+msgid "Un widget avec celles en cours, puis les prochaines."
+msgstr "Un widget con las que están en curso y luego las próximas."
 
 msgid "Une nouvelle version attend ton accord"
 msgstr "Una versión nueva espera tu autorización"
@@ -1632,6 +1656,9 @@ msgstr "Vacío, el servicio elige su voz por defecto."
 
 msgid "Voir"
 msgstr "Ver"
+
+msgid "Voir la conversation"
+msgstr "Ver la conversación"
 
 msgid "Voir les conversations"
 msgstr "Ver las conversaciones"
@@ -1747,6 +1774,9 @@ msgstr "{date} a las {time}"
 msgid "{input} tokens envoyés, {output} reçus"
 msgstr "{input} tokens enviados, {output} recibidos"
 
+msgid "{name}, depuis {time}"
+msgstr "{name}, desde las {time}"
+
 msgid "{n} erreur sur {total} messages"
 msgid_plural "{n} erreurs sur {total} messages"
 msgstr[0] "{n} error en {total} mensajes"
@@ -1813,6 +1843,12 @@ msgstr "En la pantalla"
 
 msgid "À refaire"
 msgstr "Por rehacer"
+
+msgid "À venir : rappels"
+msgstr "Próximos: recordatorios"
+
+msgid "À venir : tâches"
+msgstr "Próximas: tareas"
 
 msgid "À vérifier"
 msgstr "Por verificar"

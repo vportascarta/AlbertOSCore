@@ -7,6 +7,9 @@ msgstr ""
 msgid ", en pause"
 msgstr ", en pause"
 
+msgid ", {minutes} min au plus"
+msgstr ", {minutes} min au plus"
+
 msgid "0 : la moitié du disque libre au moment de l’ouverture."
 msgstr "0 : la moitié du disque libre au moment de l’ouverture."
 
@@ -120,6 +123,9 @@ msgstr "Arrêter"
 
 msgid "Arrêté"
 msgstr "Arrêté"
+
+msgid "Arrêtée"
+msgstr "Arrêtée"
 
 msgid "Associer un appareil"
 msgstr "Associer un appareil"
@@ -448,6 +454,9 @@ msgstr "De"
 msgid "De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter."
 msgstr "De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter."
 
+msgid "De 1 à 240. Plus longue, elle est arrêtée."
+msgstr "De 1 à 240. Plus longue, elle est arrêtée."
+
 msgid "De l’écran de l’appareil. Cette page suit le thème de ton navigateur."
 msgstr "De l’écran de l’appareil. Cette page suit le thème de ton navigateur."
 
@@ -492,6 +501,9 @@ msgstr "Dossier où les versions sont publiées. La signature de chaque version 
 
 msgid "Dossier partagé"
 msgstr "Dossier partagé"
+
+msgid "Durée permise à une tâche, en minutes"
+msgstr "Durée permise à une tâche, en minutes"
 
 msgid "Déjà enregistré"
 msgstr "Déjà enregistré"
@@ -865,6 +877,9 @@ msgstr "L’appareil demande l’heure exacte sur Internet."
 msgid "L’appareil revient en moins d’une minute."
 msgstr "L’appareil revient en moins d’une minute."
 
+msgid "L’arrêt est demandé."
+msgstr "L’arrêt est demandé."
+
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 
@@ -969,6 +984,9 @@ msgstr "Moment"
 
 msgid "Mon compte"
 msgstr "Mon compte"
+
+msgid "Montrer les tâches"
+msgstr "Montrer les tâches"
 
 msgid "Montréal"
 msgstr "Montréal"
@@ -1210,9 +1228,6 @@ msgstr "Quand l’assistant les utilise."
 msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
 msgstr "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
 
-msgid "Rappels"
-msgstr "Rappels"
-
 msgid "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 msgstr "Rapport copié. Relis-le avant de le partager : il décrit ton appareil."
 
@@ -1245,6 +1260,9 @@ msgstr "Redémarrer maintenant"
 
 msgid "Refuser"
 msgstr "Refuser"
+
+msgid "Relancer"
+msgstr "Relancer"
 
 msgid "Relier un compte"
 msgstr "Relier un compte"
@@ -1465,6 +1483,9 @@ msgstr "Telle quelle, {value} %"
 msgid "Terminée"
 msgstr "Terminée"
 
+msgid "Terminées"
+msgstr "Terminées"
+
 msgid "Tes demandes et les réponses des modules partiront vers ce service en ligne."
 msgstr "Tes demandes et les réponses des modules partiront vers ce service en ligne."
 
@@ -1525,6 +1546,9 @@ msgstr "Transcription"
 msgid "Transforme ta parole en texte."
 msgstr "Transforme ta parole en texte."
 
+msgid "Travail en arrière-plan"
+msgstr "Travail en arrière-plan"
+
 msgid "Tu as refusé, ou le service l’a fait."
 msgstr "Tu as refusé, ou le service l’a fait."
 
@@ -1545,9 +1569,6 @@ msgstr "Tâche lancée. Le résultat sera dans Conversations."
 
 msgid "Tâche programmée"
 msgstr "Tâche programmée"
-
-msgid "Tâches programmées"
-msgstr "Tâches programmées"
 
 msgid "Téléchargement"
 msgstr "Téléchargement"
@@ -1584,6 +1605,9 @@ msgstr "Un serveur de comptes, à la maison ou sur Internet."
 
 msgid "Un service sur Internet, souvent payant."
 msgstr "Un service sur Internet, souvent payant."
+
+msgid "Un widget avec celles en cours, puis les prochaines."
+msgstr "Un widget avec celles en cours, puis les prochaines."
 
 msgid "Une nouvelle version attend ton accord"
 msgstr "Une nouvelle version attend ton accord"
@@ -1632,6 +1656,9 @@ msgstr "Vide, le service choisit sa voix par défaut."
 
 msgid "Voir"
 msgstr "Voir"
+
+msgid "Voir la conversation"
+msgstr "Voir la conversation"
 
 msgid "Voir les conversations"
 msgstr "Voir les conversations"
@@ -1747,6 +1774,9 @@ msgstr "{date} à {time}"
 msgid "{input} tokens envoyés, {output} reçus"
 msgstr "{input} tokens envoyés, {output} reçus"
 
+msgid "{name}, depuis {time}"
+msgstr "{name}, depuis {time}"
+
 msgid "{n} erreur sur {total} messages"
 msgid_plural "{n} erreurs sur {total} messages"
 msgstr[0] "{n} erreur sur {total} messages"
@@ -1813,6 +1843,12 @@ msgstr "À l’écran"
 
 msgid "À refaire"
 msgstr "À refaire"
+
+msgid "À venir : rappels"
+msgstr "À venir : rappels"
+
+msgid "À venir : tâches"
+msgstr "À venir : tâches"
 
 msgid "À vérifier"
 msgstr "À vérifier"

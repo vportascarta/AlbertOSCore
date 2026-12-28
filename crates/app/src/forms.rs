@@ -772,7 +772,7 @@ fn patch(form: &ModelRc<FormGroup>, before: &[Drawn], after: &[Drawn]) -> bool {
 }
 
 /// Moment, en millisecondes depuis 1970, vu de maintenant.
-fn when(time: u64) -> String {
+pub(crate) fn when(time: u64) -> String {
     let now = clock::now();
     let then = i64::try_from(time)
         .ok()

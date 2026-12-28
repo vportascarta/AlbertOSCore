@@ -203,6 +203,9 @@ impl Surroundings {
     }
 }
 
+/// Durée la plus longue que l'on puisse permettre à une tâche.
+const MAX_MINUTES: u32 = 240;
+
 /// Réglages voulus pour chaque module, et ce qui les entoure.
 pub(crate) type Wanted = Arc<Mutex<(BTreeMap<String, Settings>, Surroundings)>>;
 
@@ -687,6 +690,7 @@ impl Modules {
         self.inner.questions.forget(id);
         self.inner.needs.forget(id);
         self.inner.uses.forget(id);
+        self.inner.reminders.works().forget(id);
         // Arrêté, il ne peut plus rien y écrire.
         self.inner.shelves.erase(id)?;
         if let Some(vault) = self.inner.vault.get() {
@@ -1018,6 +1022,8 @@ impl Modules {
                 opens: manifest.media.open,
             }),
             settings: given(manifest, settings, surroundings).to_string(),
+            works: self.inner.reminders.works().clone(),
+            limit: Duration::from_mins(u64::from(settings.minutes.clamp(1, MAX_MINUTES))),
         };
         spawn(program, manifest.clone(), self.inner.events.clone())
             .await

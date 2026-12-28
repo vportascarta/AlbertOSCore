@@ -10,6 +10,7 @@ use albertos_core::config::{Config, Secret};
 use albertos_core::database::Search;
 use albertos_core::journal::Kind as Exchange;
 use albertos_core::reminder::{Action, Kind, Reminder, State as Progress};
+use albertos_core::work::{Outcome, Work};
 use albertos_i18n::{tr, trn};
 use albertos_ui::{MainWindow, State};
 use slint::ComponentHandle;
@@ -18,6 +19,7 @@ use super::{Group, Input, Row, Tone, enter, inside, rank, when};
 use crate::control::{self, Control};
 use crate::hardware as probe;
 use crate::helper::Helper;
+use crate::works;
 
 /// Tailles proposées, en pour cent ; 0 suit l'écran.
 const SIZES: [u16; 8] = [0, 100, 110, 125, 140, 150, 175, 200];
@@ -290,7 +292,14 @@ pub(super) fn tasks(control: &Control) -> Vec<Group> {
             context.report(context.control.alarms().act(id, action).map(drop));
         })
     };
-    let all = control.alarms().list();
+    let works = control.alarms().works().list();
+    let (running, ended): (Vec<Work>, Vec<Work>) =
+        works.into_iter().partition(|work| work.outcome.is_none());
+    let busy: Vec<u64> = running.iter().map(|work| work.reminder).collect();
+    let mut all = control.alarms().list();
+    // Une tâche qui travaille n'est plus à venir : c'est la même ligne, plus haut.
+    all.retain(|item| item.kind != Kind::Task || !busy.contains(&item.id));
+    let known: Vec<u64> = all.iter().map(|item| item.id).collect();
     let of = |belongs: fn(&Reminder) -> bool| -> Vec<Row> {
         all.iter()
             .filter(|item| belongs(item))
@@ -299,11 +308,12 @@ pub(super) fn tasks(control: &Control) -> Vec<Group> {
             .collect()
     };
     let groups = [
-        Group::new(tr!("Tâches programmées"), of(|item| item.kind == Kind::Task)).about(tr!(
+        Group::new(tr!("En cours"), running.iter().map(under_way).collect()),
+        Group::new(tr!("À venir : tâches"), of(|item| item.kind == Kind::Task)).about(tr!(
             "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
         )),
         Group::new(
-            tr!("Rappels"),
+            tr!("À venir : rappels"),
             of(|item| item.kind == Kind::Reminder && item.state != Progress::Done),
         )
         .about(tr!("Affichés et lus à l’heure dite.")),
@@ -313,13 +323,21 @@ pub(super) fn tasks(control: &Control) -> Vec<Group> {
         ),
         Group::new(tr!("À lire"), of(|item| item.state == Progress::Done))
             .about(tr!("Ce qui est arrivé et n’a pas encore été écarté.")),
+        Group::new(
+            tr!("Terminées"),
+            ended
+                .iter()
+                .take(ENDED)
+                .map(|work| over(work, &known))
+                .collect(),
+        ),
     ];
-    let shown: Vec<Group> = groups
+    let mut shown: Vec<Group> = groups
         .into_iter()
         .filter(|group| !group.rows.is_empty())
         .collect();
     if shown.is_empty() {
-        return vec![Group::new(
+        shown.push(Group::new(
             tr!("Rien de programmé"),
             vec![Row::note(
                 tr!(
@@ -327,9 +345,55 @@ pub(super) fn tasks(control: &Control) -> Vec<Group> {
                 ),
                 Tone::Neutral,
             )],
-        )];
+        ));
     }
+    shown.push(widget(control));
     shown
+}
+
+/// La tuile facultative des tâches.
+fn widget(control: &Control) -> Group {
+    let on = control.config().display.tasks;
+    Group::new(
+        tr!("Page de repos"),
+        vec![
+            Row::toggle(tr!("Montrer les tâches"), on, |config, on| {
+                config.display.tasks = on;
+            })
+            .hint(tr!("Un widget avec celles en cours, puis les prochaines.")),
+        ],
+    )
+}
+
+/// Travaux finis montrés à l'écran.
+const ENDED: usize = 10;
+
+fn under_way(work: &Work) -> Row {
+    let id = work.id;
+    let mut row = Row::button(work.title.as_str(), tr!("Arrêter"), move |context| {
+        context.report(context.control.stop_work(id));
+    });
+    row = row.hint(works::about(work));
+    row.danger("")
+}
+
+/// Un travail fini ; `known` dit quelles tâches programmées existent encore.
+fn over(work: &Work, known: &[u64]) -> Row {
+    let outcome = work.outcome.unwrap_or(Outcome::Done);
+    let tone = match outcome {
+        Outcome::Done => Tone::Good,
+        Outcome::Failed => Tone::Danger,
+        Outcome::Stopped | Outcome::Interrupted => Tone::Neutral,
+    };
+    let task = work.reminder;
+    if task != 0 && known.contains(&task) {
+        let hint = format!("{} · {}", outcome.title(), works::ending(work));
+        return Row::button(work.title.as_str(), tr!("Relancer"), move |context| {
+            context.report(context.control.alarms().act(task, Action::RunNow).map(drop));
+        })
+        .hint(hint);
+    }
+    Row::state(work.title.as_str(), outcome.title(), tone).hint(works::ending(work))
 }
 
 fn nature(kind: Exchange) -> &'static str {

@@ -35,5 +35,6 @@ pub mod update;
 pub mod view;
 pub mod welcome;
 pub mod wifi;
+pub mod works;
 pub mod zones;
 pub mod zoom;

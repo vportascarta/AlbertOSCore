@@ -23,6 +23,7 @@ use albertos_core::vault::{Content, Credential, Kind, Need, Vault};
 use albertos_core::voice::{Session, Voice};
 use albertos_core::volume::{Change, Target, Volumes};
 use albertos_core::widget::Widget;
+use albertos_core::work::Work;
 use albertos_core::{Assistant, Error, Event};
 use albertos_host::{
     Accounts, Asking, Gesture, Installed, Limits, Modules, Permission, Status, Wanting,
@@ -47,6 +48,7 @@ use crate::history::{History, Item};
 use crate::line::LineIn;
 use crate::{
     bluetooth, hardware, layout, line, local, places, screen, shelf, ssh, store, system, update,
+    works,
 };
 
 struct Inner {
@@ -286,7 +288,8 @@ impl Control {
         &self.inner.modules
     }
 
-    fn emit(&self, event: Event) {
+    /// Envoie `event` à l'écran.
+    pub fn emit(&self, event: Event) {
         // L'interface a pu se fermer : il n'y a alors plus rien à montrer.
         drop(self.inner.events.send(event));
     }
@@ -441,6 +444,7 @@ impl Control {
             self.report(&error);
         }
         self.inner.journal.conversations().clear();
+        self.inner.reminders.works().clear();
         self.inner.assistant.forget();
     }
 
@@ -894,6 +898,17 @@ impl Backend for Control {
         self.inner.reminders.list()
     }
 
+    fn works(&self) -> Vec<Work> {
+        self.inner.reminders.works().list()
+    }
+
+    fn stop_work(&self, id: u64) -> Result<(), Error> {
+        if self.inner.reminders.works().stop(id) {
+            return Ok(());
+        }
+        Err(Error::tool(tr!("Ce travail est déjà fini.")))
+    }
+
     fn remind(&self, id: u64, action: Action) -> Result<(), Error> {
         self.inner.reminders.act(id, action).map(drop)
     }
@@ -1034,7 +1049,9 @@ impl Backend for Control {
     }
 
     fn install_voice(&self, id: &str) -> Result<(), Error> {
-        self.inner.library.install(id)
+        self.inner.library.install(id)?;
+        tokio::spawn(works::follow(self.clone(), id.to_owned()));
+        Ok(())
     }
 
     fn remove_voice(&self, id: &str) -> Result<(), Error> {

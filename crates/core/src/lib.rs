@@ -37,6 +37,7 @@ pub mod vault;
 pub mod voice;
 pub mod volume;
 pub mod widget;
+pub mod work;
 
 /// Nom donné aux serveurs joints. Un pare-feu peut bannir qui n'en donne pas ; celui-ci a la
 /// forme habituelle d'un programme qui n'est pas un navigateur. `albertos-system` a le même.

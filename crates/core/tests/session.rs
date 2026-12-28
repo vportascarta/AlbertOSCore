@@ -574,7 +574,7 @@ async fn un_rappel_sonne_et_une_tache_reste_discrete() {
         Some(Message::Tool { failed: true, .. })
     ));
     let seen = std::iter::from_fn(|| received.try_recv().ok());
-    let visible = seen.filter(|event| !matches!(event, Event::Reminders(_)));
+    let visible = seen.filter(|event| !matches!(event, Event::Reminders(_) | Event::Works(_)));
     assert_eq!(visible.count(), 0);
     let trace = journal.conversations().get(1).unwrap();
     assert_eq!(

@@ -16,6 +16,7 @@ use albertos_core::theme::find;
 use albertos_core::tool::ToolProvider;
 use albertos_core::vault::{Content, Kind as Sort, Vault};
 use albertos_core::widget::Widget;
+use albertos_core::work::Outcome;
 use albertos_host::{Gesture, Limits, Modules, Permission, State, digest};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
@@ -48,6 +49,7 @@ struct Bench {
     modules: Modules,
     journal: Journal,
     events: mpsc::UnboundedReceiver<Event>,
+    reminders: Reminders,
 }
 
 impl Bench {
@@ -68,8 +70,15 @@ impl Bench {
         let journal = Journal::default();
         let database = Database::open(&folder.path().join("history.db")).unwrap();
         let reminders = Reminders::open(database, sender.clone()).unwrap();
-        let modules =
-            Modules::new(folder.path(), config, limits, sender, &journal, reminders).unwrap();
+        let modules = Modules::new(
+            folder.path(),
+            config,
+            limits,
+            sender,
+            &journal,
+            reminders.clone(),
+        )
+        .unwrap();
         let watched = modules.clone();
         tokio::spawn(async move { watched.watch().await });
         Self {
@@ -77,6 +86,7 @@ impl Bench {
             modules,
             journal,
             events,
+            reminders,
         }
     }
 
@@ -978,7 +988,7 @@ async fn une_permission_se_demande_se_refuse_et_se_retire() {
     assert_eq!(asked(&bench, "http").await, "Access::Granted");
     assert_eq!(asked(&bench, "location").await, "Access::Undecided");
     assert_eq!(
-        asked(&bench, "background").await,
+        asked(&bench, "inventée").await,
         "Access::Denied",
         "non déclarée"
     );
@@ -1125,4 +1135,100 @@ async fn les_fichiers_d_un_module_partent_avec_lui() {
     assert_eq!(bench.modules.status()[0].used, 3);
     bench.modules.erase("essai").unwrap();
     assert_eq!(bench.modules.status()[0].used, 0);
+}
+
+/// Une tâche tourne à côté du module, se suit, s'arrête, et ne se relance jamais seule.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn une_tache_tourne_sans_bloquer_le_module() {
+    let mut settings = config("essai", &[], &[]);
+    let bench = Bench::new(&settings);
+    bench.until(State::Running).await;
+    let start = async |name: &str, args: &str| {
+        let asked = json!({ "name": name, "args": args, "title": "Compter les moutons" });
+        bench.call("tache", asked).await
+    };
+    // Facultative et pas encore accordée.
+    assert!(start("compte", "5").await.unwrap_err().contains("Denied"));
+    let module = settings.modules.get_mut("essai").unwrap();
+    let wanted = module
+        .permissions
+        .insert("background".to_owned(), Consent::Granted);
+    assert_eq!(wanted, None);
+    bench.modules.set_config(&settings);
+    sleep(Duration::from_millis(300)).await;
+    bench.until(State::Running).await;
+    let works = bench.reminders.works().clone();
+    let ended = async |count: usize| {
+        let wait = async {
+            loop {
+                let ends = bench.call("fins", json!({})).await.unwrap();
+                if ends.lines().count() == count {
+                    return ends;
+                }
+                sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(Duration::from_secs(12), wait).await.unwrap()
+    };
+
+    let id = start("compte", "2000").await.unwrap();
+    let ends = ended(1).await;
+    assert_eq!(ends, format!("{id} Outcome::Done 2000 étapes, 0, true"));
+    assert_eq!(works.list()[0].outcome, Some(Outcome::Done));
+
+    let id = start("compte", "").await.unwrap();
+    // Une seule à la fois ; le module, lui, répond toujours.
+    assert!(start("compte", "1").await.unwrap_err().contains("Busy"));
+    let seen = async {
+        while works.list()[0].message.is_empty() {
+            sleep(Duration::from_millis(20)).await;
+        }
+    };
+    timeout(Duration::from_secs(5), seen).await.unwrap();
+    assert_eq!(works.list()[0].title, "Compter les moutons");
+    assert!(works.stop(works.list()[0].id));
+    assert_eq!(
+        ended(2).await.lines().last().unwrap(),
+        format!("{id} Outcome::Stopped ")
+    );
+
+    start("enfant", "").await.unwrap();
+    assert!(ended(3).await.ends_with("Outcome::Done refusé"));
+
+    // Celle qui n'écoute pas est arrêtée de force, sans gêner le module.
+    let id = start("sourd", "").await.unwrap();
+    bench
+        .call("arrete", json!(id.parse::<u32>().unwrap()))
+        .await
+        .unwrap();
+    let start_time = std::time::Instant::now();
+    bench.call("fins", json!({})).await.unwrap();
+    assert!(start_time.elapsed() < Duration::from_millis(500));
+    assert!(ended(4).await.ends_with(&format!("{id} Outcome::Stopped ")));
+
+    // Un réglage changé relance le module : sa tâche s'arrête, et il l'apprend une fois.
+    let id = start("sourd", "").await.unwrap();
+    let module = settings.modules.get_mut("essai").unwrap();
+    module
+        .settings
+        .insert("mot".to_owned(), Secret::new("autre"));
+    bench.modules.set_config(&settings);
+    let lost = async {
+        while works.list().iter().any(|work| work.outcome.is_none()) {
+            sleep(Duration::from_millis(20)).await;
+        }
+    };
+    timeout(Duration::from_secs(10), lost).await.unwrap();
+    assert_eq!(works.list()[0].outcome, Some(Outcome::Interrupted));
+    settings
+        .modules
+        .get_mut("essai")
+        .unwrap()
+        .settings
+        .insert("mot".to_owned(), Secret::new("encore"));
+    bench.modules.set_config(&settings);
+    sleep(Duration::from_millis(300)).await;
+    bench.until(State::Running).await;
+    assert_eq!(ended(1).await, format!("{id} Outcome::Interrupted "));
 }

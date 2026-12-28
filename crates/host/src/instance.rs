@@ -9,6 +9,7 @@ use albertos_core::media::{Picture, State};
 use albertos_core::reach::{Means, Reach, Rule};
 use albertos_core::reminder::{Button, Post, Reminders};
 use albertos_core::vault::{Kind as Sort, Need};
+use albertos_core::work::{Outcome, Running};
 use albertos_core::{Error, widget};
 use albertos_i18n::tr;
 use albertos_media::player::{About, Item};
@@ -37,6 +38,7 @@ use crate::network::{Fetched, Incoming, Network};
 use crate::permission::{Level, Permission, Rights, Standing, denied};
 use crate::seal::{Algorithm, Encoding, Form, Seals};
 use crate::storage::{self, Drawer};
+use crate::task::Tasks;
 use crate::worker::Loan;
 
 pub(crate) use crate::bindings::exports::albertos::module::guest::Reply;
@@ -60,7 +62,7 @@ const MAX_BUTTONS: usize = 3;
 /// Droits et adresses d'un même besoin d'identifiant.
 const MAX_NEED: usize = 20;
 /// Interfaces offertes aux modules, pour `context.supports`.
-const INTERFACES: [&str; 10] = [
+const INTERFACES: [&str; 11] = [
     "log",
     "http",
     "websocket",
@@ -71,6 +73,7 @@ const INTERFACES: [&str; 10] = [
     "files",
     "location",
     "credentials",
+    "tasks",
 ];
 
 /// Compte toute la mémoire d'un module : la limite de Wasmtime vaut pour chaque bloc,
@@ -148,6 +151,10 @@ struct Host {
     sockets: HashMap<u32, Url>,
     /// Vrai pendant un appel que la personne a demandé.
     asked: bool,
+    /// De quoi lancer une tâche ; absent dans l'exemplaire qui en fait une.
+    tasks: Option<Tasks>,
+    /// La tâche que fait cet exemplaire.
+    work: Option<Arc<Running>>,
 }
 
 impl Host {
@@ -1028,19 +1035,29 @@ impl credentials::Host for Host {
 impl tasks::Host for Host {
     async fn start(
         &mut self,
-        _name: String,
-        _args: String,
-        _title: String,
+        name: String,
+        args: String,
+        title: String,
     ) -> Result<u32, tasks::Error> {
-        Err(tasks::Error::Denied)
+        self.demand(Permission::Background)
+            .map_err(|_denied| tasks::Error::Denied)?;
+        // Une tâche n'en lance pas d'autres : personne ne les verrait venir.
+        let tasks = self.tasks.as_ref().ok_or(tasks::Error::Denied)?;
+        let started = tasks.start(name, args, &title);
+        let summary = tr!("tâche « {title} »", title);
+        self.recorder
+            .record(Kind::Lifecycle, &summary, "", started.is_err(), None);
+        started
     }
 
-    async fn stop(&mut self, _task: u32) -> Result<(), tasks::Error> {
-        Err(tasks::Error::Denied)
+    async fn stop(&mut self, task: u32) -> Result<(), tasks::Error> {
+        self.tasks.as_ref().ok_or(tasks::Error::Denied)?.stop(task)
     }
 
-    async fn progress(&mut self, _part: Option<f32>, _message: String) -> bool {
-        true
+    async fn progress(&mut self, part: Option<f32>, message: String) -> bool {
+        self.work
+            .as_ref()
+            .is_none_or(|work| work.progress(part, &message))
     }
 }
 
@@ -1262,6 +1279,8 @@ pub(crate) struct Granted {
     pub(crate) folder: Folder,
     pub(crate) rights: Rights,
     pub(crate) keyring: Keyring,
+    pub(crate) tasks: Option<Tasks>,
+    pub(crate) work: Option<Arc<Running>>,
 }
 
 /// Délais appliqués aux modules.
@@ -1372,6 +1391,8 @@ impl Runtime {
             seals: Seals::default(),
             sockets: HashMap::new(),
             asked: false,
+            tasks: None,
+            work: None,
         };
         if let Some(granted) = access {
             host.notifier = Some(granted.notifier);
@@ -1380,6 +1401,8 @@ impl Runtime {
             host.folder = Some(granted.folder);
             host.rights = Some(granted.rights);
             host.keyring = Some(granted.keyring);
+            host.tasks = granted.tasks;
+            host.work = granted.work;
         }
         let mut store = Store::new(&self.engine, host);
         store.limiter(|host| &mut host.limits);
@@ -1463,6 +1486,54 @@ impl Instance {
             &result,
             |()| String::new(),
         );
+        result
+    }
+
+    /// Fait une tâche, sans autre limite que celle de qui l'attend.
+    pub(crate) async fn run(&mut self, name: &str, args: &str) -> Result<String, Failure> {
+        let start = Instant::now();
+        let call = self
+            .module
+            .albertos_module_guest()
+            .call_run(&mut self.store, name, args);
+        let result = flatten(call.await.map_err(crashed));
+        let summary = tr!("tâche {name}", name);
+        self.note(
+            Kind::Lifecycle,
+            &summary,
+            args,
+            start,
+            &result,
+            String::clone,
+        );
+        result
+    }
+
+    /// Dit au premier exemplaire comment une tâche a fini.
+    pub(crate) async fn ended(
+        &mut self,
+        task: u32,
+        outcome: Outcome,
+        answer: &str,
+    ) -> Result<bool, Failure> {
+        let start = Instant::now();
+        let outcome = match outcome {
+            Outcome::Done => tasks::Outcome::Done,
+            Outcome::Failed => tasks::Outcome::Failed,
+            Outcome::Stopped => tasks::Outcome::Stopped,
+            Outcome::Interrupted => tasks::Outcome::Interrupted,
+        };
+        let call = self.module.albertos_module_guest().call_on_task(
+            &mut self.store,
+            task,
+            outcome,
+            answer,
+        );
+        let result = guard(self.limit, call).await.map_err(Failure::Crash);
+        let summary = tr!("fin de la tâche {task}", task);
+        self.note(Kind::Lifecycle, &summary, "", start, &result, |_| {
+            String::new()
+        });
         result
     }
 
@@ -1717,7 +1788,15 @@ async fn guard<T>(
     timeout(limit, call)
         .await
         .map_err(|_elapsed| Error::tool(tr!("le module met trop de temps à répondre")))?
-        .map_err(|error| Error::tool(tr!("le module a planté")).with_source(format!("{error:#}")))
+        .map_err(crashed)
+}
+
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "donnée telle quelle à map_err"
+)]
+fn crashed(error: wasmtime::Error) -> Error {
+    Error::tool(tr!("le module a planté")).with_source(format!("{error:#}"))
 }
 
 fn flatten<T>(result: Result<Result<T, String>, Error>) -> Result<T, Failure> {

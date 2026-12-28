@@ -103,6 +103,7 @@ function set(path, value) {
 
 const SPACE = { read: (value) => String(value ?? STORAGE), write: (text) => Math.round(Math.min(1000, Math.max(1, Number(text) || STORAGE))) };
 const PERCENT = { read: (value) => String(value ?? ""), write: (text) => Math.round(Math.min(100, Math.max(0, Number(text) || 0))) };
+const MINUTES = { read: (value) => String(value ?? ""), write: (text) => Math.round(Math.min(240, Math.max(1, Number(text) || 1))) };
 const LIST = { read: (value) => (value ?? []).join(", "), write: (text) => text.split(",").map((item) => item.trim()).filter(Boolean) };
 const TEXT = { read: (value) => value ?? "", write: (text) => text };
 
@@ -471,6 +472,9 @@ export function online(root) {
     toggle(["online", "recognize"], t("Reconnaître les morceaux sans titre"), t("Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."))));
 }
 
+/** Tuile facultative de la page Tâches. */
+export const taskTile = (root) => root.append(group(t("Page de repos"), null, toggle(["display", "tasks"], t("Montrer les tâches"), t("Un widget avec celles en cours, puis les prochaines."))));
+
 /** Services où l'on ouvre un compte sur leur propre page. */
 export function accounts(root) {
   const at = (key) => ["accounts", "server", key], box = rows();
@@ -702,6 +706,7 @@ function detail(module, next, offer, { remove, erase, install }) {
       channels.length > 0 && group(t("Notifications"), t("Ce qu’il advient de chacune."), channels.map((item) => channel(id, item, draw))),
       manifest.permissions.length > 0 && group(t("Permissions"), t("Ce qu’il peut faire. Tu peux changer d’avis à tout moment."), manifest.permissions.map((wish) => { const { title, about } = known.find(({ name }) => name === wish.name); return permission(module, wish, title, about); })),
       hosts(id, asked),
+      wishOf(manifest, "background") && group(t("Travail en arrière-plan"), null, field(["modules", id, "minutes"], t("Durée permise à une tâche, en minutes"), { type: "number", min: 1, max: 240, hint: t("De 1 à 240. Plus longue, elle est arrêtée.") }, MINUTES)),
       keeps(manifest) && storage(id, name, used, erase),
       ...presented(offer)];
   });

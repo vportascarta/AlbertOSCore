@@ -29,6 +29,7 @@ use crate::database::Database;
 use crate::media::Picture;
 use crate::provider::ToolSpec;
 use crate::tool::{ToolOutput, ToolProvider};
+use crate::work::Works;
 use crate::{Error, Event, clock};
 
 /// Minuteurs et rappels en même temps.
@@ -320,6 +321,7 @@ struct Inner {
     events: mpsc::UnboundedSender<Event>,
     /// Tâches à faire, dans l'ordre où elles sont arrivées.
     pending: Mutex<VecDeque<Job>>,
+    works: Works,
     /// Envois récents de chaque module, et ceux confiés à l'assistant.
     posts: Mutex<BTreeMap<String, [VecDeque<Instant>; 2]>>,
     changed: Notify,
@@ -388,8 +390,10 @@ impl Reminders {
                 })
             })
             .collect();
+        let works = Works::open(database.clone(), events.clone())?;
         let reminders = Self {
             inner: Arc::new(Inner {
+                works,
                 items: Mutex::new(items),
                 database,
                 events,
@@ -526,6 +530,12 @@ impl Reminders {
             ..Reminder::new(Kind::Task, title, future(due)?)
         };
         self.add(task, None)
+    }
+
+    /// Travaux en arrière-plan.
+    #[must_use]
+    pub fn works(&self) -> &Works {
+        &self.inner.works
     }
 
     /// Attend le prochain travail à faire.
@@ -1045,6 +1055,7 @@ const REMIND: &str = "set_reminder";
 const LIST: &str = "list_reminders";
 const CHANGE: &str = "change_reminder";
 const SCHEDULE: &str = "schedule_task";
+const STOP: &str = "stop_work";
 
 #[async_trait]
 impl ToolProvider for Reminders {
@@ -1134,6 +1145,18 @@ impl ToolProvider for Reminders {
                     "required": ["action"]
                 }),
             ),
+            spec(
+                STOP,
+                tr!(
+                    "Arrête un travail en arrière-plan que list_reminders montre en cours, comme une analyse."
+                ),
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "id": { "type": "integer", "description": tr!("Numéro du travail. Inutile s'il n'y en a qu'un") }
+                    }
+                }),
+            ),
         ]
     }
 
@@ -1149,6 +1172,7 @@ impl ToolProvider for Reminders {
             SCHEDULE => self.tool_schedule(arguments),
             LIST => Ok(self.describe()),
             CHANGE => self.tool_change(arguments),
+            STOP => self.tool_stop(arguments),
             _ => Err(Error::tool(tr!("outil inconnu : {name}", name))),
         }?;
         // Rien à montrer dans le fil : la notification est déjà à l'écran.
@@ -1283,6 +1307,28 @@ impl Reminders {
         })
     }
 
+    fn tool_stop(&self, arguments: &Value) -> Result<String, Error> {
+        let mut running = self.works().list();
+        running.retain(|work| work.outcome.is_none());
+        let wanted = match (number(&arguments["id"]), running.as_slice()) {
+            (Some(id), _) => running.iter().find(|work| work.id == id),
+            (None, [one]) => Some(one),
+            (None, []) => return Err(Error::tool(tr!("aucun travail n’est en cours"))),
+            (None, _) => {
+                return Err(Error::tool(tr!(
+                    "il y en a plusieurs, donne « id » :\n{list}",
+                    list = self.describe()
+                )));
+            }
+        };
+        match wanted {
+            Some(work) if self.works().stop(work.id) => {
+                Ok(tr!("« {title} » s’arrête.", title = work.title))
+            }
+            _ => Err(Error::tool(tr!("aucun travail n’est en cours"))),
+        }
+    }
+
     /// Celui dont on parle sans le nommer : celui qui sonne, sinon le seul possible.
     fn only_one(&self, action: Action) -> Result<u64, Error> {
         if let (Action::Dismiss | Action::Extend(_), [one]) = (action, self.ringing().as_slice()) {
@@ -1313,6 +1359,21 @@ impl Reminders {
     fn describe(&self) -> String {
         let (now, today) = (wall(), clock::now());
         let mut lines = String::new();
+        for work in self.works().list() {
+            if work.outcome.is_some() {
+                continue;
+            }
+            let part = work.part.map(|part| format!(", {:.0} %", part * 100.0));
+            lines.push_str(&tr!(
+                "En cours, travail {id} : « {title} » ({name}), depuis {time}{part}",
+                id = work.id,
+                title = work.title,
+                name = work.name,
+                time = spoken(now.saturating_sub(work.since)),
+                part = part.unwrap_or_default()
+            ));
+            lines.push('\n');
+        }
         for item in self.list() {
             let name = match (item.kind, item.title.as_str()) {
                 (Kind::Timer, "") => tr!("minuteur").to_owned(),

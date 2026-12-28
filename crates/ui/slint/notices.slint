@@ -1,9 +1,9 @@
-import { ButtonIntent, ControlSize, KitButton, KitIcon, KitIconButton, KitProgress, KitScrollArea, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitIconButton, KitProgress, KitScrollArea, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
 import { ActionButton, ActionGroup } from "action.slint";
 import { VolumeSlider } from "sound.slint";
-import { Logic, Notice, NoticeAction, NoticeKind, Page, State } from "state.slint";
+import { Logic, Notice, NoticeAction, NoticeKind, Page, Section, State } from "state.slint";
 
 // Gestes d'une notification, les mêmes dans la bannière et dans le volet.
 component NoticeButtons inherits HorizontalLayout {
@@ -191,14 +191,16 @@ component Pill inherits Rectangle {
     in property <string> text;
     in property <string> label;
     in property <bool> strong;
-    in property <bool> timer;
+    in property <IconGlyph> glyph: LucideIcons.bell();
+    callback chosen();
+    chosen => { State.shade = true; Logic.touched(); }
     height: 44px;
     border-radius: 22px;
     background: touch.pressed ? KitThemeContext.current.pressed
         : root.strong ? KitThemeContext.current.accent : KitThemeContext.current.accent-subtle;
     accessible-role: button;
     accessible-label: root.label;
-    accessible-action-default => { State.shade = true; }
+    accessible-action-default => { root.chosen(); }
     HorizontalLayout {
         padding-left: 14px;
         padding-right: 16px;
@@ -208,7 +210,7 @@ component Pill inherits Rectangle {
             alignment: center;
             KitIcon {
                 control-size: ControlSize.comfortable;
-                glyph: root.timer ? LucideIcons.timer() : LucideIcons.bell();
+                glyph: root.glyph;
                 ink: root.strong ? KitThemeContext.current.on-accent : KitThemeContext.current.accent-ink;
             }
         }
@@ -220,7 +222,7 @@ component Pill inherits Rectangle {
             vertical-alignment: center;
         }
     }
-    touch := TouchArea { clicked => { State.shade = true; Logic.touched(); } }
+    touch := TouchArea { clicked => { root.chosen(); } }
 }
 
 // Sous l'heure : le minuteur le plus proche et le nombre de notifications à lire.
@@ -228,9 +230,22 @@ export component NoticeStatus inherits HorizontalLayout {
     spacing: 8px;
     if State.timer-left != "": Pill {
         horizontal-stretch: 1;
-        timer: true;
+        glyph: LucideIcons.timer();
         text: State.timer-left;
         label: @tr("Minuteur, reste {}", State.timer-left);
+    }
+    if State.work-text != "": Pill {
+        horizontal-stretch: 1;
+        glyph: LucideIcons.activity();
+        text: State.work-text;
+        label: @tr("En cours : {}", State.work-title);
+        chosen => {
+            State.section = Section.tasks;
+            State.menu-open = false;
+            State.page = Page.settings;
+            Logic.opened(Section.tasks);
+            Logic.touched();
+        }
     }
     if State.notice-count > 0: Pill {
         horizontal-stretch: 1;

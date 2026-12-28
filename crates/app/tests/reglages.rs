@@ -15,9 +15,13 @@ use albertos::view::View;
 use albertos::zoom;
 use albertos_admin::Backend;
 use albertos_core::Event;
+use albertos_core::clock;
 use albertos_core::config::{Consent, LlmKind, Secret};
+use albertos_core::reminder::Repeat;
 use albertos_core::tool::ToolProvider;
+use albertos_core::work::{Outcome, Work};
 use albertos_ui::{FormKind, Logic, MainWindow, Page, Section, State};
+use jiff::ToSpan;
 use serde_json::{Value, json};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -215,6 +219,7 @@ fn chaque_page_de_reglages() {
     telephone(&bench);
     acces(&bench);
     position(&bench);
+    taches(&bench);
     tailles(&bench);
 }
 
@@ -647,6 +652,60 @@ fn demandes(bench: &Bench, id: &str, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
     bench.draw("identifiants-un");
     bench.act("Supprimer cet identifiant", "", 1);
     assert_eq!(bench.control.credentials().len(), 0);
+}
+
+/// Une tâche passe d'« à venir » à « en cours », puis à « terminées », sur la même page.
+fn taches(bench: &Bench) {
+    let alarms = bench.control.alarms().clone();
+    let due = clock::now().checked_add(1.hours()).unwrap();
+    let task = alarms
+        .schedule("Vérifier la maison", "Les fenêtres", &due, Repeat::Daily)
+        .unwrap();
+    let state = bench.ui.global::<State>();
+    let place = |label: &str| {
+        let form = state.get_form();
+        let found = form
+            .iter()
+            .find(|group| group.rows.iter().any(|row| row.label == label));
+        found.map_or_else(String::new, |group| group.title.to_string())
+    };
+    bench.open(Section::Tasks);
+    assert_eq!(place("Vérifier la maison"), "À venir : tâches");
+    let running = alarms.works().begin(Work {
+        name: "Assistant".to_owned(),
+        title: task.title.clone(),
+        reminder: task.id,
+        limit: 300_000,
+        ..Work::default()
+    });
+    assert!(!running.progress(Some(0.42), "Regarde les fenêtres"));
+    bench.open(Section::Tasks);
+    assert_eq!(place("Vérifier la maison"), "En cours");
+    bench.draw("tache-en-cours");
+    // Après un instant, la pastille de l'accueil le dit, et mène à cette page.
+    assert_eq!(state.get_work_text(), "");
+    std::thread::sleep(Duration::from_millis(3_100));
+    state.set_page(Page::Home);
+    bench.pass(1_100);
+    bench.view.borrow_mut().tick(&bench.ui);
+    assert_eq!(state.get_work_text(), "42 %");
+    bench.draw("tache-pastille");
+    bench.open(Section::Tasks);
+    bench.act("Vérifier la maison", "", 1);
+    assert!(running.is_stopped());
+    running.finish(Outcome::Stopped, "", true);
+    bench.open(Section::Tasks);
+    let form = state.get_form();
+    let groups: Vec<String> = form.iter().map(|group| group.title.to_string()).collect();
+    assert_eq!(groups, ["À venir : tâches", "Terminées", "Page de repos"]);
+    let failed = alarms.works().begin(Work {
+        name: "Caméras".to_owned(),
+        title: "Analyser la nuit".to_owned(),
+        ..Work::default()
+    });
+    failed.finish(Outcome::Failed, "la caméra ne répond pas", true);
+    bench.open(Section::Tasks);
+    bench.draw("tache-finie");
 }
 
 /// Les réglages ont leur propre taille, et la page de repos retrouve la sienne.

@@ -16,6 +16,7 @@ use albertos_core::config::{Config, Position, Secret};
 use albertos_core::journal::Journal;
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
+use albertos_core::work::Work;
 use albertos_host::{Asking, Gesture, Installed, Status, Wanting};
 use albertos_local::Entry;
 use async_trait::async_trait;
@@ -100,6 +101,16 @@ pub trait Backend: Send + Sync {
 
     /// Minuteurs, rappels, tâches programmées et notifications.
     fn reminders(&self) -> Vec<Reminder>;
+
+    /// Travaux en arrière-plan : ceux en cours, puis les derniers finis.
+    fn works(&self) -> Vec<Work>;
+
+    /// Arrête le travail `id`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue s'il est déjà fini.
+    fn stop_work(&self, id: u64) -> Result<(), Error>;
 
     /// Fait un geste sur l'un d'eux.
     ///

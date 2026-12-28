@@ -234,6 +234,9 @@ export global State {
     // Vrai si l'une d'elles n'est pas silencieuse.
     in property <bool> notice-loud;
     in property <string> timer-left;
+    // Travail en arrière-plan : ce qu'il fait, puis où il en est ; vides, il n'y en a pas.
+    in property <string> work-title;
+    in property <string> work-text;
     in property <Notice> banner;
     in property <bool> banner-shown;
     // Vrai le temps d'animer une sonnerie.

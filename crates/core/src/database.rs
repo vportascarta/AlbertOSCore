@@ -60,6 +60,8 @@ CREATE TABLE IF NOT EXISTS journal (
 CREATE INDEX IF NOT EXISTS journal_source ON journal (source, id);
 CREATE TABLE IF NOT EXISTS reminders (
     id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS works (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS seen (
     key TEXT PRIMARY KEY, mark INTEGER NOT NULL, time INTEGER NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS media (
@@ -488,6 +490,40 @@ impl Database {
     pub(crate) fn forget_reminder(&self, id: u64) -> Result<(), Error> {
         self.durably(|connection| {
             connection.execute("DELETE FROM reminders WHERE id = ?1", [signed(id)])?;
+            Ok(())
+        })
+    }
+
+    /// Travaux en arrière-plan, tels que donnés à [`Database::save_work`].
+    pub(crate) fn works(&self) -> Result<Vec<(u64, String)>, Error> {
+        let connection = self.lock();
+        let mut query = connection
+            .prepare("SELECT id, content FROM works ORDER BY id")
+            .map_err(failed)?;
+        let rows = query.query_map([], |row| Ok((number(row, 0)?, row.get(1)?)));
+        rows.and_then(Iterator::collect).map_err(failed)
+    }
+
+    pub(crate) fn add_work(&self, content: &str) -> Result<u64, Error> {
+        self.durably(|connection| {
+            connection.execute("INSERT INTO works (content) VALUES (?1)", [content])?;
+            Ok(u64::try_from(connection.last_insert_rowid()).unwrap_or(0))
+        })
+    }
+
+    pub(crate) fn save_work(&self, id: u64, content: &str) -> Result<(), Error> {
+        self.durably(|connection| {
+            connection.execute(
+                "UPDATE works SET content = ?2 WHERE id = ?1",
+                params![signed(id), content],
+            )?;
+            Ok(())
+        })
+    }
+
+    pub(crate) fn forget_work(&self, id: u64) -> Result<(), Error> {
+        self.durably(|connection| {
+            connection.execute("DELETE FROM works WHERE id = ?1", [signed(id)])?;
             Ok(())
         })
     }

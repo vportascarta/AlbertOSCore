@@ -259,6 +259,8 @@ pub struct Display {
     pub rotation: u16,
     /// Garde les conversations pour les relire à l'écran.
     pub history: bool,
+    /// Montre les tâches, en cours et à venir, sur la page de repos.
+    pub tasks: bool,
 }
 
 impl Default for Display {
@@ -275,6 +277,7 @@ impl Default for Display {
             brightness: 0,
             rotation: 0,
             history: true,
+            tasks: false,
         }
     }
 }
@@ -360,6 +363,8 @@ pub struct Module {
     pub channels: BTreeMap<String, Channel>,
     /// Place accordée à sa base de données, en mégaoctets.
     pub storage: u32,
+    /// Durée permise à une tâche en arrière-plan, en minutes.
+    pub minutes: u32,
     /// Adresses et mots de passe des éléments de ses listes, sous `liste/numéro`.
     pub grants: BTreeMap<String, Grant>,
     /// Réponses de la personne, par permission. Sans réponse, une permission nécessaire est
@@ -392,6 +397,8 @@ pub struct Grant {
 impl Module {
     /// Place accordée au départ, en mégaoctets.
     pub const STORAGE: u32 = 10;
+    /// Durée permise au départ à une tâche en arrière-plan, en minutes.
+    pub const MINUTES: u32 = 30;
 }
 
 impl Default for Module {
@@ -406,6 +413,7 @@ impl Default for Module {
             grants: BTreeMap::new(),
             permissions: BTreeMap::new(),
             storage: Self::STORAGE,
+            minutes: Self::MINUTES,
         }
     }
 }
@@ -1111,6 +1119,7 @@ mod tests {
                     },
                 )]),
                 storage: 25,
+                minutes: 5,
                 grants: BTreeMap::from([(
                     "cameras/1".to_owned(),
                     Grant {

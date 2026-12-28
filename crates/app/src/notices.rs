@@ -9,6 +9,7 @@ use albertos_core::clock;
 use albertos_core::config::{Channel, ChannelMode, Rest, RestMode};
 use albertos_core::reminder::{Action, Kind, Reminder, State as Progress, wall};
 use albertos_core::voice::Command;
+use albertos_core::work::Work;
 use albertos_host::{State as Running, Topic};
 use albertos_i18n::tr;
 use albertos_ui::{
@@ -23,6 +24,7 @@ use crate::dates::moment;
 use crate::history::local;
 use crate::update;
 use crate::view::decode_bytes;
+use crate::works;
 
 /// Choix d'un canal, dans l'ordre de la liste à l'écran.
 const MODES: [ChannelMode; 4] = [
@@ -43,6 +45,7 @@ const SNOOZE: Duration = Duration::from_mins(10);
 #[derive(Default)]
 pub struct Notices {
     items: Vec<Reminder>,
+    works: Vec<Work>,
     /// Images des notifications, déjà décodées.
     pictures: BTreeMap<u64, Image>,
     active: Rc<VecModel<Notice>>,
@@ -61,6 +64,9 @@ impl std::fmt::Debug for Notices {
             .finish_non_exhaustive()
     }
 }
+
+/// Un travail plus court ne se montre pas à l'accueil, en millisecondes.
+const LONG: u64 = 3_000;
 
 impl Notices {
     /// Relie les listes à `window`.
@@ -96,6 +102,27 @@ impl Notices {
         }
         self.items = items;
         self.tick(window, now);
+    }
+
+    /// Remplace les travaux en arrière-plan.
+    pub fn follow(&mut self, window: &MainWindow, works: Vec<Work>, now: Duration) {
+        self.works = works;
+        self.tick(window, now);
+    }
+
+    /// Montre ce qui travaille depuis plus d'un instant.
+    fn show_works(&self, state: &State<'_>, time: u64) {
+        let running = self.works.iter().filter(|work| work.outcome.is_none());
+        let long = running.filter(|work| time.saturating_sub(work.since) >= LONG);
+        let long: Vec<&Work> = long.collect();
+        let title = long.first().map_or("", |work| &work.title);
+        let text = match long.as_slice() {
+            [] => String::new(),
+            [one] if one.part.is_some() => works::percent(one),
+            _ => long.len().to_string(),
+        };
+        state.set_work_title(title.into());
+        state.set_work_text(text.into());
     }
 
     /// Montre `id` en bannière.
@@ -140,6 +167,7 @@ impl Notices {
         // Ce qui attend un geste passe avant ce qui court encore.
         active.sort_by_key(|notice| !notice.done);
         let state = window.global::<State>();
+        self.show_works(&state, time);
         let unread = active.iter().filter(|notice| notice.done).count();
         state.set_notice_count(i32::try_from(unread).unwrap_or(i32::MAX));
         state.set_notice_loud(active.iter().any(|notice| notice.done && !notice.quiet));

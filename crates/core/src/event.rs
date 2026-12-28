@@ -1,6 +1,7 @@
 use crate::config::Display;
 use crate::reminder::Reminder;
 use crate::widget::Widget;
+use crate::work::Work;
 
 /// Ce que fait l'assistant, montré par l'animation de l'interface.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -84,6 +85,8 @@ pub enum Event {
     ShowPage(usize),
     /// Minuteurs et rappels, à chaque changement, le plus proche d'abord.
     Reminders(Vec<Reminder>),
+    /// Travaux en arrière-plan, à chaque changement : ceux en cours, puis les derniers finis.
+    Works(Vec<Work>),
     /// Un minuteur est terminé ou un rappel arrive.
     Rang(Reminder),
     /// Avancement d'un essai du micro.

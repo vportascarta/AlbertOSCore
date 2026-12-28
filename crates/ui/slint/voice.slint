@@ -211,7 +211,7 @@ export component VoicePanel inherits Rectangle {
                 wrap: word-wrap;
             }
         }
-        if State.timer-left != "" || State.notice-count > 0: NoticeStatus { }
+        if State.timer-left != "" || State.notice-count > 0 || State.work-text != "": NoticeStatus { }
         if State.sound-open && State.page != Page.media: MediaReminder { }
         Rectangle {
             vertical-stretch: 1;

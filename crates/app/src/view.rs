@@ -232,6 +232,7 @@ impl View {
             // Déjà traités par `attend`.
             Event::Microphone(_)
             | Event::Reminders(_)
+            | Event::Works(_)
             | Event::Rang(_)
             | Event::ShowPage(_)
             | Event::OpenSettings(_) => {}
@@ -354,6 +355,7 @@ impl View {
                 self.notices.set(window, items, now);
                 self.follow_ring();
             }
+            Event::Works(works) => self.notices.follow(window, works, now),
             Event::Rang(item) => {
                 self.avatar.touch(now);
                 self.notices.ring(window, item.id, now);

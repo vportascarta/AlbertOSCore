@@ -337,6 +337,9 @@ msgstr "Waiting for the network"
 msgid "En cours"
 msgstr "Now playing"
 
+msgid "En cours : {}"
+msgstr "Running: {}"
+
 msgid "En direct"
 msgstr "Live"
 

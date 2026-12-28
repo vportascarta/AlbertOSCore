@@ -349,6 +349,8 @@ Le menu Modules s'ouvre sur le magasin.
 
 ## 4. Tâches longues
 
+**État : écrite et essayée le 28 décembre 2026,** sur le poste. Reste à voir sur l'appareil : dix minutes de calcul pendant une conversation et de la musique.
+
 **Une partie du core, pas un module.** Tu parlais d'un module pour les tâches en cours. Il devrait voir et arrêter le travail de tous les autres, ce que l'isolation interdit justement. Le core s'en charge donc, et les modules demandent la permission `background`.
 
 **À l'écran :**
@@ -375,7 +377,9 @@ Le menu Modules s'ouvre sur le magasin.
 | Analyse d'une notification par le modèle | Une à une, invisible | Visible, annulable |
 | Tâche programmée | Une à une ; à venir seulement, sur la page « Rappels et tâches » | Suivie du début à la fin, au même endroit |
 | Calcul d'un module | 30 secondes au plus | Des minutes, avec la permission |
-| Téléchargement d'un modèle vocal, index du dossier partagé | Chacun son affichage | Au même endroit |
+| Téléchargement d'un modèle vocal | Son propre affichage | Au même endroit |
+
+Le dossier partagé se lit en direct, sans index : il n'y a rien à suivre.
 
 **Pour un module :**
 
@@ -384,7 +388,7 @@ Le menu Modules s'ouvre sur le magasin.
 - **Limites :** une tâche à la fois par module, durée maximale affichée et réglable, basse priorité. La voix et l'écran passent toujours avant.
 - **Après un redémarrage,** une tâche interrompue est marquée ainsi. Le module décide de la relancer ; rien ne repart en boucle.
 
-**Pour le modèle :** une seule file, où une demande parlée passe devant. À mesurer : couper une analyse en cours quand quelqu'un parle, puis la reprendre au début. Avec un modèle local, les deux se disputent la même carte.
+**Pour le modèle :** une seule file, où une demande parlée passe devant. Une analyse sans outils est coupée quand quelqu'un parle, puis reprise au début. Avec des outils elle continue, pour ne pas faire deux fois la même action.
 
 **Fini quand :** un calcul de dix minutes tourne sans gêner une conversation ni la musique, se voit, et s'arrête d'un toucher ; une tâche programmée se suit d'« à venir » à « terminée » sur la même page.
 

@@ -31,7 +31,7 @@ const pages = {
   identifiants: { render: (root) => { const stop = credentials(root); settings.accounts(root); return stop; } },
   magasin: { render: settings.store, alone: true },
   notifications: { render: settings.notices },
-  taches: { render: tasks },
+  taches: { render: (root) => { const stop = tasks(root); settings.taskTile(root); return stop; } },
   conversations: { render: conversations, alone: true },
   journal: { render: journal, alone: true },
   position: { render: settings.position },

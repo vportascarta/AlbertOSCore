@@ -242,6 +242,8 @@ pub async fn serve(
             "/api/voice/words/{text}",
             put(add_word).layer(DefaultBodyLimit::max(WORD_MOST)),
         )
+        .route("/api/works", get(works))
+        .route("/api/works/{id}", delete(stop_work))
         .route("/api/reminders", get(reminders))
         .route("/api/reminders/{id}", delete(cancel).post(run_now))
         .route("/api/journal", get(journal).delete(clear_journal))
@@ -699,6 +701,14 @@ fn gone() -> Response {
 
 async fn reminders(State(admin): Shared) -> Response {
     Json(admin.backend.reminders()).into_response()
+}
+
+async fn works(State(admin): Shared) -> Response {
+    Json(admin.backend.works()).into_response()
+}
+
+async fn stop_work(State(admin): Shared, Path(id): Path<u64>) -> Response {
+    answer(admin.backend.stop_work(id))
 }
 
 async fn cancel(State(admin): Shared, Path(id): Path<u64>) -> Response {

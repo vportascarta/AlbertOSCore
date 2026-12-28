@@ -12,6 +12,7 @@ use albertos_core::conversation::Origin;
 use albertos_core::journal::{Journal, Kind};
 use albertos_core::reminder::{Action, Reminder};
 use albertos_core::vault::{Content, Credential};
+use albertos_core::work::Work;
 use albertos_host::{Asking, Contract, Gesture, Installed, Status, Wanting};
 use albertos_local::{Entry, Library};
 use async_trait::async_trait;
@@ -87,6 +88,14 @@ impl Backend for Fake {
 
     fn reminders(&self) -> Vec<Reminder> {
         Vec::new()
+    }
+
+    fn works(&self) -> Vec<Work> {
+        Vec::new()
+    }
+
+    fn stop_work(&self, id: u64) -> Result<(), Error> {
+        Err(Error::tool(format!("travail {id} inconnu")))
     }
 
     fn remind(&self, id: u64, action: Action) -> Result<(), Error> {

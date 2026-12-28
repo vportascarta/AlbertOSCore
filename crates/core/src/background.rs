@@ -12,6 +12,7 @@ use crate::conversation::Origin;
 use crate::reminder::{Action, Job, Kind, Reminder, Reminders};
 use crate::sound::Sound;
 use crate::voice::Session;
+use crate::work::{Nature, Outcome, Work};
 
 /// Temps que met une sonnerie à se taire une fois arrêtée.
 const CHECK: Duration = Duration::from_millis(50);
@@ -110,6 +111,13 @@ async fn silence(session: &Session, reminders: &Reminders) {
     }
 }
 
+/// Attend que quelqu'un parle à l'assistant.
+async fn spoken_to(session: &Session) {
+    while !session.is_busy() {
+        sleep(BUSY).await;
+    }
+}
+
 /// Attend que ce qui sonne ne soit plus `ringing`.
 async fn changed(reminders: &Reminders, ringing: &[Reminder]) {
     let ids = |list: &[Reminder]| list.iter().map(|item| item.id).collect::<Vec<_>>();
@@ -122,6 +130,32 @@ async fn changed(reminders: &Reminders, ringing: &[Reminder]) {
 fn note(result: Result<(), Error>) {
     if let Err(error) = result {
         tracing::warn!(%error, "{}", tr!("notification sans son"));
+    }
+}
+
+/// Le travail tel que la page Tâches le montre.
+fn shown(job: &Job, trace: u64) -> Work {
+    let about = Work {
+        name: tr!("Assistant").to_owned(),
+        limit: u64::try_from(MAX_TASK.as_millis()).unwrap_or(0),
+        trace,
+        ..Work::default()
+    };
+    match job {
+        Job::Task(task) => Work {
+            title: task.title.clone(),
+            reminder: task.id,
+            ..about
+        },
+        Job::Analysis(post, _) => Work {
+            nature: Nature::Notice,
+            title: tr!(
+                "{source} : {title}",
+                source = post.source,
+                title = post.title
+            ),
+            ..about
+        },
     }
 }
 
@@ -138,15 +172,40 @@ async fn work(session: &Session, reminders: &Reminders) {
         };
         let trace = session.journal().conversations().begin(origin);
         let assistant = session.assistant();
+        let running = reminders.works().begin(shown(&job, trace.id()));
         let work = async {
             match &job {
                 Job::Task(task) => assistant.check(&task.body, &trace).await,
-                Job::Analysis(post, channel) => assistant.analyze(post, channel, &trace).await,
+                Job::Analysis(post, channel) if channel.tools => {
+                    assistant.analyze(post, channel, &trace).await
+                }
+                // Sans outil, rien n'est fait à moitié : elle cède le modèle à qui parle, puis
+                // reprend au début.
+                Job::Analysis(post, channel) => loop {
+                    tokio::select! {
+                        done = assistant.analyze(post, channel, &trace) => break done,
+                        () = spoken_to(session) => {}
+                    }
+                    while session.is_busy() {
+                        sleep(BUSY).await;
+                    }
+                },
             }
         };
-        let result = timeout(MAX_TASK, work)
-            .await
-            .unwrap_or_else(|_elapsed| Err(Error::provider(tr!("Le modèle a mis trop de temps"))));
+        let done = tokio::select! {
+            done = timeout(MAX_TASK, work) => Some(done.unwrap_or_else(|_elapsed| {
+                Err(Error::provider(tr!("Le modèle a mis trop de temps")))
+            })),
+            () = running.stopped() => None,
+        };
+        let (outcome, reason) = match &done {
+            None => (Outcome::Stopped, String::new()),
+            Some(Ok(text)) => (Outcome::Done, text.clone().unwrap_or_default()),
+            Some(Err(error)) => (Outcome::Failed, error.message().to_owned()),
+        };
+        running.finish(outcome, &reason, true);
+        // Arrêtée, une tâche n'a rien à signaler ; une notification se montre telle quelle.
+        let result = done.unwrap_or(Ok(None));
         if let Err(error) = &result {
             tracing::warn!(?origin, %error, "{}", tr!("travail en arrière-plan en échec"));
         }
@@ -155,6 +214,7 @@ async fn work(session: &Session, reminders: &Reminders) {
             Job::Task(task) => reminders.report(task, &result),
             Job::Analysis(post, _) => {
                 let shown = match &result {
+                    Ok(None) if outcome == Outcome::Stopped => reminders.display(post, None, false),
                     Ok(None) => Ok(()),
                     Ok(Some(text)) => reminders.display(post, Some(text), false),
                     // Sans modèle, mieux vaut la notification telle quelle que rien.

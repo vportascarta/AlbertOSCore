@@ -337,6 +337,9 @@ msgstr "Aguardando a rede"
 msgid "En cours"
 msgstr "Em andamento"
 
+msgid "En cours : {}"
+msgstr "Em andamento: {}"
+
 msgid "En direct"
 msgstr "Ao vivo"
 
