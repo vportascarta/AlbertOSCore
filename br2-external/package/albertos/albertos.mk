@@ -45,6 +45,7 @@ endef
 
 define ALBERTOS_USERS
 	albertos -1 albertos -1 * /data/albertos - audio,input,video AlbertOS
+	media -1 albertos -1 * - - - Dossier partagé
 endef
 
 $(eval $(generic-package))

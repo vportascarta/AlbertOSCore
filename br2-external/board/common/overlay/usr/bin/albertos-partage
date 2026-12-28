@@ -1,0 +1,20 @@
+#!/bin/sh
+# Ouvre ou ferme ce qui entoure le dossier partagé : le port 445 et l'annonce sur le réseau.
+# Lancé par albertos-partage.service.
+set -u
+annonce=/run/systemd/dnssd/albertos-media.dnssd
+case ${1:-} in
+    ouvrir)
+        nft add element inet albertos ouverts '{ 445 }' || exit 1
+        mkdir -p "${annonce%/*}"
+        printf '[Service]\nName=%%H\nType=_smb._tcp\nPort=445\n' > "$annonce"
+        chmod 644 "$annonce"
+        ;;
+    fermer)
+        nft delete element inet albertos ouverts '{ 445 }' 2>/dev/null
+        rm -f "$annonce"
+        ;;
+esac
+# Le Finder et les gestionnaires de fichiers de Linux le trouvent ainsi seuls.
+systemctl --no-block try-reload-or-restart systemd-resolved
+exit 0

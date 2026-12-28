@@ -8,6 +8,7 @@
 #   wifi-scan wifi-join             réseaux, par iwd
 #   clock ssh reset                 heure, accès de dépannage, retour à l'usine
 #   hostname                        nom sur le réseau
+#   share share-status              dossier partagé : ouverture, mot de passe et place
 #   screen brightness               rétroéclairage éteint au repos, et luminosité
 #   usb PARTITION, usb-off          clé branchée ou retirée (appelé par udev)
 set -u
@@ -404,6 +405,55 @@ regler_ssh() {
     fi
 }
 
+# Projet ext4 qui compte la place prise par /data/media.
+projet=445
+montrer_partage() { # message
+    # Dans un dossier à quota, df donne la limite et ce qu'elle laisse.
+    # shellcheck disable=SC2046
+    set -- "${1:-}" $(df -k -P /data/media 2>/dev/null | tail -n 1)
+    ouvert=no
+    systemctl is-active -q albertos-partage && ouvert=yes
+    printf 'open=%s\nlimit=%s\nused=%s\nmessage=%s\n' "$ouvert" "${3:-0}" "${4:-0}" "$1" | publier share
+}
+limiter() { # gigaoctets ; vide ou 0, la moitié du disque libre
+    chattr +P -p "$projet" /data/media || return
+    limite=$1
+    if [ "${limite:-0}" -eq 0 ]; then
+        # Choisie une fois : elle ne doit pas rétrécir à mesure que le dossier se remplit.
+        limite=$(cat /data/system/partage-place 2>/dev/null)
+        case $limite in
+            *[!0-9]* | "")
+                libre=$(df -k -P /data | awk 'NR == 2 { print int($4 / 2097152) }')
+                limite=$((libre > 1 ? libre : 1))
+                echo "$limite" > /data/system/partage-place
+                ;;
+        esac
+    fi
+    setquota -P "$projet" 0 $((limite * 1048576)) 0 0 /data
+}
+partager() {
+    if [ "$(un enabled)" != yes ]; then
+        rm -f /data/system/partage
+        systemctl stop albertos-partage
+        montrer_partage
+        return
+    fi
+    secret=$(un password)
+    place=$(un limit)
+    case $place in *[!0-9]* | ??????*) return ;; esac
+    [ "${#secret}" -ge 8 ] || { montrer_partage "Le mot de passe est trop court."; return; }
+    # Sans limite, un dossier plein bloquerait les réglages et les mises à jour.
+    limiter "$place" || { montrer_partage "La place du dossier ne se limite pas sur cet appareil : il reste fermé."; return; }
+    printf '%s\n%s\n' "$secret" "$secret" | smbpasswd -s -a media >/dev/null ||
+        { montrer_partage "Le mot de passe n’a pas été enregistré."; return; }
+    : > /data/system/partage
+    if systemctl restart albertos-partage; then
+        montrer_partage
+    else
+        montrer_partage "Le dossier ne s’est pas ouvert."
+    fi
+}
+
 # Le noyau porte le nom, et systemd-resolved l'annonce. Si un autre appareil l'a déjà,
 # resolved ajoute un numéro au sien : c'est ce nom-là que l'interface doit montrer.
 nommer() {
@@ -441,6 +491,9 @@ case $demande in
     brightness) regler_luminosite ;;
     ssh) regler_ssh ;;
     hostname) nommer ;;
+    share) partager ;;
+    # À part : une page qui regarde ne doit pas effacer une demande qui attend.
+    share-status) montrer_partage "$(sed -n 's/^message=//p' "$run/share" 2>/dev/null)" ;;
     reset)
         # albertos-data efface tout au prochain démarrage, avant que quoi que ce soit
         # n'utilise /data.

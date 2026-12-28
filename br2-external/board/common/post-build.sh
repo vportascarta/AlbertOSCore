@@ -55,8 +55,9 @@ activer() { # cible unité...
 }
 activer timers.target albertos-health.timer albertos-health.timer
 activer local-fs.target albertos-data.service albertos-data.service
+activer multi-user.target albertos-partage.service albertos-partage.service
 activer sysinit.target albertos-firewall.service albertos-firewall.service
-for demande in check install restart shutdown nightly wifi-scan wifi-join clock hostname ssh screen brightness reset; do
+for demande in check install restart shutdown nightly wifi-scan wifi-join clock hostname share share-status ssh screen brightness reset; do
     activer paths.target "albertos-request@$demande.path" albertos-request@.path
 done
 # albertos-data crée la partition ; systemd ne doit pas le faire de son côté.
@@ -68,6 +69,11 @@ ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/serial-getty@.service"
 ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/blk-availability.service"
 # Signe des rapports, ce qui ne sert pas ici ; sa condition échoue à chaque démarrage.
 ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/systemd-report-sign-tpm2.socket"
+# De Samba, seul le serveur de fichiers sert, par notre propre unité.
+rm -f "$TARGET_DIR"/usr/lib/systemd/system/smb.service "$TARGET_DIR"/usr/lib/systemd/system/nmb.service \
+    "$TARGET_DIR"/usr/lib/systemd/system/winbind.service "$TARGET_DIR"/usr/lib/systemd/system/samba.service \
+    "$TARGET_DIR"/usr/lib/systemd/system/samba-bgqd.service "$TARGET_DIR"/usr/lib/systemd/system/ctdb.service \
+    "$TARGET_DIR"/usr/sbin/nmbd "$TARGET_DIR"/usr/sbin/winbindd "$TARGET_DIR"/usr/lib/tmpfiles.d/samba.conf
 # Reste d'une construction précédente.
 rm -f "$TARGET_DIR/etc/systemd/system/paths.target.wants/albertos-request.path" \
     "$TARGET_DIR/etc/systemd/system/timers.target.wants/albertos-update.timer" \
