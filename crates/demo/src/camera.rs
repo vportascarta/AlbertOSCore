@@ -241,16 +241,6 @@ impl<'a> Camera<'a> {
             .dispatch_event(WindowEvent::PointerMoved { position });
     }
 
-    /// Fait défiler de `by` la zone sous ce point. Le doigt de la caméra se présente comme
-    /// une souris, dont le glissement ne fait pas défiler une liste.
-    pub fn scroll(&self, (x, y): (f32, f32), by: f32) {
-        self.window.dispatch_event(WindowEvent::PointerScrolled {
-            position: LogicalPosition::new(x, y),
-            delta_x: 0.0,
-            delta_y: by,
-        });
-    }
-
     /// Pose ou lève un doigt, en coordonnées de l'interface.
     pub fn finger(&mut self, (x, y): (f32, f32), down: bool) {
         let position = LogicalPosition::new(x, y);

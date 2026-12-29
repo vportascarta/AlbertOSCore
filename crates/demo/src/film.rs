@@ -43,33 +43,42 @@ const CLOSE: (f32, f32) = (1_198.0, 42.0);
 const BACK_HOME: (f32, f32) = (75.0, 42.0);
 const FACE: (f32, f32) = (186.0, 330.0);
 /// Oreille sous le visage, qui coupe le mot de réveil.
-const EAR: (f32, f32) = (314.0, 516.0);
+const EAR: (f32, f32) = (314.0, 501.0);
 // Salon de la page de repos : lampe du canapé et curseur du plafonnier.
 const SOFA: (f32, f32) = (411.0, 361.0);
 const DIMMER: ((f32, f32), (f32, f32)) = ((648.0, 244.0), (752.0, 244.0));
 /// Doigt qui tourne la page.
 const SWIPE: ((f32, f32), (f32, f32)) = ((1_130.0, 560.0), (560.0, 560.0));
 const FIRST_PAGE: (f32, f32) = (778.0, 705.0);
-/// Menu des réglages, plus long que l'écran.
-const MENU: ((f32, f32), (f32, f32)) = ((150.0, 640.0), (150.0, 250.0));
-const NAV_NOTICES: (f32, f32) = (150.0, 246.0);
-const NAV_SOUND: (f32, f32) = (150.0, 312.0);
-const NAV_VOICE: (f32, f32) = (150.0, 378.0);
-const NAV_THEMES: (f32, f32) = (150.0, 444.0);
-/// Une fois le menu défilé jusqu'en bas.
-const NAV_UPDATE: (f32, f32) = (150.0, 608.0);
-const THEME_AMETHYST: (f32, f32) = (1_110.0, 128.0);
-const THEME_LIGHT: (f32, f32) = (1_110.0, 272.0);
-const THEME_OCEAN: (f32, f32) = (485.0, 128.0);
+// Menu des réglages : une seule section est dépliée à la fois, ce qui déplace les suivantes.
+/// « Écran », quand « Assistant » est déplié.
+const MENU_SCREEN: (f32, f32) = (100.0, 437.0);
+/// « Activité », puis « Appareil », quand « Écran » est déplié.
+const MENU_ACTIVITY: (f32, f32) = (100.0, 594.0);
+const MENU_DEVICE: (f32, f32) = (100.0, 694.0);
+/// « Son et médias », quand « Activité » est déplié.
+const MENU_MEDIA: (f32, f32) = (110.0, 276.0);
+/// « Assistant », quand une autre section est dépliée.
+const MENU_ASSISTANT: (f32, f32) = (100.0, 172.0);
+// Pages, une fois leur section dépliée.
+const NAV_WIDGETS: (f32, f32) = (150.0, 276.0);
+const NAV_THEMES: (f32, f32) = (130.0, 328.0);
+const NAV_NOTICES: (f32, f32) = (150.0, 432.0);
+const NAV_SOUND: (f32, f32) = (130.0, 328.0);
+const NAV_VOICE: (f32, f32) = (150.0, 276.0);
+const NAV_UPDATE: (f32, f32) = (150.0, 588.0);
+const THEME_AMETHYST: (f32, f32) = (1_110.0, 149.0);
+const THEME_LIGHT: (f32, f32) = (1_110.0, 284.0);
+const THEME_OCEAN: (f32, f32) = (480.0, 149.0);
 /// « Déverrouiller », une fois la réponse affichée.
 const CONFIRM: (f32, f32) = (818.0, 540.0);
-const INSTALL: (f32, f32) = (420.0, 182.0);
+const INSTALL: (f32, f32) = (1_175.0, 156.0);
 /// Premier bouton d'une bannière, avec et sans texte sous le titre.
 const BANNER_OK: (f32, f32) = (384.0, 132.0);
 const BANNER_STOP: (f32, f32) = (392.0, 112.0);
 const PILLS: (f32, f32) = (110.0, 96.0);
 const SHADE_CLOSE: (f32, f32) = (883.0, 42.0);
-const MOVE_WIDGETS: (f32, f32) = (452.0, 131.0);
+const MOVE_WIDGETS: (f32, f32) = (1_129.0, 560.0);
 const MOVED: ((f32, f32), (f32, f32)) = ((520.0, 170.0), (1_040.0, 330.0));
 const MOVE_DONE: (f32, f32) = (1_198.0, 42.0);
 const FIRST_TALK: (f32, f32) = (700.0, 181.0);
@@ -190,8 +199,7 @@ impl Film<'_> {
         self.remember()?;
         self.arrange()?;
 
-        self.scroll(MENU.0, MENU.1)?;
-        self.wait(0.8)?;
+        self.unfold(MENU_DEVICE, "appareil")?;
         self.open(NAV_UPDATE, Section::Update)?;
         self.caption(
             "Des mises à jour prudentes",
@@ -205,6 +213,10 @@ impl Film<'_> {
             }
         });
         self.tap(INSTALL)?;
+        ensure!(
+            self.camera.ui.global::<State>().get_update().step == UpdateStep::Downloading,
+            "le doigt n'a pas lancé l'installation : corrige INSTALL dans film.rs"
+        );
         for step in 1..=60_u8 {
             update(
                 &self.camera.ui,
@@ -292,8 +304,15 @@ impl Film<'_> {
         self.wait(1.2)
     }
 
-    /// Minuteur, tâche programmée et notifications des modules.
+    /// Mémoire, minuteur, tâche programmée et notifications des modules.
     fn remember(&mut self) -> anyhow::Result<()> {
+        self.tap(TALK)?;
+        self.caption(
+            "Il retient ce que tu lui dis",
+            "Pour la maison, ou pour toi seul avec ton profil",
+        );
+        self.converse("Retiens que les poubelles passent le mardi.")?;
+        self.wait(1.8)?;
         self.tap(TALK)?;
         self.caption(
             "Il garde le temps pour toi",
@@ -367,6 +386,8 @@ impl Film<'_> {
 
         self.tap(SETTINGS)?;
         self.caption("À ta façon", "Glisse les widgets où tu veux");
+        self.unfold(MENU_SCREEN, "ecran")?;
+        self.open(NAV_WIDGETS, Section::Widgets)?;
         self.wait(1.0)?;
         self.tap(MOVE_WIDGETS)?;
         self.wait(1.0)?;
@@ -376,22 +397,29 @@ impl Film<'_> {
         self.wait(1.4)?;
 
         self.tap(SETTINGS)?;
-        self.caption("Des réglages simples", "À l’écran ou depuis un navigateur");
+        self.caption(
+            "Tout se règle ici",
+            "À l’écran ou depuis un navigateur, avec le même menu",
+        );
         self.wait(0.6)?;
+        self.unfold(MENU_ACTIVITY, "activite")?;
         self.open(NAV_NOTICES, Section::Notices)?;
         self.wait(2.8)?;
+        self.unfold(MENU_MEDIA, "medias")?;
         self.open(NAV_SOUND, Section::Sound)?;
         self.wait(2.0)?;
         self.caption(
             "La voix peut rester chez toi",
             "Mot de réveil, compréhension et parole dans l’appareil, sans serveur",
         );
+        self.unfold(MENU_ASSISTANT, "assistant")?;
         self.open(NAV_VOICE, Section::Voice)?;
         self.wait(3.4)?;
         self.caption(
             "À ton goût",
             "Dix thèmes, cinq langues, du petit écran au grand",
         );
+        self.unfold(MENU_SCREEN, "ecran")?;
         self.open(NAV_THEMES, Section::Themes)?;
         self.wait(0.8)?;
         self.tap(THEME_AMETHYST)?;
@@ -492,22 +520,6 @@ impl Film<'_> {
         Ok(())
     }
 
-    /// Pousse une liste vers le haut, du doigt.
-    fn scroll(&mut self, from: (f32, f32), to: (f32, f32)) -> anyhow::Result<()> {
-        let mut last = from;
-        for step in 0..=30_u8 {
-            let share = f32::from(step) / 30.0;
-            let share = share * share * (3.0 - 2.0 * share);
-            let place = (from.0, from.1 + (to.1 - from.1) * share);
-            self.camera.scroll(place, place.1 - last.1);
-            self.finger = Some((place, 1.0));
-            last = place;
-            self.shot()?;
-        }
-        self.finger = None;
-        Ok(())
-    }
-
     /// Fait vivre une demande : écoute, réflexion, outils, réponse lue.
     fn converse(&mut self, ask: &str) -> anyhow::Result<()> {
         // Les événements sont ceux de l'appareil ; seul leur rythme est refait.
@@ -591,7 +603,17 @@ impl Film<'_> {
         Ok(())
     }
 
-    /// Touche l'écran : le doigt arrive, appuie et repart.
+    /// Déplie une section du menu des réglages, et s'arrête si c'en est une autre.
+    fn unfold(&mut self, place: (f32, f32), section: &str) -> anyhow::Result<()> {
+        self.tap(place)?;
+        let shown = self.camera.ui.global::<State>().get_menu_unfolded();
+        ensure!(
+            shown == section,
+            "le doigt a déplié « {shown} » au lieu de « {section} » : corrige sa position dans film.rs"
+        );
+        self.wait(0.3)
+    }
+
     /// Ouvre une page des réglages. Une entrée ajoutée au menu décale les suivantes : le
     /// film s'arrête plutôt que de montrer une autre page.
     fn open(&mut self, place: (f32, f32), section: Section) -> anyhow::Result<()> {
@@ -604,6 +626,7 @@ impl Film<'_> {
         Ok(())
     }
 
+    /// Touche l'écran : le doigt arrive, appuie et repart.
     fn tap(&mut self, place: (f32, f32)) -> anyhow::Result<()> {
         for step in 1..=8_u8 {
             self.finger = Some((place, f32::from(step) / 8.0 * 0.6));

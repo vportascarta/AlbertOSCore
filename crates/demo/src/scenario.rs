@@ -64,7 +64,7 @@ impl Case {
 }
 
 /// Demandes de la démonstration, dans l'ordre de la vérification.
-pub const CASES: [Case; 21] = [
+pub const CASES: [Case; 22] = [
     Case {
         about: "valeur et courbe",
         ask: "Quel temps fait-il ce matin ?",
@@ -220,6 +220,16 @@ pub const CASES: [Case; 21] = [
         )],
         reply: "Je vérifie toutes les heures, et je te préviens seulement s’il y a quelque chose à faire.",
         expect: Expect::Widgets(&[]),
+    },
+    Case {
+        about: "mémoire",
+        ask: "Retiens que les poubelles passent le mardi.",
+        tools: &[(
+            "edit_memory",
+            r#"{"action":"add","text":"Les poubelles passent le mardi."}"#,
+        )],
+        reply: "C’est retenu : les poubelles passent le mardi.",
+        expect: Expect::Widgets(&["text"]),
     },
 ];
 

@@ -177,7 +177,7 @@ scripts/build-modules.sh && WYOMING_PYTHON=/chemin/venv/bin/python cargo test --
 
 La dernière commande essaie les vrais modules avec cet hôte : lance-la après un changement de `crates/host`, des widgets ou de `wit/`.
 
-Après un changement du core ou de l'interface, rejoue aussi les 20 demandes, 6 gestes et la tâche en arrière-plan de bout en bout :
+Après un changement du core ou de l'interface, rejoue aussi les 22 demandes, 7 gestes et la tâche en arrière-plan de bout en bout :
 
 ```sh
 scripts/demo.sh verifier

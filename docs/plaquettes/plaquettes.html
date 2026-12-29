@@ -84,7 +84,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   <div class="cases bas">
     <div><h2>Ta voix</h2><p>Traitée dans l’appareil, sur ton réseau ou en ligne : tu choisis pour chaque usage.</p></div>
     <div><h2>Ton modèle</h2><p>Ollama par défaut. Claude, OpenAI, Gemini ou OpenRouter si tu préfères.</p></div>
-    <div><h2>Un repli</h2><p>Un second modèle prend le relais si le premier est en panne.</p></div>
+    <div><h2>Sa mémoire</h2><p>« Retiens que les poubelles passent le mardi. » Il s’en souvient, et chacun a la sienne.</p></div>
   </div>
 </section>
 
@@ -178,11 +178,11 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
 
 <section class="page">
   <h1>Des modules qui restent à leur place.</h1>
-  <p class="chapeau">Chaque module est un programme WebAssembly isolé, écrit en Rust, en JavaScript ou en Python. Il ne voit que ses réglages et les adresses que tu lui permets.</p>
+  <p class="chapeau">Chaque module est un programme WebAssembly isolé, écrit en Rust, en JavaScript ou en Python. Il demande chaque permission avec sa raison, et ne voit aucun mot de passe.</p>
   <div class="ecran" style="margin-top:9mm"><img src="IMG/conversation-accord.png" alt="Demande de confirmation avant de déverrouiller la porte"></div>
   <div class="cases" style="margin-top:8mm">
     <div><h2>Rien de sensible sans toi</h2><p>Serrures, alarmes et portes attendent ton doigt. Le modèle ne peut pas confirmer à ta place.</p></div>
-    <div><h2>Home Assistant</h2><p>Un module parmi d’autres, avec Météo, Radios, Balados, Caméras et Google Maps : le modèle ne voit que ce que tu permets.</p></div>
+    <div><h2>Home Assistant</h2><p>Un module parmi d’autres, avec Météo, Agenda, Radios, Balados, Caméras et Google Maps : le modèle ne voit que ce que tu permets.</p></div>
     <div><h2>Un module fautif ?</h2><p>Il est arrêté puis relancé, et le reste de l’appareil continue.</p></div>
   </div>
   <div class="rangee bas">
@@ -231,15 +231,15 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
 
 <section class="page">
   <h1>Tout se règle, au mur ou au clavier.</h1>
-  <p class="chapeau">Les réglages de l’écran se retrouvent dans une page web, protégée par un code. Cinq langues au choix.</p>
+  <p class="chapeau">Le même menu à l’écran et dans une page web protégée. Un profil et un NIP pour chacun, si tu veux. Cinq langues.</p>
   <div class="themes">
     <img src="IMG/theme-ocean.png" alt="Océan"><img src="IMG/theme-amethyste.png" alt="Améthyste"><img src="IMG/theme-braise.png" alt="Braise">
     <img src="IMG/theme-clair.png" alt="Plein jour"><img src="IMG/theme-clairiere.png" alt="Clairière"><img src="IMG/theme-petale.png" alt="Pétale">
   </div>
   <p class="doux" style="margin-top:2.5mm">Dix thèmes, cinq sombres et cinq clairs, tous vérifiés pour rester lisibles.</p>
   <div class="blocs" style="margin-top:7mm">
-    <figure><img src="IMG/reglages-widgets.png" alt=""><figcaption><b>Sur l’appareil</b> : widgets, notifications, son, thèmes, réseau</figcaption></figure>
-    <figure><img src="IMG/admin-modules.png" alt=""><figcaption><b>Dans le navigateur</b> : modules, voix, modèle, rappels</figcaption></figure>
+    <figure><img src="IMG/reglages-widgets.png" alt=""><figcaption><b>Sur l’appareil</b> : tout, du modèle aux modules</figcaption></figure>
+    <figure><img src="IMG/admin-modules.png" alt=""><figcaption><b>Dans le navigateur</b> : la même chose, au clavier</figcaption></figure>
   </div>
   <div class="rangee bas" style="grid-template-columns:1.5fr 1fr">
     <img src="IMG/admin-conversations.png" style="border-radius:2mm" alt="Suivi d’une conversation, étape par étape">
@@ -270,7 +270,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
     <tr><td>Licence</td><td>Logiciel libre, GPLv3</td></tr>
     <tr><td>Essayé</td><td><span class="etat" style="background:var(--vert)"></span>PC réel et machine virtuelle : écran, son, voix dans l’appareil, musique, caméra, mises à jour</td></tr>
     <tr><td>À valider</td><td><span class="etat" style="background:var(--orange)"></span>Petites machines : leur processeur reste à mesurer</td></tr>
-    <tr><td>Prévu</td><td><span class="etat" style="background:var(--bleu)"></span>Profils par personne, photos et vidéos comprises par le modèle, image Raspberry Pi 4 et 5</td></tr>
+    <tr><td>Prévu</td><td><span class="etat" style="background:var(--bleu)"></span>Reconnaissance de la voix et du visage, image Raspberry Pi 4 et 5</td></tr>
   </table>
 </section>
 </body>
