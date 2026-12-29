@@ -18,7 +18,7 @@ Ce plan part de la 0.15.0 et couvre la suite. [PLAN.md](PLAN.md) reste la réfé
 | [8. Recherche d'appareils](#8-recherche-dappareils) | Choisir un appareil trouvé sur le réseau, au lieu de taper son adresse |
 | [9. Analyse de sécurité](#9-analyse-de-sécurité) | Examen complet, puis corrections |
 
-**Versions (décidé) :** l'étape 1 est dans la `0.16.0-beta.1`, publiée le 28 décembre 2026. **Les étapes 2 à 9 sortent ensemble dans la `0.16.0-beta.2` :** suite d'essais complète, image, essais dans QEMU et publication prennent trop de temps pour être refaits à chaque étape. En chemin, seules les parties changées sont essayées, et chaque étape a ses commits. **La 0.16.0 stable attend ta décision.** Un défaut de la 0.15 se corrige à part, en 0.15.x, depuis l'étiquette `v0.15.0`.
+**Versions (décidé) :** l'étape 1 est dans la `0.16.0-beta.1`, publiée le 28 décembre 2026. **Les étapes 2 à 8 sont ensemble dans la `0.16.0-beta.2`,** publiée le même jour avec les sept modules ; il reste l'étape 9. Les réunir était voulu : suite d'essais complète, image, essais dans QEMU et publication prennent trop de temps pour être refaits à chaque étape. En chemin, seules les parties changées sont essayées, et chaque étape a ses commits. **La 0.16.0 stable attend ta décision.** Un défaut de la 0.15 se corrige à part, en 0.15.x, depuis l'étiquette `v0.15.0`.
 
 **Pourquoi cet ordre :**
 
@@ -602,7 +602,7 @@ Sur tout le projet, une fois les étapes 1 à 8 en place, avant la 0.16.0 stable
 
 ## Pour chaque étape
 
-- **Pas de bêta par étape :** la beta.2 réunit les étapes 2 à 9, puis s'essaie sur le mini PC. Pas de version stable avant ta décision.
+- **Pas de bêta par étape :** la beta.2 réunit les étapes 2 à 8, puis s'essaie sur le mini PC. Pas de version stable avant ta décision.
 - **Une mise à jour garde tout, et un retour en arrière reste possible.**
 - **Aperçu avant de coder une page :** en 800 × 480 et en 1080p.
 - **Cinq langues, guide d'utilisation et guide des modules** dans la même version.
@@ -624,7 +624,7 @@ Sur tout le projet, une fois les étapes 1 à 8 en place, avant la 0.16.0 stable
 | --- | --- |
 | Ordre des étapes | Celui de ce plan |
 | Taille des réglages en 1080p | 125 % |
-| Versions | Une beta.1 pour l'étape 1, une seule beta.2 pour les étapes 2 à 9, publiées sans redemander ; la stable sur décision |
+| Versions | Une beta.1 pour l'étape 1, une seule beta.2 pour les étapes 2 à 8, publiées sans redemander ; la stable sur décision |
 | Mémoire et recherche d'appareils | Deux étapes de plus, avant l'analyse de sécurité |
 | Menu | Le même à l'écran et dans l'administration, dont la disposition est refaite |
 | Installer un module avant les profils | Toute personne devant l'écran, avec le code d'administration ; elle devient administrateur au passage aux profils |
