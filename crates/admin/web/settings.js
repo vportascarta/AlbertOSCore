@@ -11,6 +11,8 @@ export const me = () => person.me;
 export const isAdmin = () => person.admin;
 /** Un exemplaire à quelqu'un se nomme « module@personne ». */
 const ownerOf = (id) => id.split("@")[1] ?? "", baseOf = (id) => id.split("@")[0];
+/** D'où vient une ligne du journal : le prénom plutôt que le numéro de la personne. */
+export const sourceOf = (id) => { const owner = ownerOf(id); return owner ? `${baseOf(id)} · ${person.people.find((one) => one.id === owner)?.name ?? owner}` : id; };
 let notify = () => {};
 // Vrai dans l'image complète, faux pour le programme lancé sur un ordinateur.
 let os = true;
@@ -764,9 +766,19 @@ function sharing(id, { scope, tools }, draw) {
   return rows.length > 0 && group(t("Qui s’en sert"), t("Un administrateur peut toujours s’en servir."), rows);
 }
 
+/** Listes d'un module, dessinées une seule fois : régler autre chose dans la page garde le
+    formulaire en cours. */
+function listsOf(id) {
+  const boxes = new Map();
+  return (lists) => lists.map((item) => {
+    if (!boxes.has(item.name)) boxes.set(item.name, list(id, item));
+    return group(item.title, item.hint, boxes.get(item.name));
+  });
+}
+
 /** Page d'un module pour qui ne règle que le sien. */
 function ownDetail(module, erase) {
-  const { id, state, error, manifest, used } = module;
+  const { id, state, error, manifest, used } = module, drawLists = listsOf(id);
   return live(h("div", { class: "groups" }), (draw) => {
     if (!manifest) return [group(id, null, line(t("Version inconnue"), null, dot(situation(module))))];
     const { settings, tools, lists, channels, permissions: asked } = manifest;
@@ -777,7 +789,7 @@ function ownDetail(module, erase) {
     const own = settings.filter((item) => !tools.some(({ name }) => name === item.tool));
     return [head,
       own.length > 0 && group(t("Réglages"), null, own.map((item) => setting(id, item, settings, draw))),
-      ...(state === "running" ? lists.map((item) => group(item.title, item.hint, list(id, item))) : []),
+      ...(state === "running" ? drawLists(lists) : []),
       tools.length > 0 && group(t("Outils"), t("Quand l’assistant les utilise."), tools.map((item) => tool(id, item, settings, draw))),
       channels.length > 0 && group(t("Notifications"), t("Ce qu’il advient de chacune."), channels.map((item) => channel(id, item, draw))),
       asked.length > 0 && group(t("Permissions"), t("Ce qu’il peut faire. Tu peux changer d’avis à tout moment."), asked.map((wish) => { const { title, about } = known.find(({ name }) => name === wish.name); return permission(module, wish, title, about); })),
@@ -789,7 +801,7 @@ function ownDetail(module, erase) {
 function detail(module, next, offer, { remove, erase, install }) {
   const { id, state, error, manifest, digest, used, contract } = module;
   if (ownerOf(id) || !person.admin) return ownDetail(module, erase);
-  const at = ["modules", id];
+  const at = ["modules", id], drawLists = listsOf(id);
   const { settings = [], tools = [], hosts: asked = [], channels = [], lists = [] } = manifest ?? {};
   const name = manifest?.name ?? next?.name ?? id;
   // D'un module qu'il ne lit pas, l'appareil ne sait rien de plus que le contrat.
@@ -823,7 +835,7 @@ function detail(module, next, offer, { remove, erase, install }) {
     return [head, sharing(id, manifest, draw),
       own.length > 0 && group(t("Réglages"), null, own.map((item) => setting(id, item, settings, draw))),
       // Une liste se règle dans un module en marche, et s'enregistre d'elle-même.
-      ...(state === "running" ? lists.map((item) => group(item.title, item.hint, list(id, item))) : []),
+      ...(state === "running" ? drawLists(lists) : []),
       tools.length > 0 && group(t("Outils"), t("Quand l’assistant les utilise."), tools.map((item) => tool(id, item, settings, draw))),
       channels.length > 0 && group(t("Notifications"), t("Ce qu’il advient de chacune."), channels.map((item) => channel(id, item, draw))),
       manifest.permissions.length > 0 && group(t("Permissions"), t("Ce qu’il peut faire. Tu peux changer d’avis à tout moment."), manifest.permissions.map((wish) => { const { title, about } = known.find(({ name }) => name === wish.name); return permission(module, wish, title, about); })),
@@ -942,18 +954,22 @@ export function modules(root, { argument }) {
   draw();
   if (person.admin) api("GET", "/api/store").then((found) => { offered = found; if (!writing()) draw(); }).catch(() => {});
   // Un module en cours de lecture change d'état sans action de la personne.
-  // La place prise bouge sans cesse : elle ne suffit pas à tout redessiner.
-  const glance = (list) => JSON.stringify(list.map(({ used, ...rest }) => rest));
+  // La place prise et le dernier usage de chaque permission bougent sans cesse : ils ne
+  // suffisent pas à tout redessiner.
+  const glance = (list) => JSON.stringify(list.map(({ used, uses, ...rest }) => rest));
   const look = async (always) => {
     const next = await api("GET", "/api/modules").catch(() => null);
     if (!next || (!always && glance(next) === glance(installed))) return;
-    installed = next;
     await refresh();
+    // La personne a pu commencer à écrire entre-temps : la prochaine lecture s'en chargera.
+    if (writing()) return;
+    installed = next;
     draw();
   };
-  // Redessiner effacerait aussi les appareils qu'une recherche vient de trouver.
+  // Redessiner effacerait aussi les appareils qu'une recherche vient de trouver, et le
+  // formulaire ouvert d'une liste : la vérifier suffit à changer l'état du module.
   // Un bouton qui garde le focus n'empêche pas de montrer un accord donné à l'écran.
-  const writing = () => root.querySelector(".found:not(:empty)") || root.contains(document.activeElement) && document.activeElement.matches("wa-input, wa-textarea, wa-select");
+  const writing = () => root.querySelector(".found:not(:empty), form") || root.contains(document.activeElement) && document.activeElement.matches("wa-input, wa-textarea, wa-select");
   const timer = setInterval(() => { if (!document.hidden && !dirty() && !writing()) look(false); }, 3000);
   // Ce que la page savait peut dater : l'écran a pu accepter un module depuis.
   look(true).catch(() => {});

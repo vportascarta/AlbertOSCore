@@ -1,5 +1,6 @@
 // Échanges bruts des modules, tous mélangés dans l'ordre où ils arrivent.
 import { api, bounds, clock, date, duration, every, fold, h, icon, lazy, number, pretty, save, say, start, t, tn } from "/ui.js";
+import { sourceOf } from "/settings.js";
 
 const KINDS = {
   tool: t("Outil"), http: "HTTP", socket: "WebSocket", action: t("Bouton"), tile: t("Tuile"),
@@ -18,7 +19,7 @@ export function journal(root, { query, actions }) {
   const none = h("div", { class: "empty", hidden: true });
   const wanted = query.get("source") ?? "";
 
-  const source = h("wa-select", { label: t("Source"), value: wanted, size: "s", onchange: filter }, h("wa-option", { value: "" }, t("Toutes")), wanted && h("wa-option", { value: wanted }, wanted));
+  const source = h("wa-select", { label: t("Source"), value: wanted, size: "s", onchange: filter }, h("wa-option", { value: "" }, t("Toutes")), wanted && h("wa-option", { value: wanted }, sourceOf(wanted)));
   const kind = h("wa-select", { label: t("Type"), value: "", size: "s", onchange: filter }, h("wa-option", { value: "" }, t("Tous")), Object.entries(KINDS).map(([value, text]) => h("wa-option", { value }, text)));
   const text = h("wa-input", { label: t("Contient"), type: "search", size: "s", "with-clear": "", oninput: filter, "onwa-clear": filter });
   const day = h("wa-input", { label: t("Jour"), type: "date", size: "s", "with-clear": "", onchange: filter, "onwa-clear": filter });
@@ -28,7 +29,7 @@ export function journal(root, { query, actions }) {
     const { since = 0, until = Infinity } = bounds(day.value);
     if (entry.time < since || entry.time >= until) return false;
     const words = fold(text.value ?? "").split(/\s+/).filter(Boolean);
-    const content = words.length ? fold(`${entry.source} ${entry.summary} ${entry.detail}`) : "";
+    const content = words.length ? fold(`${entry.source} ${sourceOf(entry.source)} ${entry.summary} ${entry.detail}`) : "";
     return (!source.value || entry.source === source.value) && (!kind.value || entry.kind === kind.value)
       && (!failed.checked || entry.failed) && words.every((word) => content.includes(word));
   };
@@ -38,7 +39,7 @@ export function journal(root, { query, actions }) {
     const warned = entry.failed && entry.detail?.startsWith("WARN ");
     const line = [
       h("time", { class: "when" }, `${new Date(entry.time).toDateString() === new Date().toDateString() ? "" : `${date(entry.time)} `}${clock(entry.time)}`),
-      h("span", { class: "from" }, entry.source), h("span", { class: "kind" }, KINDS[entry.kind] ?? entry.kind),
+      h("span", { class: "from" }, sourceOf(entry.source)), h("span", { class: "kind" }, KINDS[entry.kind] ?? entry.kind),
       h("span", { class: "what" }, warned ? icon("triangle-exclamation", { label: t("Avertissement") }) : entry.failed && icon("circle-exclamation", { label: t("Échec") }), entry.summary),
       h("span", { class: "long" }, entry.duration === null ? "" : duration(entry.duration)),
     ];
@@ -102,7 +103,7 @@ export function journal(root, { query, actions }) {
       last = entry.id;
       entries.push(entry);
       items.prepend(draw(entry));
-      if (![...source.querySelectorAll("wa-option")].some((option) => option.value === entry.source)) source.append(h("wa-option", { value: entry.source }, entry.source));
+      if (![...source.querySelectorAll("wa-option")].some((option) => option.value === entry.source)) source.append(h("wa-option", { value: entry.source }, sourceOf(entry.source)));
     }
     while (entries.length > MAX) { entries.shift(); items.lastElementChild.remove(); }
     if (fresh.length || !counter.textContent) count();

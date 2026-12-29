@@ -288,8 +288,8 @@ progress { width: 100%; accent-color: var(--wa-color-brand-60); }
 .entries wa-details::part(content) { padding-inline: var(--wa-space-xs); }
 /* La même place que la flèche des lignes dépliables. */
 .plain { padding: var(--wa-space-xs); padding-inline-end: calc(var(--wa-space-xs) + var(--wa-space-xl)); }
-.row { display: grid; grid-template-columns: 4.5rem 8rem 9rem minmax(0, 1fr) 4.5rem; gap: var(--wa-space-s); align-items: baseline; width: 100%; font-weight: var(--wa-font-weight-normal); font-size: var(--wa-font-size-s); }
-.what { overflow-wrap: anywhere; }
+.row { display: grid; grid-template-columns: 4.5rem minmax(0, 12rem) 9rem minmax(0, 1fr) 4.5rem; gap: var(--wa-space-s); align-items: baseline; width: 100%; font-weight: var(--wa-font-weight-normal); font-size: var(--wa-font-size-s); }
+.what, .from { overflow-wrap: anywhere; }
 .entries wa-details:not([open]) .what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .what wa-icon { margin-inline-end: var(--wa-space-2xs); }
 .failed .what { color: var(--wa-color-danger-on-quiet); }
