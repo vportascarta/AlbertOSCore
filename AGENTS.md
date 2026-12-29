@@ -2,8 +2,9 @@
 
 ## Plan
 
-Le plan du projet est dans `PLAN.md` : lis-le avant de commencer, et mets-le à jour
-quand une décision ou l'état d'avancement change.
+Ce qui reste à faire et les décisions à respecter sont dans `PLAN.md`, le seul plan : lis-le
+avant de commencer, et mets-le à jour quand une décision ou l'avancement change. Une étape
+finie s'en retire : sa décision durable reste, et `docs/core.md` dit comment elle marche.
 
 ## Documentation
 
