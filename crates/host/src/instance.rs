@@ -1614,9 +1614,8 @@ impl Instance {
             return Ok(reply);
         };
         let host = self.store.data();
-        let queue = answer["queue"].as_array_mut().into_iter().flatten();
         let mut done = Ok(());
-        for track in queue {
+        for track in queue_of(&mut answer) {
             done = done.and_then(|()| open(host, track));
         }
         done.and_then(|()| open(host, &mut answer))
@@ -1820,5 +1819,26 @@ fn flatten<T>(result: Result<Result<T, String>, Error>) -> Result<T, Failure> {
         Ok(Ok(value)) => Ok(value),
         Ok(Err(message)) => Err(Failure::Refused(message)),
         Err(error) => Err(Failure::Crash(error)),
+    }
+}
+
+/// Médias d'une file. `get_mut` et non `answer["queue"]`, qui écrirait `null` dans la réponse
+/// d'un module sans file : elle ne se lirait plus.
+fn queue_of(answer: &mut Value) -> impl Iterator<Item = &mut Value> {
+    let queue = answer.get_mut("queue").and_then(Value::as_array_mut);
+    queue.into_iter().flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn un_seul_media_n_a_pas_de_file() {
+        let mut one = serde_json::json!({ "url": "https://a.ca/x" });
+        assert_eq!(queue_of(&mut one).count(), 0);
+        assert_eq!(one, serde_json::json!({ "url": "https://a.ca/x" }));
+        let mut many = serde_json::json!({ "queue": [{ "url": "a" }, { "url": "b" }] });
+        assert_eq!(queue_of(&mut many).count(), 2);
     }
 }
