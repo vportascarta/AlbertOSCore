@@ -8,9 +8,11 @@ Ce plan ne contient que ce qui reste à faire et les décisions à respecter. Co
 
 | | Version | État |
 | --- | --- | --- |
-| Stable | 0.15.0 | Publiée le 28 décembre 2026 |
-| Bêta | 0.16.0-beta.2 | Publiée le 28 décembre 2026, installée sur le mini PC : aucun défaut majeur, Home Assistant trouvé par la recherche |
+| Stable | 0.16.0 | Publiée le 28 décembre 2026. Sa bêta tournait sur le mini PC sans défaut majeur |
+| Bêta | Aucune | La prochaine ouvre la 0.17 |
 | API des modules | v1.beta3 | Sept modules publiés : Météo, Home Assistant, Google Maps, Caméras, Radios, Balados, Agenda |
+
+**Sortie avant l'analyse de sécurité, sur ta décision :** elle passe donc en tête de la 0.17.
 
 La 0.16.0 apporte les réglages complets à l'écran, les permissions et les identifiants, le magasin, les tâches longues, les pièces jointes, les profils, la mémoire et la recherche d'appareils.
 
@@ -18,34 +20,20 @@ La 0.16.0 apporte les réglages complets à l'écran, les permissions et les ide
 
 | Étape | Donne | Version |
 | --- | --- | --- |
-| [1. Recherche par adresse IP](#1-recherche-par-adresse-ip) | Trouver un appareil qui est sur un autre réseau, comme la C100 | 0.16.0-beta.3 |
-| [2. Analyse de sécurité](#2-analyse-de-sécurité) | Examen complet, puis corrections | 0.16.0-beta.3 |
-| [3. Version stable](#3-version-stable) | Derniers essais, démonstration et photos refaites | 0.16.0 |
-| [4. API v1](#4-api-v1) | Un contrat qui ne casse plus les modules | À décider |
-| [5. Reconnaissance](#5-reconnaissance) | Albert reconnaît qui parle, puis qui est devant l'écran | Plus tard |
-| [6. Publication par la CI](#6-publication-par-la-ci) | Une étiquette Git suffit à construire une version | Plus tard |
-| [7. Raspberry Pi](#7-raspberry-pi) | Une image de plus | En pause : pas de Pi pour l'essayer |
+| [1. Analyse de sécurité](#1-analyse-de-sécurité) | Examen complet, puis corrections | 0.17 ; une faille grave se corrige tout de suite, en 0.16.x |
+| [2. Modules et profils plus simples](#2-modules-et-profils-plus-simples) | Comprendre du premier coup à qui est un module, et garder son profil ouvert | 0.17 |
+| [3. Recherche par adresse IP](#3-recherche-par-adresse-ip) | Trouver un appareil qui est sur un autre réseau, comme la C100 | 0.17 |
+| [4. Position précise](#4-position-précise) | L'adresse complète de la maison, et quatre niveaux pour la partager | 0.17 |
+| [5. API v1](#5-api-v1) | Un contrat qui ne casse plus les modules | À décider |
+| [6. Reconnaissance](#6-reconnaissance) | Albert reconnaît qui parle, puis qui est devant l'écran | Plus tard |
+| [7. Publication par la CI](#7-publication-par-la-ci) | Une étiquette Git suffit à construire une version | Plus tard |
+| [8. Raspberry Pi](#8-raspberry-pi) | Une image de plus | En pause : pas de Pi pour l'essayer |
 
-**Pourquoi cet ordre :** la recherche par adresse passe avant l'analyse, pour être examinée avec le reste. L'analyse passe avant la stable, qui ne sort pas avec une faille grave connue.
+**Pourquoi cet ordre :** la 0.16.0 est déjà en ligne, donc l'analyse passe en premier. L'étape 2 est la demande la plus forte à l'usage. La recherche par adresse est un petit ajout, à examiner avec les mêmes questions que l'analyse.
 
-## 1. Recherche par adresse IP
+## 1. Analyse de sécurité
 
-La recherche pose sa question à tout le réseau local, et cette question ne passe pas d'un réseau (VLAN) à l'autre. Une caméra isolée sur le sien n'apparaît donc pas. Elle répond pourtant quand on l'interroge directement : essayé avec la C100, qui donne son nom et son adresse complète.
-
-- **Un champ « Adresse IP »** dans la page de recherche, sous la liste des appareils trouvés, à l'écran et dans l'administration.
-- **On tape l'adresse seule,** par exemple `192.168.1.20`. AlbertOS trouve le port et le chemin, puis montre l'appareil comme les autres ; le choisir remplit le champ.
-- **Une seule adresse à la fois.** Jamais une plage, jamais de balayage d'un autre réseau.
-- **Adresses de la maison seulement :** ni Internet, ni l'appareil lui-même.
-- **Caméras :** la question ONVIF (WS-Discovery) part droit à l'adresse, port 3702.
-- **Home Assistant et les autres services :** à vérifier en l'écrivant. Le mDNS ignore souvent une question venue d'un autre réseau. Sinon, essayer le port habituel du service.
-- **Pas de réponse :** l'écran dit les deux causes possibles, l'adresse ou le routeur qui bloque entre les deux réseaux. L'adresse complète se tape toujours à la main.
-- **Les modules ne changent pas :** ils ne reçoivent toujours que l'appareil choisi.
-
-**Fini quand :** la C100 s'ajoute depuis le mini PC en ne tapant que son adresse IP, à l'écran comme dans l'administration ; une adresse publique est refusée ; une adresse muette donne une phrase claire en quelques secondes.
-
-## 2. Analyse de sécurité
-
-Sur tout le projet, avant la 0.16.0 stable.
+Sur tout le projet, tel que publié dans la 0.16.0.
 
 **Qui attaque :** invité devant l'écran, appareil du réseau, module malveillant, site ou flux piégé, texte piégé donné au modèle, membre curieux, voleur de l'appareil, serveur de mises à jour compromis.
 
@@ -74,19 +62,60 @@ Sur tout le projet, avant la 0.16.0 stable.
 
 **Fini quand :** rien de critique ni d'élevé ne reste ouvert ; le reste est corrigé ou accepté par écrit, avec sa raison.
 
-## 3. Version stable
+## 2. Modules et profils plus simples
 
-La 0.16.0 stable sort sur ta décision.
+**Le constat, à l'usage de la 0.16 :** les modules par profil sont confus. Le même module paraît deux fois, « Agenda » et « Agenda, le tien », l'un pour l'autoriser et l'autre pour s'en servir. Il faut d'abord créer un profil, puis trouver « M'en servir ».
 
-- [ ] Corriger les [petits défauts](#petits-défauts) retenus.
-- [ ] Faire les [essais qui restent](#essais-qui-restent) sur la 0.16.
-- [ ] Refaire la démonstration, le film et les photos du guide : ils montrent encore l'ancien menu.
-- [ ] Essayer dans QEMU la mise à jour depuis la 0.15.0 et le retour en arrière.
-- [ ] Suite d'essais complète, publication, puis installation sur le mini PC.
+**Demandé le 28 décembre 2026 :** tout revoir pour simplifier, à l'écran comme dans l'administration, et pouvoir laisser son profil affiché tout le temps.
 
-Un défaut grave de la 0.15 se corrige à part, en 0.15.x, depuis l'étiquette `v0.15.0`.
+**Proposé, à approuver sur un aperçu avant de coder :**
 
-## 4. API v1
+- **Une seule entrée par module.** Sa page montre d'abord mes réglages, puis, pour un administrateur, ce qui vaut pour toute la maison.
+- **Un module personnel dit ce qu'il lui faut :** sans profil, « Crée ton profil pour t'en servir », avec le bouton qui y mène, au lieu d'une page sans réglage.
+- **L'installer, c'est s'en servir :** pour la personne qui l'installe, sans interrupteur de plus à trouver.
+- **« Qui s'en sert » en une phrase :** toute la maison, certaines personnes, ou chacun le sien ; le détail est derrière.
+- **Les mêmes mots** à l'écran, dans l'administration et dans le guide.
+- **« Fermer le profil : jamais ».** Aujourd'hui, il se ferme après 1 à 30 minutes sans geste. L'écran avertit que toute personne devant lui verra alors tes pages, tes rappels et tes conversations. L'administration et les actions sensibles demandent toujours le NIP. À trancher : le profil se rouvre-t-il seul après un redémarrage ?
+
+**Fini quand :** une personne qui n'a jamais vu AlbertOS installe Agenda et y met son calendrier sans aide, à l'écran comme dans l'administration ; un profil laissé ouvert l'est encore le lendemain.
+
+## 3. Recherche par adresse IP
+
+La recherche pose sa question à tout le réseau local, et cette question ne passe pas d'un réseau (VLAN) à l'autre. Une caméra isolée sur le sien n'apparaît donc pas. Elle répond pourtant quand on l'interroge directement : essayé avec la C100, qui donne son nom et son adresse complète.
+
+- **Un champ « Adresse IP »** dans la page de recherche, sous la liste des appareils trouvés, à l'écran et dans l'administration.
+- **On tape l'adresse seule,** par exemple `192.168.1.20`. AlbertOS trouve le port et le chemin, puis montre l'appareil comme les autres ; le choisir remplit le champ.
+- **Une seule adresse à la fois.** Jamais une plage, jamais de balayage d'un autre réseau.
+- **Adresses de la maison seulement :** ni Internet, ni l'appareil lui-même.
+- **Caméras :** la question ONVIF (WS-Discovery) part droit à l'adresse, port 3702.
+- **Home Assistant et les autres services :** à vérifier en l'écrivant. Le mDNS ignore souvent une question venue d'un autre réseau. Sinon, essayer le port habituel du service.
+- **Pas de réponse :** l'écran dit les deux causes possibles, l'adresse ou le routeur qui bloque entre les deux réseaux. L'adresse complète se tape toujours à la main.
+- **Les modules ne changent pas :** ils ne reçoivent toujours que l'appareil choisi.
+
+**Fini quand :** la C100 s'ajoute depuis le mini PC en ne tapant que son adresse IP, à l'écran comme dans l'administration ; une adresse publique est refusée ; une adresse muette donne une phrase claire en quelques secondes.
+
+## 4. Position précise
+
+**Demandé le 28 décembre 2026.** Aujourd'hui, Maison > Position prend une ville ou des coordonnées, et un module en reçoit la position exacte, à une dizaine de kilomètres près, ou rien.
+
+- **L'adresse complète** de la maison : numéro, rue, ville, code postal et pays. Elle reste sur l'appareil.
+- **Quatre niveaux, au choix pour chaque module :**
+
+| Niveau | Le module reçoit |
+| --- | --- |
+| Exacte | L'adresse et les coordonnées |
+| Ville | Le nom de la ville et le pays, avec le centre de la ville |
+| À 10 km | Des coordonnées arrondies et le pays, sans nom de ville |
+| Non | Rien ; il demande lui-même une ville |
+
+- **Un module demande un niveau, la personne peut en accorder un plus bas.** La page Permissions dit ce qu'il reçoit vraiment, avec un exemple.
+- **Un accord déjà donné ne s'élargit jamais seul :** « approximative » devient « À 10 km ».
+- **Le contrat des modules change :** à grouper avec les autres changements de la 0.17, pour ne recompiler les modules qu'une fois.
+- **À trancher :** trouver les coordonnées d'une adresse demande un service en ligne, qui apprend alors où est la maison. Open-Meteo, utilisé pour les villes, ne connaît pas les rues. Proposé : seulement quand la personne touche « Chercher », en nommant le service, et la saisie à la main reste possible.
+
+**Fini quand :** Google Maps part de l'adresse exacte, Météo se contente de la ville, et un module d'essai ne reçoit jamais plus que le niveau accordé.
+
+## 5. API v1
 
 Tant que l'API est en bêta, une nouvelle version oblige à recompiler tous les modules, et un appareil resté sur l'ancienne n'en installe plus depuis le magasin. La v1 met fin à cela. Au plus tôt après l'analyse de sécurité, sur ta décision.
 
@@ -103,7 +132,7 @@ Tant que l'API est en bêta, une nouvelle version oblige à recompiler tous les 
 
 **À voir avant de figer :** une adresse entière gardée comme secret, dont l'agenda iCal aurait besoin.
 
-## 5. Reconnaissance
+## 6. Reconnaissance
 
 Aujourd'hui, un profil s'ouvre par un NIP. La voix d'abord, puisque le micro est déjà là ; le visage ensuite, avec une caméra.
 
@@ -121,26 +150,28 @@ Aujourd'hui, un profil s'ouvre par un NIP. La voix d'abord, puisque le micro est
 
 **Fini quand :** les erreurs sont mesurées avec les vraies personnes de la maison et des invités, et le seuil est choisi d'après ces mesures.
 
-## 6. Publication par la CI
+## 7. Publication par la CI
 
 Une étiquette Git construit, signe et prépare une version. La CI doit réunir les trois dépôts côte à côte, et une construction complète est lourde : un ordinateur à soi, avec son cache, conviendrait mieux. **À décider d'abord :** où garder la clé de signature.
 
-## 7. Raspberry Pi
+## 8. Raspberry Pi
 
 En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ; le firmware ne compte pas les essais, d'où le besoin d'une surveillance au démarrage. À mesurer : le dessin de l'écran et du visage, et la voix.
 
 ## Petits défauts
 
+- [ ] **« Ouvrir un profil pour voir plus » est coupé** dans le menu des réglages (0.17) : le texte est plus long que la colonne, large de 280 pixels. À vérifier dans les cinq langues.
+- [ ] **Réglages > Son : le résultat de l'essai du haut-parleur** (« Tu devrais entendre un son », « rien entendu ») s'affiche dans la partie Micro (0.17). Chaque essai doit parler dans sa partie.
 - [ ] **Points des touches du clavier absents sur un petit écran** (800 × 480, 720p) : le rendu de Slint jette les traits de moins de 0,01 pixel. Rien de tel en 1080p.
 - [ ] **Aucun avertissement si la machine est trop faible** pour la voix dans l'appareil.
-- [ ] **L'adresse iCal d'un agenda** est dans la base privée de la personne, et non parmi les identifiants. Dépend de l'[étape 4](#4-api-v1).
+- [ ] **L'adresse iCal d'un agenda** est dans la base privée de la personne, et non parmi les identifiants. Dépend de l'[étape 5](#5-api-v1).
 - [ ] **À retirer quand Slint les publie :** les trois bibliothèques copiées dans `vendor/`.
 
 ## Essais qui restent
 
-**Pour la 0.16, sur le mini PC ou avec un vrai service :**
+**Pour la 0.16, sur le mini PC ou avec un vrai service.** Elle est sortie sans eux :
 
-- [ ] C100 ajoutée par son adresse complète, puis par l'[étape 1](#1-recherche-par-adresse-ip).
+- [ ] C100 ajoutée par son adresse complète, puis par l'[étape 3](#3-recherche-par-adresse-ip).
 - [ ] Question sur l'image d'une caméra avec un vrai modèle local, délai noté ; PDF avec un modèle qui les lit.
 - [ ] Alerte de caméra analysée par le modèle, avec son image.
 - [ ] Cinquante faits en mémoire avec un petit modèle.
@@ -167,8 +198,8 @@ En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ;
 | --- | --- | --- |
 | Numéro d'application Microsoft : commun à AlbertOS, ou un par personne ? | Avant d'essayer un compte | Commun, avec la possibilité de mettre le sien |
 | Connexion à Google ? | Après Microsoft | L'adresse iCal suffit pour l'agenda ; la connexion seulement pour Gmail |
-| La reconnaissance suffit-elle pour le contenu personnel ? | Étape 5 | Oui pour lire, jamais pour régler ; chacun peut exiger son NIP |
-| Quel micro, quel haut-parleur et quelle caméra conseiller ? | Avant l'étape 5 | |
+| La reconnaissance suffit-elle pour le contenu personnel ? | Étape 6 | Oui pour lire, jamais pour régler ; chacun peut exiger son NIP |
+| Quel micro, quel haut-parleur et quelle caméra conseiller ? | Avant l'étape 6 | |
 
 ## Idées, sans engagement
 
