@@ -87,6 +87,29 @@ Sur tout le projet, tel que publié dans la 0.16.0.
 - **Une panne dit quoi faire,** avec le bouton qui répare, au lieu de « En panne » seul.
 - **« Avancé » replié au bas de chaque page,** jamais un mode à part : rien ne disparaît, et la recherche trouve tout.
 
+**Premier démarrage,** demandé le 30 décembre 2026. Proposé, à approuver sur l'aperçu :
+
+- **À l'écran, deux gestes seulement :** la langue, puis le réseau. Ensuite un code QR, et tout s'écrit sur le téléphone ; l'écran suit et montre où l'on en est. Sans téléphone, les mêmes étapes se font à l'écran.
+- **Cinq étapes sur le téléphone :** toi (prénom, NIP, mot de passe d'administration), la maison (nom de l'appareil, adresse), l'intelligence, la voix, les applications. Chacune a une valeur de départ et peut se passer ; ce qui manque reste dans « À faire ».
+- **Le technique est dans « Avancé »,** replié : adresse exacte, modèle, clé, réveil, écoute et parole séparés.
+- **Même mécanisme que le code QR d'un seul champ** (`pass.rs`) : un accès à usage unique, qui s'arrête quand l'écran quitte la page. L'étendre à plusieurs étapes passe par l'analyse de sécurité.
+- **À trancher :** le mot de passe Wi-Fi se tape encore à l'écran, car le téléphone ne joint pas l'appareil avant. L'éviter demande un réseau Wi-Fi temporaire ouvert par l'appareil. L'avertissement de certificat du téléphone reste aussi : l'écran le montre d'avance, faute de mieux.
+
+**Voix prête pour chaque langue,** demandé le 30 décembre 2026 :
+
+- **Un bouton « Dans l'appareil »** installe et choisit l'écoute (Fluid Speech Pro, 800 Mo, commun aux cinq langues), la voix de la langue (Siwis, Alba, Davefx, Paola, Faber, 63 Mo) et le réveil « Hey Jarvis ». Changer de langue change déjà la voix.
+- **À mesurer avant de les garder :** ces voix sont les premières de la liste, pas les meilleures prouvées. Pour chaque langue, faire écouter deux ou trois voix sur les mêmes phrases, avec nombres, heures et noms propres ; mesurer les erreurs de l'écoute et le délai sur le mini PC. Tu choisis à l'oreille.
+- **Une machine trop faible** se voit offrir le serveur, au lieu d'une voix lente.
+
+**Relier une intelligence sans clé,** vérifié dans les documents officiels le 30 décembre 2026 :
+
+| Service | Connexion par compte | Décision proposée |
+| --- | --- | --- |
+| OpenRouter | Oui, OAuth avec PKCE, plafond de dépense proposé | Le premier choix : un compte ouvre Claude, GPT et Gemini. À vérifier : la page de retour du site est-elle acceptée |
+| OpenAI | Oui pour un programme libre et local, sur le forfait ChatGPT, encore en essai. Le retour se fait seulement vers `127.0.0.1` | Impossible depuis un téléphone sans coller une adresse, ce qu'on refuse. Possible quand AlbertOS tourne sur un ordinateur. À reprendre si OpenAI accepte une page HTTPS |
+| Claude | Interdit aux autres programmes | Clé, collée depuis le téléphone |
+| Gemini | Demande un projet Google Cloud, et l'API n'est pas offerte pour un usage grand public | Clé, collée depuis le téléphone |
+
 **Ajouté le 30 décembre 2026 :**
 
 - **Un mot de passe pour l'administration, à la place du NIP.** Aujourd'hui, le même NIP ouvre le profil à l'écran et l'administration dans un navigateur, d'où les 6 chiffres exigés d'un administrateur. Décidé : un administrateur entre dans le navigateur avec un vrai mot de passe, et son NIP à l'écran revient à 4 chiffres comme pour tous. À trancher : ce que demandent les réglages de l'appareil à l'écran, et comment entre un membre. Un administrateur d'avant garde son NIP jusqu'à ce qu'il choisisse un mot de passe.
