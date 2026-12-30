@@ -1,5 +1,5 @@
 // Minuteurs, rappels et tâches programmées, posés en parlant à l'assistant.
-import { api, clock, date, empty, every, group, h, line, say, start, t } from "/ui.js";
+import { api, clock, date, empty, every, group, h, line, renew, say, start, t } from "/ui.js";
 
 const RHYTHM = { daily: t("tous les jours"), weekdays: t("du lundi au vendredi"), weekly: t("toutes les semaines") };
 const rhythm = (repeat) => repeat === "none" ? "" : typeof repeat === "string" ? RHYTHM[repeat]
@@ -30,11 +30,16 @@ export function tasks(root) {
     shown = "";
     await refresh().catch(() => {});
   };
-  const running = (work) => line(work.title,
+  const progress = (work) => line(work.title,
     [h("div", {}, t("{name}, depuis {time}", { name: work.name, time: clock(work.since) }), work.limit > 0 && t(", {minutes} min au plus", { minutes: Math.ceil(work.limit / 60000) })),
       (work.message || work.part !== null) && h("div", {}, [work.part !== null && `${Math.round(work.part * 100)} %`, work.message].filter(Boolean).join(" · ")),
-      work.part !== null && h("progress", { max: "1", value: work.part, "aria-label": work.title })].filter(Boolean),
-    h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: act("DELETE", `works/${work.id}`, t("L’arrêt est demandé.")) }, t("Arrêter")));
+      work.part !== null && h("progress", { max: "1", value: work.part, "aria-label": work.title })].filter(Boolean));
+  const running = (work) => {
+    const row = progress(work);
+    row.dataset.work = work.id;
+    row.append(h("div", { class: "line-end" }, h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: act("DELETE", `works/${work.id}`, t("L’arrêt est demandé.")) }, t("Arrêter"))));
+    return row;
+  };
   const ended = (work, known) => line(work.title,
     [h("div", {}, `${work.name}, ${date(work.ended)} ${clock(work.ended)}`), work.reason && h("div", {}, work.reason)].filter(Boolean),
     h("span", { class: `state ${OUTCOMES[work.outcome][0]}` }, OUTCOMES[work.outcome][1]),
@@ -49,8 +54,12 @@ export function tasks(root) {
     const now = works.filter(({ outcome }) => !outcome), over = works.filter(({ outcome }) => outcome);
     // Une tâche qui travaille n'est plus à venir : c'est la même ligne, plus haut.
     const all = reminders.filter((item) => item.kind !== "task" || !now.some(({ reminder }) => reminder === item.id)), known = new Set(all.map(({ id }) => id));
-    const state = JSON.stringify([all, works]);
-    if (state === shown) return;
+    // L'avancement change sans cesse : seul son texte se met à jour.
+    const state = JSON.stringify([all, works.map(({ part, message, ...rest }) => rest)]);
+    if (state === shown) {
+      for (const work of now) renew(list.querySelector(`[data-work="${work.id}"] > .line-text`), ...progress(work).firstElementChild.childNodes);
+      return;
+    }
     shown = state;
     const groups = GROUPS.map(([title, about, belongs]) => [title, about, all.filter(belongs)]).filter(([, , items]) => items.length);
     list.replaceChildren(now.length ? group(t("En cours"), null, now.map(running)) : "", ...groups.map(([title, about, items]) => group(title, about, items.map(row))),

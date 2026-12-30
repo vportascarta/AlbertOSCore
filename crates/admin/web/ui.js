@@ -228,6 +228,21 @@ export const advanced = (...groups) => h("details", { class: "advanced" },
 /** Une page vide : ce qu'elle montrera, et comment la remplir. */
 export const empty = (name, title, about, ...actions) => h("div", { class: "empty" }, icon(name), h("h2", { class: "wa-heading-m" }, title), h("p", {}, about), ...actions);
 
+/** Remplace ce que montre `box` en ne touchant qu'à ce qui a changé : ce qui bouge sans cesse
+    ne clignote pas, et un texte choisi le reste. Pour de l'affichage seulement : un bouton
+    garderait l'action qu'il avait. */
+export function renew(box, ...next) {
+  const now = [...box.childNodes];
+  if (now.length !== next.length || now.some((node, index) => node.nodeName !== next[index].nodeName)) { box.replaceChildren(...next); return; }
+  now.forEach((node, index) => {
+    const fresh = next[index];
+    if (node.isEqualNode(fresh)) return;
+    if (node.nodeType === Node.TEXT_NODE) { node.data = fresh.data; return; }
+    for (const { name, value } of fresh.attributes) if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+    renew(node, ...fresh.childNodes);
+  });
+}
+
 /** Répète `work` tant que la page est ouverte et visible ; rend de quoi arrêter. */
 export function every(ms, work) {
   let stopped = false, busy = false;

@@ -1,5 +1,5 @@
 // Matériel, services et messages du système : de quoi dépanner sans ligne de commande.
-import { api, clock, date, every, fold, group, h, lazy, line, number, rows, save, say, start, t, tn } from "/ui.js";
+import { api, clock, date, every, fold, group, h, lazy, line, number, renew, rows, save, say, start, t, tn } from "/ui.js";
 
 const ACTIVE = { active: t("Actif"), inactive: t("Arrêté"), failed: t("En échec"), activating: t("Démarre"), deactivating: t("S’arrête") };
 const moment = (ms) => `${date(ms)} ${clock(ms)}`;
@@ -46,7 +46,7 @@ export function hardware(root, { actions }) {
       const speed = now.megahertz.length ? `, ${number(Math.max(...now.megahertz))} MHz` : "";
       const memory = now.memory_total ? now.memory_used / now.memory_total : 0;
       latest = { parts, now };
-      live.replaceChildren(
+      renew(live,
         gauge(t("Processeur"), parts[0] ?? 0, percent(parts[0] ?? 0) + speed),
         gauge(t("Mémoire"), memory, t("{used} Mo sur {total} Mo", { used: megabytes(now.memory_used), total: megabytes(now.memory_total) })),
         ...parts.slice(1).map((part, index) => gauge(t("Cœur {n}", { n: index + 1 }), part, percent(part))),

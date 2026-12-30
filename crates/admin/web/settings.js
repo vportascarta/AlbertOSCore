@@ -2,7 +2,7 @@
 // avant « Enregistrer ».
 import { languages, locale } from "/lang.js";
 import { list } from "/lists.js";
-import { advanced, api, drawing, empty, every, finder, fold, group, h, icon, line, rows, say, start, t, tn, when } from "/ui.js";
+import { advanced, api, drawing, empty, every, finder, fold, group, h, icon, line, renew, rows, say, start, t, tn, when } from "/ui.js";
 
 let saved = null, draft = null, installed = [], known = [];
 // Qui s'en sert : son numéro, vide avec le code de l'écran, et les personnes qu'il peut voir.
@@ -325,7 +325,7 @@ function modelLine(model, chosen, redraw) {
   };
   const button = (label, method, name) => h("wa-button", { size: "s", appearance: "outlined", onclick: act(method) }, start(name), label);
   const percent = Math.floor((model.progress ?? 0) * 100);
-  return rows(
+  const box = rows(
     line([model.name, chosen && h("span", { class: "state good" }, t("Choisi"))],
       [about, model.about && [" · ", h("a", { href: model.about, target: "_blank", rel: "noreferrer" }, t("Auteurs et licence"))]].flat().filter(Boolean),
       model.state === "installed" ? button(t("Supprimer"), "DELETE", "trash")
@@ -334,6 +334,8 @@ function modelLine(model, chosen, redraw) {
     model.state === "downloading" && h("div", { class: "line full" }, h("progress", { value: percent, max: 100, "aria-label": model.name }),
       h("p", { class: "about", role: "status" }, percent >= 100 ? t("Vérification du fichier, encore un instant") : t("Téléchargement : {percent} % de {size}. Tu peux quitter cette page.", { percent, size }))),
     model.state === "failed" && caution("circle-exclamation", model.message));
+  box.dataset.model = model.id;
+  return box;
 }
 
 const PLACES = {
@@ -415,7 +417,19 @@ function engine(stops, use) {
   const load = () => redraw().catch((error) => say(error.message, true));
   load();
   // L'avancement se lit en direct, sans déranger un champ en cours de saisie.
-  stops.push(every(1500, () => { if (models.some(({ state }) => state === "downloading") && !root.contains(document.activeElement?.closest("wa-input, wa-select"))) return load(); }));
+  const still = (list) => JSON.stringify(list.map(({ progress, ...rest }) => rest));
+  stops.push(every(1500, async () => {
+    if (!models.some(({ state }) => state === "downloading") || root.contains(document.activeElement?.closest("wa-input, wa-select"))) return;
+    const next = (await api("GET", "/api/voice").catch(() => [])).filter((model) => model.kind === use.kind);
+    if (!next.length) return;
+    const same = still(next) === still(models);
+    models = next;
+    if (!same) { draw(); return; }
+    for (const model of models.filter(({ state }) => state === "downloading")) {
+      const bar = root.querySelector(`[data-model="${CSS.escape(model.id)}"] > .full`);
+      if (bar) renew(bar, ...modelLine(model, false, redraw).querySelector(".full").childNodes);
+    }
+  }));
   return root;
 }
 
@@ -902,8 +916,11 @@ async function add(send, trigger, done) {
 }
 const fromStore = (item) => () => api("POST", `/api/store/${encodeURIComponent(item.id)}`);
 
+// Gardé d'une visite à l'autre : le relire ne redessine la page que s'il a changé.
+let shelf = null;
+
 export function modules(root, { argument }) {
-  let offered = null, chosen = argument;
+  let offered = shelf, chosen = argument;
   const side = h("nav", { "aria-label": t("Modules installés"), class: "side" });
   const view = h("div", { class: "view" });
   const box = h("div", { class: `split${chosen ? " chosen" : ""}` }, side, view);
@@ -952,15 +969,22 @@ export function modules(root, { argument }) {
     if (!box.isConnected) root.replaceChildren(box);
   };
   draw();
-  if (person.admin) api("GET", "/api/store").then((found) => { offered = found; if (!writing()) draw(); }).catch(() => {});
+  if (person.admin) api("GET", "/api/store").then((found) => {
+    const same = JSON.stringify(found) === JSON.stringify(offered);
+    offered = shelf = found;
+    if (!same && !writing()) draw();
+  }).catch(() => {});
   // Un module en cours de lecture change d'état sans action de la personne.
   // La place prise et le dernier usage de chaque permission bougent sans cesse : ils ne
   // suffisent pas à tout redessiner.
   const glance = (list) => JSON.stringify(list.map(({ used, uses, ...rest }) => rest));
   const look = async (always) => {
     const next = await api("GET", "/api/modules").catch(() => null);
-    if (!next || (!always && glance(next) === glance(installed))) return;
+    const same = next && glance(next) === glance(installed);
+    if (!next || (!always && same)) return;
+    const before = JSON.stringify(saved);
     await refresh();
+    if (same && before === JSON.stringify(saved)) return;
     // La personne a pu commencer à écrire entre-temps : la prochaine lecture s'en chargera.
     if (writing()) return;
     installed = next;
@@ -1192,19 +1216,27 @@ const ask = (request, name, label, { variant, question, after } = {}) => h("wa-b
 
 /** Relit l'appareil régulièrement ; pendant un redémarrage il ne répond pas : le dire une seule fois. */
 function follow(show) {
-  let failed = false;
-  return every(2000, () => api("GET", "/api/device").then((now) => { failed = false; show(now); }, (error) => {
-    if (!failed && error.status !== 401) say(error.message, true);
-    failed = true;
-  }));
+  followers.add(show);
+  if (followers.size > 1 && lastRead) show(lastRead);
+  // Sur un grand écran, plusieurs pages le suivent ensemble : une seule lecture leur suffit.
+  if (followers.size === 1) {
+    let failed = false;
+    unfollow = every(2000, () => api("GET", "/api/device").then((now) => { failed = false; lastRead = now; for (const one of followers) one(now); }, (error) => {
+      if (!failed && error.status !== 401) say(error.message, true);
+      failed = true;
+    }));
+  }
+  return () => { followers.delete(show); if (!followers.size) { unfollow(); lastRead = null; } };
 }
+const followers = new Set();
+let unfollow = () => {}, lastRead = null;
 
 /** Tableaux de faits sur l'appareil, redessinés seulement s'ils changent. */
 function facts(box, tables) {
   const table = JSON.stringify(tables);
   if (box.dataset.table === table) return;
   box.dataset.table = table;
-  box.replaceChildren(...tables.map(({ title, facts: list }) => group(title, null, list.map(([label, value]) => line(label, null, h("span", { class: "value" }, value))))));
+  renew(box, ...tables.map(({ title, facts: list }) => group(title, null, list.map(([label, value]) => line(label, null, h("span", { class: "value" }, value))))));
 }
 
 export function files(root) {
