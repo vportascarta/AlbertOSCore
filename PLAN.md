@@ -207,6 +207,10 @@ Relevées à l'usage. Les profils et le NIP sont à l'[étape 2](#2-modules-et-p
 - [ ] **Balados et livres audio : une icône « écouté » dans la liste.** L'appareil retient où l'on s'est arrêté, mais l'oublie à la fin : rien ne distingue un épisode fini d'un épisode jamais ouvert. À faire : garder « terminé » dans la base, et montrer « commencé » ou « écouté » sur la ligne.
 - [ ] **Une loupe pour reconnaître le morceau.** Shazam n'écoute que tout seul, et seulement si le réglage est allumé. À faire : un bouton dans le lecteur, qui lance une seule recherche sur ce qui joue et dit le résultat ou l'échec. Le premier toucher nomme le service et demande l'accord. Décidé : seulement ce que l'appareil joue, jamais le micro.
 
+## Demandes de la version suivante
+
+- [ ] **Assombrir l'écran pendant « Ne pas déranger », au lieu de seulement le couper.** Un moniteur HDMI tactile s'éteint quand le signal vidéo s'arrête. À faire : un choix entre « Assombrir » et « Éteindre ». Assombri, l'écran garde son signal ; un rétroéclairage ou un moniteur DDC/CI baisse au plus bas, et un voile presque noir est dessiné par-dessus, seul moyen pour un moniteur qui ne se règle pas. Le premier toucher rallume sans rien actionner. À vérifier sur le vrai moniteur : s'il répond encore au toucher une fois le signal coupé, et la lueur qui reste la nuit.
+
 ## Petits défauts
 
 - [ ] **« Ouvrir un profil pour voir plus » est coupé** dans le menu des réglages (0.17) : le texte est plus long que la colonne, large de 280 pixels. À vérifier dans les cinq langues.
