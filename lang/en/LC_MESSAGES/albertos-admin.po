@@ -381,8 +381,8 @@ msgstr "Everyone has their own: create your profile first."
 msgid "Chacun a la sienne, avec ses réglages et ses données. Tu auras la tienne tout de suite."
 msgstr "Everyone has their own, with its settings and data. You will have yours right away."
 
-msgid "Chacun entre avec son prénom et son NIP"
-msgstr "Everyone signs in with their name and PIN"
+msgid "Chacun entre avec son prénom"
+msgstr "Everyone signs in with their name"
 
 msgid "Chacun, ou seulement qui tu choisis. Un administrateur peut toujours s’en servir."
 msgstr "Everyone, or only the people you choose. An administrator can always use it."
@@ -2034,11 +2034,11 @@ msgstr "Downloading version {version}…"
 msgid "Télécharger"
 msgstr "Download"
 
+msgid "Un administrateur ajoute son mot de passe, un membre son NIP. Un membre n’y règle que ce qui est à lui."
+msgstr "An administrator adds their password, a member their PIN. A member can only change what is theirs."
+
 msgid "Un code se confirme sur l’écran : ouvre-y la même page."
 msgstr "A code is confirmed on the screen: open the same page there."
-
-msgid "Un membre n’y règle que ce qui est à lui."
-msgstr "A member only sets what is theirs here."
 
 msgid "Un minuteur s’entend toujours, même à zéro."
 msgstr "A timer can always be heard, even at zero."

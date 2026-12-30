@@ -862,7 +862,7 @@ msgid "En marche"
 msgstr "En marcha"
 
 msgid "En panne"
-msgstr "Averiado"
+msgstr "Averiada"
 
 msgid "En pause"
 msgstr "En pausa"

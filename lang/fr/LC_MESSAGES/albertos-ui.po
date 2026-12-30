@@ -178,8 +178,8 @@ msgstr "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur
 msgid "Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."
 msgstr "Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."
 
-msgid "Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."
-msgstr "Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."
+msgid "Chacun y entre avec son prénom et son NIP, ou son mot de passe pour un administrateur, et n’y voit que ce qui est à lui."
+msgstr "Chacun y entre avec son prénom et son NIP, ou son mot de passe pour un administrateur, et n’y voit que ce qui est à lui."
 
 msgid "Changer"
 msgstr "Changer"

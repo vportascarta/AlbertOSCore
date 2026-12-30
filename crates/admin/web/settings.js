@@ -1459,7 +1459,7 @@ export function updates(root) {
 
 export function access(root) {
   root.append(
-    person.people.length ? group(t("Entrer dans ces pages"), null, line(t("Chacun entre avec son prénom et son NIP"), t("Un membre n’y règle que ce qui est à lui."), h("wa-button", { size: "s", appearance: "outlined", href: "#/profils" }, t("Ouvrir les profils"))))
+    person.people.length ? group(t("Entrer dans ces pages"), null, line(t("Chacun entre avec son prénom"), t("Un administrateur ajoute son mot de passe, un membre son NIP. Un membre n’y règle que ce qui est à lui."), h("wa-button", { size: "s", appearance: "outlined", href: "#/profils" }, t("Ouvrir les profils"))))
       : group(t("Code d’accès"), t("Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."),
       secret(["admin", "code"], t("Code"), t("Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."))),
     ...(os ? [advanced(group(t("Accès SSH"), t("Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."),

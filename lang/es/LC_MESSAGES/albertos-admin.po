@@ -381,8 +381,8 @@ msgstr "Cada uno tiene la suya: crea primero tu perfil."
 msgid "Chacun a la sienne, avec ses réglages et ses données. Tu auras la tienne tout de suite."
 msgstr "Cada uno tiene la suya, con sus ajustes y sus datos. Tendrás la tuya enseguida."
 
-msgid "Chacun entre avec son prénom et son NIP"
-msgstr "Cada uno entra con su nombre y su PIN"
+msgid "Chacun entre avec son prénom"
+msgstr "Cada uno entra con su nombre"
 
 msgid "Chacun, ou seulement qui tu choisis. Un administrateur peut toujours s’en servir."
 msgstr "Todos, o solo quien tú elijas. Un administrador siempre puede usarla."
@@ -736,7 +736,7 @@ msgid "En marche"
 msgstr "En marcha"
 
 msgid "En panne"
-msgstr "Averiado"
+msgstr "Averiada"
 
 msgid "En pause"
 msgstr "En pausa"
@@ -2034,11 +2034,11 @@ msgstr "Descargando la versión {version}…"
 msgid "Télécharger"
 msgstr "Descargar"
 
+msgid "Un administrateur ajoute son mot de passe, un membre son NIP. Un membre n’y règle que ce qui est à lui."
+msgstr "Un administrador añade su contraseña; un miembro, su PIN. Un miembro solo ajusta lo que es suyo."
+
 msgid "Un code se confirme sur l’écran : ouvre-y la même page."
 msgstr "Un código se confirma en la pantalla: abre allí la misma página."
-
-msgid "Un membre n’y règle que ce qui est à lui."
-msgstr "Un miembro solo configura lo que es suyo."
 
 msgid "Un minuteur s’entend toujours, même à zéro."
 msgstr "Un temporizador siempre se oye, incluso a cero."

@@ -178,8 +178,8 @@ msgstr "This screen’s brightness cannot be set from here. On a monitor, turn o
 msgid "Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."
 msgstr "Everyone can have their own pages, reminders, conversations and accounts, protected by a PIN. The first profile manages the device."
 
-msgid "Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."
-msgstr "Everyone signs in with their name and PIN, and sees only what is theirs."
+msgid "Chacun y entre avec son prénom et son NIP, ou son mot de passe pour un administrateur, et n’y voit que ce qui est à lui."
+msgstr "Everyone signs in with their name and PIN, or their password for an administrator, and sees only what is theirs."
 
 msgid "Changer"
 msgstr "Change"

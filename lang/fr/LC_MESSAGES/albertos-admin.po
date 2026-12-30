@@ -381,8 +381,8 @@ msgstr "Chacun a la sienne : crée d’abord ton profil."
 msgid "Chacun a la sienne, avec ses réglages et ses données. Tu auras la tienne tout de suite."
 msgstr "Chacun a la sienne, avec ses réglages et ses données. Tu auras la tienne tout de suite."
 
-msgid "Chacun entre avec son prénom et son NIP"
-msgstr "Chacun entre avec son prénom et son NIP"
+msgid "Chacun entre avec son prénom"
+msgstr "Chacun entre avec son prénom"
 
 msgid "Chacun, ou seulement qui tu choisis. Un administrateur peut toujours s’en servir."
 msgstr "Chacun, ou seulement qui tu choisis. Un administrateur peut toujours s’en servir."
@@ -2034,11 +2034,11 @@ msgstr "Téléchargement de la version {version}…"
 msgid "Télécharger"
 msgstr "Télécharger"
 
+msgid "Un administrateur ajoute son mot de passe, un membre son NIP. Un membre n’y règle que ce qui est à lui."
+msgstr "Un administrateur ajoute son mot de passe, un membre son NIP. Un membre n’y règle que ce qui est à lui."
+
 msgid "Un code se confirme sur l’écran : ouvre-y la même page."
 msgstr "Un code se confirme sur l’écran : ouvre-y la même page."
-
-msgid "Un membre n’y règle que ce qui est à lui."
-msgstr "Un membre n’y règle que ce qui est à lui."
 
 msgid "Un minuteur s’entend toujours, même à zéro."
 msgstr "Un minuteur s’entend toujours, même à zéro."

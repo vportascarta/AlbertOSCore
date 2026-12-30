@@ -178,8 +178,8 @@ msgstr "La luminosità di questo schermo non si può regolare da qui. Su un moni
 msgid "Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."
 msgstr "Ognuno può avere le sue pagine, i suoi promemoria, le sue conversazioni e i suoi account, protetti da un PIN. Il primo profilo regola il dispositivo."
 
-msgid "Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."
-msgstr "Ognuno entra con il suo nome e il suo PIN, e vede solo ciò che è suo."
+msgid "Chacun y entre avec son prénom et son NIP, ou son mot de passe pour un administrateur, et n’y voit que ce qui est à lui."
+msgstr "Ognuno entra con il suo nome e il suo PIN, o la sua password se è amministratore, e vede solo ciò che è suo."
 
 msgid "Changer"
 msgstr "Cambia"

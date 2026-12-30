@@ -960,7 +960,7 @@ component AccessPage inherits VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: 6px;
                     Text { text: State.admin-address; color: KitThemeContext.current.text-primary; font-size: 19px; font-weight: 600; wrap: char-wrap; }
-                    if State.persons.length > 0: Note { text: @tr("Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."); }
+                    if State.persons.length > 0: Note { text: @tr("Chacun y entre avec son prénom et son NIP, ou son mot de passe pour un administrateur, et n’y voit que ce qui est à lui."); }
                     if State.admin-code != "": Note { text: @tr("Code d’accès"); }
                     if State.admin-code != "": Text { text: State.admin-code; color: KitThemeContext.current.accent-ink; font-size: 28px; font-weight: 700; letter-spacing: 4px; }
                 }

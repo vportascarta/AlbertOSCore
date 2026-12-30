@@ -178,8 +178,8 @@ msgstr "O brilho desta tela não pode ser ajustado daqui. Em um monitor, ative �
 msgid "Chacun peut avoir ses pages, ses rappels, ses conversations et ses comptes, protégés par un NIP. Le premier profil règle l’appareil."
 msgstr "Cada um pode ter suas páginas, lembretes, conversas e contas, protegidos por um PIN. O primeiro perfil configura o aparelho."
 
-msgid "Chacun y entre avec son prénom et son NIP, et n’y voit que ce qui est à lui."
-msgstr "Cada um entra com seu nome e seu PIN, e só vê o que é seu."
+msgid "Chacun y entre avec son prénom et son NIP, ou son mot de passe pour un administrateur, et n’y voit que ce qui est à lui."
+msgstr "Cada um entra com seu nome e seu PIN, ou sua senha se for administrador, e só vê o que é seu."
 
 msgid "Changer"
 msgstr "Alterar"
