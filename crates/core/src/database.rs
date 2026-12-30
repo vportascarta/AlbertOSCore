@@ -19,7 +19,7 @@ use serde_json::Value;
 use crate::Error;
 use crate::conversation::Conversation;
 use crate::journal::Entry;
-use crate::media::{Kept, Kind, Origin};
+use crate::media::{Hearing, Kept, Kind, Origin};
 use crate::people::{Who, owner_of};
 
 /// Attente avant d'écrire ce qui s'est accumulé.
@@ -42,6 +42,8 @@ const MAX_FAVORITES: u32 = 200;
 const MAX_OPENED: u32 = 20;
 /// Médias ouverts dont on retient le moment où l'on s'est arrêté.
 const MAX_MEDIA: u32 = 500;
+/// Médias dont on retient qu'ils ont été écoutés jusqu'au bout.
+const MAX_HEARD: u32 = 5_000;
 /// Résultats rendus d'un coup.
 const MAX_RESULTS: u32 = 200;
 
@@ -69,6 +71,8 @@ CREATE TABLE IF NOT EXISTS media (
     source TEXT NOT NULL, item TEXT NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL,
     cover TEXT NOT NULL, kind TEXT NOT NULL,
     favorite INTEGER, opened INTEGER, position REAL, PRIMARY KEY (source, item)) STRICT;
+CREATE TABLE IF NOT EXISTS heard (
+    source TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (source, item)) STRICT;
 CREATE TABLE IF NOT EXISTS uses (
     module TEXT NOT NULL, permission TEXT NOT NULL, time INTEGER NOT NULL,
     PRIMARY KEY (module, permission)) STRICT;
@@ -723,6 +727,52 @@ impl Database {
             .map_err(failed)
     }
 
+    /// Jusqu'où l'on a écouté `origin`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn hearing(&self, origin: &Origin) -> Result<Hearing, Error> {
+        if self
+            .position(origin)?
+            .is_some_and(|position| position > 0.0)
+        {
+            return Ok(Hearing::Started);
+        }
+        let heard: bool = self
+            .lock()
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM heard WHERE source = ?1 AND item = ?2)",
+                [&origin.source, &origin.item],
+                |row| row.get(0),
+            )
+            .map_err(failed)?;
+        Ok(if heard { Hearing::Done } else { Hearing::New })
+    }
+
+    /// Retient que `origin` a été écouté jusqu'au bout ; il repartira du début.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base n'accepte plus d'écriture.
+    pub fn set_heard(&self, origin: &Origin) -> Result<(), Error> {
+        self.set_position(origin, None)?;
+        let connection = self.lock();
+        connection
+            .execute(
+                "INSERT OR REPLACE INTO heard (source, item) VALUES (?1, ?2)",
+                [&origin.source, &origin.item],
+            )
+            .and_then(|_| {
+                connection.execute(
+                    "DELETE FROM heard WHERE rowid <= (SELECT max(rowid) FROM heard) - ?1",
+                    [MAX_HEARD],
+                )
+            })
+            .map(drop)
+            .map_err(failed)
+    }
+
     /// Efface les derniers écoutés ; les favoris restent, avec leur moment.
     ///
     /// # Errors
@@ -733,6 +783,7 @@ impl Database {
         connection
             .execute_batch(
                 "DELETE FROM media WHERE favorite IS NULL;
+                 DELETE FROM heard;
                  UPDATE media SET opened = NULL;",
             )
             .and_then(|()| wipe(&connection))
@@ -745,14 +796,19 @@ impl Database {
     ///
     /// Échoue si la base n'accepte plus d'écriture.
     pub fn forget_item(&self, origin: &Origin) -> Result<(), Error> {
-        self.lock()
-            .execute(
-                "DELETE FROM media WHERE source = ?1
-                 AND (item = ?2 OR substr(item, 1, length(?2) + 1) = ?2 || '/')",
-                [&origin.source, &origin.item],
-            )
-            .map(drop)
-            .map_err(failed)
+        let connection = self.lock();
+        for table in ["media", "heard"] {
+            connection
+                .execute(
+                    &format!(
+                        "DELETE FROM {table} WHERE source = ?1
+                         AND (item = ?2 OR substr(item, 1, length(?2) + 1) = ?2 || '/')"
+                    ),
+                    [&origin.source, &origin.item],
+                )
+                .map_err(failed)?;
+        }
+        Ok(())
     }
 
     /// Oublie tout ce qui vient de `source`, parce que son module est supprimé.
@@ -764,6 +820,7 @@ impl Database {
         let connection = self.lock();
         connection
             .execute("DELETE FROM media WHERE source = ?1", [source])
+            .and_then(|_| connection.execute("DELETE FROM heard WHERE source = ?1", [source]))
             .and_then(|_| wipe(&connection))
             .map_err(failed)
     }
@@ -855,6 +912,7 @@ impl Database {
             "DELETE FROM journal WHERE owner_of(source) = ?1",
             "DELETE FROM uses WHERE owner_of(module) = ?1",
             "DELETE FROM media WHERE owner_of(source) = ?1",
+            "DELETE FROM heard WHERE owner_of(source) = ?1",
             "DELETE FROM seen WHERE instr(key, '@' || ?1 || '/') > 0",
         ] {
             connection.execute(sql, [owner]).map_err(failed)?;

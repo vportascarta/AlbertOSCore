@@ -5,7 +5,7 @@
 
 use albertos_core::Error;
 use albertos_core::database::Database;
-use albertos_core::media::{Kept, Origin};
+use albertos_core::media::{Hearing, Kept, Origin};
 use albertos_i18n::tr;
 
 /// Favoris et derniers écoutés. Les clones désignent la même base.
@@ -73,6 +73,17 @@ impl Shelf {
         told(self.database.set_position(origin, position));
     }
 
+    /// Jusqu'où l'on a écouté `origin`.
+    #[must_use]
+    pub fn hearing(&self, origin: &Origin) -> Hearing {
+        or_empty(self.database.hearing(origin))
+    }
+
+    /// Retient qu'il a été écouté jusqu'au bout ; il repartira du début.
+    pub fn set_heard(&self, origin: &Origin) {
+        told(self.database.set_heard(origin));
+    }
+
     /// Efface les derniers écoutés, sauf les favoris.
     pub fn forget_recent(&self) {
         told(self.database.forget_opened());
@@ -106,6 +117,29 @@ mod tests {
             cover: String::new(),
             kind: Kind::Sound,
         }
+    }
+
+    #[test]
+    fn distingue_commence_et_ecoute() {
+        let folder = tempfile::tempdir().unwrap();
+        let shelf = Shelf::new(Database::open(&folder.path().join("history.db")).unwrap());
+        let episode = kept("balados", "7");
+        let state = || shelf.hearing(&episode.origin);
+        assert_eq!(state(), Hearing::New);
+        shelf.note(&episode);
+        assert_eq!(state(), Hearing::New);
+        shelf.set_position(&episode.origin, Some(61.5));
+        assert_eq!(state(), Hearing::Started);
+        shelf.set_heard(&episode.origin);
+        assert_eq!(
+            (state(), shelf.position(&episode.origin)),
+            (Hearing::Done, None)
+        );
+        // Repris, il est de nouveau en cours.
+        shelf.set_position(&episode.origin, Some(5.0));
+        assert_eq!(state(), Hearing::Started);
+        shelf.forget_recent();
+        assert_eq!(state(), Hearing::New);
     }
 
     #[test]

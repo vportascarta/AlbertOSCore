@@ -24,6 +24,7 @@ use reqwest::StatusCode;
 use reqwest::header::{HeaderMap, RETRY_AFTER};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep};
 
 use crate::control::Control;
@@ -51,6 +52,23 @@ const TRIES: u8 = 3;
 /// Disques essayés : tous n'ont pas d'image.
 const DISCS: usize = 4;
 
+/// Attente du son à reconnaître, après un toucher de la loupe.
+const PATIENT: Duration = Duration::from_secs(12);
+
+/// Ce que donne la loupe.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    /// Titre et artiste.
+    Found(String),
+    /// Le service ne le connaît pas.
+    Unknown,
+    /// Rien n'est parti, ou rien n'est revenu.
+    Failed(String),
+}
+
+/// Un toucher de la loupe, et à qui répondre.
+pub type Asked = Box<dyn FnOnce(Outcome) + Send>;
+
 /// Un morceau reconnu.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Tune {
@@ -60,7 +78,7 @@ struct Tune {
 }
 
 /// Suit le lecteur et complète ce qu'il montre, tant que le programme tourne.
-pub async fn run(control: Control, folder: PathBuf) {
+pub async fn run(control: Control, folder: PathBuf, mut asked: mpsc::Receiver<Asked>) {
     let client = reqwest::Client::builder()
         .user_agent(NAME)
         .timeout(PATIENCE)
@@ -83,7 +101,10 @@ pub async fn run(control: Control, folder: PathBuf) {
     let mut seen = None;
     let mut search: Option<Search> = None;
     loop {
-        sleep(Duration::from_secs(1)).await;
+        tokio::select! {
+            () = sleep(Duration::from_secs(1)) => {}
+            Some(tell) = asked.recv() => tell(listener.search(&player).await),
+        }
         let online = control.config().online;
         let sound = player.now().sound;
         player.set_listening(online.recognize && sound.is_some());
@@ -341,6 +362,61 @@ impl Listener {
         }
     }
 
+    /// Cherche une fois ce que l'appareil joue, parce qu'on l'a demandé.
+    async fn search(&mut self, player: &Player) -> Outcome {
+        player.set_listening(true);
+        let started = Instant::now();
+        let sound = loop {
+            if let Some(sound) = player.excerpt() {
+                break sound;
+            }
+            let playing = player.now().sound;
+            if playing.is_none_or(|now| now.state == State::Paused) || started.elapsed() > PATIENT {
+                return Outcome::Failed(tr!("Rien ne joue assez longtemps.").to_owned());
+            }
+            sleep(Duration::from_millis(250)).await;
+        };
+        let length = sound.len();
+        let print = tokio::task::spawn_blocking(move || print(&sound)).await;
+        let Ok(print) = print else {
+            return Outcome::Unknown;
+        };
+        match self.ask(&print, length).await {
+            Ok(Some(tune)) => {
+                if let Some(now) = player.now().sound {
+                    self.show(player, &now, &tune).await;
+                }
+                Outcome::Found(format!("{} · {}", tune.title, tune.artist))
+            }
+            Ok(None) => Outcome::Unknown,
+            Err(error) => {
+                tracing::warn!(error, "{}", tr!("reconnaissance des titres refusée"));
+                Outcome::Failed(tr!("Shazam ne répond pas. Réessaie plus tard.").to_owned())
+            }
+        }
+    }
+
+    /// Donne à une radio sans titre celui du morceau reconnu.
+    async fn show(&mut self, player: &Player, now: &Now, tune: &Tune) {
+        let Some(origin) = now.origin.as_ref().filter(|_| now.genre == Genre::Radio) else {
+            return;
+        };
+        if now.titled {
+            return;
+        }
+        self.found = Some(Instant::now());
+        let title = format!("{} - {}", tune.artist, tune.title);
+        let about = About {
+            title: title.clone(),
+            subtitle: station(now),
+            cover: None,
+        };
+        drop(player.update(&origin.source, now.id, about));
+        if let Some(picture) = fetch(&self.client, &tune.cover).await {
+            drop(player.set_cover(&origin.source, now.id, now.place, &title, picture));
+        }
+    }
+
     async fn listen(&mut self, player: &Player, now: &Now, owner: &str) {
         // Le téléphone et les fichiers disent déjà ce qu'ils jouent.
         if now.genre != Genre::Radio || now.titled {
@@ -367,27 +443,13 @@ impl Listener {
                 Ok(None) => UNKNOWN,
                 Err(_) => REFUSED,
             };
-        let station = now.queue.get(now.place).map(|line| line.title.clone());
-        let station = station.unwrap_or_default();
         match found {
-            Ok(Some(tune)) => {
-                self.found = Some(Instant::now());
-                let title = format!("{} - {}", tune.artist, tune.title);
-                let about = About {
-                    title: title.clone(),
-                    subtitle: station,
-                    cover: None,
-                };
-                drop(player.update(owner, now.id, about));
-                if let Some(picture) = fetch(&self.client, &tune.cover).await {
-                    drop(player.set_cover(owner, now.id, now.place, &title, picture));
-                }
-            }
+            Ok(Some(tune)) => self.show(player, now, &tune).await,
             // Une publicité ou un animateur : le titre d'avant reste un moment.
             Ok(None) if self.found.is_some_and(|found| found.elapsed() > FORGET) => {
                 self.found = None;
                 let about = About {
-                    title: station,
+                    title: station(now),
                     subtitle: String::new(),
                     cover: None,
                 };
@@ -452,6 +514,12 @@ impl Listener {
         }
         Ok(tune)
     }
+}
+
+/// Nom de la station, que son titre a pu remplacer.
+fn station(now: &Now) -> String {
+    let line = now.queue.get(now.place);
+    line.map_or_default(|line| line.title.clone())
 }
 
 /// Seize octets écrits comme un identifiant au hasard.

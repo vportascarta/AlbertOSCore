@@ -619,7 +619,13 @@ impl Desk {
             && (deck.now.position - deck.saved).abs() > 1.0
         {
             deck.saved = deck.now.position;
-            self.shelf.set_position(origin, Some(deck.now.position));
+            // Il ne restait que le générique.
+            let over = |length: f64| deck.now.position >= length - NEARLY && length > 2.0 * NEARLY;
+            if deck.now.length.is_some_and(over) {
+                self.shelf.set_heard(origin);
+            } else {
+                self.shelf.set_position(origin, Some(deck.now.position));
+            }
         }
     }
 
@@ -632,7 +638,7 @@ impl Desk {
         if deck.now.genre.is_long()
             && let Some(origin) = &deck.now.origin
         {
-            self.shelf.set_position(origin, None);
+            self.shelf.set_heard(origin);
         }
         if deck.place + 1 < deck.items.len() {
             let to = deck.place + 1;

@@ -7,7 +7,7 @@ import { Look } from "look.slint";
 import { Marquee } from "marquee.slint";
 import { Reach } from "reach.slint";
 import { Trail } from "trail.slint";
-import { Logic, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, Page, SoundLevel, State } from "state.slint";
+import { Hearing, Logic, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, Page, SoundLevel, State, TuneStep } from "state.slint";
 
 // Espaces de la page : dans un groupe, entre deux groupes, et autour du tout. Un groupe se
 // voit parce que ce qui l'entoure est au moins deux fois plus loin.
@@ -212,6 +212,8 @@ component Cover inherits Rectangle {
 // Ce qui joue ; le cœur va avec le titre.
 component Titles inherits HorizontalLayout {
     in property <MediaNow> now;
+    // Un balado ou un livre n'est pas un morceau.
+    private property <bool> findable: root.now.kind == MediaKind.sound && !root.now.long && root.now.step == MediaStep.playing;
     // Lignes du titre, au plus : la suite se coupe, et rien ne bouge dessous.
     in property <int> lines: 2;
     private property <bool> troubled: root.now.step == MediaStep.opening || root.now.step == MediaStep.reconnecting || root.now.step == MediaStep.failed;
@@ -262,6 +264,7 @@ component Titles inherits HorizontalLayout {
         if root.troubled: Trouble { now: root.now; }
     }
     // Son dessin, et non sa cible, s'aligne sur le bord des autres lignes.
+    if root.findable: Rectangle { width: 39px; Knob { x: 0px; glyph: LucideIcons.search(); label: @tr("Trouver le titre de ce qui joue"); enabled: State.tune-step != TuneStep.listening; activated => { Logic.find-tune(false); } } }
     if root.now.savable: Rectangle { width: 39px; Heart { x: 0px; now: root.now; } }
 }
 
@@ -382,6 +385,8 @@ component QueueView inherits Rectangle {
 
 export component RowView inherits Rectangle {
     in property <MediaRow> entry;
+    private property <bool> heard: root.entry.hearing == Hearing.done;
+    private property <string> hearing: root.entry.hearing == Hearing.none ? "" : root.heard ? @tr("Écouté") : @tr("Commencé");
     callback activated();
     callback removed();
     min-height: 68px;
@@ -392,7 +397,7 @@ export component RowView inherits Rectangle {
     border-color: KitThemeContext.current.border-subtle;
     accessible-role: button;
     accessible-label: root.entry.title;
-    accessible-description: root.entry.subtitle;
+    accessible-description: root.hearing == "" ? root.entry.subtitle : root.entry.subtitle + ", " + root.hearing;
     accessible-enabled: root.entry.available;
     accessible-action-default => { root.activated(); }
     Reach { border-radius: root.border-radius; pressed => { touch.clicked(); } }
@@ -412,6 +417,12 @@ export component RowView inherits Rectangle {
             spacing: 4px;
             Text { text: root.entry.title; color: KitThemeContext.current.text-primary; font-size: 17px; font-weight: 500; overflow: elide; }
             if root.entry.subtitle != "": Text { text: root.entry.subtitle; color: KitThemeContext.current.text-secondary; font-size: 14px; overflow: elide; }
+        }
+        // Le mot aussi : une icône seule se devine mal.
+        if root.entry.hearing != Hearing.none: HorizontalLayout {
+            spacing: 6px;
+            VerticalLayout { alignment: center; KitIcon { glyph: root.heard ? LucideIcons.circle-check() : LucideIcons.circle-play(); ink: root.heard ? KitThemeContext.current.text-secondary : KitThemeContext.current.accent-ink; } }
+            Text { text: root.hearing; color: KitThemeContext.current.text-secondary; font-size: 14px; vertical-alignment: center; }
         }
         if root.entry.folder: VerticalLayout {
             alignment: center;
@@ -466,6 +477,46 @@ component KeptView inherits VerticalLayout {
     }
 }
 
+// Ce que donne la loupe : l'accord demandé une fois, puis le titre ou la raison de l'échec.
+component TuneBar inherits Rectangle {
+    private property <bool> asking: State.tune-step == TuneStep.asking;
+    background: KitThemeContext.current.surface;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: KitThemeContext.current.border-subtle;
+    vertical-stretch: 0;
+    HorizontalLayout {
+        padding: 12px;
+        padding-left: 20px;
+        spacing: 12px;
+        if State.tune-step == TuneStep.listening: VerticalLayout { alignment: center; KitSpinner { } }
+        Text {
+            text: root.asking ? @tr("Huit secondes de ce qui joue, réduites à une empreinte, partiront vers Shazam. Jamais le micro.")
+                : State.tune-step == TuneStep.listening ? @tr("J’écoute ce qui joue…")
+                : State.tune-step == TuneStep.unknown ? @tr("Shazam ne connaît pas ce morceau. Réessaie à un autre moment du morceau.")
+                : State.tune-text;
+            color: State.tune-step == TuneStep.failed ? KitThemeContext.current.danger : KitThemeContext.current.text-primary;
+            font-size: State.tune-step == TuneStep.found ? 18px : 16px;
+            font-weight: State.tune-step == TuneStep.found ? 600 : 400;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            min-height: 44px;
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+        if State.tune-step != TuneStep.listening: VerticalLayout {
+            alignment: center;
+            KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.secondary; text: root.asking ? @tr("Annuler") : @tr("Fermer"); activated => { Logic.touched(); State.tune-step = TuneStep.idle; } }
+        }
+        if root.asking: VerticalLayout {
+            alignment: center;
+            KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.primary; text: @tr("Chercher"); activated => { Logic.touched(); Logic.find-tune(true); } }
+        }
+    }
+}
+
 // Musique et radio : une carte teintée par la pochette, et la liste de lecture dessous.
 component SoundView inherits VerticalLayout {
     in property <MediaNow> now;
@@ -513,6 +564,7 @@ component SoundView inherits VerticalLayout {
             }
         }
     }
+    if State.tune-step != TuneStep.idle: TuneBar { }
     if root.listed: QueueView { place: root.now.place; chapters: root.now.chaptered; vertical-stretch: 1; }
     if root.kept: KeptView { vertical-stretch: 1; }
 }

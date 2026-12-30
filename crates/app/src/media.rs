@@ -6,23 +6,25 @@ use std::time::Duration;
 
 use albertos_admin::Backend;
 use albertos_core::media::{
-    Chapter, Kept, Kind, Line, Now, Order, Origin, Picture, Playing, State as Progress,
+    Chapter, Hearing as Heard, Kept, Kind, Line, Now, Order, Origin, Picture, Playing,
+    State as Progress,
 };
 use albertos_core::people::owner_of;
 use albertos_i18n::tr;
 use albertos_media::catalog::{Catalog, Entry, Listing, Shop, kind_of};
 use albertos_media::reel::reduce;
 use albertos_ui::{
-    Logic, MainWindow, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource,
-    MediaStep, Page, State,
+    Hearing, Logic, MainWindow, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource,
+    MediaStep, Page, State, TuneStep,
 };
 use slint::{
     Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString,
     VecModel, Weak,
 };
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 
 use crate::control::Control;
+use crate::tunes::{Asked, Outcome};
 use crate::view::{decode_pixels, glyph};
 use crate::{bluetooth, line, tunes};
 
@@ -71,8 +73,13 @@ pub fn connect(window: &MainWindow, control: &Control) {
     follow(&desk);
     project(&desk);
     let covers = control.folder().join("media/pochettes");
-    tokio::spawn(tunes::run(control.clone(), covers));
+    let (asked, tunes) = mpsc::channel(1);
+    tokio::spawn(tunes::run(control.clone(), covers, tunes));
     let logic = window.global::<Logic>();
+    logic.on_find_tune({
+        let desk = desk.clone();
+        move |agreed| desk.find_tune(agreed, &asked)
+    });
     logic.on_media({
         let desk = desk.clone();
         move |order, value| desk.order(order, value)
@@ -365,13 +372,71 @@ impl Desk {
         self.load(false, Duration::ZERO);
     }
 
+    /// Cherche le titre de ce qui joue. Le premier toucher demande l'accord.
+    fn find_tune(&self, agreed: bool, asked: &mpsc::Sender<Asked>) {
+        let set = |step, text: String| {
+            self.show(move |window| {
+                let state = window.global::<State>();
+                state.set_tune_text(text.into());
+                state.set_tune_step(step);
+            });
+        };
+        if !self.control.config().online.ask {
+            if !agreed {
+                return set(TuneStep::Asking, String::new());
+            }
+            if let Err(error) = self.control.change(|config| config.online.ask = true) {
+                return set(TuneStep::Failed, error.message().to_owned());
+            }
+        }
+        set(TuneStep::Listening, String::new());
+        let desk = self.clone();
+        // Pleine, la file a déjà une recherche en route.
+        drop(asked.try_send(Box::new(move |outcome| {
+            desk.show(move |window| {
+                let state = window.global::<State>();
+                let (step, text) = match outcome {
+                    Outcome::Found(tune) => (TuneStep::Found, tune),
+                    Outcome::Unknown => (TuneStep::Unknown, String::new()),
+                    Outcome::Failed(why) => (TuneStep::Failed, why),
+                };
+                state.set_tune_text(text.into());
+                state.set_tune_step(step);
+            });
+        })));
+    }
+
+    /// Dit de nouveau jusqu'où chaque ligne montrée a été écoutée.
+    fn mark_rows(&self) {
+        let desk = self.clone();
+        self.show(move |window| {
+            let rows = window.global::<State>().get_media_rows();
+            for (place, mut row) in rows.iter().enumerate() {
+                let hearing = desk.hearing(&Origin {
+                    source: row.source.to_string(),
+                    item: row.item.to_string(),
+                });
+                if row.hearing != hearing {
+                    row.hearing = hearing;
+                    rows.set_row_data(place, row);
+                }
+            }
+        });
+    }
+
+    fn hearing(&self, origin: &Origin) -> Hearing {
+        hearing(self.catalog(), origin)
+    }
+
     fn show_kept(&self) {
         let favorites = self.kept(self.catalog().shelf().favorites());
         let recent = self.kept(self.catalog().shelf().recent());
+        let desk = self.clone();
         self.show(move |window| {
             let state = window.global::<State>();
-            state.set_media_favorites(model(favorites.iter().map(kept_row)));
-            state.set_media_recent(model(recent.iter().map(kept_row)));
+            let row = |kept: &(Kept, bool)| kept_row(kept, desk.hearing(&kept.0.origin));
+            state.set_media_favorites(model(favorites.iter().map(row)));
+            state.set_media_recent(model(recent.iter().map(row)));
         });
     }
 
@@ -487,7 +552,7 @@ fn fill(
     state.set_media_more(rest);
     let rows = items
         .iter()
-        .map(|(source, entry)| row(source, entry, catalog.removes(source)));
+        .map(|(source, entry)| row(source, entry, catalog));
     if more {
         let known = state.get_media_rows();
         let all = known.iter().chain(rows).collect::<Vec<_>>();
@@ -522,7 +587,19 @@ fn icon(kind: Kind) -> &'static str {
     }
 }
 
-fn row(source: &str, entry: &Entry, removable: bool) -> MediaRow {
+fn hearing(catalog: &Catalog, origin: &Origin) -> Hearing {
+    match catalog.shelf().hearing(origin) {
+        Heard::New => Hearing::None,
+        Heard::Started => Hearing::Started,
+        Heard::Done => Hearing::Done,
+    }
+}
+
+fn row(source: &str, entry: &Entry, catalog: &Catalog) -> MediaRow {
+    let origin = Origin {
+        source: source.to_owned(),
+        item: entry.id.clone(),
+    };
     let kind = kind_of(&entry.id).unwrap_or(Kind::Sound);
     MediaRow {
         source: source.into(),
@@ -531,12 +608,13 @@ fn row(source: &str, entry: &Entry, removable: bool) -> MediaRow {
         subtitle: entry.subtitle.as_str().into(),
         folder: entry.folder,
         available: true,
-        removable,
+        removable: catalog.removes(source),
+        hearing: hearing(catalog, &origin),
         glyph: glyph(if entry.folder { "folder" } else { icon(kind) }),
     }
 }
 
-fn kept_row((kept, there): &(Kept, bool)) -> MediaRow {
+fn kept_row((kept, there): &(Kept, bool), hearing: Hearing) -> MediaRow {
     MediaRow {
         source: kept.origin.source.as_str().into(),
         item: kept.origin.item.as_str().into(),
@@ -545,6 +623,7 @@ fn kept_row((kept, there): &(Kept, bool)) -> MediaRow {
         folder: false,
         available: *there,
         removable: false,
+        hearing,
         glyph: glyph(icon(kept.kind)),
     }
 }
@@ -580,6 +659,14 @@ fn follow(desk: &Desk) {
             if mark != noted {
                 noted = mark;
                 desk.show_kept();
+                desk.mark_rows();
+                // La loupe parlait du morceau d'avant.
+                desk.show(|window| {
+                    let state = window.global::<State>();
+                    if state.get_tune_step() != TuneStep::Listening {
+                        state.set_tune_step(TuneStep::Idle);
+                    }
+                });
             }
             let id = playing.front().map(|now| now.id);
             let new = id.is_some() && id != front;

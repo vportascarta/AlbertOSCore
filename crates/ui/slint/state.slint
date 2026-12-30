@@ -39,7 +39,11 @@ export struct MediaNow {
 }
 export struct MediaLine { title: string, subtitle: string }
 export struct MediaSource { id: string, title: string, glyph: IconGlyph }
-export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, removable: bool, glyph: IconGlyph }
+// Jusqu'où un épisode ou un livre a été écouté.
+export enum Hearing { none, started, done }
+export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, removable: bool, glyph: IconGlyph, hearing: Hearing }
+// Recherche du titre de ce qui joue : l'accord d'abord, puis la réponse.
+export enum TuneStep { idle, asking, listening, found, unknown, failed }
 export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 // Une page de réglages. Le menu lui-même vient d'`albertos-core`, comme celui de
@@ -384,6 +388,9 @@ export global State {
     in property <bool> sound-open;
     in property <MediaNow> sound;
     // Cherche autre chose pendant que ça joue.
+    in-out property <TuneStep> tune-step;
+    // Titre et artiste trouvés, ou raison de l'échec.
+    in property <string> tune-text;
     in-out property <bool> media-browsing;
     in-out property <bool> media-full;
     in property <[MediaSource]> media-sources;
@@ -535,6 +542,8 @@ export global Logic {
 
     // Ordre donné au lecteur ; `value` est une part, ou 1 pour oui.
     callback media(order: MediaOrder, value: float);
+    // Cherche le titre de ce qui joue ; `agreed` : la personne vient de l'accepter.
+    callback find-tune(agreed: bool);
     callback media-screen(width: int, height: int);
     // Place de l'image, en pixels de l'écran.
     callback media-area(width: int, height: int);

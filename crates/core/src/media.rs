@@ -65,6 +65,18 @@ impl Genre {
     }
 }
 
+/// Jusqu'où un média a déjà été écouté.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Hearing {
+    /// Jamais, ou à peine.
+    #[default]
+    New,
+    /// Commencé : il reprendra où l'on s'est arrêté.
+    Started,
+    /// Jusqu'au bout.
+    Done,
+}
+
 /// Avancement d'un média.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase", tag = "is", content = "why")]

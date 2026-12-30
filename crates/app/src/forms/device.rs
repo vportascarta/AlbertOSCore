@@ -151,6 +151,14 @@ pub(super) fn online(config: &Config) -> Vec<Group> {
                 .hint(tr!(
                     "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
                 )),
+                Row::toggle(
+                    tr!("Loupe du lecteur"),
+                    config.online.ask,
+                    |config, on| config.online.ask = on,
+                )
+                .hint(tr!(
+                    "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
+                )),
             ],
         )
         .about(tr!(

@@ -12,7 +12,9 @@ use std::time::Duration;
 use albertos::media::{Pixels, show};
 use albertos::view::{View, glyph};
 use albertos_core::media::{Chapter, Genre, Kind, Line, Now, Origin, Playing, State as Progress};
-use albertos_ui::{Logic, MainWindow, MediaOrder, MediaRow, MediaSource, Page, State};
+use albertos_ui::{
+    Hearing, Logic, MainWindow, MediaOrder, MediaRow, MediaSource, Page, State, TuneStep,
+};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{
@@ -154,6 +156,11 @@ fn rows(all: &[(&str, &str, bool, &str)]) -> ModelRc<MediaRow> {
         folder: *folder,
         available: true,
         removable: false,
+        hearing: match *title {
+            "So What" => Hearing::Started,
+            "FIP" => Hearing::Done,
+            _ => Hearing::None,
+        },
         glyph: glyph(icon),
     });
     ModelRc::from(rows.collect::<Vec<_>>().as_slice())
@@ -196,6 +203,17 @@ fn la_page_media_se_lit_a_chaque_etat() {
     show(&ui, &playing, [Some(picture(400, 400)), None], true);
     assert_eq!(state.get_page(), Page::Media);
     bench.draw("son");
+    // La loupe : l'accord, puis le titre trouvé.
+    for (step, text) in [
+        (TuneStep::Asking, ""),
+        (TuneStep::Listening, ""),
+        (TuneStep::Found, "So What · Miles Davis"),
+    ] {
+        state.set_tune_text(text.into());
+        state.set_tune_step(step);
+        bench.draw(&format!("loupe-{step:?}").to_lowercase());
+    }
+    state.set_tune_step(TuneStep::Idle);
     let radio = playing.sound.as_mut().unwrap();
     radio.live = true;
     radio.length = None;

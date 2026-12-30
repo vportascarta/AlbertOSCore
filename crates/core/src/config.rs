@@ -719,6 +719,8 @@ pub struct Online {
     pub covers: bool,
     /// Reconnaît les morceaux sans titre d'une radio ou d'une entrée.
     pub recognize: bool,
+    /// Cherche un titre quand on touche la loupe ; demandé la première fois.
+    pub ask: bool,
 }
 
 /// Angle en degrés, gardé au cent-millième : à un mètre près.
