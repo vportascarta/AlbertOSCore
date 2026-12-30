@@ -21,6 +21,7 @@ mod keyring;
 mod manifest;
 mod modules;
 mod network;
+mod openrouter;
 mod permission;
 mod seal;
 mod sources;

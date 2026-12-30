@@ -7,6 +7,6 @@ mod catalogue;
 mod engines;
 mod library;
 
-pub use catalogue::{Kind, WORD_MOST, voice_for};
+pub use catalogue::{Kind, WORD_MOST, first_of, voice_for};
 pub use engines::{Engines, Speech, Wake};
 pub use library::{Change, Entry, Library, State};

@@ -187,6 +187,14 @@ const PROVIDERS = {
   gemini: { name: "Gemini", kind: "open-ai", url: "https://generativelanguage.googleapis.com/v1beta/openai", model: "", key: true },
   other: { name: t("Autre service compatible OpenAI"), kind: "open-ai", url: "", model: "", key: true, address: true },
 };
+/** Modèles proposés chez OpenRouter, du moins cher au plus cher ; les mêmes que `CHOICES` à l'écran. */
+const CHOICES = [
+  ["~anthropic/claude-haiku-latest", "Claude Haiku"],
+  ["~openai/gpt-luna-latest", "GPT Luna"],
+  ["~google/gemini-flash-latest", "Gemini Flash"],
+  ["~anthropic/claude-sonnet-latest", "Claude Sonnet"],
+  ["~openai/gpt-sol-latest", "GPT Sol"],
+];
 function provider(llm) {
   if (llm.kind === "claude") return "claude";
   const known = Object.entries(PROVIDERS).find(([, preset]) => preset.key && preset.url && preset.url === llm.url.replace(/\/+$/, ""));
@@ -258,6 +266,26 @@ const optional = (key, label, draw) => h("wa-switch", {
   },
 }, label);
 
+/** Ouvre la page d'OpenRouter, qui ramène ici avec une clé. */
+const linkModel = async (event) => {
+  if (dirty()) { say(t("Enregistre d’abord tes changements."), true); return; }
+  const button = event.currentTarget;
+  button.loading = true;
+  try { location.href = (await api("POST", "/api/accounts", { model: true })).url; } catch (error) { button.loading = false; say(error.message, true); }
+};
+
+/** Ce qui sert en ce moment, et la connexion à OpenRouter : de quoi commencer sans rien connaître. */
+function simpleModel(draw) {
+  const { llm } = draft, name = provider(llm), linked = name === "openrouter" && Boolean(saved.llm.api_key?.set);
+  const known = CHOICES.some(([id]) => id === llm.model);
+  return group(t("Intelligence d’Albert"), t("Elle comprend tes demandes et choisit les outils."),
+    line(t("En ce moment"), linked ? null : llm.model, h("span", { class: `state ${llm.model ? "success" : "warning"}` }, llm.model ? PROVIDERS[name].name : t("Rien de choisi"))),
+    linked && choice(t("Modèle"), llm.model, known ? CHOICES : [...CHOICES, [llm.model, llm.model]], (id) => { set(["llm", "model"], id); draw(); }, { hint: t("Du moins cher au plus cher. Chaque demande est payée à OpenRouter.") }),
+    linked ? line("OpenRouter", t("Ton compte est relié."), h("wa-button", { size: "s", appearance: "outlined", href: "https://openrouter.ai/settings/credits", target: "_blank", rel: "noopener noreferrer" }, t("Voir mon crédit")), h("wa-button", { size: "s", appearance: "outlined", onclick: linkModel }, t("Reconnecter")))
+      : line("OpenRouter", t("Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Chaque demande est payée à OpenRouter."), h("wa-button", { size: "s", appearance: "plain", href: "https://openrouter.ai/sign-up", target: "_blank", rel: "noopener noreferrer" }, t("Créer un compte")), h("wa-button", { size: "s", variant: "brand", onclick: linkModel }, t("Se connecter"))),
+    (llm.kind === "claude" && !llm.url || !isHome(llm.url)) && caution("globe", t("Tes demandes et les réponses des modules partiront vers ce service en ligne.")));
+}
+
 export function model(root) {
   let known = null;
   live(root, (draw) => {
@@ -265,17 +293,20 @@ export function model(root) {
       known = {};
       api("GET", "/api/reads").then((told) => { known = told; draw(); }, () => {});
     }
-    return [
-    group(t("Modèle principal"), t("Il comprend tes demandes et choisit les outils."), service(["llm"], "main", known)),
+    const opened = root.querySelector(".advanced")?.open;
+    const more = advanced(
+    group(t("Modèle principal"), t("Tout autre service, sur ton réseau ou en ligne."), service(["llm"], "main", known)),
     group(t("Modèle de repli"), t("Prend le relais si le modèle principal est en panne."),
       optional("llm_fallback", t("Utiliser un modèle de repli"), draw),
       draft.llm_fallback && service(["llm_fallback"], "fallback", known)),
     group(t("Modèle pour les images"), t("Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."),
       optional("llm_images", t("Faire décrire les images"), draw),
-      draft.llm_images && service(["llm_images"], "images", known)),
+      draft.llm_images && service(["llm_images"], "images", known)));
+    more.open = opened;
+    return [simpleModel(draw),
     group(t("Consignes"), null,
       field(["instructions"], t("Consignes supplémentaires"), { tag: "wa-textarea", rows: 4, resize: "auto", placeholder: t("Tutoie-moi. Le chalet est à Tremblant."), hint: t("Ajoutées à celles d’AlbertOS à chaque demande.") })),
-    ];
+    more];
   });
 }
 
@@ -456,19 +487,79 @@ function ownWord(redraw) {
   return [text, line(t("Modèle du mot"), t("Entraîné ailleurs, pour openWakeWord."), file, button)];
 }
 
+/** La voix entière en un choix, comme à l'écran ; `opened` ouvre le détail pour y régler un serveur. */
+function simpleVoice(stops, opened, changed) {
+  let models = [];
+  const box = rows(), status = rows();
+  const place = () => {
+    const { local, stt, tts, wake } = draft;
+    if (Boolean(local.speech) !== Boolean(local.voice)) return "mixed";
+    if (local.speech) return "device";
+    if (Boolean(stt.address) !== Boolean(tts.address)) return "mixed";
+    return stt.address ? "server" : local.word || wake.address ? "mixed" : "off";
+  };
+  const first = (kind, language) => { const all = models.filter((model) => model.kind === kind && !model.own); return (all.find((model) => language && model.language === language) ?? all[0])?.id ?? ""; };
+  const settle = (next) => {
+    const { local } = draft;
+    if (next === "device") {
+      if (!models.length) { say(t("Aucun modèle n’est proposé pour l’instant."), true); return draw(); }
+      set(["local", "speech"], local.speech || first("speech"));
+      set(["local", "voice"], local.voice || first("voice", languageOf()));
+      set(["local", "word"], local.word || first("word"));
+    } else {
+      for (const key of ["speech", "voice", ...(next === "off" || draft.wake.address ? ["word"] : [])]) set(["local", key], "");
+      if (next === "off") for (const key of ["stt", "tts", "wake"]) set([key, "address"], "");
+      else opened();
+    }
+    draw();
+    changed();
+  };
+  const PLACE = { device: [t("Dans cet appareil"), t("Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo.")], server: [t("Sur un serveur"), t("Un ordinateur de la maison, ou un service en ligne.")], off: [t("Sans voix"), t("Tu écris, il répond à l’écran.")] };
+  const draw = () => {
+    const now = place();
+    if (now === "mixed") PLACE.mixed ??= [t("Réglée à part"), t("Chaque partie est réglée sous « Avancé ».")]; else delete PLACE.mixed;
+    box.replaceChildren(choice(t("Où elle se fait"), now, Object.entries(PLACE).map(([key, [name]]) => [key, name]), settle, { hint: PLACE[now][1] }));
+  };
+  const read = async () => {
+    models = await api("GET", "/api/voice");
+    const chosen = models.filter(({ id }) => Object.values({ ...draft.local, texts: null }).includes(id));
+    const failed = chosen.find(({ state }) => state === "failed"), all = chosen.reduce((sum, { size }) => sum + size, 0);
+    if (failed) { renew(status, caution("circle-exclamation", failed.message)); return; }
+    if (!chosen.some(({ state }) => state === "downloading")) { renew(status); return; }
+    const done = chosen.reduce((sum, { size, state, progress }) => sum + size * (state === "installed" ? 1 : state === "downloading" ? progress ?? 0 : 0), 0);
+    const percent = Math.floor(done / all * 100);
+    renew(status, h("div", { class: "line full" }, h("progress", { value: percent, max: 100, "aria-label": t("Voix d’Albert") }), h("p", { class: "about" }, t("Téléchargement : {percent} % de {size}. Tu peux quitter cette page.", { percent, size: megabytes.format(all / 1e6) }))));
+  };
+  draw();
+  stops.push(every(2000, () => read().catch(() => {})));
+  return group(t("Voix d’Albert"), t("Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."), box, status,
+    h("wa-switch", { checked: !get(["wake", "paused"]), hint: t("Éteint, le micro ne s’ouvre qu’avec le bouton. Aussi sur l’écran, à côté du visage."), onchange: (event) => set(["wake", "paused"], !event.target.checked) }, t("Écouter le mot de réveil")));
+}
+
 export function voice(root) {
-  const stops = [];
+  let stops = [];
+  const more = h("div"), stop = () => { stops.forEach((one) => one()); stops = []; };
+  const own = [];
+  const show = (open) => {
+    stop();
+    const box = detailedVoice(stops);
+    box.open = open;
+    more.replaceChildren(box);
+  };
+  root.append(simpleVoice(own, () => { more.firstElementChild.open = true; }, () => show(more.firstElementChild.open)), more);
+  show(false);
+  return () => { stop(); own.forEach((one) => one()); };
+}
+
+/** Réveil, écoute et parole, chacun réglé à part. */
+function detailedVoice(stops) {
   // Le mot ajouté doit apparaître dans la liste des mots de l'appareil.
   let redrawWords = async () => {};
-  root.append(
+  return advanced(
     group(t("Mot de réveil"), t("Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."), engine(stops, {
       own: "word", kind: "word", server: "wake", label: t("Mot de réveil"), places: ["device", "home", "off"], fresh: () => ({ address: "", names: [] }),
       about: { off: t("Seul le bouton ouvre le micro.") }, fields: wakeServer,
-      more: (place, redraw) => {
-        redrawWords = redraw;
-        // Le réglage gardé dit l'inverse : « en pause ».
-        return [place !== "off" && h("wa-switch", { checked: !get(["wake", "paused"]), hint: t("Éteint, le micro ne s’ouvre qu’avec le bouton. Aussi sur l’écran, à côté du visage."), onchange: (event) => set(["wake", "paused"], !event.target.checked) }, t("Écouter le mot de réveil"))];
-      },
+      more: (_, redraw) => { redrawWords = redraw; return []; },
     })),
     group(t("Comprendre la parole"), t("Transforme ta parole en texte."), engine(stops, {
       own: "speech", kind: "speech", server: "stt", label: t("Modèle"), places: Object.keys(PLACES), fresh: newSpeech,
@@ -480,8 +571,7 @@ export function voice(root) {
       about: { online: t("Le texte des réponses lui est envoyé."), off: t("Les réponses restent écrites à l’écran.") },
       fields: (home, draw) => speechServer("tts", 10200, home, draw),
     })),
-    advanced(group(t("Ton propre mot de réveil"), t("Le texte est montré sur l’écran à la place du nom du fichier."), ...ownWord(() => redrawWords()))));
-  return () => stops.forEach((stop) => stop());
+    group(t("Ton propre mot de réveil"), t("Le texte est montré sur l’écran à la place du nom du fichier."), ...ownWord(() => redrawWords())));
 }
 
 export function talk(root) {

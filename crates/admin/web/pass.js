@@ -12,7 +12,7 @@ function end(title, text) {
 const closed = () => end(t("Ce code ne sert plus"), t("Sur l’écran d’AlbertOS, affiche un nouveau code, puis photographie-le."));
 
 /** Un compte s'ouvre sur la page du service, qui ramène ensuite ici. */
-function connect({ about, connect: { service } }) {
+function connect({ about, connect: { service, sign_up: signUp } }) {
   const error = h("p", { class: "error", role: "alert" });
   const button = h("wa-button", { variant: "brand", onclick: async () => {
     button.loading = true;
@@ -23,7 +23,8 @@ function connect({ about, connect: { service } }) {
       else error.textContent = failure.message;
     }
   } }, t("Continuer chez {service}", { service }));
-  box.replaceChildren(h("h1", { class: "wa-heading-l" }, t("Relier un compte")), h("p", { class: "about" }, about), error, button);
+  box.replaceChildren(h("h1", { class: "wa-heading-l" }, t("Relier un compte")), h("p", { class: "about" }, about), error, button,
+    signUp && h("a", { href: signUp, target: "_blank", rel: "noopener noreferrer" }, t("Créer un compte {service}", { service })));
 }
 
 function draw(task) {

@@ -4,9 +4,9 @@ import { api, h, t, translate } from "/ui.js";
 
 const box = document.querySelector("#task");
 
-function end(title, text, back) {
+function end(title, text, back, model) {
   box.replaceChildren(h("h1", { class: "wa-heading-l" }, title), h("p", {}, text),
-    back && h("wa-button", { href: "/#/identifiants", variant: "brand" }, t("Revenir aux identifiants")));
+    back && h("wa-button", { href: model ? "/#/modele" : "/#/identifiants", variant: "brand" }, model ? t("Revenir aux réglages") : t("Revenir aux identifiants")));
 }
 
 async function finish() {
@@ -18,8 +18,8 @@ async function finish() {
     return;
   }
   try {
-    const { phone } = await api("POST", "/api/account", { state: given.get("state") ?? "", code: given.get("code") });
-    end(t("Compte relié"), phone ? t("La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page.") : t("Les modules que tu as choisis peuvent maintenant s’en servir."), !phone);
+    const { phone, model } = await api("POST", "/api/account", { state: given.get("state") ?? "", code: given.get("code") });
+    end(t("Compte relié"), phone ? t("La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page.") : model ? t("Albert s’en sert dès maintenant.") : t("Les modules que tu as choisis peuvent maintenant s’en servir."), !phone, model);
   } catch (error) { end(t("Compte non relié"), error.message, error.status !== 401); }
 }
 

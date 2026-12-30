@@ -37,6 +37,7 @@ use crate::control::Control;
 use crate::view::glyph;
 use crate::{dates, shelf};
 
+pub(crate) use assistant::link_model;
 pub(crate) use people::show_rescue;
 
 /// Ce que la personne vient de faire sur une ligne.

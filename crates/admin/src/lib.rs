@@ -309,12 +309,12 @@ pub trait Backend: Send + Sync {
     -> Result<String, Error>;
 
     /// Termine cette connexion avec ce que le service a renvoyé, et prête le compte au module
-    /// qui l'attendait.
+    /// qui l'attendait. Rend vrai si c'était celle du modèle de langage.
     ///
     /// # Errors
     ///
     /// Échoue si ce navigateur ne l'a pas commencée, ou si le service refuse.
-    async fn finish_account(&self, state: &str, code: &str, owner: &str) -> Result<(), Error>;
+    async fn finish_account(&self, state: &str, code: &str, owner: &str) -> Result<bool, Error>;
 
     /// Remplace ce que contient l'identifiant `id`.
     ///

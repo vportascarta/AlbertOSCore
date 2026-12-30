@@ -89,7 +89,8 @@ fn fields(kind: Kind, named: bool) -> Vec<Row> {
 
 /// Ouvre un compte sur la page de son service, depuis un téléphone : l'écran n'a pas de
 /// navigateur.
-fn connect(service: &str, label: &str, asking: Asking) -> Row {
+/// `sign_up` : page où créer ce compte, s'il y en a une à proposer.
+pub(super) fn connect(service: &str, label: &str, asking: Asking, sign_up: &str) -> Row {
     let task = Task {
         title: service.to_owned(),
         about: tr!(
@@ -99,6 +100,7 @@ fn connect(service: &str, label: &str, asking: Asking) -> Row {
         connect: Some(Connect {
             service: service.to_owned(),
             asking,
+            sign_up: sign_up.to_owned(),
         }),
         ..Task::default()
     };
@@ -219,7 +221,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
                     credential: known.id,
                     ..Asking::default()
                 };
-                let row = connect(&need.service, &known.label, asking);
+                let row = connect(&need.service, &known.label, asking, "");
                 return row.hint(tr!("Il lui manque des droits, ou il est à reconnecter."));
             }
             let (module, name, id) = (wanting.module.clone(), need.name.clone(), known.id);
@@ -241,7 +243,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
             need: need.name.clone(),
             ..Asking::default()
         };
-        let rows = vec![connect(&need.service, tr!("Se connecter"), asking)];
+        let rows = vec![connect(&need.service, tr!("Se connecter"), asking, "")];
         groups.push(Group::new(tr!("Relier un compte"), rows).about(tr!(
             "Tu te connectes sur la page du service. AlbertOS ne voit pas ton mot de passe."
         )));
@@ -320,7 +322,7 @@ fn detail(control: &Control, known: &Credential, names: &dyn Fn(&str) -> String)
             credential: known.id.clone(),
             ..Asking::default()
         };
-        let row = connect(&known.service, tr!("Reconnecter"), asking);
+        let row = connect(&known.service, tr!("Reconnecter"), asking, "");
         rows.insert(0, if known.ready { row } else { row.main() });
     }
     let mut groups = vec![Group::new(known.label.as_str(), rows)];

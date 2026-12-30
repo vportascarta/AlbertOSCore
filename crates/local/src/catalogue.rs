@@ -263,6 +263,13 @@ pub fn voice_for(language: &str, current: &str) -> Option<&'static str> {
     kept.or_else(|| voices.next()).map(|model| model.id)
 }
 
+/// Premier modèle proposé pour cet usage.
+#[must_use]
+pub fn first_of(kind: Kind) -> Option<&'static str> {
+    let mut models = MODELS.iter().filter(|model| model.kind == kind);
+    models.next().map(|model| model.id)
+}
+
 /// Cherche un modèle par son identifiant.
 pub fn find(id: &str) -> Option<&'static Model> {
     MODELS.iter().find(|model| model.id == id)

@@ -262,6 +262,9 @@ msgstr "Connesso"
 msgid "Connexion"
 msgstr "Connessione"
 
+msgid "Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo."
+msgstr ""
+
 msgid "Continuer"
 msgstr "Continua"
 
@@ -288,6 +291,9 @@ msgstr "Tra 10 min"
 
 msgid "Dans Réglages > Pages et widgets, choisis cette page pour les widgets à montrer ici."
 msgstr "In Impostazioni > Pagine e widget, scegli questa pagina per i widget da mostrare qui."
+
+msgid "Dans cet appareil"
+msgstr ""
 
 msgid "De"
 msgstr "Dalle"
@@ -469,6 +475,9 @@ msgstr "Su questo computer manca «{}» per riprodurre musica e video. La guida 
 msgid "Il reste à me régler"
 msgstr "Resta da configurarmi"
 
+msgid "Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."
+msgstr ""
+
 msgid "Indique plus bas où trouver les versions, ou branche une clé USB qui en contient une."
 msgstr "Indica più in basso dove trovare le versioni, o collega una chiavetta USB che ne contiene una."
 
@@ -610,6 +619,9 @@ msgstr "Parola di attivazione"
 msgid "Mot de réveil coupé"
 msgstr "Parola di attivazione disattivata"
 
+msgid "Mot de réveil, écoute et parole réglés à part ; serveurs"
+msgstr ""
+
 msgid "Mouvement"
 msgstr "Movimento"
 
@@ -706,8 +718,8 @@ msgstr "Pagine"
 msgid "Par exemple LUNE42"
 msgstr "Per esempio LUNA42"
 
-msgid "Par le serveur réglé plus bas, sous « Avancé »"
-msgstr "Con il server impostato più in basso, in «Avanzate»"
+msgid "Par le serveur réglé plus bas"
+msgstr ""
 
 msgid "Par module"
 msgstr "Per modulo"
@@ -859,6 +871,9 @@ msgstr "Riassumi e dimmi se devo intervenire"
 msgid "Saisir avec un téléphone : {}"
 msgstr "Inserire con un telefono: {}"
 
+msgid "Sans voix"
+msgstr ""
+
 msgid "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Scansiona questo codice con un telefono sulla stessa rete, poi scegli il modello linguistico, la voce e i tuoi moduli."
 
@@ -909,6 +924,9 @@ msgstr "Eliminare «{}» dal dispositivo? È definitivo."
 
 msgid "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
 msgstr "Eliminare «{}» e tutto ciò che contiene? È definitivo."
+
+msgid "Sur un serveur"
+msgstr ""
 
 msgid "Taille"
 msgstr "Dimensioni"
@@ -979,6 +997,9 @@ msgstr "Mi senti?"
 msgid "Tu t’es entendu ? Tout est prêt."
 msgstr "Ti sei sentito? È tutto pronto."
 
+msgid "Tu écris, il répond à l’écran."
+msgstr ""
+
 msgid "Téléchargement de la version {}"
 msgstr "Download della versione {}"
 
@@ -996,6 +1017,9 @@ msgstr "Un modello scelto qui funziona nel dispositivo: la tua voce non ne esce,
 
 msgid "Un mot, un jour ou une date"
 msgstr "Una parola, un giorno o una data"
+
+msgid "Un ordinateur de la maison, ou un service en ligne."
+msgstr ""
 
 msgid "Un problème est survenu"
 msgstr "Si è verificato un problema"

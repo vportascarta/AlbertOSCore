@@ -53,6 +53,7 @@ use tokio::sync::mpsc;
 
 use crate::audio::{Alsa, Direction, devices};
 use crate::bluetooth::Bluetooth;
+use crate::forms;
 use crate::helper::Helper;
 use crate::history::{History, Item};
 use crate::line::LineIn;
@@ -1294,6 +1295,12 @@ impl Backend for Control {
         base: &str,
         owner: &str,
     ) -> Result<String, Error> {
+        if asking.model {
+            self.may_rule("")?;
+            let name = self.config().name;
+            let name = if name.is_empty() { "AlbertOS" } else { &name };
+            return self.accounts()?.begin_model(base, name, owner);
+        }
         let mut all = self.wanting().into_iter();
         let wanting = all.find(|one| one.module == asking.module && one.need.name == asking.need);
         if wanting.is_none() && !asking.module.is_empty() {
@@ -1312,9 +1319,15 @@ impl Backend for Control {
             .await
     }
 
-    async fn finish_account(&self, state: &str, code: &str, owner: &str) -> Result<(), Error> {
-        let linked = self.accounts()?.finish(state, code, owner).await?;
-        self.inner.modules.linked(&linked)
+    async fn finish_account(&self, state: &str, code: &str, owner: &str) -> Result<bool, Error> {
+        let accounts = self.accounts()?;
+        if let Some(key) = accounts.finish_model(state, code, owner).await? {
+            self.change(|config| forms::link_model(&mut config.llm, key))?;
+            return Ok(true);
+        }
+        let linked = accounts.finish(state, code, owner).await?;
+        self.inner.modules.linked(&linked)?;
+        Ok(false)
     }
 
     fn replace_credential(&self, id: &str, content: &Content) -> Result<(), Error> {

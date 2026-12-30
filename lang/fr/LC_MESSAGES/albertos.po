@@ -264,6 +264,9 @@ msgstr "Autoriser : {title}"
 msgid "Autoriser ce module"
 msgstr "Autoriser ce module"
 
+msgid "Autre service"
+msgstr "Autre service"
+
 msgid "Autre service : adresse"
 msgstr "Autre service : adresse"
 
@@ -711,6 +714,9 @@ msgstr "Dossier où les versions sont publiées. La signature de chaque version 
 msgid "Dossier partagé"
 msgstr "Dossier partagé"
 
+msgid "Du moins cher au plus cher. Chaque demande est payée à OpenRouter."
+msgstr "Du moins cher au plus cher. Chaque demande est payée à OpenRouter."
+
 msgid "Durée"
 msgstr "Durée"
 
@@ -759,11 +765,17 @@ msgstr "Effacer ses données"
 msgid "Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."
 msgstr "Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."
 
+msgid "Elle comprend tes demandes et choisit les outils."
+msgstr "Elle comprend tes demandes et choisit les outils."
+
 msgid "Emplacement"
 msgstr "Emplacement"
 
 msgid "En attente"
 msgstr "En attente"
+
+msgid "En ce moment"
+msgstr "En ce moment"
 
 msgid "En ce moment : {list}."
 msgstr "En ce moment : {list}."
@@ -909,9 +921,6 @@ msgstr "Hôte : {host} ({why})"
 msgid "Identifiants"
 msgstr "Identifiants"
 
-msgid "Il comprend tes demandes et choisit les outils."
-msgstr "Il comprend tes demandes et choisit les outils."
-
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 
@@ -1022,6 +1031,9 @@ msgstr "Installé avant les profils, il est resté ouvert à tous."
 
 msgid "Installés"
 msgstr "Installés"
+
+msgid "Intelligence d’Albert"
+msgstr "Intelligence d’Albert"
 
 msgid "Interrompue"
 msgstr "Interrompue"
@@ -1920,6 +1932,9 @@ msgstr "Retirer {name} ? Impossible de revenir en arrière."
 msgid "Retirer « {name} » ?"
 msgstr "Retirer « {name} » ?"
 
+msgid "Rien de choisi"
+msgstr "Rien de choisi"
+
 msgid "Rien de gardé pour l’instant."
 msgstr "Rien de gardé pour l’instant."
 
@@ -2208,6 +2223,9 @@ msgstr "Touche ce que tu veux ouvrir"
 msgid "Touche le bouton à l’écran pour confirmer."
 msgstr "Touche le bouton à l’écran pour confirmer."
 
+msgid "Tout autre service, sur ton réseau ou en ligne."
+msgstr "Tout autre service, sur ton réseau ou en ligne."
+
 msgid "Tout effacer"
 msgstr "Tout effacer"
 
@@ -2330,6 +2348,9 @@ msgstr "Un pour chacun"
 
 msgid "Un réglage contient un caractère interdit"
 msgstr "Un réglage contient un caractère interdit"
+
+msgid "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Tu peux le créer au passage."
+msgstr "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Tu peux le créer au passage."
 
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "Un widget avec celles en cours, puis les prochaines."

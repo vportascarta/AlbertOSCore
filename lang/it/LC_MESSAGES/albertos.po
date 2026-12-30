@@ -264,6 +264,9 @@ msgstr "Autorizza: {title}"
 msgid "Autoriser ce module"
 msgstr "Autorizza questo modulo"
 
+msgid "Autre service"
+msgstr ""
+
 msgid "Autre service : adresse"
 msgstr "Altro servizio: indirizzo"
 
@@ -711,6 +714,9 @@ msgstr "Cartella dove sono pubblicate le versioni. La firma di ciascuna viene ve
 msgid "Dossier partagé"
 msgstr "Cartella condivisa"
 
+msgid "Du moins cher au plus cher. Chaque demande est payée à OpenRouter."
+msgstr ""
+
 msgid "Durée"
 msgstr "Durata"
 
@@ -759,11 +765,17 @@ msgstr "Cancella i suoi dati"
 msgid "Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."
 msgstr "Avrà le sue pagine, i suoi promemoria, le sue conversazioni e i suoi account, protetti dal suo PIN."
 
+msgid "Elle comprend tes demandes et choisit les outils."
+msgstr ""
+
 msgid "Emplacement"
 msgstr "Slot"
 
 msgid "En attente"
 msgstr "In attesa"
+
+msgid "En ce moment"
+msgstr ""
 
 msgid "En ce moment : {list}."
 msgstr "In questo momento: {list}."
@@ -909,9 +921,6 @@ msgstr "Host: {host} ({why})"
 msgid "Identifiants"
 msgstr "Credenziali"
 
-msgid "Il comprend tes demandes et choisit les outils."
-msgstr "Capisce le tue richieste e sceglie gli strumenti."
-
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Deve saper chiamare strumenti ed essere già scaricato in Ollama."
 
@@ -1022,6 +1031,9 @@ msgstr "Installato prima dei profili, è rimasto aperto a tutti."
 
 msgid "Installés"
 msgstr "Installati"
+
+msgid "Intelligence d’Albert"
+msgstr ""
 
 msgid "Interrompue"
 msgstr "Interrotta"
@@ -1920,6 +1932,9 @@ msgstr "Togliere {name}? Non si può tornare indietro."
 msgid "Retirer « {name} » ?"
 msgstr "Rimuovere «{name}»?"
 
+msgid "Rien de choisi"
+msgstr ""
+
 msgid "Rien de gardé pour l’instant."
 msgstr "Niente conservato per ora."
 
@@ -2208,6 +2223,9 @@ msgstr "Tocca ciò che vuoi aprire"
 msgid "Touche le bouton à l’écran pour confirmer."
 msgstr "Tocca il pulsante sullo schermo per confermare."
 
+msgid "Tout autre service, sur ton réseau ou en ligne."
+msgstr ""
+
 msgid "Tout effacer"
 msgstr "Elimina tutto"
 
@@ -2330,6 +2348,9 @@ msgstr "Uno per ciascuno"
 
 msgid "Un réglage contient un caractère interdit"
 msgstr "Un'impostazione contiene un carattere vietato"
+
+msgid "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Tu peux le créer au passage."
+msgstr ""
 
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "Un widget con quelle in corso, poi le prossime."

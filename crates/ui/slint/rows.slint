@@ -437,8 +437,12 @@ export component FormPage inherits VerticalLayout {
         accessible-role: text;
         accessible-label: self.text;
     }
-    for group[index] in State.form: VerticalLayout {
-        if !group.advanced: FormBox { group: group; index: index; }
+    // Un groupe replié ne laisse pas de vide : l'espace vient avec chaque groupe montré.
+    VerticalLayout {
+        for group[index] in State.form: VerticalLayout {
+            padding-bottom: group.advanced || index == State.form.length - 1 ? 0px : 28px;
+            if !group.advanced: FormBox { group: group; index: index; }
+        }
     }
     if State.form-advanced != "": Advanced {
         names: State.form-advanced;

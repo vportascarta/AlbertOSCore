@@ -8,7 +8,7 @@ use albertos_core::config::{Config, Local};
 use albertos_core::reminder::{Post, Reminders};
 use albertos_core::voice::Voice;
 use albertos_i18n::tr;
-use albertos_local::{Change, Engines, Entry, Kind, Library, State as Progress};
+use albertos_local::{Change, Engines, Entry, Kind, Library, State as Progress, first_of};
 use albertos_ui::{LocalModel, Logic, MainWindow, State};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -94,6 +94,114 @@ pub fn choose(control: &Control, id: &str) -> Result<(), Error> {
         control.library().install(id)?;
     }
     control.refresh_voice()
+}
+
+/// Où se fait la voix entière.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Place {
+    /// Par les modèles de l'appareil.
+    Device,
+    /// Par les serveurs réglés.
+    Server,
+    /// Nulle part : tout s'écrit.
+    Off,
+    /// Chaque usage à sa façon, réglé sous « Avancé ».
+    Mixed,
+}
+
+fn place(config: &Config) -> Place {
+    let local = &config.local;
+    match (!local.speech.is_empty(), !local.voice.is_empty()) {
+        (true, true) => return Place::Device,
+        (false, false) => {}
+        _ => return Place::Mixed,
+    }
+    match (
+        !config.stt.address.is_empty(),
+        !config.tts.address.is_empty(),
+    ) {
+        (true, true) => Place::Server,
+        (false, false) if local.word.is_empty() && config.wake.address.is_empty() => Place::Off,
+        _ => Place::Mixed,
+    }
+}
+
+/// Règle toute la voix pour `place`. Dans l'appareil, chaque usage sans modèle prend le premier
+/// proposé, et la voix celui de la langue.
+fn arrange(config: &mut Config, place: Place) {
+    let (language, local) = (config.language.clone(), &mut config.local);
+    match place {
+        Place::Device => {
+            for kind in [Kind::Speech, Kind::Word] {
+                let chosen = slot(local, kind);
+                if let Some(model) = first_of(kind).filter(|_| chosen.is_empty()) {
+                    model.clone_into(chosen);
+                }
+            }
+            if local.voice.is_empty() {
+                let voice = albertos_local::voice_for(&language, "");
+                let voice = voice.or_else(|| first_of(Kind::Voice));
+                voice.unwrap_or_default().clone_into(&mut local.voice);
+            }
+        }
+        Place::Server => {
+            local.speech.clear();
+            local.voice.clear();
+            // Sans serveur pour lui, le réveil reste dans l'appareil.
+            if !config.wake.address.is_empty() {
+                local.word.clear();
+            }
+        }
+        Place::Off => {
+            for kind in [Kind::Speech, Kind::Voice, Kind::Word] {
+                slot(local, kind).clear();
+            }
+            config.stt.address.clear();
+            config.tts.address.clear();
+            config.wake.address.clear();
+        }
+        Place::Mixed => {}
+    }
+}
+
+/// Règle toute la voix, et télécharge ce qui manque.
+///
+/// # Errors
+///
+/// Échoue si l'écriture échoue.
+fn settle(control: &Control, place: Place) -> Result<(), Error> {
+    control.change(|config| arrange(config, place))?;
+    fetch_chosen(&control.config(), control.library());
+    control.refresh_voice()
+}
+
+/// Où en est l'installation des modèles choisis : un texte et une part, négative si rien
+/// n'avance.
+fn installing(list: &[Entry], local: &Local) -> (String, f32) {
+    let chosen = [&local.speech, &local.voice, &local.word];
+    let chosen = list.iter().filter(|entry| chosen.contains(&&entry.id));
+    let (mut all, mut done, mut running) = (0.0, 0.0, false);
+    for entry in chosen {
+        #[expect(clippy::cast_precision_loss, reason = "une barre, pas un compte")]
+        let size = entry.size as f64;
+        all += size;
+        match &entry.state {
+            Progress::Installed => done += size,
+            Progress::Downloading { progress } => {
+                running = true;
+                done += size * f64::from(*progress);
+            }
+            Progress::Failed { message } => return (message.clone(), -1.0),
+            Progress::Absent => {}
+        }
+    }
+    if !running || all <= 0.0 {
+        return (String::new(), -1.0);
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "entre 0 et 1")]
+    let part = (done / all) as f32;
+    let size = tr!("{size} Mo", size = (all / 1e6).ceil());
+    (downloading(part, &size), part)
 }
 
 /// Efface un modèle ; s'il était choisi, son usage revient au serveur.
@@ -191,6 +299,22 @@ pub fn connect(window: &MainWindow, control: &Control) {
             }
         }
     });
+    logic.on_place_voice({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |index| {
+            let place = match index {
+                0 => Place::Device,
+                1 => Place::Server,
+                _ => Place::Off,
+            };
+            if let Err(error) = settle(&control, place) {
+                control.report(&error);
+            }
+            if let Some(window) = window.upgrade() {
+                show(&window, &control);
+            }
+        }
+    });
     logic.on_pause_wake({
         let control = control.clone();
         move |paused| {
@@ -234,6 +358,15 @@ pub fn show(window: &MainWindow, control: &Control) {
         let rows = entries.map(move |entry| row(entry, entry.id == chosen));
         ModelRc::new(rows.collect::<VecModel<_>>())
     };
+    state.set_voice_place(match place(&config) {
+        Place::Device => 0,
+        Place::Server => 1,
+        Place::Off => 2,
+        Place::Mixed => -1,
+    });
+    let (status, part) = installing(&list, &config.local);
+    state.set_voice_status(status.into());
+    state.set_voice_progress(part);
     state.set_local_speech(of(Kind::Speech));
     state.set_local_voices(of(Kind::Voice));
     state.set_local_words(of(Kind::Word));
@@ -306,6 +439,28 @@ fn row(entry: &Entry, chosen: bool) -> LocalModel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_seul_choix_regle_toute_la_voix() {
+        for (language, voice) in [("fr", "fr_"), ("en", "en_"), ("pt", "pt_"), ("de", "")] {
+            let mut config = Config::default();
+            language.clone_into(&mut config.language);
+            arrange(&mut config, Place::Device);
+            assert_eq!(place(&config), Place::Device);
+            assert!(config.local.voice.starts_with(voice) && !config.local.word.is_empty());
+            // Ce qui était déjà choisi reste.
+            "autre".clone_into(&mut config.local.voice);
+            arrange(&mut config, Place::Device);
+            assert_eq!(config.local.voice, "autre");
+            "serveur:10300".clone_into(&mut config.stt.address);
+            "serveur:10200".clone_into(&mut config.tts.address);
+            arrange(&mut config, Place::Server);
+            assert_eq!(place(&config), Place::Server);
+            assert!(!config.local.word.is_empty());
+            arrange(&mut config, Place::Off);
+            assert_eq!(place(&config), Place::Off);
+        }
+    }
 
     #[test]
     fn la_voix_suit_la_langue() {

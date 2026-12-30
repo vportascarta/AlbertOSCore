@@ -262,6 +262,9 @@ msgstr "Connected"
 msgid "Connexion"
 msgstr "Connection"
 
+msgid "Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo."
+msgstr ""
+
 msgid "Continuer"
 msgstr "Continue"
 
@@ -288,6 +291,9 @@ msgstr "In 10 min"
 
 msgid "Dans Réglages > Pages et widgets, choisis cette page pour les widgets à montrer ici."
 msgstr "In Settings > Pages and widgets, choose this page for the widgets to show here."
+
+msgid "Dans cet appareil"
+msgstr ""
 
 msgid "De"
 msgstr "From"
@@ -469,6 +475,9 @@ msgstr "“{}” is missing on this computer to play music and videos. The guide
 msgid "Il reste à me régler"
 msgstr "I still need setting up"
 
+msgid "Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."
+msgstr ""
+
 msgid "Indique plus bas où trouver les versions, ou branche une clé USB qui en contient une."
 msgstr "Say below where to find versions, or plug in a USB drive that contains one."
 
@@ -610,6 +619,9 @@ msgstr "Wake word"
 msgid "Mot de réveil coupé"
 msgstr "Wake word off"
 
+msgid "Mot de réveil, écoute et parole réglés à part ; serveurs"
+msgstr ""
+
 msgid "Mouvement"
 msgstr "Motion"
 
@@ -706,8 +718,8 @@ msgstr "Pages"
 msgid "Par exemple LUNE42"
 msgstr "For example LUNE42"
 
-msgid "Par le serveur réglé plus bas, sous « Avancé »"
-msgstr "By the server set below, under “Advanced”"
+msgid "Par le serveur réglé plus bas"
+msgstr ""
 
 msgid "Par module"
 msgstr "By module"
@@ -859,6 +871,9 @@ msgstr "Summarize, and tell me if I need to act"
 msgid "Saisir avec un téléphone : {}"
 msgstr "Enter with a phone: {}"
 
+msgid "Sans voix"
+msgstr ""
+
 msgid "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Scan this code with a phone on the same network, then choose the language model, the voice and your modules."
 
@@ -909,6 +924,9 @@ msgstr "Delete “{}” from the device? This is permanent."
 
 msgid "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
 msgstr "Delete “{}” and everything in it? This is permanent."
+
+msgid "Sur un serveur"
+msgstr ""
 
 msgid "Taille"
 msgstr "Size"
@@ -979,6 +997,9 @@ msgstr "Can you hear me?"
 msgid "Tu t’es entendu ? Tout est prêt."
 msgstr "Did you hear yourself? All set."
 
+msgid "Tu écris, il répond à l’écran."
+msgstr ""
+
 msgid "Téléchargement de la version {}"
 msgstr "Downloading version {}"
 
@@ -996,6 +1017,9 @@ msgstr "A model chosen here runs on the device: your voice never leaves it, and 
 
 msgid "Un mot, un jour ou une date"
 msgstr "A word, a day or a date"
+
+msgid "Un ordinateur de la maison, ou un service en ligne."
+msgstr ""
 
 msgid "Un problème est survenu"
 msgstr "Something went wrong"

@@ -6,8 +6,10 @@ use std::sync::{Mutex, PoisonError};
 use albertos_admin::Backend;
 use albertos_core::attachment::Reads;
 use albertos_core::config::{Config, Llm, LlmKind, Secret, Slot, Speech, SpeechKind, is_local};
+use albertos_host::Asking;
 use albertos_i18n::tr;
 
+use super::credentials::connect;
 use super::{Group, Row, Tone, rank};
 use crate::control::Control;
 
@@ -24,6 +26,7 @@ struct Provider {
 }
 
 const OLLAMA: usize = 0;
+const OPENROUTER: usize = 3;
 const OTHER: usize = 5;
 
 /// Les mêmes que dans l'administration : `PROVIDERS` de `settings.js`.
@@ -77,6 +80,29 @@ const PROVIDERS: [Provider; 6] = [
         address: true,
     },
 ];
+
+/// Modèles proposés chez `OpenRouter`, du moins cher au plus cher. « latest » suit les nouvelles
+/// versions. Les mêmes que dans l'administration : `CHOICES` de `settings.js`.
+const CHOICES: [(&str, &str); 5] = [
+    ("~anthropic/claude-haiku-latest", "Claude Haiku"),
+    ("~openai/gpt-luna-latest", "GPT Luna"),
+    ("~google/gemini-flash-latest", "Gemini Flash"),
+    ("~anthropic/claude-sonnet-latest", "Claude Sonnet"),
+    ("~openai/gpt-sol-latest", "GPT Sol"),
+];
+/// Où créer un compte `OpenRouter`.
+const SIGN_UP: &str = "https://openrouter.ai/sign-up";
+
+/// Donne à `llm` la clé obtenue en se connectant à `OpenRouter`. Le modèle déjà choisi reste.
+pub(crate) fn link_model(llm: &mut Llm, key: Secret) {
+    if provider(llm) != OPENROUTER {
+        *llm = fresh(OPENROUTER);
+    }
+    if llm.model.is_empty() {
+        CHOICES[0].0.clone_into(&mut llm.model);
+    }
+    llm.api_key = key;
+}
 
 /// Noms sous lesquels ces serveurs s'annoncent, quand ils le font.
 const OLLAMA_SERVICE: &str = "_ollama._tcp";
@@ -311,6 +337,67 @@ fn abilities(
 /// Dernier essai d'un modèle, et ce qu'il a donné.
 static TRIED: Mutex<Option<(Slot, Result<String, String>)>> = Mutex::new(None);
 
+/// Ce qui sert en ce moment, et la connexion à `OpenRouter` : de quoi commencer sans rien
+/// connaître. Les autres services se règlent sous « Avancé ».
+fn simple(llm: &Llm) -> Group {
+    let linked = provider(llm) == OPENROUTER && !llm.api_key.is_empty();
+    let name = match PROVIDERS[provider(llm)].name {
+        "" => tr!("Autre service"),
+        name => name,
+    };
+    let ready = !llm.model.is_empty();
+    let state = if ready { name } else { tr!("Rien de choisi") };
+    let tone = if ready { Tone::Good } else { Tone::Warning };
+    let mut rows = vec![Row::state(tr!("En ce moment"), state, tone)];
+    if linked {
+        let known = CHOICES.iter().position(|(id, _)| *id == llm.model);
+        let mut names: Vec<String> = CHOICES.map(|(_, name)| name.to_owned()).into();
+        if known.is_none() {
+            names.push(llm.model.clone());
+        }
+        rows.push(
+            Row::choice(
+                tr!("Modèle"),
+                names,
+                Some(known.unwrap_or(CHOICES.len())),
+                |config, index| {
+                    if let Some((id, _)) = CHOICES.get(index) {
+                        (*id).clone_into(&mut config.llm.model);
+                    }
+                },
+            )
+            .hint(tr!(
+                "Du moins cher au plus cher. Chaque demande est payée à OpenRouter."
+            )),
+        );
+    }
+    let asking = Asking {
+        model: true,
+        ..Asking::default()
+    };
+    let label = if linked {
+        tr!("Reconnecter")
+    } else {
+        "OpenRouter"
+    };
+    let row = connect("OpenRouter", label, asking, SIGN_UP);
+    rows.push(if linked {
+        row
+    } else {
+        row.main().hint(tr!(
+            "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Tu peux le créer au passage."
+        ))
+    });
+    if online(llm) {
+        rows.push(Row::note(
+            tr!("Tes demandes et les réponses des modules partiront vers ce service en ligne."),
+            Tone::Neutral,
+        ));
+    }
+    Group::new(tr!("Intelligence d’Albert"), rows)
+        .about(tr!("Elle comprend tes demandes et choisit les outils."))
+}
+
 /// Page Modèle.
 pub(super) fn model(control: &Control, config: &Config) -> Vec<Group> {
     let mut fallback = vec![Row::toggle(
@@ -340,16 +427,7 @@ pub(super) fn model(control: &Control, config: &Config) -> Vec<Group> {
         ));
     }
     vec![
-        Group::new(
-            tr!("Modèle principal"),
-            service(control, &config.llm, |config| &mut config.llm, Slot::Main),
-        )
-        .about(tr!("Il comprend tes demandes et choisit les outils.")),
-        Group::new(tr!("Modèle de repli"), fallback)
-            .about(tr!("Prend le relais si le modèle principal est en panne.")),
-        Group::new(tr!("Modèle pour les images"), images).about(tr!(
-            "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
-        )),
+        simple(&config.llm),
         Group::new(
             tr!("Consignes"),
             vec![
@@ -362,6 +440,20 @@ pub(super) fn model(control: &Control, config: &Config) -> Vec<Group> {
                 .example(tr!("Tutoie-moi. Le chalet est à Tremblant.")),
             ],
         ),
+        Group::new(
+            tr!("Modèle principal"),
+            service(control, &config.llm, |config| &mut config.llm, Slot::Main),
+        )
+        .about(tr!("Tout autre service, sur ton réseau ou en ligne."))
+        .advanced(),
+        Group::new(tr!("Modèle de repli"), fallback)
+            .about(tr!("Prend le relais si le modèle principal est en panne."))
+            .advanced(),
+        Group::new(tr!("Modèle pour les images"), images)
+            .about(tr!(
+                "Décrit les photos à un modèle qui ne les lit pas. Il n’a pas besoin de savoir appeler des outils."
+            ))
+            .advanced(),
     ]
 }
 
@@ -444,7 +536,7 @@ fn speech(speech: &Speech, slot: fn(&mut Config) -> &mut Speech, spoken: bool) -
     rows
 }
 
-/// Serveurs de la voix, sous « Avancé ».
+/// Serveurs de la voix, montrés sous « Avancé ».
 pub(super) fn servers(config: &Config) -> Vec<Group> {
     let wake = vec![
         Row::text(
@@ -471,21 +563,17 @@ pub(super) fn servers(config: &Config) -> Vec<Group> {
     ];
     let about = tr!("Il sert quand aucun modèle de l’appareil n’est choisi.");
     vec![
-        Group::new(tr!("Serveur du mot de réveil"), wake)
-            .about(about)
-            .advanced(),
+        Group::new(tr!("Serveur du mot de réveil"), wake).about(about),
         Group::new(
             tr!("Serveur de transcription"),
             speech(&config.stt, |config| &mut config.stt, false),
         )
-        .about(about)
-        .advanced(),
+        .about(about),
         Group::new(
             tr!("Serveur de voix"),
             speech(&config.tts, |config| &mut config.tts, true),
         )
-        .about(about)
-        .advanced(),
+        .about(about),
     ]
 }
 
@@ -520,5 +608,24 @@ mod tests {
             assert!(page.contains(&model), "{}", preset.model);
             assert!(page.contains(preset.url), "{}", preset.url);
         }
+        for (id, name) in CHOICES {
+            assert!(page.contains(&format!("[{id:?}, {name:?}]")), "{id}");
+        }
+    }
+
+    #[test]
+    fn relier_openrouter_garde_le_modele_choisi() {
+        let mut llm = fresh(OLLAMA);
+        link_model(&mut llm, Secret::new("une"));
+        assert_eq!(
+            (provider(&llm), llm.model.as_str()),
+            (OPENROUTER, CHOICES[0].0)
+        );
+        CHOICES[3].0.clone_into(&mut llm.model);
+        link_model(&mut llm, Secret::new("deux"));
+        assert_eq!(
+            (llm.model.as_str(), llm.api_key.reveal()),
+            (CHOICES[3].0, "deux")
+        );
     }
 }

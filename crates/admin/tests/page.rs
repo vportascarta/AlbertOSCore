@@ -265,9 +265,9 @@ impl Backend for Fake {
         Ok(format!("{base}/{}", asking.need))
     }
 
-    async fn finish_account(&self, _: &str, code: &str, owner: &str) -> Result<(), Error> {
+    async fn finish_account(&self, _: &str, code: &str, owner: &str) -> Result<bool, Error> {
         if code == "bon" && *self.3.lock().unwrap() == owner {
-            return Ok(());
+            return Ok(false);
         }
         Err(Error::tool("connexion inconnue"))
     }
@@ -415,6 +415,7 @@ async fn un_telephone_ouvre_le_compte_demande_et_lui_seul() {
         connect: Some(Connect {
             service: "Microsoft".to_owned(),
             asking,
+            ..Connect::default()
         }),
         ..Task::default()
     });

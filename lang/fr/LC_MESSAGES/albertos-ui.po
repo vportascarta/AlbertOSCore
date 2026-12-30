@@ -262,6 +262,9 @@ msgstr "Connecté"
 msgid "Connexion"
 msgstr "Connexion"
 
+msgid "Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo."
+msgstr "Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo."
+
 msgid "Continuer"
 msgstr "Continuer"
 
@@ -288,6 +291,9 @@ msgstr "Dans 10 min"
 
 msgid "Dans Réglages > Pages et widgets, choisis cette page pour les widgets à montrer ici."
 msgstr "Dans Réglages > Pages et widgets, choisis cette page pour les widgets à montrer ici."
+
+msgid "Dans cet appareil"
+msgstr "Dans cet appareil"
 
 msgid "De"
 msgstr "De"
@@ -469,6 +475,9 @@ msgstr "Il manque « {} » sur cet ordinateur pour lire de la musique et des vid
 msgid "Il reste à me régler"
 msgstr "Il reste à me régler"
 
+msgid "Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."
+msgstr "Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."
+
 msgid "Indique plus bas où trouver les versions, ou branche une clé USB qui en contient une."
 msgstr "Indique plus bas où trouver les versions, ou branche une clé USB qui en contient une."
 
@@ -610,6 +619,9 @@ msgstr "Mot de réveil"
 msgid "Mot de réveil coupé"
 msgstr "Mot de réveil coupé"
 
+msgid "Mot de réveil, écoute et parole réglés à part ; serveurs"
+msgstr "Mot de réveil, écoute et parole réglés à part ; serveurs"
+
 msgid "Mouvement"
 msgstr "Mouvement"
 
@@ -706,8 +718,8 @@ msgstr "Pages"
 msgid "Par exemple LUNE42"
 msgstr "Par exemple LUNE42"
 
-msgid "Par le serveur réglé plus bas, sous « Avancé »"
-msgstr "Par le serveur réglé plus bas, sous « Avancé »"
+msgid "Par le serveur réglé plus bas"
+msgstr "Par le serveur réglé plus bas"
 
 msgid "Par module"
 msgstr "Par module"
@@ -859,6 +871,9 @@ msgstr "Résume, et dis-moi si je dois agir"
 msgid "Saisir avec un téléphone : {}"
 msgstr "Saisir avec un téléphone : {}"
 
+msgid "Sans voix"
+msgstr "Sans voix"
+
 msgid "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 msgstr "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
 
@@ -909,6 +924,9 @@ msgstr "Supprimer « {} » de l’appareil ? C’est définitif."
 
 msgid "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
 msgstr "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
+
+msgid "Sur un serveur"
+msgstr "Sur un serveur"
 
 msgid "Taille"
 msgstr "Taille"
@@ -979,6 +997,9 @@ msgstr "Tu m’entends ?"
 msgid "Tu t’es entendu ? Tout est prêt."
 msgstr "Tu t’es entendu ? Tout est prêt."
 
+msgid "Tu écris, il répond à l’écran."
+msgstr "Tu écris, il répond à l’écran."
+
 msgid "Téléchargement de la version {}"
 msgstr "Téléchargement de la version {}"
 
@@ -996,6 +1017,9 @@ msgstr "Un modèle choisi ici tourne dans l’appareil : ta voix n’en sort pas
 
 msgid "Un mot, un jour ou une date"
 msgstr "Un mot, un jour ou une date"
+
+msgid "Un ordinateur de la maison, ou un service en ligne."
+msgstr "Un ordinateur de la maison, ou un service en ligne."
 
 msgid "Un problème est survenu"
 msgstr "Un problème est survenu"

@@ -91,6 +91,9 @@ msgstr "Aggiungi una credenziale"
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Aggiunte a quelle di AlbertOS a ogni richiesta."
 
+msgid "Albert s’en sert dès maintenant."
+msgstr ""
+
 msgid "AlbertOS ne répond pas : il est arrêté, ou hors du réseau. La page se reconnectera toute seule."
 msgstr "AlbertOS non risponde: è fermo o fuori dalla rete. La pagina si ricollegherà da sola."
 
@@ -354,6 +357,9 @@ msgstr "Cambia il PIN"
 msgid "Chaque jour, entre deux heures"
 msgstr "Ogni giorno, tra due orari"
 
+msgid "Chaque partie est réglée sous « Avancé »."
+msgstr ""
+
 msgid "Charge"
 msgstr "Carico"
 
@@ -432,6 +438,9 @@ msgstr "Account collegato"
 msgid "Comptes Microsoft"
 msgstr "Account Microsoft"
 
+msgid "Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo."
+msgstr ""
+
 msgid "Consignes"
 msgstr "Istruzioni"
 
@@ -482,6 +491,12 @@ msgstr "Colori"
 
 msgid "Créer le profil"
 msgstr "Crea il profilo"
+
+msgid "Créer un compte"
+msgstr ""
+
+msgid "Créer un compte {service}"
+msgstr ""
 
 msgid "Cœur {n}"
 msgstr "Core {n}"
@@ -564,6 +579,9 @@ msgstr "Cartella dove sono pubblicate le versioni. La firma di ciascuna viene ve
 msgid "Dossier partagé"
 msgstr "Cartella condivisa"
 
+msgid "Du moins cher au plus cher. Chaque demande est payée à OpenRouter."
+msgstr ""
+
 msgid "Durée permise à une tâche, en minutes"
 msgstr "Durata consentita a un’attività, in minuti"
 
@@ -624,11 +642,17 @@ msgstr "Avrà le sue pagine, i suoi promemoria, le sue conversazioni e i suoi ac
 msgid "Elle baisse seule quand Albert écoute ou parle."
 msgstr "Si abbassa da sola quando Albert ascolta o parla."
 
+msgid "Elle comprend tes demandes et choisit les outils."
+msgstr ""
+
 msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
 msgstr "Arrivano prima e possono funzionare male. Per tornare alle versioni stabili, il dispositivo attende la prossima più recente."
 
 msgid "Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."
 msgstr "Si aggiungono, si nominano e si ordinano sullo schermo, in Pagine e widget."
+
+msgid "En ce moment"
+msgstr ""
 
 msgid "En ce moment : {list}."
 msgstr "In questo momento: {list}."
@@ -659,6 +683,9 @@ msgstr "In errore"
 
 msgid "En échec : {names}"
 msgstr "In errore: {names}"
+
+msgid "Enregistre d’abord tes changements."
+msgstr ""
 
 msgid "Enregistre si c’est bien ça, sinon corrige."
 msgstr "Salva se è giusto, altrimenti correggi."
@@ -771,9 +798,6 @@ msgstr "Credenziale sostituita."
 msgid "Identifiant supprimé."
 msgstr "Credenziale eliminata."
 
-msgid "Il comprend tes demandes et choisit les outils."
-msgstr "Capisce le tue richieste e sceglie gli strumenti."
-
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Deve saper chiamare strumenti ed essere già scaricato in Ollama."
 
@@ -822,6 +846,9 @@ msgstr "Servirà verso"
 msgid "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
 msgstr "La userà senza mai vedere la password, e solo verso questi indirizzi."
 
+msgid "Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."
+msgstr ""
+
 msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
 msgstr "Servono solo a lui, e nemmeno lui le vede."
 
@@ -851,6 +878,9 @@ msgstr "Installato"
 
 msgid "Installé avant les profils, il est resté ouvert à tous."
 msgstr "Installato prima dei profili, è rimasto aperto a tutti."
+
+msgid "Intelligence d’Albert"
+msgstr ""
 
 msgid "Interrompue"
 msgstr "Interrotta"
@@ -1302,6 +1332,9 @@ msgstr "Apri i profili"
 msgid "Ouvrir ses réglages"
 msgstr "Apri le sue impostazioni"
 
+msgid "Où elle se fait"
+msgstr ""
+
 msgid "Où est la maison"
 msgstr "Dov’è la casa"
 
@@ -1536,8 +1569,14 @@ msgstr "Rimuovere «{name}»?"
 msgid "Revenir aux identifiants"
 msgstr "Torna alle credenziali"
 
+msgid "Revenir aux réglages"
+msgstr ""
+
 msgid "Reviens plus tard, ou installe un fichier .wasm."
 msgstr "Torna più tardi, o installa un file .wasm."
+
+msgid "Rien de choisi"
+msgstr ""
 
 msgid "Rien de gardé pour l’instant."
 msgstr "Niente conservato per ora."
@@ -1577,6 +1616,9 @@ msgstr "Configura"
 
 msgid "Régler l’heure automatiquement"
 msgstr "Imposta l’ora automaticamente"
+
+msgid "Réglée à part"
+msgstr ""
 
 msgid "Réinitialiser"
 msgstr "Ripristina"
@@ -1631,6 +1673,12 @@ msgstr "Senza un profilo aperto, Albert usa solo i moduli permessi a tutti. Ognu
 
 msgid "Sans profil ouvert, retenir pour la maison"
 msgstr "Senza un profilo aperto, memorizzare per la casa"
+
+msgid "Sans voix"
+msgstr ""
+
+msgid "Se connecter"
+msgstr ""
 
 msgid "Se connecter chez {service}"
 msgstr "Accedi a {service}"
@@ -1713,6 +1761,9 @@ msgstr "Sulla tua rete"
 msgid "Sur un Mac ou sous Linux"
 msgstr "Su Mac o Linux"
 
+msgid "Sur un serveur"
+msgstr ""
+
 msgid "Synthèse et lecture"
 msgstr "Sintesi e lettura"
 
@@ -1773,6 +1824,9 @@ msgstr "Tema"
 msgid "Tokens"
 msgstr "Token"
 
+msgid "Ton compte est relié."
+msgstr ""
+
 msgid "Ton propre mot de réveil"
 msgstr "La tua parola di attivazione"
 
@@ -1781,6 +1835,9 @@ msgstr "Sempre, fino a un silenzio"
 
 msgid "Tous"
 msgstr "Tutti"
+
+msgid "Tout autre service, sur ton réseau ou en ligne."
+msgstr ""
 
 msgid "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 msgstr "Tutto ciò che i moduli inviano e ricevono, e i messaggi di AlbertOS. Il dispositivo conserva gli ultimi 20.000 scambi, anche dopo un riavvio. I token sono nascosti, ma può apparire lo stato della tua casa: rileggi prima di condividere."
@@ -1842,6 +1899,9 @@ msgstr "Hai rifiutato, o l’ha fatto il servizio."
 msgid "Tu en as choisi l’heure toi-même."
 msgstr "Ne hai scelto tu l’orario."
 
+msgid "Tu écris, il répond à l’écran."
+msgstr ""
+
 msgid "Tuile"
 msgstr "Riquadro"
 
@@ -1896,6 +1956,9 @@ msgstr "Un modulo scaricato attende il tuo consenso prima di avviarsi."
 msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 msgstr "Un computer di casa fa il lavoro. Nulla esce da casa tua."
 
+msgid "Un ordinateur de la maison, ou un service en ligne."
+msgstr ""
+
 msgid "Un pour chacun"
 msgstr "Uno per ciascuno"
 
@@ -1904,6 +1967,9 @@ msgstr "Un server di account, in casa o su Internet."
 
 msgid "Un service sur Internet, souvent payant."
 msgstr "Un servizio su Internet, spesso a pagamento."
+
+msgid "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Chaque demande est payée à OpenRouter."
+msgstr ""
 
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "Un widget con quelle in corso, poi le prossime."
@@ -1976,6 +2042,9 @@ msgstr "Vedi la conversazione"
 
 msgid "Voir les conversations"
 msgstr "Vedi le conversazioni"
+
+msgid "Voir mon crédit"
+msgstr ""
 
 msgid "Voix"
 msgstr "Voce"

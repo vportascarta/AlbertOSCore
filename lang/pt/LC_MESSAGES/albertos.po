@@ -264,6 +264,9 @@ msgstr "Autorizar: {title}"
 msgid "Autoriser ce module"
 msgstr "Autorizar este módulo"
 
+msgid "Autre service"
+msgstr ""
+
 msgid "Autre service : adresse"
 msgstr "Outro serviço: endereço"
 
@@ -711,6 +714,9 @@ msgstr "Pasta onde as versões são publicadas. A assinatura de cada uma é veri
 msgid "Dossier partagé"
 msgstr "Pasta compartilhada"
 
+msgid "Du moins cher au plus cher. Chaque demande est payée à OpenRouter."
+msgstr ""
+
 msgid "Durée"
 msgstr "Duração"
 
@@ -759,11 +765,17 @@ msgstr "Apagar os dados dele"
 msgid "Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."
 msgstr "Ela terá suas próprias páginas, lembretes, conversas e contas, protegidos pelo PIN dela."
 
+msgid "Elle comprend tes demandes et choisit les outils."
+msgstr ""
+
 msgid "Emplacement"
 msgstr "Slot"
 
 msgid "En attente"
 msgstr "Aguardando"
+
+msgid "En ce moment"
+msgstr ""
 
 msgid "En ce moment : {list}."
 msgstr "No momento: {list}."
@@ -909,9 +921,6 @@ msgstr "Host: {host} ({why})"
 msgid "Identifiants"
 msgstr "Credenciais"
 
-msgid "Il comprend tes demandes et choisit les outils."
-msgstr "Ele entende seus pedidos e escolhe as ferramentas."
-
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Ele deve saber chamar ferramentas e já estar baixado no Ollama."
 
@@ -1022,6 +1031,9 @@ msgstr "Instalado antes dos perfis, continuou aberto a todos."
 
 msgid "Installés"
 msgstr "Instalados"
+
+msgid "Intelligence d’Albert"
+msgstr ""
 
 msgid "Interrompue"
 msgstr "Interrompida"
@@ -1920,6 +1932,9 @@ msgstr "Remover {name}? Não é possível desfazer."
 msgid "Retirer « {name} » ?"
 msgstr "Remover “{name}”?"
 
+msgid "Rien de choisi"
+msgstr ""
+
 msgid "Rien de gardé pour l’instant."
 msgstr "Nada guardado por enquanto."
 
@@ -2208,6 +2223,9 @@ msgstr "Toque no que quer abrir"
 msgid "Touche le bouton à l’écran pour confirmer."
 msgstr "Toque no botão na tela para confirmar."
 
+msgid "Tout autre service, sur ton réseau ou en ligne."
+msgstr ""
+
 msgid "Tout effacer"
 msgstr "Apagar tudo"
 
@@ -2330,6 +2348,9 @@ msgstr "Um para cada pessoa"
 
 msgid "Un réglage contient un caractère interdit"
 msgstr "Uma configuração contém um caractere proibido"
+
+msgid "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Tu peux le créer au passage."
+msgstr ""
 
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "Um widget com as que estão em andamento e depois as próximas."

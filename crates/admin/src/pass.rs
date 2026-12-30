@@ -42,6 +42,8 @@ pub struct Task {
 pub struct Connect {
     /// Nom du service, montré sur le bouton.
     pub service: String,
+    /// Page où créer ce compte ; vide s'il n'y a rien à proposer.
+    pub sign_up: String,
     /// Ce que la connexion doit donner ; le téléphone n'a pas à le choisir.
     #[serde(skip)]
     pub asking: Asking,

@@ -832,11 +832,11 @@ async fn finish(
     for (owner, by_phone) in [(phone, true), (session, false)] {
         let Some(owner) = owner else { continue };
         match admin.backend.finish_account(state, code, owner).await {
-            Ok(()) => {
+            Ok(model) => {
                 if by_phone {
                     passes.complete(owner);
                 }
-                return Json(json!({ "phone": by_phone })).into_response();
+                return Json(json!({ "phone": by_phone, "model": model })).into_response();
             }
             Err(error) => last = Some(error),
         }

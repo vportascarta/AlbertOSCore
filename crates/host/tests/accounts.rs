@@ -304,7 +304,7 @@ fn asking(wanting: &Wanting, credential: &str) -> Asking {
         module: wanting.module.clone(),
         need: wanting.need.name.clone(),
         credential: credential.to_owned(),
-        person: String::new(),
+        ..Asking::default()
     }
 }
 

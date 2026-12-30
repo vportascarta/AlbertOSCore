@@ -27,6 +27,8 @@ use serde_json::Value;
 use tokio::time::Instant;
 use url::{Host, Url};
 
+use crate::openrouter::Opened;
+
 /// Nom de Microsoft dans ce que demande un module.
 const MICROSOFT: &str = "microsoft";
 /// `common` accepte un compte personnel comme un compte de travail.
@@ -47,8 +49,8 @@ const IDENTITY: [&str; 4] = ["openid", "profile", "email", "offline_access"];
 const TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_ANSWER: usize = 1024 * 1024;
 /// Temps donné pour se connecter chez le service.
-const OPEN: Duration = Duration::from_mins(10);
-const MAX_OPEN: usize = 8;
+pub(crate) const OPEN: Duration = Duration::from_mins(10);
+pub(crate) const MAX_OPEN: usize = 8;
 /// Un jeton est renouvelé avant sa fin : la requête qui le porte doit avoir le temps d'arriver.
 const MARGIN: Duration = Duration::from_mins(1);
 /// Durée d'un jeton dont le service ne dit rien.
@@ -73,6 +75,8 @@ pub struct Asking {
     pub need: String,
     /// Compte déjà gardé, à reconnecter ou à élargir.
     pub credential: String,
+    /// Vrai pour relier `OpenRouter` au modèle de langage ; le reste est alors vide.
+    pub model: bool,
     /// À qui sera le compte ; vide pour la maison. Jamais lu d'une demande.
     #[serde(skip)]
     pub person: String,
@@ -158,11 +162,13 @@ struct Settings {
 /// Prévient qu'un compte est à reconnecter.
 type Lost = Box<dyn Fn(&Credential) + Send + Sync>;
 
-struct Inner {
+pub(crate) struct Inner {
     vault: Vault,
-    http: Client,
+    pub(crate) http: Client,
     settings: Mutex<Settings>,
     pending: Mutex<Vec<Pending>>,
+    /// Connexions à `OpenRouter`.
+    pub(crate) models: Mutex<Vec<Opened>>,
     /// Jetons d'accès, par compte et par droits.
     passes: Mutex<BTreeMap<(String, Vec<String>), Pass>>,
     /// Un renouvellement à la fois : beaucoup de services n'acceptent chaque jeton qu'une fois.
@@ -173,7 +179,7 @@ struct Inner {
 /// Comptes en ligne. Les clones désignent les mêmes.
 #[derive(Clone)]
 pub struct Accounts {
-    inner: Arc<Inner>,
+    pub(crate) inner: Arc<Inner>,
 }
 
 impl fmt::Debug for Accounts {
@@ -182,11 +188,11 @@ impl fmt::Debug for Accounts {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn random() -> Result<String, Error> {
+pub(crate) fn random() -> Result<String, Error> {
     let mut bytes = [0; 32];
     getrandom::fill(&mut bytes)
         .map_err(|error| Error::tool(tr!("aléa indisponible")).with_source(error.to_string()))?;
@@ -208,7 +214,7 @@ fn is_house(url: &Url) -> bool {
 }
 
 /// Adresse d'un service : chiffrée, sauf si elle reste dans la maison.
-fn place(text: &str) -> Result<Url, Error> {
+pub(crate) fn place(text: &str) -> Result<Url, Error> {
     let wrong = || {
         Error::config(tr!(
             "adresse de service refusée : {address}",
@@ -224,12 +230,12 @@ fn place(text: &str) -> Result<Url, Error> {
     }
 }
 
-fn silent(error: reqwest::Error) -> Error {
+pub(crate) fn silent(error: reqwest::Error) -> Error {
     Error::tool(tr!("Le service du compte ne répond pas")).with_source(error.without_url())
 }
 
 /// Lit une réponse JSON, avec son statut.
-async fn read(response: reqwest::Response) -> Result<(u16, Value), Error> {
+pub(crate) async fn read(response: reqwest::Response) -> Result<(u16, Value), Error> {
     let status = response.status().as_u16();
     let mut response = response;
     let mut body = Vec::new();
@@ -306,6 +312,7 @@ impl Accounts {
                 http,
                 settings: Mutex::default(),
                 pending: Mutex::default(),
+                models: Mutex::default(),
                 passes: Mutex::default(),
                 turn: tokio::sync::Mutex::default(),
                 lost: OnceLock::new(),
@@ -373,6 +380,15 @@ impl Accounts {
                 .all(|host| MICROSOFT_HOSTS.contains(&host.as_str()))
     }
 
+    /// Page du site où un service public renvoie le navigateur.
+    pub(crate) fn landing(&self) -> Result<String, Error> {
+        let site = lock(&self.inner.settings).site.clone();
+        let site = Url::parse(&site).and_then(|site| site.join(RETURN));
+        let missing =
+            |error| Error::config(tr!("aucune adresse de site réglée")).with_source(error);
+        Ok(site.map_err(missing)?.to_string())
+    }
+
     async fn discover(&self, service: &Service) -> Result<Metadata, Error> {
         let address = format!("{}/.well-known/openid-configuration", service.issuer);
         let sent = self.inner.http.get(place(&address)?).send().await;
@@ -417,11 +433,7 @@ impl Accounts {
         let landing = if is_house(&place(&service.issuer)?) {
             format!("{base}{LANDING}")
         } else {
-            let site = lock(&self.inner.settings).site.clone();
-            let site = Url::parse(&site).and_then(|site| site.join(RETURN));
-            let missing =
-                |error| Error::config(tr!("aucune adresse de site réglée")).with_source(error);
-            site.map_err(missing)?.to_string()
+            self.landing()?
         };
         let (verifier, nonce) = (Secret::new(random()?), random()?);
         // La page du site y lit où renvoyer ; le reste est à deviner.

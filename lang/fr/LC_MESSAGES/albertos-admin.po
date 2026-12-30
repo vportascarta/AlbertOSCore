@@ -91,6 +91,9 @@ msgstr "Ajouter un identifiant"
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Ajoutées à celles d’AlbertOS à chaque demande."
 
+msgid "Albert s’en sert dès maintenant."
+msgstr "Albert s’en sert dès maintenant."
+
 msgid "AlbertOS ne répond pas : il est arrêté, ou hors du réseau. La page se reconnectera toute seule."
 msgstr "AlbertOS ne répond pas : il est arrêté, ou hors du réseau. La page se reconnectera toute seule."
 
@@ -354,6 +357,9 @@ msgstr "Changer le NIP"
 msgid "Chaque jour, entre deux heures"
 msgstr "Chaque jour, entre deux heures"
 
+msgid "Chaque partie est réglée sous « Avancé »."
+msgstr "Chaque partie est réglée sous « Avancé »."
+
 msgid "Charge"
 msgstr "Charge"
 
@@ -432,6 +438,9 @@ msgstr "Compte relié"
 msgid "Comptes Microsoft"
 msgstr "Comptes Microsoft"
 
+msgid "Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo."
+msgstr "Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo."
+
 msgid "Consignes"
 msgstr "Consignes"
 
@@ -482,6 +491,12 @@ msgstr "Couleurs"
 
 msgid "Créer le profil"
 msgstr "Créer le profil"
+
+msgid "Créer un compte"
+msgstr "Créer un compte"
+
+msgid "Créer un compte {service}"
+msgstr "Créer un compte {service}"
 
 msgid "Cœur {n}"
 msgstr "Cœur {n}"
@@ -564,6 +579,9 @@ msgstr "Dossier où les versions sont publiées. La signature de chaque version 
 msgid "Dossier partagé"
 msgstr "Dossier partagé"
 
+msgid "Du moins cher au plus cher. Chaque demande est payée à OpenRouter."
+msgstr "Du moins cher au plus cher. Chaque demande est payée à OpenRouter."
+
 msgid "Durée permise à une tâche, en minutes"
 msgstr "Durée permise à une tâche, en minutes"
 
@@ -624,11 +642,17 @@ msgstr "Elle aura ses pages, ses rappels, ses conversations et ses comptes, prot
 msgid "Elle baisse seule quand Albert écoute ou parle."
 msgstr "Elle baisse seule quand Albert écoute ou parle."
 
+msgid "Elle comprend tes demandes et choisit les outils."
+msgstr "Elle comprend tes demandes et choisit les outils."
+
 msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
 msgstr "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
 
 msgid "Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."
 msgstr "Elles s’ajoutent, se nomment et se rangent sur l’écran, page Pages et widgets."
+
+msgid "En ce moment"
+msgstr "En ce moment"
 
 msgid "En ce moment : {list}."
 msgstr "En ce moment : {list}."
@@ -659,6 +683,9 @@ msgstr "En échec"
 
 msgid "En échec : {names}"
 msgstr "En échec : {names}"
+
+msgid "Enregistre d’abord tes changements."
+msgstr "Enregistre d’abord tes changements."
 
 msgid "Enregistre si c’est bien ça, sinon corrige."
 msgstr "Enregistre si c’est bien ça, sinon corrige."
@@ -771,9 +798,6 @@ msgstr "Identifiant remplacé."
 msgid "Identifiant supprimé."
 msgstr "Identifiant supprimé."
 
-msgid "Il comprend tes demandes et choisit les outils."
-msgstr "Il comprend tes demandes et choisit les outils."
-
 msgid "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 msgstr "Il doit savoir appeler des outils et être déjà téléchargé dans Ollama."
 
@@ -822,6 +846,9 @@ msgstr "Il servira vers"
 msgid "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
 msgstr "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
 
+msgid "Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."
+msgstr "Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."
+
 msgid "Ils ne servent qu’à lui, et il ne les voit pas non plus."
 msgstr "Ils ne servent qu’à lui, et il ne les voit pas non plus."
 
@@ -851,6 +878,9 @@ msgstr "Installé"
 
 msgid "Installé avant les profils, il est resté ouvert à tous."
 msgstr "Installé avant les profils, il est resté ouvert à tous."
+
+msgid "Intelligence d’Albert"
+msgstr "Intelligence d’Albert"
 
 msgid "Interrompue"
 msgstr "Interrompue"
@@ -1302,6 +1332,9 @@ msgstr "Ouvrir les profils"
 msgid "Ouvrir ses réglages"
 msgstr "Ouvrir ses réglages"
 
+msgid "Où elle se fait"
+msgstr "Où elle se fait"
+
 msgid "Où est la maison"
 msgstr "Où est la maison"
 
@@ -1536,8 +1569,14 @@ msgstr "Retirer « {name} » ?"
 msgid "Revenir aux identifiants"
 msgstr "Revenir aux identifiants"
 
+msgid "Revenir aux réglages"
+msgstr "Revenir aux réglages"
+
 msgid "Reviens plus tard, ou installe un fichier .wasm."
 msgstr "Reviens plus tard, ou installe un fichier .wasm."
+
+msgid "Rien de choisi"
+msgstr "Rien de choisi"
 
 msgid "Rien de gardé pour l’instant."
 msgstr "Rien de gardé pour l’instant."
@@ -1577,6 +1616,9 @@ msgstr "Régler"
 
 msgid "Régler l’heure automatiquement"
 msgstr "Régler l’heure automatiquement"
+
+msgid "Réglée à part"
+msgstr "Réglée à part"
 
 msgid "Réinitialiser"
 msgstr "Réinitialiser"
@@ -1631,6 +1673,12 @@ msgstr "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Ch
 
 msgid "Sans profil ouvert, retenir pour la maison"
 msgstr "Sans profil ouvert, retenir pour la maison"
+
+msgid "Sans voix"
+msgstr "Sans voix"
+
+msgid "Se connecter"
+msgstr "Se connecter"
 
 msgid "Se connecter chez {service}"
 msgstr "Se connecter chez {service}"
@@ -1713,6 +1761,9 @@ msgstr "Sur ton réseau"
 msgid "Sur un Mac ou sous Linux"
 msgstr "Sur un Mac ou sous Linux"
 
+msgid "Sur un serveur"
+msgstr "Sur un serveur"
+
 msgid "Synthèse et lecture"
 msgstr "Synthèse et lecture"
 
@@ -1773,6 +1824,9 @@ msgstr "Thème"
 msgid "Tokens"
 msgstr "Tokens"
 
+msgid "Ton compte est relié."
+msgstr "Ton compte est relié."
+
 msgid "Ton propre mot de réveil"
 msgstr "Ton propre mot de réveil"
 
@@ -1781,6 +1835,9 @@ msgstr "Toujours, jusqu’à un silence"
 
 msgid "Tous"
 msgstr "Tous"
+
+msgid "Tout autre service, sur ton réseau ou en ligne."
+msgstr "Tout autre service, sur ton réseau ou en ligne."
 
 msgid "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 msgstr "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
@@ -1842,6 +1899,9 @@ msgstr "Tu as refusé, ou le service l’a fait."
 msgid "Tu en as choisi l’heure toi-même."
 msgstr "Tu en as choisi l’heure toi-même."
 
+msgid "Tu écris, il répond à l’écran."
+msgstr "Tu écris, il répond à l’écran."
+
 msgid "Tuile"
 msgstr "Tuile"
 
@@ -1896,6 +1956,9 @@ msgstr "Un module téléchargé attend ton accord avant de démarrer."
 msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 msgstr "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 
+msgid "Un ordinateur de la maison, ou un service en ligne."
+msgstr "Un ordinateur de la maison, ou un service en ligne."
+
 msgid "Un pour chacun"
 msgstr "Un pour chacun"
 
@@ -1904,6 +1967,9 @@ msgstr "Un serveur de comptes, à la maison ou sur Internet."
 
 msgid "Un service sur Internet, souvent payant."
 msgstr "Un service sur Internet, souvent payant."
+
+msgid "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Chaque demande est payée à OpenRouter."
+msgstr "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Chaque demande est payée à OpenRouter."
 
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "Un widget avec celles en cours, puis les prochaines."
@@ -1976,6 +2042,9 @@ msgstr "Voir la conversation"
 
 msgid "Voir les conversations"
 msgstr "Voir les conversations"
+
+msgid "Voir mon crédit"
+msgstr "Voir mon crédit"
 
 msgid "Voix"
 msgstr "Voix"

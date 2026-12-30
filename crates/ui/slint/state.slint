@@ -312,6 +312,11 @@ export global State {
     in property <int> sound-notice-volume: 100;
     in property <int> sound-music-volume: 100;
 
+    // Où se fait la voix : 0 dans l'appareil, 1 sur un serveur, 2 nulle part, -1 un mélange.
+    in property <int> voice-place: 2;
+    // Installation des modèles choisis ; `voice-progress` est négatif s'il n'y en a pas.
+    in property <string> voice-status;
+    in property <float> voice-progress: -1;
     in property <[LocalModel]> local-speech;
     in property <[LocalModel]> local-voices;
     in property <[LocalModel]> local-words;
@@ -520,6 +525,8 @@ export global Logic {
     callback remove-local(id: string);
     // Revient au serveur pour l'usage 0 (écoute), 1 (voix) ou 2 (mot de réveil).
     callback drop-local(kind: int);
+    // Règle toute la voix d'un coup, avec les valeurs de `voice-place`.
+    callback place-voice(place: int);
     callback try-voice();
     // Cesse d'écouter le mot de réveil, ou recommence.
     callback pause-wake(paused: bool);
