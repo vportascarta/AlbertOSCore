@@ -207,7 +207,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
         .danger(""),
     );
     let mut groups = vec![
-        Group::new(tr!("{source} demande un identifiant", source), about).about(tr!(
+        Group::new(tr!("{source} demande un compte", source), about).about(tr!(
             "Il s’en servira sans jamais voir le mot de passe, et seulement vers ces adresses."
         )),
     ];
@@ -273,7 +273,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
     };
     rows.push(Row::button("", tr!("Enregistrer et utiliser"), send.clone()).main());
     rows.push(by_phone(kind, &title, about, true, send));
-    groups.push(Group::new(tr!("Ajouter un identifiant"), rows));
+    groups.push(Group::new(tr!("Ajouter un compte"), rows));
     groups
 }
 
@@ -304,7 +304,7 @@ fn detail(control: &Control, known: &Credential, names: &dyn Fn(&str) -> String)
     let id = known.id.clone();
     rows.push(
         Row::button(
-            tr!("Supprimer cet identifiant"),
+            tr!("Supprimer ce compte"),
             tr!("Supprimer"),
             move |context| {
                 let result = context.control.remove_credential(&id);
@@ -315,7 +315,7 @@ fn detail(control: &Control, known: &Credential, names: &dyn Fn(&str) -> String)
             },
         )
         .danger(tr!(
-            "Supprimer cet identifiant ? Les applications qui s’en servent n’y auront plus accès."
+            "Supprimer ce compte ? Les applications qui s’en servent n’y auront plus accès."
         ))
         .guarded(&known.id),
     );

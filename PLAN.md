@@ -75,7 +75,7 @@ Sur tout le projet, tel que publié dans la 0.16.0.
 - **L'installer, c'est s'en servir :** pour la personne qui l'installe, sans interrupteur de plus à trouver.
 - **« Qui s'en sert » en une phrase :** toute la maison, certaines personnes, ou chacun le sien ; le détail est derrière.
 - **Les mêmes mots** à l'écran, dans l'administration et dans le guide.
-- **« Fermer le profil : jamais ».** Aujourd'hui, il se ferme après 1 à 30 minutes sans geste. L'écran avertit que toute personne devant lui verra alors tes pages, tes rappels et tes conversations. L'administration et les actions sensibles demandent toujours le NIP. À trancher : le profil se rouvre-t-il seul après un redémarrage ?
+- **« Fermer le profil : jamais ».** Aujourd'hui, il se ferme après 1 à 30 minutes sans geste. L'écran avertit que toute personne devant lui verra alors tes pages, tes rappels et tes conversations. L'administration et les actions sensibles demandent toujours le NIP. Décidé le 30 décembre 2026 : un redémarrage ramène toujours à « Maison ».
 
 **Pour une personne qui n'est pas technique,** demandé le 30 décembre 2026. Proposé, à approuver sur l'aperçu :
 
@@ -98,6 +98,7 @@ Sur tout le projet, tel que publié dans la 0.16.0.
 **Voix prête pour chaque langue,** demandé le 30 décembre 2026 :
 
 - **Un bouton « Dans l'appareil »** installe et choisit l'écoute (Fluid Speech Pro, 800 Mo, commun aux cinq langues), la voix de la langue (Siwis, Alba, Davefx, Paola, Faber, 63 Mo) et le réveil « Hey Jarvis ». Changer de langue change déjà la voix.
+- **Vérifié le 30 décembre 2026 :** dans les cinq langues, la voix proposée parle et l'écoute la comprend sans faute, sur une phrase chacune (`chaque_langue`, dans `crates/local/tests/moteurs.rs`).
 - **À mesurer avant de les garder :** ces voix sont les premières de la liste, pas les meilleures prouvées. Pour chaque langue, faire écouter deux ou trois voix sur les mêmes phrases, avec nombres, heures et noms propres ; mesurer les erreurs de l'écoute et le délai sur le mini PC. Tu choisis à l'oreille.
 - **Une machine trop faible** se voit offrir le serveur, au lieu d'une voix lente.
 
@@ -115,7 +116,7 @@ Sur tout le projet, tel que publié dans la 0.16.0.
 - **Un mot de passe pour l'administration, à la place du NIP.** Aujourd'hui, le même NIP ouvre le profil à l'écran et l'administration dans un navigateur, d'où les 6 chiffres exigés d'un administrateur. Décidé : un administrateur entre dans le navigateur avec un vrai mot de passe, et son NIP à l'écran revient à 4 chiffres comme pour tous. À trancher : ce que demandent les réglages de l'appareil à l'écran, et comment entre un membre. Un administrateur d'avant garde son NIP jusqu'à ce qu'il choisisse un mot de passe.
 - **Le NIP ne montre que les points tapés.** L'écran en dessine 4 vides d'avance (`profile.slint`), même quand il en faut 6 : on croit avoir fini. Les points paraissent un à un, et le nombre demandé est écrit au-dessus.
 
-**Fini quand :** une personne qui n'a jamais vu AlbertOS installe Agenda et y met son calendrier sans aide, à l'écran comme dans l'administration ; un profil laissé ouvert l'est encore le lendemain.
+**Fini quand :** une personne qui n'a jamais vu AlbertOS installe Agenda et y met son calendrier sans aide, à l'écran comme dans l'administration ; un profil laissé ouvert l'est encore le lendemain, sauf si l'appareil a redémarré.
 
 ## 3. Recherche par adresse IP
 

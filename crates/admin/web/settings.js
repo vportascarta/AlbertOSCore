@@ -278,8 +278,11 @@ const linkModel = async (event) => {
 function simpleModel(draw) {
   const { llm } = draft, name = provider(llm), linked = name === "openrouter" && Boolean(saved.llm.api_key?.set);
   const known = CHOICES.some(([id]) => id === llm.model);
+  // Sur l'appareil, l'adresse de départ ne mène nulle part : rien n'est encore choisi.
+  const untouched = os && llm.url === "http://localhost:11434/v1" && llm.model === "qwen3:8b";
+  const ready = Boolean(llm.model) && !untouched && (isHome(llm.url) || linked || Boolean(llm.api_key || saved.llm.api_key?.set));
   return group(t("Intelligence d’Albert"), t("Elle comprend tes demandes et choisit les outils."),
-    line(t("En ce moment"), linked ? null : llm.model, h("span", { class: `state ${llm.model ? "success" : "warning"}` }, llm.model ? PROVIDERS[name].name : t("Rien de choisi"))),
+    line(t("En ce moment"), linked || !ready ? null : llm.model, h("span", { class: `state ${ready ? "success" : "warning"}` }, ready ? PROVIDERS[name].name : t("Rien de choisi"))),
     linked && choice(t("Modèle"), llm.model, known ? CHOICES : [...CHOICES, [llm.model, llm.model]], (id) => { set(["llm", "model"], id); draw(); }, { hint: t("Du moins cher au plus cher. Chaque demande est payée à OpenRouter.") }),
     linked ? line("OpenRouter", t("Ton compte est relié."), h("wa-button", { size: "s", appearance: "outlined", href: "https://openrouter.ai/settings/credits", target: "_blank", rel: "noopener noreferrer" }, t("Voir mon crédit")), h("wa-button", { size: "s", appearance: "outlined", onclick: linkModel }, t("Reconnecter")))
       : line("OpenRouter", t("Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Chaque demande est payée à OpenRouter."), h("wa-button", { size: "s", appearance: "plain", href: "https://openrouter.ai/sign-up", target: "_blank", rel: "noopener noreferrer" }, t("Créer un compte")), h("wa-button", { size: "s", variant: "brand", onclick: linkModel }, t("Se connecter"))),
@@ -838,7 +841,7 @@ function wishes(manifest, entry) {
     (settings.some(({ kind }) => kind === "url") || lists.some(({ fields }) => fields.some(({ kind }) => kind === "url"))) && wish("globe", t("à joindre l’adresse que tu saisiras")),
     keeps(manifest) && wish("cubes", t("à garder des données sur l’appareil, {storage} Mo au plus", { storage: entry.storage })),
     ...["location", "credentials", "background"].map((name) => [wishOf(manifest, name), known.find((one) => one.name === name)]).filter(([asked]) => asked)
-      .map(([{ why, optional }, { title }]) => { const notes = [why?.toLowerCase(), optional && t("facultatif")].filter(Boolean).join(", "); return wish("lock", notes ? `${title.toLowerCase()} (${notes})` : title.toLowerCase()); }),
+      .map(([{ why, optional, level }, { title: usual }]) => { const title = level === "exact" ? t("Adresse exacte de la maison") : level === "city" ? t("Ville de la maison") : usual; const notes = [why?.toLowerCase(), optional && t("facultatif")].filter(Boolean).join(", "); return wish("lock", notes ? `${title.toLowerCase()} (${notes})` : title.toLowerCase()); }),
     channels.length > 0 && wish("comments", t("à t’envoyer des notifications : {names}", { names: channels.map((item) => item.title || item.name).join(", ") })),
     wish("wrench", tools.length ? tn(tools.length, "à offrir {n} outil à l’assistant : {names}", "à offrir {n} outils à l’assistant : {names}", { names: tools.map((item) => item.title || item.name).join(", ") }) : t("aucun outil")),
   ].filter(Boolean));

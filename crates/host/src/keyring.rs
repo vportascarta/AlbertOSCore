@@ -319,7 +319,7 @@ impl Needs {
             topic: String::new(),
             id: id.clone(),
             title: tr!(
-                "{source} demande un identifiant : {service}",
+                "{source} demande un compte : {service}",
                 source,
                 service = need.service
             ),

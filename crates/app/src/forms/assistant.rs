@@ -12,6 +12,8 @@ use albertos_i18n::tr;
 use super::credentials::connect;
 use super::{Group, Row, Tone, rank};
 use crate::control::Control;
+use crate::home::is_unset;
+use crate::system;
 
 /// Fournisseur proposé, avec ses réglages de départ.
 struct Provider {
@@ -347,7 +349,8 @@ fn simple(llm: &Llm) -> Group {
         "" => tr!("Autre service"),
         name => name,
     };
-    let ready = !llm.model.is_empty();
+    let os = system::mode() == albertos_admin::device::Mode::Os;
+    let ready = !is_unset(llm, os);
     let state = if ready { name } else { tr!("Rien de choisi") };
     let tone = if ready { Tone::Good } else { Tone::Warning };
     let mut rows = vec![Row::state(tr!("En ce moment"), state, tone)];

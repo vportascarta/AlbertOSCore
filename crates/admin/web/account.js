@@ -6,7 +6,7 @@ const box = document.querySelector("#task");
 
 function end(title, text, back, model) {
   box.replaceChildren(h("h1", { class: "wa-heading-l" }, title), h("p", {}, text),
-    back && h("wa-button", { href: model ? "/#/modele" : "/#/identifiants", variant: "brand" }, model ? t("Revenir aux réglages") : t("Revenir aux identifiants")));
+    back && h("wa-button", { href: model ? "/#/modele" : "/#/identifiants", variant: "brand" }, model ? t("Revenir aux réglages") : t("Revenir aux comptes")));
 }
 
 async function finish() {

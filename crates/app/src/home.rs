@@ -37,7 +37,7 @@ fn name(status: &Status) -> String {
 }
 
 /// Vrai si `llm` attend encore qu'on le choisisse, ou sa clé.
-fn is_unset(llm: &Llm, os: bool) -> bool {
+pub(crate) fn is_unset(llm: &Llm, os: bool) -> bool {
     let online = llm.url.starts_with("https://") || llm.url.is_empty();
     // Sur un ordinateur, l'adresse de départ est souvent la bonne.
     os && *llm == Llm::default()

@@ -202,7 +202,6 @@ impl Control {
         });
         set_language(Language::from_code(&config.language));
         let people = open_people(folder, &events);
-        people.resume(config.profiles.leave_after == 0);
         // Avec des profils, chacun entre avec son NIP.
         if config.admin.code.is_empty() && people.is_empty() {
             config.admin.code = albertos_admin::new_code();

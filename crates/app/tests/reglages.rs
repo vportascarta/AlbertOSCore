@@ -657,7 +657,7 @@ fn demandes(bench: &Bench, id: &str, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
     assert_eq!(bench.control.wanting().len(), 0);
     bench.act("léa", "", 1);
     bench.draw("identifiants-un");
-    bench.act("Supprimer cet identifiant", "", 1);
+    bench.act("Supprimer ce compte", "", 1);
     assert_eq!(bench.control.credentials().len(), 0);
 }
 

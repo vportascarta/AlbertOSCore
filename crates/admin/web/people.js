@@ -48,7 +48,7 @@ export function people(root, { argument }) {
         person ? detail(person, true, person.id === id) : creation(false)));
       return;
     }
-    root.replaceChildren(...home(all));
+    root.replaceChildren(...home(all).filter(Boolean));
   };
   /** Fait un changement, puis montre ce qu'il laisse à voir. */
   const act = (make, done, away) => async (event) => {
@@ -120,7 +120,7 @@ export function people(root, { argument }) {
       line(t("Une personne de plus"), t("Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."), h("wa-button", { size: "s", appearance: "outlined", href: "#/profils/nouveau" }, t("Ajouter")))),
     group(t("Écran"), t("Sans profil ouvert, Albert ne se sert que des applications permises à tous. Chacune se règle sur sa page."),
       field(["profiles", "leave_after"], t("Fermer le profil"), { tag: "wa-select", hint: t("Sans geste ni parole pendant ce temps, l’écran revient à la maison."), options: MINUTES.map((count) => [String(count), count ? tn(count, "Après {n} minute", "Après {n} minutes") : t("Jamais")]) }, { read: String, write: Number }),
-      caution("eye", t("« Jamais » : ton profil reste ouvert, même après un redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."))),
+      caution("eye", t("« Jamais » : ton profil reste ouvert jusqu’au prochain redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."))),
     group(t("Code de secours"), t("Il remplace le NIP ou le mot de passe d’un administrateur qui l’a oublié."),
       line(t("Le remplacer"), t("L’ancien code ne vaudra plus rien."), h("wa-button", { size: "s", appearance: "outlined", onclick: (event) => { if (confirm(t("L’ancien code ne vaudra plus rien."))) act(() => ({ change: "rescue" }), t("Nouveau code prêt."))(event); } }, t("Nouveau code")))),
   ];

@@ -377,7 +377,7 @@ fn shared(config: &Config) -> Group {
     ];
     if after == 0 {
         rows.push(Row::note(
-            tr!("Ton profil reste ouvert, même après un redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."),
+            tr!("Ton profil reste ouvert jusqu’au prochain redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."),
             Tone::Warning,
         ));
     }

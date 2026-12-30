@@ -16,8 +16,8 @@ msgstr "Turn sound on"
 msgid "Administration"
 msgstr "Administration"
 
-msgid "Afficher ce module"
-msgstr "Show this module"
+msgid "Afficher cette application"
+msgstr "Show this application"
 
 msgid "Afficher et sonner"
 msgstr "Show and play a sound"
@@ -58,6 +58,9 @@ msgstr "Device"
 msgid "Appareils"
 msgstr "Devices"
 
+msgid "Applications"
+msgstr "Applications"
+
 msgid "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."
 msgstr "After 5 minutes without a touch. A touch, your voice or a timer wakes it."
 
@@ -85,20 +88,11 @@ msgstr "Pair with “{}”?"
 msgid "Associé"
 msgstr "Paired"
 
-msgid "Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste."
-msgstr "At least 6 letters or digits. It protects the administration page, where everything else is set up."
-
 msgid "Aucun : le bouton seulement"
 msgstr "None: the button only"
 
 msgid "Aucun : l’assistant reste à l’écrit"
 msgstr "None: the assistant stays in writing"
-
-msgid "Aucun module installé"
-msgstr "No module installed"
-
-msgid "Aucun module n’affiche de widget pour l’instant. Autorise un module dans Modules."
-msgstr "No module shows a widget yet. Allow a module in Modules."
 
 msgid "Aucun réglage ne correspond."
 msgstr "No setting matches."
@@ -112,6 +106,12 @@ msgstr "No widgets to show"
 msgid "Aucune : les réponses restent écrites"
 msgstr "None: answers stay written"
 
+msgid "Aucune application installée"
+msgstr "No application installed"
+
+msgid "Aucune application n’affiche de widget pour l’instant."
+msgstr "No application shows a widget yet."
+
 msgid "Aucune conversation ne contient « {} »"
 msgstr "No conversation contains “{}”"
 
@@ -121,17 +121,14 @@ msgstr "No conversations yet"
 msgid "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
 msgstr "No notifications. Ask Albert for a timer, a reminder or a regular check."
 
-msgid "Aucune source pour l’instant. Installe un module de radio dans l’administration, ou dépose des fichiers dans le dossier partagé."
-msgstr "No source yet. Install a radio module in the admin page, or drop files into the shared folder."
+msgid "Aucune source pour l’instant. Installe Radios depuis le magasin, ou dépose des fichiers dans le dossier partagé."
+msgstr "No source yet. Install Radios from the store, or put files in the shared folder."
 
 msgid "Augmenter : {}"
 msgstr "Increase: {}"
 
 msgid "Automatique"
 msgstr "Automatic"
-
-msgid "Autorise un module, ou choisis des widgets, dans Réglages."
-msgstr "Allow a module, or choose widgets, in Settings."
 
 msgid "Autre sortie pour la musique"
 msgstr "Separate output for music"
@@ -154,6 +151,9 @@ msgstr "Hello, I’m Albert."
 msgid "Ce que l’assistant doit en faire"
 msgstr "What the assistant should do with it"
 
+msgid "Ce que tu as laissé pour plus tard t’attend dans Réglages, à l’accueil."
+msgstr "What you left for later is waiting for you in Settings, on the home screen."
+
 msgid "Cet appareil garde sa version bêta jusqu’à la prochaine version stable plus récente : il ne recule jamais."
 msgstr "This device keeps its beta version until the next newer stable version: it never goes back."
 
@@ -165,9 +165,6 @@ msgstr "This device has no Bluetooth, or its service is not responding."
 
 msgid "Cet appareil n’a pas de Wi-Fi que l’on puisse régler ici."
 msgstr "This device has no Wi-Fi that can be set up here."
-
-msgid "Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."
-msgstr "This device has no Wi-Fi, and no network cable is plugged in or responding. Plug in an Ethernet cable connected to your router: the next step will appear by itself."
 
 msgid "Cet appareil n’affiche pas de code. Accepte seulement si c’est le tien."
 msgstr "This device does not show a code. Accept only if it is yours."
@@ -187,8 +184,14 @@ msgstr "Everyone signs in with their name and PIN, and sees only what is theirs.
 msgid "Changer"
 msgstr "Change"
 
+msgid "Chaque application m’apprend quelque chose. Tu peux en ajouter à tout moment."
+msgstr "Each application teaches me something. You can add more at any time."
+
 msgid "Chaque jour, entre deux heures"
 msgstr "Every day, between two times"
+
+msgid "Chercher"
+msgstr "Search"
 
 msgid "Chercher dans l’historique"
 msgstr "Search history"
@@ -217,17 +220,14 @@ msgstr "Choose someone else"
 msgid "Choisir un Wi-Fi"
 msgstr "Choose a Wi-Fi network"
 
-msgid "Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."
-msgstr "Choose the speaker and the microphone, then test them. Without them, you can still write to me."
+msgid "Choisis ma voix, puis vérifie qu’on s’entend."
+msgstr "Choose my voice, then check that we can hear each other."
 
-msgid "Choisis ta langue. Tu pourras la changer dans Réglages."
-msgstr "Choose your language. You can change it later in Settings."
+msgid "Choisis mon intelligence"
+msgstr "Choose my intelligence"
 
-msgid "Choisis ton réseau"
-msgstr "Choose your network"
-
-msgid "Choisis un code d’administration"
-msgstr "Choose an administration code"
+msgid "Choisis ta langue. Tout se change plus tard, dans Réglages."
+msgstr "Choose your language. You can change everything later, in Settings."
 
 msgid "Code QR de l’administration"
 msgstr "QR code for the admin page"
@@ -244,14 +244,11 @@ msgstr "Recovery code"
 msgid "Code d’accès"
 msgstr "Access code"
 
-msgid "Code d’administration"
-msgstr "Administration code"
-
 msgid "Commencer"
 msgstr "Get started"
 
-msgid "Comment appeler cet appareil ?"
-msgstr "What should this device be called?"
+msgid "Commencé"
+msgstr "Started"
 
 msgid "Comprendre la parole"
 msgstr "Understanding speech"
@@ -263,13 +260,10 @@ msgid "Connexion"
 msgstr "Connection"
 
 msgid "Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo."
-msgstr ""
+msgstr "Recommended. Nothing leaves this device, even without Internet. It downloads about 900 MB once."
 
 msgid "Continuer"
 msgstr "Continue"
-
-msgid "Continuer sans réseau"
-msgstr "Continue without a network"
 
 msgid "Conversation"
 msgstr "Conversation"
@@ -286,6 +280,9 @@ msgstr "Mute"
 msgid "Créer le premier profil"
 msgstr "Create the first profile"
 
+msgid "C’est elle qui comprend tes demandes et y répond."
+msgstr "It is what understands your requests and answers them."
+
 msgid "Dans 10 min"
 msgstr "In 10 min"
 
@@ -293,7 +290,7 @@ msgid "Dans Réglages > Pages et widgets, choisis cette page pour les widgets à
 msgstr "In Settings > Pages and widgets, choose this page for the widgets to show here."
 
 msgid "Dans cet appareil"
-msgstr ""
+msgstr "On this device"
 
 msgid "De"
 msgstr "From"
@@ -357,9 +354,6 @@ msgstr "Delete “{}”"
 
 msgid "Elles arrivent plus tôt et peuvent mal marcher. L’appareil revient seul à la version précédente si l’une d’elles ne démarre pas."
 msgstr "They arrive earlier and may not work well. The device goes back to the previous version by itself if one of them does not start."
-
-msgid "En attente du réseau"
-msgstr "Waiting for the network"
 
 msgid "En cours"
 msgstr "Now playing"
@@ -463,6 +457,9 @@ msgstr "Hour"
 msgid "Historique"
 msgstr "History"
 
+msgid "Huit secondes de ce qui joue, réduites à une empreinte, partiront vers Shazam. Jamais le micro."
+msgstr "Eight seconds of what is playing, reduced to a fingerprint, will be sent to Shazam. Never the microphone."
+
 msgid "Icône de {}"
 msgstr "Icon of {}"
 
@@ -472,11 +469,8 @@ msgstr "It will play its music on this device."
 msgid "Il manque « {} » sur cet ordinateur pour lire de la musique et des vidéos. Le guide dit comment l’installer."
 msgstr "“{}” is missing on this computer to play music and videos. The guide explains how to install it."
 
-msgid "Il reste à me régler"
-msgstr "I still need setting up"
-
 msgid "Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles."
-msgstr ""
+msgstr "It hears you, answers out loud, and wakes up when you call it."
 
 msgid "Indique plus bas où trouver les versions, ou branche une clé USB qui en contient une."
 msgstr "Say below where to find versions, or plug in a USB drive that contains one."
@@ -484,11 +478,20 @@ msgstr "Say below where to find versions, or plug in a USB drive that contains o
 msgid "Installation de la version {}"
 msgstr "Installing version {}"
 
+msgid "Installe une application, ou choisis des widgets, dans Réglages."
+msgstr "Install an application, or choose widgets, in Settings."
+
 msgid "Installer"
 msgstr "Install"
 
 msgid "Installer la nuit"
 msgstr "Install at night"
+
+msgid "Intelligence"
+msgstr "Intelligence"
+
+msgid "Internet ne répond pas"
+msgstr "The Internet is not responding"
 
 msgid "Jamais"
 msgstr "Never"
@@ -510,6 +513,9 @@ msgstr "Attach a file"
 
 msgid "Jour"
 msgstr "Day"
+
+msgid "J’écoute ce qui joue…"
+msgstr "I’m listening to what’s playing…"
 
 msgid "La date et l’heure sont celles de l’ordinateur."
 msgstr "The date and time come from the computer."
@@ -562,8 +568,11 @@ msgstr "Screen brightness"
 msgid "L’appareil demande l’heure exacte sur Internet."
 msgstr "The device gets the exact time from the Internet."
 
-msgid "L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages."
-msgstr "The device isn’t connected to any network: the page will only open once a cable is plugged in, or Wi-Fi is set up in Settings."
+msgid "L’appareil est relié au réseau."
+msgstr "The device is connected to the network."
+
+msgid "L’appareil est relié par câble."
+msgstr "The device is connected by cable."
 
 msgid "L’appareil revient en moins d’une minute."
 msgstr "The device is back in under a minute."
@@ -573,6 +582,9 @@ msgstr "History is turned off in settings"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Now, until I turn it off"
+
+msgid "Maison"
+msgstr "Home"
 
 msgid "Majuscule"
 msgstr "Shift"
@@ -620,7 +632,7 @@ msgid "Mot de réveil coupé"
 msgstr "Wake word off"
 
 msgid "Mot de réveil, écoute et parole réglés à part ; serveurs"
-msgstr ""
+msgstr "Wake word, listening and speech set separately; servers"
 
 msgid "Mouvement"
 msgstr "Motion"
@@ -658,8 +670,11 @@ msgstr "Notifications"
 msgid "Notifications à lire : {}"
 msgstr "Notifications to read: {}"
 
-msgid "Ou branche un câble Ethernet : la suite s’affichera toute seule."
-msgstr "Or plug in an Ethernet cable: the next step will appear by itself."
+msgid "On peut commencer"
+msgstr "Ready to start"
+
+msgid "On se parle ?"
+msgstr "Shall we talk?"
 
 msgid "Oublier {}"
 msgstr "Forget {}"
@@ -669,9 +684,6 @@ msgstr "Open"
 
 msgid "Ouverture"
 msgstr "Opening"
-
-msgid "Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
-msgstr "Open this address on this computer, or scan the code with a phone on the same network, then choose the language model, the voice and your modules."
 
 msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
 msgstr "Opens the microphone without touching the screen. Your own word is added from the admin page."
@@ -691,8 +703,8 @@ msgstr "Open notifications"
 msgid "Ouvrir un profil"
 msgstr "Open a profile"
 
-msgid "Ouvrir un profil pour voir plus"
-msgstr "Open a profile to see more"
+msgid "Où est la maison ?"
+msgstr "Where is home?"
 
 msgid "Page"
 msgstr "Page"
@@ -715,14 +727,14 @@ msgstr "Page {}"
 msgid "Pages"
 msgstr "Pages"
 
-msgid "Par exemple LUNE42"
-msgstr "For example LUNE42"
+msgid "Par application"
+msgstr "Per application"
+
+msgid "Par le Wi-Fi, ou avec un câble branché à ton routeur."
+msgstr "Over Wi-Fi, or with a cable plugged into your router."
 
 msgid "Par le serveur réglé plus bas"
-msgstr ""
-
-msgid "Par module"
-msgstr "By module"
+msgstr "Through the server set below"
 
 msgid "Parle pendant quatre secondes, la barre doit bouger."
 msgstr "Speak for four seconds; the bar should move."
@@ -745,11 +757,20 @@ msgstr "Full screen"
 msgid "Plus petit, l’écran montre plus de colonnes de widgets. Chaque nombre de colonnes garde sa disposition."
 msgstr "When smaller, the screen shows more columns of widgets. Each number of columns keeps its own layout."
 
+msgid "Plus tard"
+msgstr "Later"
+
 msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
 msgstr "To play a phone's music here, or this device's music on a speaker."
 
+msgid "Pour la météo et les trajets. L’adresse reste dans l’appareil."
+msgstr "For the weather and trips. The address stays on the device."
+
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "To turn it back on, press its button."
+
+msgid "Pour me régler depuis un téléphone ou un ordinateur"
+msgstr "To set me up from a phone or a computer"
 
 msgid "Problème"
 msgstr "Problem"
@@ -771,6 +792,12 @@ msgstr "Ready"
 
 msgid "Quand elles arrivent"
 msgstr "When they arrive"
+
+msgid "Que veux-tu que je sache faire ?"
+msgstr "What would you like me to be able to do?"
+
+msgid "Qui es-tu ?"
+msgstr "Who are you?"
 
 msgid "Qui est là ?"
 msgstr "Who is there?"
@@ -814,6 +841,9 @@ msgstr "Restart now"
 msgid "Refuser"
 msgstr "Decline"
 
+msgid "Relie-moi au réseau"
+msgstr "Connect me to the network"
+
 msgid "Relier"
 msgstr "Connect"
 
@@ -822,9 +852,6 @@ msgstr "Read conversations again"
 
 msgid "Relié"
 msgstr "Connected"
-
-msgid "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
-msgstr "Returns the device to its factory state. The system version stays the same."
 
 msgid "Remonter à {}"
 msgstr "Go up to {}"
@@ -859,11 +886,8 @@ msgstr "Settings"
 msgid "Régler automatiquement"
 msgstr "Set automatically"
 
-msgid "Réinitialisation"
-msgstr "Reset"
-
-msgid "Réinitialiser l’appareil"
-msgstr "Reset the device"
+msgid "Réseau"
+msgstr "Network"
 
 msgid "Résume, et dis-moi si je dois agir"
 msgstr "Summarize, and tell me if I need to act"
@@ -872,10 +896,7 @@ msgid "Saisir avec un téléphone : {}"
 msgstr "Enter with a phone: {}"
 
 msgid "Sans voix"
-msgstr ""
-
-msgid "Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules."
-msgstr "Scan this code with a phone on the same network, then choose the language model, the voice and your modules."
+msgstr "No voice"
 
 msgid "Se connecter"
 msgstr "Connect"
@@ -892,11 +913,11 @@ msgstr "Microphone sensitivity"
 msgid "Service en ligne utilisé"
 msgstr "Online service in use"
 
+msgid "Shazam ne connaît pas ce morceau. Réessaie à un autre moment du morceau."
+msgstr "Shazam does not know this track. Try again at another point in the track."
+
 msgid "Si l’assistant pose une question"
 msgstr "If the assistant asks a question"
-
-msgid "Si tu en as plusieurs, donne à chacun son nom, comme « Cuisine ». Tu pourras le changer dans Réglages."
-msgstr "If you have several, give each its own name, like “Kitchen”. You can change it later in Settings."
 
 msgid "Son adresse sur le réseau : {}"
 msgstr "Its address on the network: {}"
@@ -926,7 +947,7 @@ msgid "Supprimer « {} » et tout ce qu’il contient ? C’est définitif."
 msgstr "Delete “{}” and everything in it? This is permanent."
 
 msgid "Sur un serveur"
-msgstr ""
+msgstr "On a server"
 
 msgid "Taille"
 msgstr "Size"
@@ -946,17 +967,20 @@ msgstr "Done"
 msgid "Titre, artiste ou station"
 msgstr "Title, artist or station"
 
+msgid "Toi"
+msgstr "You"
+
+msgid "Ton profil garde tes rappels, tes rendez-vous et tes conversations pour toi."
+msgstr "Your profile keeps your reminders, appointments and conversations to yourself."
+
 msgid "Toujours, jusqu’à un silence"
 msgstr "Always, until there is silence"
 
 msgid "Tout effacer"
 msgstr "Delete everything"
 
-msgid "Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
-msgstr "Delete everything? Settings, conversations, tokens, added modules, files in the shared folder, Wi-Fi networks and SSH keys will be lost. Nothing can bring them back."
-
-msgid "Tout effacer et redémarrer"
-msgstr "Delete everything and restart"
+msgid "Tout est prêt"
+msgstr "Everything is ready"
 
 msgid "Tout est à jour"
 msgstr "Everything is up to date"
@@ -985,20 +1009,20 @@ msgstr "Every minute"
 msgid "Transforme ta parole en texte."
 msgstr "Turns your speech into text."
 
+msgid "Trouver le titre de ce qui joue"
+msgstr "Find the title of what is playing"
+
 msgid "Tu devrais entendre un son."
 msgstr "You should hear a sound."
 
 msgid "Tu en as choisi l’heure toi-même."
 msgstr "You chose their time yourself."
 
-msgid "Tu m’entends ?"
-msgstr "Can you hear me?"
-
 msgid "Tu t’es entendu ? Tout est prêt."
 msgstr "Did you hear yourself? All set."
 
 msgid "Tu écris, il répond à l’écran."
-msgstr ""
+msgstr "You type, it answers on the screen."
 
 msgid "Téléchargement de la version {}"
 msgstr "Downloading version {}"
@@ -1009,9 +1033,6 @@ msgstr "Another device already has this name: this one answers to {}. Choose ano
 msgid "Un minuteur s’entend toujours, même si les notifications sont à zéro."
 msgstr "A timer can always be heard, even if notifications are at zero."
 
-msgid "Un module ajoute des outils à l’assistant et des widgets à l’écran."
-msgstr "A module adds tools to the assistant and widgets to the screen."
-
 msgid "Un modèle choisi ici tourne dans l’appareil : ta voix n’en sort pas, même sans Internet. Il reste en mémoire pour répondre vite. Compte 1 Go de mémoire pour les trois."
 msgstr "A model chosen here runs on the device: your voice never leaves it, and it works without Internet. It stays in memory to answer quickly. Allow 1 GB of memory for all three."
 
@@ -1019,7 +1040,7 @@ msgid "Un mot, un jour ou une date"
 msgstr "A word, a day or a date"
 
 msgid "Un ordinateur de la maison, ou un service en ligne."
-msgstr ""
+msgstr "A computer at home, or an online service."
 
 msgid "Un problème est survenu"
 msgstr "Something went wrong"
@@ -1029,6 +1050,9 @@ msgstr "A phone"
 
 msgid "Un widget non affiché reste disponible dans les conversations."
 msgstr "A widget that is not shown stays available in conversations."
+
+msgid "Une application apprend de nouvelles choses à Albert, et ajoute des widgets à l’écran."
+msgstr "An application teaches Albert new things, and adds widgets to the screen."
 
 msgid "Une demi-heure plus tard"
 msgstr "Half an hour later"
@@ -1080,6 +1104,9 @@ msgstr "Show more"
 
 msgid "Voir les notifications"
 msgstr "See notifications"
+
+msgid "Voix"
+msgstr "Voice"
 
 msgid "Voix d’Albert"
 msgstr "Albert’s voice"
@@ -1134,6 +1161,9 @@ msgstr "Listen for the wake word again"
 msgid "Écouter le mot de réveil"
 msgstr "Listen for the wake word"
 
+msgid "Écouté"
+msgstr "Played"
+
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Screen off. Touch to wake it"
 
@@ -1148,6 +1178,9 @@ msgstr "Type the recovery code written down when the first profile was created. 
 
 msgid "Équilibre"
 msgstr "Balance"
+
+msgid "Étape {} sur {}"
+msgstr "Step {} of {}"
 
 msgid "Éteindre"
 msgstr "Shut down"

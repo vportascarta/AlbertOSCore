@@ -15,6 +15,8 @@ global Tour {
     // L'ordinateur a déjà son réseau.
     out property <[Stage]> stages: State.os ? [root.language, root.network, root.person, root.home, root.model, root.voice, root.apps]
         : [root.language, root.person, root.home, root.model, root.voice, root.apps];
+    // Les étapes passées avec « Plus tard » : elles ne se montrent pas comme faites.
+    in-out property <[bool]> skipped: [false, false, false, false, false, false, false];
     property <Stage> language: { step: WelcomeStep.language, section: Section.language, name: @tr("Langue"), title: @tr("Bonjour, je suis Albert."), about: @tr("Choisis ta langue. Tout se change plus tard, dans Réglages."), glyph: LucideIcons.globe() };
     property <Stage> network: { step: WelcomeStep.network, section: Section.network, name: @tr("Réseau"), title: @tr("Relie-moi au réseau"), about: @tr("Par le Wi-Fi, ou avec un câble branché à ton routeur."), glyph: LucideIcons.wifi() };
     property <Stage> person: { step: WelcomeStep.person, section: Section.profiles, name: @tr("Toi"), title: @tr("Qui es-tu ?"), about: @tr("Ton profil garde tes rappels, tes rendez-vous et tes conversations pour toi."), glyph: LucideIcons.user-round() };
@@ -61,8 +63,8 @@ component StageLine inherits Rectangle {
             alignment: center;
             KitIcon {
                 control-size: ControlSize.comfortable;
-                glyph: root.index < root.now ? LucideIcons.check() : root.stage.glyph;
-                ink: root.index <= root.now ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
+                glyph: root.index < root.now && !Tour.skipped[root.index] ? LucideIcons.check() : root.stage.glyph;
+                ink: root.index == root.now || (root.index < root.now && !Tour.skipped[root.index]) ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
             }
         }
         Text {
@@ -162,7 +164,10 @@ component StagePage inherits VerticalLayout {
             control-size: ControlSize.comfortable;
             intent: State.welcome-done || root.index == 0 ? ButtonIntent.primary : ButtonIntent.secondary;
             text: State.welcome-done || root.index == 0 ? @tr("Continuer") : @tr("Plus tard");
-            activated => { Tour.open(root.index + 1); }
+            activated => {
+                Tour.skipped[root.index] = !State.welcome-done && root.index != 0;
+                Tour.open(root.index + 1);
+            }
         }
     }
 }

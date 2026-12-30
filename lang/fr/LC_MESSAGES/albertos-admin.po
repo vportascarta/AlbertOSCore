@@ -13,11 +13,14 @@ msgstr ", {minutes} min au plus"
 msgid "0 : la moitié du disque libre au moment de l’ouverture."
 msgstr "0 : la moitié du disque libre au moment de l’ouverture."
 
-msgid "4 chiffres au moins. Pour un administrateur, 6."
-msgstr "4 chiffres au moins. Pour un administrateur, 6."
+msgid "10 caractères au moins."
+msgstr "10 caractères au moins."
 
-msgid "6 chiffres au moins pour un administrateur."
-msgstr "6 chiffres au moins pour un administrateur."
+msgid "10 caractères au moins. Il ouvre cette page dans un navigateur ; le NIP n’y sert plus."
+msgstr "10 caractères au moins. Il ouvre cette page dans un navigateur ; le NIP n’y sert plus."
+
+msgid "275, rue Notre-Dame Est, Montréal"
+msgstr "275, rue Notre-Dame Est, Montréal"
 
 msgid "API"
 msgstr "API"
@@ -25,8 +28,8 @@ msgstr "API"
 msgid "API audio compatible OpenAI"
 msgstr "API audio compatible OpenAI"
 
-msgid "API {name} : installe une nouvelle version de ce module."
-msgstr "API {name} : installe une nouvelle version de ce module."
+msgid "API {name} : installe une nouvelle version de cette application."
+msgstr "API {name} : installe une nouvelle version de cette application."
 
 msgid "API {name} : mets d’abord AlbertOS à jour."
 msgstr "API {name} : mets d’abord AlbertOS à jour."
@@ -55,6 +58,12 @@ msgstr "Administrateur"
 msgid "Adresse"
 msgstr "Adresse"
 
+msgid "Adresse IP de l’appareil"
+msgstr "Adresse IP de l’appareil"
+
+msgid "Adresse complète"
+msgstr "Adresse complète"
+
 msgid "Adresse de courriel ou nom d’utilisateur."
 msgstr "Adresse de courriel ou nom d’utilisateur."
 
@@ -64,11 +73,17 @@ msgstr "Adresse des versions"
 msgid "Adresse d’openWakeWord"
 msgstr "Adresse d’openWakeWord"
 
+msgid "Adresse exacte de la maison"
+msgstr "Adresse exacte de la maison"
+
+msgid "Adresse ou ville"
+msgstr "Adresse ou ville"
+
 msgid "Adresses permises"
 msgstr "Adresses permises"
 
-msgid "Afficher ce module"
-msgstr "Afficher ce module"
+msgid "Afficher cette application"
+msgstr "Afficher cette application"
 
 msgid "Afficher et sonner"
 msgstr "Afficher et sonner"
@@ -82,11 +97,11 @@ msgstr "Affichés et lus à l’heure dite."
 msgid "Ajouter"
 msgstr "Ajouter"
 
+msgid "Ajouter un compte"
+msgstr "Ajouter un compte"
+
 msgid "Ajouter un fichier .onnx"
 msgstr "Ajouter un fichier .onnx"
-
-msgid "Ajouter un identifiant"
-msgstr "Ajouter un identifiant"
 
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Ajoutées à celles d’AlbertOS à chaque demande."
@@ -117,6 +132,18 @@ msgstr "Annuler"
 
 msgid "Annuler les modifications"
 msgstr "Annuler les modifications"
+
+msgid "Application installée."
+msgstr "Application installée."
+
+msgid "Application installée. Autorise-la pour la démarrer."
+msgstr "Application installée. Autorise-la pour la démarrer."
+
+msgid "Application mise à jour, avec ses réglages. Accepte cette version pour la démarrer."
+msgstr "Application mise à jour, avec ses réglages. Accepte cette version pour la démarrer."
+
+msgid "Application retirée."
+msgstr "Application retirée."
 
 msgid "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."
 msgstr "Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."
@@ -156,23 +183,14 @@ msgstr "Au moins 8 signes. Le compte s’appelle « media »."
 msgid "Aucun"
 msgstr "Aucun"
 
-msgid "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
-msgstr "Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."
+msgid "Aucun appareil ne s’annonce. S’il est sur un autre réseau de la maison, écris son adresse IP."
+msgstr "Aucun appareil ne s’annonce. S’il est sur un autre réseau de la maison, écris son adresse IP."
 
-msgid "Aucun identifiant gardé"
-msgstr "Aucun identifiant gardé"
+msgid "Aucun compte gardé"
+msgstr "Aucun compte gardé"
 
 msgid "Aucun message."
 msgstr "Aucun message."
-
-msgid "Aucun module"
-msgstr "Aucun module"
-
-msgid "Aucun module ne correspond."
-msgstr "Aucun module ne correspond."
-
-msgid "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
-msgstr "Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."
 
 msgid "Aucun modèle n’est proposé pour l’instant."
 msgstr "Aucun modèle n’est proposé pour l’instant."
@@ -195,6 +213,15 @@ msgstr "Aucun échange ne correspond"
 msgid "Aucune"
 msgstr "Aucune"
 
+msgid "Aucune application"
+msgstr "Aucune application"
+
+msgid "Aucune application ne correspond."
+msgstr "Aucune application ne correspond."
+
+msgid "Aucune application n’affiche de widget pour l’instant."
+msgstr "Aucune application n’affiche de widget pour l’instant."
+
 msgid "Aucune conversation"
 msgstr "Aucune conversation"
 
@@ -216,17 +243,14 @@ msgstr "Aucune permission"
 msgid "Aucune recherche depuis le démarrage."
 msgstr "Aucune recherche depuis le démarrage."
 
-msgid "Aucune ville de ce nom."
-msgstr "Aucune ville de ce nom."
-
 msgid "Auteurs et licence"
 msgstr "Auteurs et licence"
 
 msgid "Automatique"
 msgstr "Automatique"
 
-msgid "Autoriser ce module"
-msgstr "Autoriser ce module"
+msgid "Autoriser"
+msgstr "Autoriser"
 
 msgid "Autre service compatible OpenAI"
 msgstr "Autre service compatible OpenAI"
@@ -245,6 +269,9 @@ msgstr "Autres hôtes permis"
 
 msgid "Avancé"
 msgstr "Avancé"
+
+msgid "Avec l’adresse complète, un trajet part de chez toi ; une ville suffit pour la météo. Ce que tu écris part vers OpenStreetMap, seulement quand tu cherches."
+msgstr "Avec l’adresse complète, un trajet part de chez toi ; une ville suffit pour la météo. Ce que tu écris part vers OpenStreetMap, seulement quand tu cherches."
 
 msgid "Avertissement"
 msgstr "Avertissement"
@@ -279,27 +306,6 @@ msgstr "Catégorie"
 msgid "Ce code ne sert plus"
 msgstr "Ce code ne sert plus"
 
-msgid "Ce module demande"
-msgstr "Ce module demande"
-
-msgid "Ce module ne demande aucune adresse fixe."
-msgstr "Ce module ne demande aucune adresse fixe."
-
-msgid "Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet, sans chiffrement : le réseau peut le lire ou le changer."
-msgstr "Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet, sans chiffrement : le réseau peut le lire ou le changer."
-
-msgid "Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet."
-msgstr "Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet."
-
-msgid "Ce module pourra joindre tous les services de {host}."
-msgstr "Ce module pourra joindre tous les services de {host}."
-
-msgid "Ce module pourra jouer un média de n’importe quel site d’Internet, et glisser quelques données dans son adresse."
-msgstr "Ce module pourra jouer un média de n’importe quel site d’Internet, et glisser quelques données dans son adresse."
-
-msgid "Ce module pourra jouer un média non chiffré de n’importe quel site d’Internet : le réseau peut le lire ou le changer."
-msgstr "Ce module pourra jouer un média non chiffré de n’importe quel site d’Internet : le réseau peut le lire ou le changer."
-
 msgid "Ce que l’assistant doit en faire"
 msgstr "Ce que l’assistant doit en faire"
 
@@ -309,23 +315,23 @@ msgstr "Ce qui a été dit, compris et répondu."
 msgid "Ce qui est arrivé et n’a pas encore été écarté."
 msgstr "Ce qui est arrivé et n’a pas encore été écarté."
 
+msgid "Ce qu’elle envoie et reçoit."
+msgstr "Ce qu’elle envoie et reçoit."
+
+msgid "Ce qu’elle peut faire. Tu peux changer d’avis à tout moment."
+msgstr "Ce qu’elle peut faire. Tu peux changer d’avis à tout moment."
+
 msgid "Ce qu’il advient de chacune."
 msgstr "Ce qu’il advient de chacune."
-
-msgid "Ce qu’il envoie et reçoit."
-msgstr "Ce qu’il envoie et reçoit."
-
-msgid "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
-msgstr "Ce qu’il peut faire. Tu peux changer d’avis à tout moment."
 
 msgid "Ce qu’il sait lire"
 msgstr "Ce qu’il sait lire"
 
-msgid "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
-msgstr "Celle de l’écran, de la voix, des réponses, des modules et de cette page."
+msgid "Celle de l’écran, de la voix, des réponses, des applications et de cette page."
+msgstr "Celle de l’écran, de la voix, des réponses, des applications et de cette page."
 
-msgid "Celles de tes modules se règlent ici."
-msgstr "Celles de tes modules se règlent ici."
+msgid "Celles de tes applications se règlent ici."
+msgstr "Celles de tes applications se règlent ici."
 
 msgid "Celui du système"
 msgstr "Celui du système"
@@ -333,8 +339,8 @@ msgstr "Celui du système"
 msgid "Celui noté à la création du premier profil."
 msgstr "Celui noté à la création du premier profil."
 
-msgid "Celui que le module demande. Le service suit la norme OpenID Connect."
-msgstr "Celui que le module demande. Le service suit la norme OpenID Connect."
+msgid "Celui que l’application demande. Le service suit la norme OpenID Connect."
+msgstr "Celui que l’application demande. Le service suit la norme OpenID Connect."
 
 msgid "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."
 msgstr "Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."
@@ -345,14 +351,47 @@ msgstr "Cet appareil ne se met pas à jour lui-même."
 msgid "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis ouvre Réglages > Affichage sur l’appareil."
 msgstr "Cet écran ne laisse pas régler sa luminosité d’ici. Sur un moniteur, active « DDC/CI » dans son propre menu, puis ouvre Réglages > Affichage sur l’appareil."
 
+msgid "Cette application demande"
+msgstr "Cette application demande"
+
+msgid "Cette application ne demande aucune adresse fixe."
+msgstr "Cette application ne demande aucune adresse fixe."
+
+msgid "Cette application pourra envoyer ce qu’elle sait à n’importe quel site d’Internet, sans chiffrement : le réseau peut le lire ou le changer."
+msgstr "Cette application pourra envoyer ce qu’elle sait à n’importe quel site d’Internet, sans chiffrement : le réseau peut le lire ou le changer."
+
+msgid "Cette application pourra envoyer ce qu’elle sait à n’importe quel site d’Internet."
+msgstr "Cette application pourra envoyer ce qu’elle sait à n’importe quel site d’Internet."
+
+msgid "Cette application pourra joindre tous les services de {host}."
+msgstr "Cette application pourra joindre tous les services de {host}."
+
+msgid "Cette application pourra jouer un média de n’importe quel site d’Internet, et glisser quelques données dans son adresse."
+msgstr "Cette application pourra jouer un média de n’importe quel site d’Internet, et glisser quelques données dans son adresse."
+
+msgid "Cette application pourra jouer un média non chiffré de n’importe quel site d’Internet : le réseau peut le lire ou le changer."
+msgstr "Cette application pourra jouer un média non chiffré de n’importe quel site d’Internet : le réseau peut le lire ou le changer."
+
 msgid "Ceux de l’appareil, pas de ce navigateur."
 msgstr "Ceux de l’appareil, pas de ce navigateur."
+
+msgid "Chacun a la sienne : crée d’abord ton profil."
+msgstr "Chacun a la sienne : crée d’abord ton profil."
+
+msgid "Chacun a la sienne, avec ses réglages et ses données. Tu auras la tienne tout de suite."
+msgstr "Chacun a la sienne, avec ses réglages et ses données. Tu auras la tienne tout de suite."
 
 msgid "Chacun entre avec son prénom et son NIP"
 msgstr "Chacun entre avec son prénom et son NIP"
 
+msgid "Chacun, ou seulement qui tu choisis. Un administrateur peut toujours s’en servir."
+msgstr "Chacun, ou seulement qui tu choisis. Un administrateur peut toujours s’en servir."
+
 msgid "Changer le NIP"
 msgstr "Changer le NIP"
+
+msgid "Changer le mot de passe"
+msgstr "Changer le mot de passe"
 
 msgid "Chaque jour, entre deux heures"
 msgstr "Chaque jour, entre deux heures"
@@ -375,17 +414,17 @@ msgstr "Chercher plus loin"
 msgid "Chercher un réglage"
 msgstr "Chercher un réglage"
 
-msgid "Chercher une ville"
-msgstr "Chercher une ville"
-
 msgid "Choisi"
 msgstr "Choisi"
 
 msgid "Choisir"
 msgstr "Choisir"
 
-msgid "Choisir une ville"
-msgstr "Choisir une ville"
+msgid "Choisir ce mot de passe"
+msgstr "Choisir ce mot de passe"
+
+msgid "Choisis un mot de passe pour cette page : le NIP est plus facile à deviner."
+msgstr "Choisis un mot de passe pour cette page : le NIP est plus facile à deviner."
 
 msgid "Clairière"
 msgstr "Clairière"
@@ -423,6 +462,9 @@ msgstr "Comprendre la parole"
 msgid "Compte"
 msgstr "Compte"
 
+msgid "Compte déplacé."
+msgstr "Compte déplacé."
+
 msgid "Compte en ligne"
 msgstr "Compte en ligne"
 
@@ -434,6 +476,9 @@ msgstr "Compte non relié"
 
 msgid "Compte relié"
 msgstr "Compte relié"
+
+msgid "Compte remplacé."
+msgstr "Compte remplacé."
 
 msgid "Comptes Microsoft"
 msgstr "Comptes Microsoft"
@@ -492,6 +537,9 @@ msgstr "Couleurs"
 msgid "Créer le profil"
 msgstr "Créer le profil"
 
+msgid "Créer mon profil"
+msgstr "Créer mon profil"
+
 msgid "Créer un compte"
 msgstr "Créer un compte"
 
@@ -516,8 +564,8 @@ msgstr "C’est retiré."
 msgid "Dans cet appareil"
 msgstr "Dans cet appareil"
 
-msgid "Dans les réglages d’un module"
-msgstr "Dans les réglages d’un module"
+msgid "Dans les réglages d’une application"
+msgstr "Dans les réglages d’une application"
 
 msgid "De"
 msgstr "De"
@@ -527,6 +575,9 @@ msgstr "De 1 à 1000. Une limite plus basse que la place déjà prise garde les 
 
 msgid "De 1 à 240. Plus longue, elle est arrêtée."
 msgstr "De 1 à 240. Plus longue, elle est arrêtée."
+
+msgid "De 4 à 12 chiffres. Il ouvre le profil devant l’écran."
+msgstr "De 4 à 12 chiffres. Il ouvre le profil devant l’écran."
 
 msgid "De l’écran de l’appareil. Cette page suit le thème de ton navigateur."
 msgstr "De l’écran de l’appareil. Cette page suit le thème de ton navigateur."
@@ -545,6 +596,9 @@ msgstr "Demande à Albert : « rappelle-moi de sortir les poubelles à 20 h », 
 
 msgid "Demande écrite"
 msgstr "Demande écrite"
+
+msgid "Demander"
+msgstr "Demander"
 
 msgid "Demander à l’écran"
 msgstr "Demander à l’écran"
@@ -567,8 +621,8 @@ msgstr "Dis « retiens que… » ou « oublie que… ». Albert relit ces phrase
 msgid "Données"
 msgstr "Données"
 
-msgid "Données effacées. Le module redémarre."
-msgstr "Données effacées. Le module redémarre."
+msgid "Données effacées. L’application redémarre."
+msgstr "Données effacées. L’application redémarre."
 
 msgid "Dossier"
 msgstr "Dossier"
@@ -606,11 +660,11 @@ msgstr "Dépose de la musique, des photos et des vidéos depuis un ordinateur : 
 msgid "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur."
 msgstr "Dépose ta musique, tes photos et tes vidéos dans ce dossier de l’ordinateur."
 
-msgid "Dépôt des modules sur GitHub"
-msgstr "Dépôt des modules sur GitHub"
-
 msgid "Désactivé"
 msgstr "Désactivé"
+
+msgid "Détails"
+msgstr "Détails"
 
 msgid "Effacer"
 msgstr "Effacer"
@@ -627,8 +681,8 @@ msgstr "Effacer mes conversations"
 msgid "Effacer ses données"
 msgstr "Effacer ses données"
 
-msgid "Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."
-msgstr "Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."
+msgid "Effacer toutes les conversations, et tout le journal des applications avec elles ? Impossible de revenir en arrière."
+msgstr "Effacer toutes les conversations, et tout le journal des applications avec elles ? Impossible de revenir en arrière."
 
 msgid "Effacer toutes tes conversations ? Impossible de revenir en arrière."
 msgstr "Effacer toutes tes conversations ? Impossible de revenir en arrière."
@@ -644,6 +698,21 @@ msgstr "Elle baisse seule quand Albert écoute ou parle."
 
 msgid "Elle comprend tes demandes et choisit les outils."
 msgstr "Elle comprend tes demandes et choisit les outils."
+
+msgid "Elle demande :"
+msgstr "Elle demande :"
+
+msgid "Elle redémarre."
+msgstr "Elle redémarre."
+
+msgid "Elle reste ici. Une application ne la reçoit que si tu le lui permets : l’adresse, la ville, ou à dix kilomètres près. Voir Applications > Permissions."
+msgstr "Elle reste ici. Une application ne la reçoit que si tu le lui permets : l’adresse, la ville, ou à dix kilomètres près. Voir Applications > Permissions."
+
+msgid "Elle sert à toute la maison : un administrateur la règle."
+msgstr "Elle sert à toute la maison : un administrateur la règle."
+
+msgid "Elle sert à toute la maison. Tu pourras choisir qui s’en sert."
+msgstr "Elle sert à toute la maison. Tu pourras choisir qui s’en sert."
 
 msgid "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
 msgstr "Elles arrivent plus tôt et peuvent mal marcher. Pour revenir aux versions stables, l’appareil attend la prochaine qui soit plus récente."
@@ -705,8 +774,8 @@ msgstr "Entraîné ailleurs, pour openWakeWord."
 msgid "Entrer"
 msgstr "Entrer"
 
-msgid "Entrer avec mon NIP"
-msgstr "Entrer avec mon NIP"
+msgid "Entrer avec mon mot de passe"
+msgstr "Entrer avec mon mot de passe"
 
 msgid "Entrer dans ces pages"
 msgstr "Entrer dans ces pages"
@@ -789,12 +858,6 @@ msgstr "Heure"
 msgid "Historique"
 msgstr "Historique"
 
-msgid "Identifiant déplacé."
-msgstr "Identifiant déplacé."
-
-msgid "Identifiant remplacé."
-msgstr "Identifiant remplacé."
-
 msgid "Identifiant supprimé."
 msgstr "Identifiant supprimé."
 
@@ -813,32 +876,29 @@ msgstr "Il manque encore quelque chose."
 msgid "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle."
 msgstr "Il ne t’affiche que ce qui mérite ton attention, 12 analyses par heure au plus. Chacune utilise ton modèle."
 
-msgid "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
-msgstr "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
+msgid "Il remplace le NIP ou le mot de passe d’un administrateur qui l’a oublié."
+msgstr "Il remplace le NIP ou le mot de passe d’un administrateur qui l’a oublié."
 
-msgid "Il remplace le NIP d’un administrateur qui l’a oublié."
-msgstr "Il remplace le NIP d’un administrateur qui l’a oublié."
-
-msgid "Il remplace le NIP d’un administrateur qui l’a oublié. Garde-le ailleurs que sur cet appareil : il ne sera plus jamais montré."
-msgstr "Il remplace le NIP d’un administrateur qui l’a oublié. Garde-le ailleurs que sur cet appareil : il ne sera plus jamais montré."
+msgid "Il remplace le NIP ou le mot de passe d’un administrateur qui l’a oublié. Garde-le ailleurs que sur cet appareil : il ne sera plus jamais montré."
+msgstr "Il remplace le NIP ou le mot de passe d’un administrateur qui l’a oublié. Garde-le ailleurs que sur cet appareil : il ne sera plus jamais montré."
 
 msgid "Il reste en mémoire pour répondre vite."
 msgstr "Il reste en mémoire pour répondre vite."
 
-msgid "Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : chacun entrera avec son prénom et son NIP, ici comme dans un navigateur."
-msgstr "Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : chacun entrera avec son prénom et son NIP, ici comme dans un navigateur."
+msgid "Il reçoit : {place}"
+msgstr "Il reçoit : {place}"
 
-msgid "Il règle l’appareil, les modules et les profils."
-msgstr "Il règle l’appareil, les modules et les profils."
+msgid "Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : tu entreras avec ton prénom et ton mot de passe."
+msgstr "Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : tu entreras avec ton prénom et ton mot de passe."
+
+msgid "Il règle l’appareil, les applications et les profils."
+msgstr "Il règle l’appareil, les applications et les profils."
 
 msgid "Il se télécharge à l’enregistrement."
 msgstr "Il se télécharge à l’enregistrement."
 
 msgid "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
 msgstr "Il se télécharge à l’enregistrement. En attendant, ton serveur sert encore."
-
-msgid "Il sert à toute la maison : un administrateur le règle."
-msgstr "Il sert à toute la maison : un administrateur le règle."
 
 msgid "Il servira vers"
 msgstr "Il servira vers"
@@ -861,11 +921,14 @@ msgstr "Inscrit dans Microsoft Entra, pour Outlook et les autres."
 msgid "Installation de la version {version}…"
 msgstr "Installation de la version {version}…"
 
-msgid "Installe-le seulement si tu connais son auteur."
-msgstr "Installe-le seulement si tu connais son auteur."
+msgid "Installe-la seulement si tu connais son auteur."
+msgstr "Installe-la seulement si tu connais son auteur."
 
 msgid "Installer"
 msgstr "Installer"
+
+msgid "Installer et autoriser"
+msgstr "Installer et autoriser"
 
 msgid "Installer la nuit"
 msgstr "Installer la nuit"
@@ -873,11 +936,11 @@ msgstr "Installer la nuit"
 msgid "Installer un fichier .wasm"
 msgstr "Installer un fichier .wasm"
 
-msgid "Installé"
-msgstr "Installé"
+msgid "Installée"
+msgstr "Installée"
 
-msgid "Installé avant les profils, il est resté ouvert à tous."
-msgstr "Installé avant les profils, il est resté ouvert à tous."
+msgid "Installée avant les profils, elle est restée ouverte à tous."
+msgstr "Installée avant les profils, elle est restée ouverte à tous."
 
 msgid "Intelligence d’Albert"
 msgstr "Intelligence d’Albert"
@@ -902,6 +965,9 @@ msgstr "Je l’ai noté"
 
 msgid "Jour"
 msgstr "Jour"
+
+msgid "La laisser ouverte"
+msgstr "La laisser ouverte"
 
 msgid "La mise à jour a échoué."
 msgstr "La mise à jour a échoué."
@@ -933,47 +999,35 @@ msgstr "Latitude"
 msgid "Le bouton pour parler ne marche plus : tu écris."
 msgstr "Le bouton pour parler ne marche plus : tu écris."
 
+msgid "Le changer ferme ses autres pages ouvertes dans un navigateur."
+msgstr "Le changer ferme ses autres pages ouvertes dans un navigateur."
+
 msgid "Le changer ferme ses pages ouvertes dans un navigateur."
 msgstr "Le changer ferme ses pages ouvertes dans un navigateur."
 
-msgid "Le code de ces modules est public, avec un guide pour écrire le tien."
-msgstr "Le code de ces modules est public, avec un guide pour écrire le tien."
+msgid "Le choisir"
+msgstr "Le choisir"
+
+msgid "Le code de ces applications est public, avec un guide pour écrire la tienne."
+msgstr "Le code de ces applications est public, avec un guide pour écrire la tienne."
+
+msgid "Le dépôt sur GitHub"
+msgstr "Le dépôt sur GitHub"
 
 msgid "Le détail est dans Conversations."
 msgstr "Le détail est dans Conversations."
 
-msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord."
-msgstr "Le fichier de ce module a changé. La nouvelle version attend ton accord."
-
-msgid "Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
-msgstr "Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
-
-msgid "Le laisser ouvert"
-msgstr "Le laisser ouvert"
-
 msgid "Le magasin est vide."
 msgstr "Le magasin est vide."
-
-msgid "Le module le déconseille."
-msgstr "Le module le déconseille."
-
-msgid "Le module ne dit pas à quoi sert cette adresse."
-msgstr "Le module ne dit pas à quoi sert cette adresse."
-
-msgid "Le module peut maintenant s’en servir."
-msgstr "Le module peut maintenant s’en servir."
-
-msgid "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
-msgstr "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
 
 msgid "Le même NIP"
 msgstr "Le même NIP"
 
+msgid "Le même mot de passe"
+msgstr "Le même mot de passe"
+
 msgid "Le navigateur a refusé la copie : le rapport est téléchargé."
 msgstr "Le navigateur a refusé la copie : le rapport est téléchargé."
-
-msgid "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
-msgstr "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
 
 msgid "Le remplacer"
 msgstr "Le remplacer"
@@ -990,6 +1044,9 @@ msgstr "Le texte des réponses lui est envoyé."
 msgid "Le texte est montré sur l’écran à la place du nom du fichier."
 msgstr "Le texte est montré sur l’écran à la place du nom du fichier."
 
+msgid "Le tien si tu règles l’appareil ; sinon, ton NIP."
+msgstr "Le tien si tu règles l’appareil ; sinon, ton NIP."
+
 msgid "Le travail se fait ici, sans serveur, et rien n’en sort. Il faut télécharger un modèle."
 msgstr "Le travail se fait ici, sans serveur, et rien n’en sort. Il faut télécharger un modèle."
 
@@ -1005,14 +1062,17 @@ msgstr "Lecture en cours"
 msgid "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
 msgstr "Les 500 dernières demandes, avec tes paroles, gardées sur l’appareil seulement. L’enregistrement du micro n’est jamais gardé."
 
+msgid "Les applications que tu as choisies peuvent maintenant s’en servir."
+msgstr "Les applications que tu as choisies peuvent maintenant s’en servir."
+
+msgid "Les applications que tu autorises et ce qu’elles demandent apparaîtront ici."
+msgstr "Les applications que tu autorises et ce qu’elles demandent apparaîtront ici."
+
 msgid "Les deux NIP sont différents."
 msgstr "Les deux NIP sont différents."
 
-msgid "Les modules que tu as choisis peuvent maintenant s’en servir."
-msgstr "Les modules que tu as choisis peuvent maintenant s’en servir."
-
-msgid "Les modules que tu autorises et ce qu’ils demandent apparaîtront ici."
-msgstr "Les modules que tu autorises et ce qu’ils demandent apparaîtront ici."
+msgid "Les deux mots de passe sont différents."
+msgstr "Les deux mots de passe sont différents."
 
 msgid "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
 msgstr "Les notifications attendent dans le volet : ni bannière, ni son, ni lecture à voix haute."
@@ -1023,8 +1083,8 @@ msgstr "Les poubelles passent le mardi"
 msgid "Les réponses restent écrites à l’écran."
 msgstr "Les réponses restent écrites à l’écran."
 
-msgid "Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande."
-msgstr "Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande."
+msgid "Les échanges apparaîtront dès qu’une application démarrera ou recevra une demande."
+msgstr "Les échanges apparaîtront dès qu’une application démarrera ou recevra une demande."
 
 msgid "Libre"
 msgstr "Libre"
@@ -1040,6 +1100,9 @@ msgstr "Lit les réponses à voix haute."
 
 msgid "Longitude"
 msgstr "Longitude"
+
+msgid "Loupe du lecteur"
+msgstr "Loupe du lecteur"
 
 msgid "Lui envoyer les pièces jointes"
 msgstr "Lui envoyer les pièces jointes"
@@ -1058,6 +1121,18 @@ msgstr "L’appareil demande l’heure exacte sur Internet."
 
 msgid "L’appareil revient en moins d’une minute."
 msgstr "L’appareil revient en moins d’une minute."
+
+msgid "L’application le déconseille."
+msgstr "L’application le déconseille."
+
+msgid "L’application ne dit pas à quoi sert cette adresse."
+msgstr "L’application ne dit pas à quoi sert cette adresse."
+
+msgid "L’application peut maintenant s’en servir."
+msgstr "L’application peut maintenant s’en servir."
+
+msgid "L’application pourra joindre cette adresse. En changer efface le jeton enregistré."
+msgstr "L’application pourra joindre cette adresse. En changer efface le jeton enregistré."
 
 msgid "L’arrêt est demandé."
 msgstr "L’arrêt est demandé."
@@ -1085,6 +1160,9 @@ msgstr "Membre"
 
 msgid "Menu"
 msgstr "Menu"
+
+msgid "Mes applications"
+msgstr "Mes applications"
 
 msgid "Mes fichiers"
 msgstr "Mes fichiers"
@@ -1122,8 +1200,8 @@ msgstr "Minuteurs"
 msgid "Minuteurs, rappels et ce que trouvent les tâches programmées."
 msgstr "Minuteurs, rappels et ce que trouvent les tâches programmées."
 
-msgid "Mises à jour des modules"
-msgstr "Mises à jour des modules"
+msgid "Mises à jour des applications"
+msgstr "Mises à jour des applications"
 
 msgid "Mode d’emploi"
 msgstr "Mode d’emploi"
@@ -1136,18 +1214,6 @@ msgstr "Modifier"
 
 msgid "Modifier « {name} »"
 msgstr "Modifier « {name} »"
-
-msgid "Module installé. Autorise-le pour le démarrer."
-msgstr "Module installé. Autorise-le pour le démarrer."
-
-msgid "Module mis à jour, avec ses réglages. Accepte cette version pour la démarrer."
-msgstr "Module mis à jour, avec ses réglages. Accepte cette version pour la démarrer."
-
-msgid "Module retiré."
-msgstr "Module retiré."
-
-msgid "Modules installés"
-msgstr "Modules installés"
 
 msgid "Modèle"
 msgstr "Modèle"
@@ -1176,9 +1242,6 @@ msgstr "Mon compte"
 msgid "Montrer les tâches"
 msgstr "Montrer les tâches"
 
-msgid "Montréal"
-msgstr "Montréal"
-
 msgid "Mot ajouté. Enregistre pour l’utiliser."
 msgstr "Mot ajouté. Enregistre pour l’utiliser."
 
@@ -1187,6 +1250,15 @@ msgstr "Mot de passe"
 
 msgid "Mot de passe du dossier"
 msgstr "Mot de passe du dossier"
+
+msgid "Mot de passe d’administration"
+msgstr "Mot de passe d’administration"
+
+msgid "Mot de passe enregistré."
+msgstr "Mot de passe enregistré."
+
+msgid "Mot de passe oublié"
+msgstr "Mot de passe oublié"
 
 msgid "Mot de réveil"
 msgstr "Mot de réveil"
@@ -1242,8 +1314,8 @@ msgstr "Nom du lieu"
 msgid "Non"
 msgstr "Non"
 
-msgid "Non signé"
-msgstr "Non signé"
+msgid "Non signée"
+msgstr "Non signée"
 
 msgid "Notification"
 msgstr "Notification"
@@ -1262,6 +1334,9 @@ msgstr "Nouveau code"
 
 msgid "Nouveau code prêt."
 msgstr "Nouveau code prêt."
+
+msgid "Nouveau mot de passe"
+msgstr "Nouveau mot de passe"
 
 msgid "Nouveau profil"
 msgstr "Nouveau profil"
@@ -1323,11 +1398,11 @@ msgstr "Ouvrir le journal"
 msgid "Ouvrir le magasin"
 msgstr "Ouvrir le magasin"
 
-msgid "Ouvrir les modules"
-msgstr "Ouvrir les modules"
-
 msgid "Ouvrir les profils"
 msgstr "Ouvrir les profils"
+
+msgid "Ouvrir mes applications"
+msgstr "Ouvrir mes applications"
 
 msgid "Ouvrir ses réglages"
 msgstr "Ouvrir ses réglages"
@@ -1359,17 +1434,20 @@ msgstr "Parle à l’appareil ou écris-lui une demande : chaque étape s’affi
 msgid "Part du volume général, en pourcentage."
 msgstr "Part du volume général, en pourcentage."
 
-msgid "Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses modules gardaient."
-msgstr "Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses modules gardaient."
+msgid "Partent avec elle : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un compte dont elle seule se sert aussi."
+msgstr "Partent avec elle : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un compte dont elle seule se sert aussi."
 
-msgid "Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."
-msgstr "Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."
+msgid "Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses applications gardaient."
+msgstr "Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses applications gardaient."
+
+msgid "Pas encore choisi : cette page s’ouvre toujours avec le NIP, plus facile à deviner."
+msgstr "Pas encore choisi : cette page s’ouvre toujours avec le NIP, plus facile à deviner."
 
 msgid "Pas encore décidé : il te la demandera au premier besoin."
 msgstr "Pas encore décidé : il te la demandera au premier besoin."
 
-msgid "Pas encore indiquée. Les modules qui en ont besoin te demanderont une ville."
-msgstr "Pas encore indiquée. Les modules qui en ont besoin te demanderont une ville."
+msgid "Pas encore indiquée. Les applications qui en ont besoin te demanderont une ville."
+msgstr "Pas encore indiquée. Les applications qui en ont besoin te demanderont une ville."
 
 msgid "Pays, en deux lettres"
 msgstr "Pays, en deux lettres"
@@ -1386,8 +1464,8 @@ msgstr "Personne d’autre ne la voit, pas même un administrateur."
 msgid "Personnes"
 msgstr "Personnes"
 
-msgid "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
-msgstr "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+msgid "Photos, documents et images des applications sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+msgstr "Photos, documents et images des applications sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
 
 msgid "Pilote"
 msgstr "Pilote"
@@ -1443,8 +1521,8 @@ msgstr "Premier profil"
 msgid "Prend le relais si le modèle principal est en panne."
 msgstr "Prend le relais si le modèle principal est en panne."
 
-msgid "Pris à la maison, les modules des autres ne s’en servent plus."
-msgstr "Pris à la maison, les modules des autres ne s’en servent plus."
+msgid "Pris à la maison, les applications des autres ne s’en servent plus."
+msgstr "Pris à la maison, les applications des autres ne s’en servent plus."
 
 msgid "Processeur"
 msgstr "Processeur"
@@ -1473,6 +1551,9 @@ msgstr "Protocole"
 msgid "Prénom"
 msgstr "Prénom"
 
+msgid "Prêt"
+msgstr "Prêt"
+
 msgid "Périphérique"
 msgstr "Périphérique"
 
@@ -1485,11 +1566,11 @@ msgstr "Pétale"
 msgid "Quand"
 msgstr "Quand"
 
+msgid "Quand Albert s’en sert."
+msgstr "Quand Albert s’en sert."
+
 msgid "Quand elles arrivent"
 msgstr "Quand elles arrivent"
-
-msgid "Quand l’assistant les utilise."
-msgstr "Quand l’assistant les utilise."
 
 msgid "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
 msgstr "Quand personne ne touche l’écran depuis une minute. Une page vide est sautée."
@@ -1551,8 +1632,8 @@ msgstr "Reprendre"
 msgid "Retirer"
 msgstr "Retirer"
 
-msgid "Retirer ce module"
-msgstr "Retirer ce module"
+msgid "Retirer cette application"
+msgstr "Retirer cette application"
 
 msgid "Retirer les filtres"
 msgstr "Retirer les filtres"
@@ -1566,8 +1647,8 @@ msgstr "Retirer « {name} »"
 msgid "Retirer « {name} » ?"
 msgstr "Retirer « {name} » ?"
 
-msgid "Revenir aux identifiants"
-msgstr "Revenir aux identifiants"
+msgid "Revenir aux comptes"
+msgstr "Revenir aux comptes"
 
 msgid "Revenir aux réglages"
 msgstr "Revenir aux réglages"
@@ -1587,14 +1668,20 @@ msgstr "Rien de plus ancien ne correspond."
 msgid "Rien de programmé"
 msgstr "Rien de programmé"
 
-msgid "Rien ne démarre avant ton accord, une fois installé."
-msgstr "Rien ne démarre avant ton accord, une fois installé."
+msgid "Rien ne répond à {ip}. Vérifie l’adresse, que l’appareil est allumé, et que ton routeur laisse passer d’un réseau à l’autre."
+msgstr "Rien ne répond à {ip}. Vérifie l’adresse, que l’appareil est allumé, et que ton routeur laisse passer d’un réseau à l’autre."
+
+msgid "Rien ne t’attend."
+msgstr "Rien ne t’attend."
 
 msgid "Rien pour l’instant."
 msgstr "Rien pour l’instant."
 
-msgid "Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."
-msgstr "Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."
+msgid "Rien pour l’instant. Une application qui a besoin d’un compte te le demandera."
+msgstr "Rien pour l’instant. Une application qui a besoin d’un compte te le demandera."
+
+msgid "Rien trouvé. Essaie avec le numéro, la rue et la ville, ou la ville seule."
+msgstr "Rien trouvé. Essaie avec le numéro, la rue et la ville, ou la ville seule."
 
 msgid "Réduire les animations"
 msgstr "Réduire les animations"
@@ -1647,14 +1734,14 @@ msgstr "Réussie"
 msgid "Rôle"
 msgstr "Rôle"
 
-msgid "Saisir les coordonnées"
-msgstr "Saisir les coordonnées"
+msgid "Saisir à la main"
+msgstr "Saisir à la main"
 
-msgid "Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."
-msgstr "Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."
+msgid "Saisis une fois, ils servent aux applications que tu choisis. Aucune ne voit un mot de passe."
+msgstr "Saisis une fois, ils servent aux applications que tu choisis. Aucune ne voit un mot de passe."
 
-msgid "Sans elle, ce module s’arrête."
-msgstr "Sans elle, ce module s’arrête."
+msgid "Sans elle, l’application s’arrête."
+msgstr "Sans elle, l’application s’arrête."
 
 msgid "Sans geste ni parole pendant ce temps, l’écran revient à la maison."
 msgstr "Sans geste ni parole pendant ce temps, l’écran revient à la maison."
@@ -1668,8 +1755,8 @@ msgstr "Sans photo ni son. Le désactiver efface les conversations gardées."
 msgid "Sans profil : {tool}"
 msgstr "Sans profil : {tool}"
 
-msgid "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
-msgstr "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
+msgid "Sans profil ouvert, Albert ne se sert que des applications permises à tous. Chacune se règle sur sa page."
+msgstr "Sans profil ouvert, Albert ne se sert que des applications permises à tous. Chacune se règle sur sa page."
 
 msgid "Sans profil ouvert, retenir pour la maison"
 msgstr "Sans profil ouvert, retenir pour la maison"
@@ -1692,6 +1779,9 @@ msgstr "Se lisent de près : ils peuvent être plus petits."
 msgid "Se lit de loin."
 msgstr "Se lit de loin."
 
+msgid "Se servir de cette application"
+msgstr "Se servir de cette application"
+
 msgid "Sensibilité du micro"
 msgstr "Sensibilité du micro"
 
@@ -1707,8 +1797,8 @@ msgstr "Ses échanges"
 msgid "Seul le bouton ouvre le micro."
 msgstr "Seul le bouton ouvre le micro."
 
-msgid "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
-msgstr "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgid "Seulement les applications signées par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+msgstr "Seulement les applications signées par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 
 msgid "Seulement si le service en demande une."
 msgstr "Seulement si le service en demande une."
@@ -1716,8 +1806,14 @@ msgstr "Seulement si le service en demande une."
 msgid "Si l’assistant pose une question"
 msgstr "Si l’assistant pose une question"
 
-msgid "Signé par AlbertOS"
-msgstr "Signé par AlbertOS"
+msgid "Signée par AlbertOS"
+msgstr "Signée par AlbertOS"
+
+msgid "Son fichier a changé. La nouvelle version attend ton accord."
+msgstr "Son fichier a changé. La nouvelle version attend ton accord."
+
+msgid "Son fichier a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
+msgstr "Son fichier a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier."
 
 msgid "Sonde {name}"
 msgstr "Sonde {name}"
@@ -1737,11 +1833,11 @@ msgstr "Sous Windows"
 msgid "Supprimer"
 msgstr "Supprimer"
 
+msgid "Supprimer ce compte ? Les applications qui s’en servent n’y auront plus accès."
+msgstr "Supprimer ce compte ? Les applications qui s’en servent n’y auront plus accès."
+
 msgid "Supprimer ce profil"
 msgstr "Supprimer ce profil"
-
-msgid "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
-msgstr "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
 
 msgid "Supprimer {name} ? Impossible de revenir en arrière."
 msgstr "Supprimer {name} ? Impossible de revenir en arrière."
@@ -1779,6 +1875,9 @@ msgstr "Séparés par des virgules. Vide, tous ceux du service."
 msgid "S’arrête"
 msgstr "S’arrête"
 
+msgid "S’il est sur un autre réseau de la maison"
+msgstr "S’il est sur un autre réseau de la maison"
+
 msgid "Ta mémoire"
 msgstr "Ta mémoire"
 
@@ -1797,8 +1896,8 @@ msgstr "Terminée"
 msgid "Terminées"
 msgstr "Terminées"
 
-msgid "Tes demandes et les réponses des modules partiront vers ce service en ligne."
-msgstr "Tes demandes et les réponses des modules partiront vers ce service en ligne."
+msgid "Tes demandes et les réponses des applications partiront vers ce service en ligne."
+msgstr "Tes demandes et les réponses des applications partiront vers ce service en ligne."
 
 msgid "Texte compris"
 msgstr "Texte compris"
@@ -1839,8 +1938,8 @@ msgstr "Tous"
 msgid "Tout autre service, sur ton réseau ou en ligne."
 msgstr "Tout autre service, sur ton réseau ou en ligne."
 
-msgid "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
-msgstr "Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
+msgid "Tout ce que les applications envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
+msgstr "Tout ce que les applications envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager."
 
 msgid "Tout effacer"
 msgstr "Tout effacer"
@@ -1850,6 +1949,9 @@ msgstr "Tout effacer ? Impossible de revenir en arrière."
 
 msgid "Tout est bon."
 msgstr "Tout est bon."
+
+msgid "Tout est prêt"
+msgstr "Tout est prêt"
 
 msgid "Tout est à jour."
 msgstr "Tout est à jour."
@@ -1890,8 +1992,8 @@ msgstr "Transforme ta parole en texte."
 msgid "Travail en arrière-plan"
 msgstr "Travail en arrière-plan"
 
-msgid "Tu as le tien, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
-msgstr "Tu as le tien, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
+msgid "Tu as la tienne, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
+msgstr "Tu as la tienne, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
 
 msgid "Tu as refusé, ou le service l’a fait."
 msgstr "Tu as refusé, ou le service l’a fait."
@@ -1932,9 +2034,6 @@ msgstr "Téléchargement de la version {version}…"
 msgid "Télécharger"
 msgstr "Télécharger"
 
-msgid "Un administrateur peut toujours s’en servir."
-msgstr "Un administrateur peut toujours s’en servir."
-
 msgid "Un code se confirme sur l’écran : ouvre-y la même page."
 msgstr "Un code se confirme sur l’écran : ouvre-y la même page."
 
@@ -1944,23 +2043,11 @@ msgstr "Un membre n’y règle que ce qui est à lui."
 msgid "Un minuteur s’entend toujours, même à zéro."
 msgstr "Un minuteur s’entend toujours, même à zéro."
 
-msgid "Un module ajoute des outils à l’assistant et des widgets à l’écran."
-msgstr "Un module ajoute des outils à l’assistant et des widgets à l’écran."
-
-msgid "Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."
-msgstr "Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."
-
-msgid "Un module téléchargé attend ton accord avant de démarrer."
-msgstr "Un module téléchargé attend ton accord avant de démarrer."
-
 msgid "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 msgstr "Un ordinateur de la maison fait le travail. Rien ne sort de chez toi."
 
 msgid "Un ordinateur de la maison, ou un service en ligne."
 msgstr "Un ordinateur de la maison, ou un service en ligne."
-
-msgid "Un pour chacun"
-msgstr "Un pour chacun"
 
 msgid "Un serveur de comptes, à la maison ou sur Internet."
 msgstr "Un serveur de comptes, à la maison ou sur Internet."
@@ -1974,11 +2061,17 @@ msgstr "Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Chaque d
 msgid "Un widget avec celles en cours, puis les prochaines."
 msgstr "Un widget avec celles en cours, puis les prochaines."
 
+msgid "Une application apprend de nouvelles choses à Albert, et ajoute des widgets à l’écran."
+msgstr "Une application apprend de nouvelles choses à Albert, et ajoute des widgets à l’écran."
+
 msgid "Une image et un PDF d’AlbertOS, où un nombre est écrit. Enregistre d’abord tes changements."
 msgstr "Une image et un PDF d’AlbertOS, où un nombre est écrit. Enregistre d’abord tes changements."
 
 msgid "Une nouvelle version attend ton accord"
 msgstr "Une nouvelle version attend ton accord"
+
+msgid "Une nouvelle version qui demande plus attend ton accord avant de démarrer."
+msgstr "Une nouvelle version qui demande plus attend ton accord avant de démarrer."
 
 msgid "Une par ligne. Il n’y a pas de mot de passe."
 msgstr "Une par ligne. Il n’y a pas de mot de passe."
@@ -1988,6 +2081,12 @@ msgstr "Une personne de plus"
 
 msgid "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
 msgstr "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
+
+msgid "Une pour chacun"
+msgstr "Une pour chacun"
+
+msgid "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
+msgstr "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
 
 msgid "Utilisable sans profil"
 msgstr "Utilisable sans profil"
@@ -2031,6 +2130,12 @@ msgstr "Vert"
 msgid "Vide, le service choisit sa voix par défaut."
 msgstr "Vide, le service choisit sa voix par défaut."
 
+msgid "Ville"
+msgstr "Ville"
+
+msgid "Ville de la maison"
+msgstr "Ville de la maison"
+
 msgid "Violet"
 msgstr "Violet"
 
@@ -2061,11 +2166,14 @@ msgstr "Volume général"
 msgid "Vérification du fichier, encore un instant"
 msgstr "Vérification du fichier, encore un instant"
 
+msgid "Vérifie ses réglages, puis relance-la."
+msgstr "Vérifie ses réglages, puis relance-la."
+
 msgid "Vérifier"
 msgstr "Vérifier"
 
-msgid "Vérifié"
-msgstr "Vérifié"
+msgid "Vérifiée"
+msgstr "Vérifiée"
 
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
@@ -2172,8 +2280,8 @@ msgstr "{input} tokens envoyés, {output} reçus"
 msgid "{name}, depuis {time}"
 msgstr "{name}, depuis {time}"
 
-msgid "{name}, le tien"
-msgstr "{name}, le tien"
+msgid "{name}, la tienne"
+msgstr "{name}, la tienne"
 
 msgid "{n} erreur sur {total} messages"
 msgid_plural "{n} erreurs sur {total} messages"
@@ -2203,17 +2311,20 @@ msgstr[1] "{n} étapes"
 msgid "{size} Go"
 msgstr "{size} Go"
 
-msgid "{source} demande un identifiant"
-msgstr "{source} demande un identifiant"
+msgid "{source} demande un compte"
+msgstr "{source} demande un compte"
 
-msgid "{spent} utilisés. Seul ce module lit ces données."
-msgstr "{spent} utilisés. Seul ce module lit ces données."
+msgid "{spent} utilisés. Seule cette application lit ces données."
+msgstr "{spent} utilisés. Seule cette application lit ces données."
 
 msgid "{used} Mo sur {total} Mo"
 msgstr "{used} Mo sur {total} Mo"
 
 msgid "{used} sur {limit}"
 msgstr "{used} sur {limit}"
+
+msgid "« Jamais » : ton profil reste ouvert jusqu’au prochain redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."
+msgstr "« Jamais » : ton profil reste ouvert jusqu’au prochain redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."
 
 msgid "À"
 msgstr "À"
@@ -2232,6 +2343,9 @@ msgstr "À décider"
 
 msgid "À enregistrer"
 msgstr "À enregistrer"
+
+msgid "À faire"
+msgstr "À faire"
 
 msgid "À lire sur l’écran"
 msgstr "À lire sur l’écran"
@@ -2296,8 +2410,8 @@ msgstr "Écouter le mot de réveil"
 msgid "Écran"
 msgstr "Écran"
 
-msgid "Écrire un module"
-msgstr "Écrire un module"
+msgid "Écrire une application"
+msgstr "Écrire une application"
 
 msgid "Écris d’abord le texte à afficher."
 msgstr "Écris d’abord le texte à afficher."
@@ -2322,6 +2436,12 @@ msgstr "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais 
 
 msgid "Éteint, le micro ne s’ouvre qu’avec le bouton. Aussi sur l’écran, à côté du visage."
 msgstr "Éteint, le micro ne s’ouvre qu’avec le bouton. Aussi sur l’écran, à côté du visage."
+
+msgid "Éteinte"
+msgstr "Éteinte"
+
+msgid "Éteinte, elle ne fait plus rien, et garde ses réglages."
+msgstr "Éteinte, elle ne fait plus rien, et garde ses réglages."
 
 msgid "Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."
 msgstr "Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."

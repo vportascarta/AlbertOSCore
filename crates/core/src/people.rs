@@ -58,8 +58,6 @@ CREATE TABLE IF NOT EXISTS people (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, folded TEXT NOT NULL UNIQUE,
     color INTEGER NOT NULL, admin INTEGER NOT NULL, digits INTEGER NOT NULL,
     salt BLOB NOT NULL, pin BLOB NOT NULL, stamp INTEGER NOT NULL) STRICT;
-CREATE TABLE IF NOT EXISTS present (
-    one INTEGER PRIMARY KEY CHECK (one = 1), person TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS rescue (
     one INTEGER PRIMARY KEY CHECK (one = 1), salt BLOB NOT NULL, code BLOB NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS tries (
@@ -502,43 +500,11 @@ impl People {
     /// Ouvre à l'écran le profil `id`, dont le NIP vient d'être [vérifié](Self::verify).
     pub fn settle(&self, id: &str) {
         id.clone_into(&mut lock(&self.inner.here));
-        self.note_present(id);
-    }
-
-    /// Rouvre le profil laissé ouvert avant un redémarrage ; `stay` : il ne se ferme jamais
-    /// seul. Sinon, l'oublie.
-    pub fn resume(&self, stay: bool) {
-        if !stay {
-            return self.note_present("");
-        }
-        let kept = self.connection().ok().and_then(|connection| {
-            let mut query = connection.prepare("SELECT person FROM present").ok()?;
-            query.query_row([], |row| row.get::<_, String>(0)).ok()
-        });
-        if let Some(person) = kept.and_then(|id| self.find(&id)) {
-            *lock(&self.inner.here) = person.id;
-        }
-    }
-
-    /// Retient qui est là. Perdu, il faudra seulement retaper son NIP.
-    fn note_present(&self, id: &str) {
-        if let Ok(connection) = self.connection() {
-            let kept = if id.is_empty() {
-                connection.execute("DELETE FROM present", [])
-            } else {
-                connection.execute(
-                    "INSERT OR REPLACE INTO present (one, person) VALUES (1, ?)",
-                    [id],
-                )
-            };
-            drop(kept);
-        }
     }
 
     /// Revient à la maison.
     pub fn leave(&self) {
         lock(&self.inner.here).clear();
-        self.note_present("");
     }
 
     /// Vérifie le NIP de `id`.
@@ -1031,23 +997,13 @@ mod tests {
     }
 
     #[test]
-    fn un_profil_jamais_ferme_revient_apres_un_redemarrage() {
+    fn un_redemarrage_ramene_a_la_maison() {
         let folder = tempfile::tempdir().unwrap();
         let people = People::open(folder.path()).unwrap();
         let (marie, _) = people.add("Marie", "4829", 0, true).unwrap();
         people.enter(&marie.id, "4829").unwrap();
-        let again = |stay| {
-            let people = People::open(folder.path()).unwrap();
-            people.resume(stay);
-            people.here().map(|person| person.id)
-        };
-        assert_eq!(again(true), Some(marie.id.clone()));
-        assert_eq!(again(false), None);
-        // Fermé, ou oublié par un réglage changé, il ne revient pas.
-        assert_eq!(again(true), None);
-        people.settle(&marie.id);
-        people.leave();
-        assert_eq!(again(true), None);
+        assert!(people.here().is_some());
+        assert!(People::open(folder.path()).unwrap().here().is_none());
     }
 
     #[test]

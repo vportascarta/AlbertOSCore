@@ -97,6 +97,10 @@ impl Engines {
         self.inner.models.send_if_modified(|current| {
             let changed = *current != models;
             *current = models;
+            if changed {
+                // Une demande faite aussitôt attend les nouveaux, au lieu de tomber avec les anciens.
+                self.inner.line.send_replace(None);
+            }
             changed
         });
     }
