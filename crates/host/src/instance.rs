@@ -793,23 +793,28 @@ impl location::Host for Host {
             (Err(_), _) => Err(location::Error::Denied),
             (Ok(_), None) => Err(location::Error::Unknown),
             (Ok(level), Some(position)) => {
-                let exact = level == Level::Exact;
-                let place = |degrees: albertos_core::config::Degrees| {
-                    f64::from(if exact { degrees } else { degrees.coarse() })
-                };
+                let given = position.at(level);
                 Ok(location::Place {
-                    latitude: place(position.latitude),
-                    longitude: place(position.longitude),
-                    country: position.country,
-                    name: position.place,
-                    exact,
+                    level: match level {
+                        Level::Approximate => location::Level::Area,
+                        Level::City => location::Level::City,
+                        Level::Exact => location::Level::Exact,
+                    },
+                    latitude: given.latitude.into(),
+                    longitude: given.longitude.into(),
+                    country: given.country,
+                    name: given.place,
+                    address: given.address,
                 })
             }
         };
         // Le journal dit qu'elle est partie, pas où est la maison.
         let answer = match &result {
-            Ok(place) if place.exact => tr!("position exacte donnée"),
-            Ok(_) => tr!("position approximative donnée"),
+            Ok(place) => match place.level {
+                location::Level::Exact => tr!("position exacte donnée"),
+                location::Level::City => tr!("ville donnée"),
+                location::Level::Area => tr!("position approximative donnée"),
+            },
             Err(location::Error::Denied) => tr!("position refusée"),
             Err(location::Error::Unknown) => tr!("position non indiquée"),
         };
@@ -1402,7 +1407,7 @@ impl Runtime {
             keyring: None,
             accounts: BTreeSet::new(),
             lent: Vec::new(),
-            seals: Seals::default(),
+            seals: Seals::of(name),
             sockets: HashMap::new(),
             asked: false,
             tasks: None,
@@ -1700,7 +1705,7 @@ impl Instance {
     pub(crate) async fn receive(&mut self, event: Incoming) -> Result<bool, Failure> {
         let start = Instant::now();
         let event = match event {
-            Incoming::Response(request, answer) => {
+            Incoming::Response(request, answer, _place) => {
                 let answer = self.store.data().hide(answer);
                 return self.respond(start, request, answer).await;
             }

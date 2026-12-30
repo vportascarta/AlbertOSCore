@@ -112,19 +112,33 @@ const fn open(access: Access, page: Page) -> Page {
     Page { access, ..page }
 }
 
-/// Le menu entier.
+/// Le menu entier. Une section d'une seule page se montre comme cette page.
 pub const MENU: [Section; 7] = [
     Section {
-        id: "assistant",
-        name: mark!("Assistant"),
+        id: "accueil",
+        name: mark!("Accueil"),
+        icon: "layout-dashboard",
+        pages: &[open(
+            Access::Member,
+            page(
+                "accueil",
+                mark!("Accueil"),
+                "layout-dashboard",
+                mark!("à faire, commencer, aide, panne"),
+            ),
+        )],
+    },
+    Section {
+        id: "albert",
+        name: mark!("Albert"),
         icon: "bot",
         pages: &[
             page(
                 "modele",
-                mark!("Modèle"),
+                mark!("Intelligence"),
                 "brain",
                 mark!(
-                    "fournisseur, Ollama, Claude, OpenAI, Gemini, OpenRouter, clé d’API, repli, consignes"
+                    "modèle, fournisseur, Ollama, Claude, OpenAI, Gemini, OpenRouter, clé d’API, repli, consignes"
                 ),
             ),
             page(
@@ -148,11 +162,94 @@ pub const MENU: [Section; 7] = [
                     mark!("retenir, oublier, souvenir, faits"),
                 ),
             ),
+            open(
+                Access::Member,
+                page(
+                    "conversations",
+                    mark!("Conversations"),
+                    "message-circle",
+                    mark!("historique, relire, effacer"),
+                ),
+            ),
+        ],
+    },
+    Section {
+        id: "applications",
+        name: mark!("Applications"),
+        icon: "blocks",
+        pages: &[
+            open(
+                Access::Member,
+                page(
+                    "modules",
+                    mark!("Mes applications"),
+                    "blocks",
+                    mark!("module, installés, outils, permissions, adresses, jeton, retirer"),
+                ),
+            ),
+            page(
+                "magasin",
+                mark!("Magasin"),
+                "store",
+                mark!("installer une application, module, mettre à jour une application"),
+            ),
+            open(
+                Access::Member,
+                page(
+                    "permissions",
+                    mark!("Permissions"),
+                    "shield-check",
+                    mark!("autoriser, refuser, position, fichiers, notifications, vie privée"),
+                ),
+            ),
+            open(
+                Access::Member,
+                page(
+                    "identifiants",
+                    mark!("Comptes"),
+                    "key-round",
+                    mark!("identifiants, mot de passe, clé, jeton, compte, coffre"),
+                ),
+            ),
+        ],
+    },
+    Section {
+        id: "famille",
+        name: mark!("Famille"),
+        icon: "users",
+        pages: &[
+            open(
+                Access::Member,
+                page(
+                    "profils",
+                    mark!("Profils"),
+                    "users",
+                    mark!("personne, prénom, NIP, administrateur, invité, code de secours"),
+                ),
+            ),
+            open(
+                Access::Member,
+                page(
+                    "taches",
+                    mark!("Rappels et tâches"),
+                    "list-checks",
+                    mark!("rappels, minuteurs, tâches programmées"),
+                ),
+            ),
+            open(
+                Access::Member,
+                page(
+                    "notifications",
+                    mark!("Notifications"),
+                    "bell",
+                    mark!("ne pas déranger, nuit, sons, lire à voix haute, éteindre l’écran"),
+                ),
+            ),
         ],
     },
     Section {
         id: "ecran",
-        name: mark!("Écran"),
+        name: mark!("Écran et son"),
         icon: "monitor",
         pages: &[
             open(
@@ -179,19 +276,6 @@ pub const MENU: [Section; 7] = [
                     mark!("luminosité, taille, zoom"),
                 ),
             ),
-            page(
-                "langue",
-                mark!("Langue"),
-                "globe",
-                mark!("français, English, español, italiano, português"),
-            ),
-        ],
-    },
-    Section {
-        id: "medias",
-        name: mark!("Son et médias"),
-        icon: "volume-2",
-        pages: &[
             open(
                 Access::Everyone,
                 page(
@@ -225,110 +309,27 @@ pub const MENU: [Section; 7] = [
         ],
     },
     Section {
-        id: "modules",
-        name: mark!("Modules"),
-        icon: "blocks",
-        pages: &[
-            page(
-                "magasin",
-                mark!("Magasin"),
-                "store",
-                mark!("installer un module, mettre à jour un module"),
-            ),
-            open(
-                Access::Member,
-                page(
-                    "modules",
-                    mark!("Installés"),
-                    "blocks",
-                    mark!("outils, permissions, adresses, jeton, retirer"),
-                ),
-            ),
-            open(
-                Access::Member,
-                page(
-                    "permissions",
-                    mark!("Permissions"),
-                    "shield-check",
-                    mark!("autoriser, refuser, position, fichiers, notifications, vie privée"),
-                ),
-            ),
-            open(
-                Access::Member,
-                page(
-                    "identifiants",
-                    mark!("Identifiants"),
-                    "key-round",
-                    mark!("mot de passe, clé, jeton, compte, coffre"),
-                ),
-            ),
-        ],
-    },
-    Section {
-        id: "activite",
-        name: mark!("Activité"),
-        icon: "activity",
-        pages: &[
-            open(
-                Access::Member,
-                page(
-                    "notifications",
-                    mark!("Notifications"),
-                    "bell",
-                    mark!("ne pas déranger, nuit, sons, lire à voix haute, éteindre l’écran"),
-                ),
-            ),
-            open(
-                Access::Member,
-                page(
-                    "taches",
-                    mark!("Tâches"),
-                    "list-checks",
-                    mark!("rappels, minuteurs, tâches programmées"),
-                ),
-            ),
-            open(
-                Access::Member,
-                page(
-                    "conversations",
-                    mark!("Conversations"),
-                    "message-circle",
-                    mark!("historique, relire, effacer"),
-                ),
-            ),
-            page(
-                "journal",
-                mark!("Journal"),
-                "scroll-text",
-                mark!("messages, échanges, erreurs"),
-            ),
-        ],
-    },
-    Section {
         id: "maison",
         name: mark!("Maison"),
         icon: "house",
         pages: &[
-            open(
-                Access::Member,
-                page(
-                    "profils",
-                    mark!("Profils"),
-                    "users",
-                    mark!("personne, prénom, NIP, administrateur, invité, code de secours"),
-                ),
-            ),
             page(
                 "position",
                 mark!("Position"),
                 "map-pin",
-                mark!("ville, pays, latitude, longitude, où est la maison, météo"),
+                mark!("adresse, ville, pays, latitude, longitude, où est la maison, météo"),
             ),
             page(
                 "heure",
                 mark!("Date et heure"),
                 "clock",
                 mark!("fuseau horaire, horloge"),
+            ),
+            page(
+                "langue",
+                mark!("Langue"),
+                "globe",
+                mark!("français, English, español, italiano, português"),
             ),
         ],
     },
@@ -341,7 +342,7 @@ pub const MENU: [Section; 7] = [
                 "reseau",
                 mark!("Réseau"),
                 "wifi",
-                mark!("Wi-Fi, nom de l’appareil, adresse IP, câble"),
+                mark!("Wi-Fi, Internet, nom de l’appareil, adresse IP, câble"),
             )),
             system(page(
                 "mises-a-jour",
@@ -360,6 +361,12 @@ pub const MENU: [Section; 7] = [
                 mark!("Matériel"),
                 "hard-drive",
                 mark!("processeur, mémoire, température, services, pilotes"),
+            ),
+            page(
+                "journal",
+                mark!("Journal"),
+                "scroll-text",
+                mark!("messages, échanges, erreurs"),
             ),
             page(
                 "a-propos",

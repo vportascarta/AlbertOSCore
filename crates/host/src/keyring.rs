@@ -232,7 +232,7 @@ pub(crate) enum Choice {
 const CHANNEL: &str = "credential";
 /// Début du nom d'une notification de compte perdu.
 const LOST: &str = "perdu/";
-const USE: &str = "host-lend:";
+pub(crate) const USE: &str = "host-lend:";
 const OPEN: &str = "host-choose:";
 const REFUSE: &str = "cancel-lend:";
 /// Demandes en attente d'un module.

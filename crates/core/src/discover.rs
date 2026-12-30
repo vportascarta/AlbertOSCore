@@ -2,7 +2,8 @@
 //!
 //! Deux protocoles : mDNS pour un service comme `_home-assistant._tcp`, WS-Discovery pour les
 //! caméras ONVIF. Rien ne cherche en continu, et **un nom annoncé ne prouve rien** : la liste
-//! montre aussi l'adresse. Un module n'a pas accès à ceci ; il ne reçoit que l'adresse choisie.
+//! montre aussi l'adresse. Un appareil d'un autre réseau de la maison n'entend pas ces questions :
+//! on lui parle alors directement, à l'adresse que la personne donne. Un module n'a pas accès à ceci ; il ne reçoit que l'adresse choisie.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
@@ -11,10 +12,10 @@ use std::time::Duration;
 
 use albertos_i18n::tr;
 use serde::Serialize;
-use tokio::net::UdpSocket;
+use tokio::net::{TcpStream, UdpSocket};
 use tokio::sync::{Mutex, mpsc};
 use tokio::task::JoinSet;
-use tokio::time::{Instant, sleep_until, timeout_at};
+use tokio::time::{Instant, sleep_until, timeout, timeout_at};
 use url::Url;
 
 use crate::Error;
@@ -92,6 +93,90 @@ pub async fn find(sort: &Sort) -> Result<Vec<Found>, Error> {
             _ => None,
         });
     find_from(sort, ours.collect()).await
+}
+
+/// Adresse IP écrite par la personne, si elle est de la maison.
+///
+/// # Errors
+///
+/// Échoue si ce n'est pas une adresse IPv4 d'un réseau privé.
+pub fn at(text: &str) -> Result<Ipv4Addr, Error> {
+    let ip = text.trim().parse().ok().filter(|ip| at_home(*ip));
+    ip.ok_or_else(|| Error::config(tr!("Écris une adresse IP de la maison, comme 192.168.1.20")))
+}
+
+/// Demande à un seul appareil, à cette adresse, ce qu'il est. Rien d'autre n'est sondé.
+///
+/// # Errors
+///
+/// Échoue si la question ne part pas.
+pub async fn ask(sort: &Sort, ip: Ipv4Addr) -> Result<Vec<Found>, Error> {
+    let port = match sort {
+        Sort::Onvif => WS_DISCOVERY.port(),
+        Sort::Service(_) => MDNS.port(),
+    };
+    ask_from(sort, ip, port, usual(sort)).await
+}
+
+/// Port habituel de ce que l'on cherche : beaucoup d'appareils ne répondent pas à mDNS d'un
+/// autre réseau, mais leur service, lui, se laisse joindre.
+fn usual(sort: &Sort) -> Option<u16> {
+    let Sort::Service(name) = sort else {
+        return None;
+    };
+    match name.as_str() {
+        "_home-assistant._tcp" => Some(8123),
+        "_ollama._tcp" => Some(11434),
+        "_http._tcp" => Some(80),
+        "_https._tcp" => Some(443),
+        _ => None,
+    }
+}
+
+async fn ask_from(
+    sort: &Sort,
+    ip: Ipv4Addr,
+    port: u16,
+    usual: Option<u16>,
+) -> Result<Vec<Found>, Error> {
+    let lost = |_| Error::config(tr!("Cette adresse n’est pas joignable d’ici."));
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0));
+    let socket = socket.await.map_err(lost)?;
+    // Relié à cet appareil : une réponse d'un autre n'entre pas.
+    socket.connect((ip, port)).await.map_err(lost)?;
+    let start = Instant::now();
+    let mut known = Known::default();
+    let mut packet = vec![0; 9000];
+    let ends = ASKS.iter().skip(1).copied().chain([PATIENCE]);
+    'asks: for (ask, end) in ASKS.iter().zip(ends) {
+        sleep_until(start + *ask).await;
+        for question in known.questions(sort) {
+            // Un refus précédent revient ici : le port habituel, lui, peut répondre.
+            drop(socket.send(&question).await);
+        }
+        while let Ok(received) = timeout_at(start + end, socket.recv(&mut packet)).await {
+            let Ok(length) = received else {
+                break;
+            };
+            known.read(sort, &packet[..length], ip);
+            if !known.found(sort).is_empty() {
+                break 'asks;
+            }
+        }
+    }
+    // Il a pu annoncer une autre de ses adresses, injoignable d'ici : la sienne est celle-ci.
+    known.hosts.clear();
+    let mut found = known.found(sort);
+    if found.is_empty()
+        && let (Some(port), Sort::Service(service)) = (usual, sort)
+        && let Ok(Ok(_)) = timeout(PATIENCE, TcpStream::connect((ip, port))).await
+    {
+        found.push(Found {
+            name: ip.to_string(),
+            address: address(service, ip, port, false),
+        });
+    }
+    Ok(found)
 }
 
 async fn find_from(sort: &Sort, ours: Vec<Ipv4Addr>) -> Result<Vec<Found>, Error> {
@@ -246,16 +331,7 @@ impl Known {
             let secure = texts.into_iter().flatten().any(|(key, value)| {
                 key.eq_ignore_ascii_case("internal_url") && value.starts_with("https://")
             });
-            let scheme = if secure || service == "_https._tcp" {
-                "https"
-            } else {
-                "http"
-            };
-            let address = match service.as_str() {
-                "_wyoming._tcp" => format!("{ip}:{port}"),
-                "_ollama._tcp" => format!("http://{ip}:{port}/v1"),
-                _ => format!("{scheme}://{ip}:{port}"),
-            };
+            let address = address(service, ip, *port, secure);
             let name = instance.get(..instance.len().checked_sub(suffix)?)?;
             Some(Found {
                 name: clean(name, ip),
@@ -264,6 +340,20 @@ impl Known {
         });
         let found: BTreeSet<Found> = found.collect();
         found.into_iter().take(MOST).collect()
+    }
+}
+
+/// Adresse d'un service, comme son champ l'attend.
+fn address(service: &str, ip: Ipv4Addr, port: u16, secure: bool) -> String {
+    let scheme = if secure || service == "_https._tcp" {
+        "https"
+    } else {
+        "http"
+    };
+    match service {
+        "_wyoming._tcp" => format!("{ip}:{port}"),
+        "_ollama._tcp" => format!("http://{ip}:{port}/v1"),
+        _ => format!("{scheme}://{ip}:{port}"),
     }
 }
 
@@ -662,6 +752,49 @@ mod tests {
         }
         let found = found.await.unwrap().unwrap();
         assert_eq!(found[0].address, "http://127.0.0.1/onvif");
+    }
+
+    #[test]
+    fn ne_cherche_qu_a_la_maison() {
+        assert_eq!(at(" 192.168.1.20 ").unwrap(), HERE);
+        for wrong in [
+            "",
+            "8.8.8.8",
+            "127.0.0.1",
+            "192.168.1",
+            "camera.local",
+            "::1",
+        ] {
+            at(wrong).unwrap_err();
+        }
+    }
+
+    #[tokio::test]
+    async fn demande_a_une_seule_adresse() {
+        let there = Ipv4Addr::LOCALHOST;
+        let camera = UdpSocket::bind((there, 0)).await.unwrap();
+        let port = camera.local_addr().unwrap().port();
+        let answers = tokio::spawn(async move {
+            let mut packet = vec![0; 2000];
+            let (length, from) = camera.recv_from(&mut packet).await.unwrap();
+            assert_eq!(packet[..5], probe()[..5]);
+            assert!(length > 100);
+            let answer = match_of("http://127.0.0.1/onvif", "");
+            camera.send_to(&answer, from).await.unwrap();
+        });
+        let found = ask_from(&Sort::Onvif, there, port, None).await.unwrap();
+        answers.await.unwrap();
+        assert_eq!(found[0].address, "http://127.0.0.1/onvif");
+
+        // Muet à la question, mais son service répond à son port habituel.
+        let service = tokio::net::TcpListener::bind((there, 0)).await.unwrap();
+        let open = service.local_addr().unwrap().port();
+        let what = sort("_home-assistant._tcp");
+        let found = ask_from(&what, there, port, Some(open)).await.unwrap();
+        assert_eq!(found[0].address, format!("http://127.0.0.1:{open}"));
+        drop(service);
+        let found = ask_from(&what, there, port, Some(open)).await.unwrap();
+        assert_eq!(found, []);
     }
 
     #[tokio::test]

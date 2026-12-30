@@ -82,6 +82,8 @@ pub enum Width {
 pub struct Rule {
     place: Place,
     means: BTreeSet<Means>,
+    /// Vrai si le nom doit mener sur Internet, voir [`Reach::outside`].
+    outside: bool,
 }
 
 impl Rule {
@@ -102,7 +104,11 @@ impl Rule {
         if means.is_empty() {
             means = Means::usual();
         }
-        Some(Self { place, means })
+        Some(Self {
+            place,
+            means,
+            outside: false,
+        })
     }
 
     /// Écrit une règle : l'adresse, puis ses moyens s'ils ne sont pas les moyens habituels.
@@ -201,6 +207,8 @@ pub fn withdraw(rules: &mut Vec<String>, rule: &str) {
 pub enum Permit {
     /// L'adresse est nommée : elle peut être dans la maison.
     Named,
+    /// L'adresse est nommée, mais c'est un site : elle doit être publique, voir [`is_public`].
+    Site,
     /// Couverte par une étoile : seulement si elle est publique, voir [`is_public`].
     Public,
 }
@@ -240,6 +248,17 @@ impl Reach {
         self
     }
 
+    /// Ces règles, dont les sites doivent rester sur Internet. La personne a lu un nom de site :
+    /// son auteur ne doit pas pouvoir le faire mener à un appareil de la maison.
+    #[must_use]
+    pub fn outside(mut self) -> Self {
+        for rule in &mut self.0 {
+            rule.outside = matches!(&rule.place, Place::Host { name, .. }
+                if name.parse::<IpAddr>().is_err() && !is_local(name));
+        }
+        self
+    }
+
     /// Ces règles, et celles de `other`.
     #[must_use]
     pub fn and(mut self, other: Self) -> Self {
@@ -269,12 +288,14 @@ impl Reach {
     pub fn trusts(&self, url: &Url) -> bool {
         let secure = matches!(url.scheme(), "https" | "wss" | "rtsps");
         let host = url.host_str().unwrap_or_default();
-        if !secure && url.port().is_none() && !is_local(host) {
+        // 554 est le port habituel d'une caméra : l'écrire n'est pas l'avoir choisi.
+        let usual = matches!(url.port(), None | Some(80 | 554));
+        if !secure && usual && !is_local(host) {
             return false;
         }
         [Means::Http, Means::Websocket, Means::Media]
             .into_iter()
-            .any(|means| self.permits(means, url) == Some(Permit::Named))
+            .any(|means| matches!(self.permits(means, url), Some(Permit::Named | Permit::Site)))
     }
 
     /// Cherche une règle pour joindre `url` par `means`.
@@ -289,7 +310,7 @@ impl Reach {
     #[must_use]
     pub fn reaches(&self, means: Means, secure: bool, host: &str, port: u16) -> Option<Permit> {
         let host = host.trim_matches(['[', ']']);
-        let mut public = false;
+        let (mut public, mut site) = (false, false);
         for rule in self.0.iter().filter(|rule| rule.means.contains(&means)) {
             match &rule.place {
                 Place::Host {
@@ -302,13 +323,17 @@ impl Reach {
                         Port::Usual if secure => matches!(port, 443 | 322),
                         Port::Usual => matches!(port, 80 | 554),
                     };
-                    if right {
+                    if right && !rule.outside {
                         return Some(Permit::Named);
                     }
+                    site |= right;
                 }
                 Place::Internet { secure: wanted } if *wanted == secure => public = true,
                 Place::Host { .. } | Place::Internet { .. } => {}
             }
+        }
+        if site {
+            return Some(Permit::Site);
         }
         // Une adresse écrite en chiffres ne passera par aucune recherche de nom.
         let literal: Option<IpAddr> = host.parse().ok();
@@ -380,6 +405,22 @@ fn is_neighbour(address: Ipv6Addr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_site_demande_ne_mene_pas_a_la_maison() {
+        let asked = Reach::new(["api.ca", "ha.local", "192.168.1.4"]).outside();
+        let at = |reach: &Reach, url: &str| reach.permits(Means::Http, &Url::parse(url).unwrap());
+        assert_eq!(at(&asked, "https://api.ca/"), Some(Permit::Site));
+        assert_eq!(at(&asked, "http://ha.local/"), Some(Permit::Named));
+        assert_eq!(at(&asked, "http://192.168.1.4/"), Some(Permit::Named));
+        assert!(asked.trusts(&Url::parse("https://api.ca/").unwrap()));
+        // Saisi par la personne, le même nom peut mener chez elle.
+        let typed = asked.and(Reach::new(["api.ca"]));
+        assert_eq!(at(&typed, "https://api.ca/"), Some(Permit::Named));
+        // Le port d'une caméra ne vaut pas un port choisi.
+        let site = Reach::new(["api.ca"]);
+        assert!(!site.trusts(&Url::parse("http://api.ca:554/").unwrap()));
+    }
 
     fn permits(rules: &[&str], means: Means, url: &str) -> Option<Permit> {
         Reach::new(rules).permits(means, &Url::parse(url).unwrap())

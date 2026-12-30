@@ -295,8 +295,8 @@ impl Guest for Essai {
             }
             "lieu" => match location::current() {
                 Ok(place) => format!(
-                    "{} {} {} {}",
-                    place.latitude, place.longitude, place.name, place.exact
+                    "{} {} {} | {}",
+                    place.latitude, place.longitude, place.name, place.address
                 ),
                 Err(error) => return Err(format!("{error:?}")),
             },

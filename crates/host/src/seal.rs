@@ -4,8 +4,9 @@
 //! l'identifiant, et [`Seals::hide`] retire le secret de ce qui revient. Le module ne voit donc
 //! jamais la valeur, même si le serveur la répète.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_core::Error;
 use albertos_core::config::Secret;
@@ -14,6 +15,7 @@ use albertos_i18n::tr;
 use aws_lc_rs::{digest, hmac};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use memchr::memmem;
 use url::Url;
 
 /// Début d'une marque. Ses signes se gardent tels quels dans une adresse, du JSON, du XML et un
@@ -120,15 +122,32 @@ struct Sealed {
     value: Secret,
 }
 
+/// Secrets d'un module déjà placés dans une requête, communs à ses exemplaires et gardés d'un
+/// démarrage à l'autre : l'un ne doit pas relire ce qu'un autre a envoyé.
+type Kept = Arc<Mutex<BTreeSet<String>>>;
+
+static KEPT: Mutex<BTreeMap<String, Kept>> = Mutex::new(BTreeMap::new());
+
 /// Marques données à un module depuis son démarrage.
 #[derive(Debug, Default)]
 pub(crate) struct Seals {
     known: BTreeMap<String, Sealed>,
     /// De la plus ancienne à la plus récente.
     order: Vec<String>,
+    /// Valeurs à cacher même si leur marque ne vaut plus rien.
+    kept: Kept,
 }
 
 impl Seals {
+    /// Aucune marque encore pour le module `name`, dont les secrets déjà envoyés restent cachés.
+    pub(crate) fn of(name: &str) -> Self {
+        let mut all = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
+        Self {
+            kept: Arc::clone(all.entry(name.to_owned()).or_default()),
+            ..Self::default()
+        }
+    }
+
     /// Marque pour `secret`, écrit selon `form`, qui ne servira que vers `reach`.
     pub(crate) fn seal(
         &mut self,
@@ -136,7 +155,9 @@ impl Seals {
         form: Form,
         reach: &Reach,
     ) -> Result<String, Error> {
-        self.keep(form.write(secret.reveal()), reach)
+        let value = form.write(secret.reveal());
+        self.remember(&value);
+        self.keep(value, reach)
     }
 
     /// Marque pour l'en-tête « Authorization: Basic » : ce qui suit « Basic ».
@@ -147,7 +168,18 @@ impl Seals {
         reach: &Reach,
     ) -> Result<String, Error> {
         let pair = format!("{username}:{}", password.reveal());
-        self.keep(STANDARD.encode(pair), reach)
+        let value = STANDARD.encode(pair);
+        self.remember(&value);
+        self.remember(password.reveal());
+        self.keep(value, reach)
+    }
+
+    /// Une empreinte ne passe pas par ici : elle change à chaque requête et ne resservirait pas.
+    fn remember(&self, value: &str) {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        if value.len() >= MIN_HIDDEN && !kept.contains(value) {
+            kept.insert(value.to_owned());
+        }
     }
 
     /// Marque pour l'empreinte de `before`, du secret, puis d'`after`.
@@ -268,31 +300,42 @@ impl Seals {
     pub(crate) fn hide(&self, text: String) -> String {
         self.hidden()
             .into_iter()
-            .fold(text, |text, value| text.replace(value, HIDDEN))
+            .fold(text, |text, value| text.replace(&value, HIDDEN))
     }
 
     /// Même chose pour des octets, sans toucher au reste d'une image.
-    pub(crate) fn hide_bytes(&self, mut bytes: Vec<u8>) -> Vec<u8> {
-        for value in self.hidden() {
+    pub(crate) fn hide_bytes(&self, bytes: Vec<u8>) -> Vec<u8> {
+        self.hidden().into_iter().fold(bytes, |bytes, value| {
             let value = value.as_bytes();
-            let mut from = 0;
-            while let Some(place) = bytes[from..]
-                .windows(value.len())
-                .position(|part| part == value)
-            {
-                let start = from + place;
-                bytes.splice(start..start + value.len(), HIDDEN.bytes());
-                from = start + HIDDEN.len();
+            let finder = memmem::Finder::new(value);
+            let mut places = finder.find_iter(&bytes).peekable();
+            if places.peek().is_none() {
+                return bytes;
             }
-        }
-        bytes
+            // En une passe : une réponse faite de cette seule valeur bloquerait sinon longtemps.
+            let mut clean = Vec::with_capacity(bytes.len());
+            let mut from = 0;
+            for place in places {
+                clean.extend_from_slice(&bytes[from..place]);
+                clean.extend_from_slice(HIDDEN.as_bytes());
+                from = place + value.len();
+            }
+            clean.extend_from_slice(&bytes[from..]);
+            clean
+        })
     }
 
     /// Valeurs à retirer, les plus longues d'abord : l'une peut en contenir une autre.
-    fn hidden(&self) -> Vec<&str> {
-        let values = self.known.values().map(|sealed| sealed.value.reveal());
-        let mut values: Vec<&str> = values.filter(|value| value.len() >= MIN_HIDDEN).collect();
-        values.sort_unstable_by_key(|value| std::cmp::Reverse(value.len()));
+    fn hidden(&self) -> Vec<String> {
+        let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = self.known.values().map(|sealed| sealed.value.reveal());
+        let values = known.chain(kept.iter().map(String::as_str));
+        let mut values: Vec<String> = values
+            .filter(|value| value.len() >= MIN_HIDDEN)
+            .map(str::to_owned)
+            .collect();
+        drop(kept);
+        values.sort_unstable_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
         values.dedup();
         values
     }
@@ -461,6 +504,29 @@ mod tests {
         // Trop court pour être retiré sans tout abîmer.
         seals.seal(&Secret::new("e"), Form::Plain, &reach).unwrap();
         assert_eq!(seals.hide("lettre e".to_owned()), "lettre e");
+    }
+
+    #[test]
+    fn un_secret_reste_cache_dans_un_autre_exemplaire() {
+        let reach = Reach::new(["a.ca"]);
+        let mut first = Seals::of("essai-cache");
+        first
+            .seal(&Secret::new("jeton-9876"), Form::Plain, &reach)
+            .unwrap();
+        for rank in 0..=MAX_SEALS {
+            let secret = Secret::new(format!("autre-{rank}"));
+            first.seal(&secret, Form::Plain, &reach).unwrap();
+        }
+        let text = "lu : jeton-9876".to_owned();
+        assert_eq!(first.hide(text.clone()), "lu : •••", "marque oubliée");
+        let second = Seals::of("essai-cache");
+        assert_eq!(second.hide(text.clone()), "lu : •••", "autre exemplaire");
+        assert_eq!(Seals::of("essai-autre").hide(text.clone()), text);
+        // Une réponse pleine du secret ne prend qu'un instant.
+        let begun = std::time::Instant::now();
+        let hidden = second.hide_bytes(b"jeton-9876".repeat(400_000));
+        assert_eq!(hidden.len(), HIDDEN.len() * 400_000);
+        assert!(begun.elapsed() < std::time::Duration::from_secs(20));
     }
 
     #[test]

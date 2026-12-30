@@ -457,7 +457,7 @@ impl ToolProvider for Memory {
         false
     }
 
-    fn lasts(&self) -> bool {
+    fn lasts(&self, _name: &str) -> bool {
         true
     }
 

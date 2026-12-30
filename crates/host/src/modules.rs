@@ -35,7 +35,7 @@ use crate::keyring::{Choice, Keyring, Needs, Own, Wanting};
 use crate::manifest::{
     FieldKind, List, Manifest, Setting, SettingKind, is_identifier, is_module_id,
 };
-use crate::permission::{Permission, Questions, Rights, Touch, Uses};
+use crate::permission::{HOUSE, Permission, Questions, Rights, Touch, Uses};
 use crate::storage::Shelves;
 use crate::worker::{Handle, Loan, Program, Request, spawn};
 
@@ -45,6 +45,24 @@ const POLL: Duration = Duration::from_secs(2);
 const SEPARATOR: &str = "__";
 /// Auteur des modules livrés avant que chacun déclare son identifiant.
 const FIRST_VENDOR: &str = "albertos";
+/// Ce qu'accorde un bouton de l'hôte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Consents {
+    /// Une permission d'un module.
+    Permission,
+    /// Un identifiant, prêté à un module.
+    Credential,
+    /// Une adresse ou un module.
+    Module,
+}
+
+/// Noms sous lesquels AlbertOS parle lui-même : un module qui en porterait un signerait à sa place.
+fn is_reserved(id: &str) -> bool {
+    [HOUSE, "assistant"]
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case(id))
+}
+
 fn bad_name() -> &'static str {
     tr!("nom de module invalide : lettres, chiffres, « - » et « _ », 30 au plus")
 }
@@ -364,7 +382,7 @@ impl Modules {
     ///
     /// Échoue si le module n'attend plus rien, ou si l'identifiant n'existe plus.
     pub fn lend(&self, module: &str, need: &str, credential: &str) -> Result<(), Error> {
-        let gone = || Error::tool(tr!("ce module n’attend plus cet identifiant"));
+        let gone = || Error::tool(tr!("cette application n’attend plus cet identifiant"));
         let mut known = self.wanting().into_iter();
         let wanting = known
             .find(|wanting| wanting.module == module && wanting.need.name == need)
@@ -557,6 +575,18 @@ impl Modules {
             .is_none_or(|known| known.private)
     }
 
+    /// Ce qu'accorderait le bouton `id` d'une notification ; rien si ce n'est pas un accord.
+    #[must_use]
+    pub fn consents(id: &str) -> Option<Consents> {
+        if id.starts_with(crate::permission::ALLOW) {
+            Some(Consents::Permission)
+        } else if id.starts_with(crate::keyring::USE) {
+            Some(Consents::Credential)
+        } else {
+            id.starts_with(GRANT).then_some(Consents::Module)
+        }
+    }
+
     /// Transmet un bouton touché au module `source`, donné par son identifiant ou, dans
     /// une conversation, par son nom affiché.
     pub fn action(&self, source: &str, id: &str) {
@@ -698,7 +728,7 @@ impl Modules {
             });
             destination(known, name, &read.manifest.id)
         };
-        if !is_identifier(&id) && !is_module_id(&id) {
+        if !is_identifier(&id) && !is_module_id(&id) || is_reserved(&id) {
             return Err(Error::tool(bad_name()));
         }
         let updated = lock(&self.inner.slots).contains_key(&id);
@@ -746,6 +776,17 @@ impl Modules {
         Ok(())
     }
 
+    /// Relance le module `id` tout de suite, sans attendre son prochain essai.
+    pub fn restart(&self, id: &str) {
+        let handle = lock(&self.inner.slots).get_mut(id).and_then(|slot| {
+            // Sans réglages connus, le prochain passage le relance.
+            slot.settings = None;
+            slot.handle.take()
+        });
+        self.clear(id, handle);
+        self.inner.changed.notify_one();
+    }
+
     /// Efface les données que garde le module `id`, puis le relance. Ses réglages restent.
     ///
     /// # Errors
@@ -755,7 +796,7 @@ impl Modules {
         let handle = {
             let mut slots = lock(&self.inner.slots);
             let Some(slot) = slots.get_mut(id) else {
-                return Err(Error::tool(tr!("ce module n'est plus installé")));
+                return Err(Error::tool(tr!("cette application n’est plus installée")));
             };
             // Sans réglages connus, le prochain passage le relance.
             slot.settings = None;
@@ -775,7 +816,7 @@ impl Modules {
     pub fn remove(&self, id: &str) -> Result<(), Error> {
         // Seul un fichier trouvé dans le dossier peut être effacé, jamais un chemin.
         if !lock(&self.inner.slots).contains_key(id) {
-            return Err(Error::tool(tr!("ce module n'est plus installé")));
+            return Err(Error::tool(tr!("cette application n’est plus installée")));
         }
         match std::fs::remove_file(self.file(id)) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
@@ -1022,7 +1063,7 @@ impl Modules {
             let base = slots.get(base_of(id)).and_then(|slot| slot.loaded.clone());
             return base.ok_or_else(|| Error::tool(tr!("fichier de module illisible")));
         }
-        if !is_identifier(id) && !is_module_id(id) {
+        if !is_identifier(id) && !is_module_id(id) || is_reserved(id) {
             return Err(Error::tool(bad_name()));
         }
         // Le modèle ne saurait pas lequel des deux il appelle.
@@ -1103,8 +1144,10 @@ impl Modules {
                     topic: String::new(),
                     id: id.to_owned(),
                     title: match contract.support {
-                        Support::TooNew => tr!("Mets AlbertOS à jour pour ce module : {id}", id),
-                        _ => tr!("Module à mettre à jour : {id}", id),
+                        Support::TooNew => {
+                            tr!("Mets AlbertOS à jour pour cette application : {id}", id)
+                        }
+                        _ => tr!("Application à mettre à jour : {id}", id),
                     },
                     body: error.message().to_owned(),
                     ..Post::default()
@@ -1143,7 +1186,7 @@ impl Modules {
         }
         if let Some(refused) = missing(manifest, settings) {
             return Err(Error::tool(tr!(
-                "ce module ne peut pas marcher sans la permission « {name} », que tu as refusée",
+                "elle ne peut pas marcher sans la permission « {name} », que tu as refusée",
                 name = refused.title()
             )));
         }
@@ -1421,7 +1464,7 @@ impl Modules {
             let handle = slots.get(id).and_then(|slot| slot.handle.as_ref());
             let handle = handle.ok_or_else(|| {
                 Error::tool(tr!(
-                    "ce module n’est pas en marche : autorise-le et enregistre ses réglages"
+                    "cette application n’est pas en marche : autorise-la et enregistre ses réglages"
                 ))
             })?;
             let known = handle
@@ -1504,7 +1547,7 @@ impl Modules {
     ) -> Result<Value, Error> {
         if !self.is_open(id) {
             return Err(Error::tool(tr!(
-                "Ouvre ton profil pour te servir de ce module"
+                "Ouvre ton profil pour te servir de cette application"
             )));
         }
         let tool = format!("@media/{question}");
@@ -1553,7 +1596,10 @@ impl Modules {
             .filter(|settings| !refused(settings))
             .map_or_else(Reach::default, |settings| {
                 let grants = settings.grants.values().flat_map(|grant| &grant.hosts);
-                Reach::new(settings.hosts.iter().chain(grants))
+                // Voir `allowed`.
+                Reach::new(&settings.hosts)
+                    .outside()
+                    .and(Reach::new(grants))
             })
     }
 
@@ -1691,7 +1737,10 @@ fn allowed(manifest: &Manifest, settings: &Settings) -> Reach {
         setting.link.rule(address)
     });
     let listed = settings.grants.values().flat_map(|grant| &grant.hosts);
-    Reach::new(settings.hosts.iter().chain(listed).cloned().chain(typed))
+    // Une adresse saisie par la personne peut mener chez elle ; un site qu'un module a demandé, non.
+    Reach::new(&settings.hosts)
+        .outside()
+        .and(Reach::new(listed.cloned().chain(typed)))
 }
 
 /// Valeurs à masquer dans le journal du module.

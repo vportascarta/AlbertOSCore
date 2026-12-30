@@ -124,6 +124,8 @@ struct Pieces {
 struct History {
     messages: Vec<Message>,
     last: Option<Instant>,
+    /// Un texte venu d'ailleurs est dans ces messages.
+    foreign: bool,
     /// Confirmation que la personne n'a pas encore touchée.
     pause: Option<Pause>,
 }
@@ -391,10 +393,11 @@ impl Assistant {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Messages précédents, oubliés après une longue pause.
-    fn recall(&self) -> Vec<Message> {
+    /// Messages précédents, oubliés après une longue pause ; vrai s'ils contiennent un texte venu
+    /// d'ailleurs, dont la consigne pourrait attendre cette demande.
+    fn recall(&self) -> (Vec<Message>, bool) {
         if self.quiet {
-            return Vec::new();
+            return (Vec::new(), false);
         }
         let mut history = self.history();
         if history
@@ -403,7 +406,7 @@ impl Assistant {
         {
             *history = History::default();
         }
-        history.messages.clone()
+        (history.messages.clone(), history.foreign)
     }
 
     fn emit(&self, event: Event) {
@@ -518,10 +521,11 @@ impl Assistant {
         // La même personne pendant toute la demande.
         let who = self.who();
         let mut messages = vec![self.brief(&models, &who)];
-        messages.extend(self.recall());
+        let (past, tainted) = self.recall();
+        messages.extend(past);
         let mut pieces = Pieces::default();
-        // Un texte venu d'ailleurs est entré : rien ne se retient plus de cette demande.
-        let mut foreign = !files.is_empty();
+        // Un texte venu d'ailleurs est entré : rien ne se retient plus de cette conversation.
+        let mut foreign = tainted || !files.is_empty();
         pieces.push(&mut messages, files);
         messages.push(Message::User(text.to_owned()));
         self.emit(Event::Request {
@@ -555,7 +559,7 @@ impl Assistant {
                     return Err(Error::provider(tr!("Le modèle a renvoyé une réponse vide")));
                 }
                 let expects_more = waits || is_question(&text);
-                return Ok(self.conclude(messages, text, expects_more, trace));
+                return Ok(self.conclude(messages, text, expects_more, foreign, trace));
             }
             // Vrai si tout ce tour attend un toucher : le modèle n'a rien à ajouter, et un
             // petit modèle redemanderait la même chose sans fin.
@@ -594,7 +598,7 @@ impl Assistant {
                     calls: Vec::new(),
                     state: None,
                 });
-                let mut answer = self.conclude(messages, text, false, trace);
+                let mut answer = self.conclude(messages, text, false, foreign, trace);
                 self.history().pause = Some(Pause {
                     since: tokio::time::Instant::now(),
                     cards,
@@ -614,6 +618,7 @@ impl Assistant {
         mut messages: Vec<Message>,
         text: String,
         expects_more: bool,
+        foreign: bool,
         trace: &Trace,
     ) -> Answer {
         self.emit(Event::Reply(text.clone()));
@@ -634,6 +639,7 @@ impl Assistant {
         let mut history = self.history();
         history.messages = shorten(messages);
         history.last = Some(Instant::now());
+        history.foreign = foreign;
         Answer {
             text,
             expects_more,
@@ -831,8 +837,8 @@ impl Assistant {
             Some(_) if !call.arguments.is_object() => Err(Error::tool(tr!(
                 "arguments invalides : un objet JSON est attendu"
             ))),
-            Some((provider, _)) if foreign && provider.lasts() => Err(Error::tool(tr!(
-                "Rien n’est retenu : cette demande contient un texte venu d’ailleurs. Dis à la personne de le redemander à part, avec ses mots."
+            Some((provider, _)) if foreign && provider.lasts(&call.name) => Err(Error::tool(tr!(
+                "Rien n’est retenu ni programmé : cette conversation contient un texte venu d’ailleurs. Dis à la personne d’en commencer une nouvelle, puis de le redemander avec ses mots."
             ))),
             Some((provider, _)) if self.quiet => {
                 provider.call_unseen(who, &call.name, &call.arguments).await

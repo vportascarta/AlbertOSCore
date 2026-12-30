@@ -1,7 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::io;
 use std::net::SocketAddr;
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use albertos_core::reach::{Means, Permit, Reach, is_public, usual_port};
 use albertos_i18n::tr;
@@ -83,7 +84,9 @@ pub(crate) enum Incoming {
     Message(u32, String, OwnedSemaphorePermit),
     Closed(u32),
     /// Réponse à une demande faite sans attendre.
-    Response(u32, Result<Fetched, String>),
+    /// Elle garde sa place parmi les demandes en cours jusqu'à ce que le module l'ait lue : non
+    /// lues, elles rempliraient la mémoire.
+    Response(u32, Result<Fetched, String>, OwnedSemaphorePermit),
 }
 
 /// Réponse à une requête, telle que le serveur l'a donnée.
@@ -122,7 +125,7 @@ impl Network {
         let build = |client: reqwest::ClientBuilder| client.build().map_err(|e| e.to_string());
         let (inbox, received) = mpsc::channel(QUEUE);
         let network = Self {
-            http: build(builder())?,
+            http: build(builder().dns_resolver(Arc::new(Inside)))?,
             public: build(builder().dns_resolver(Arc::new(Outside)))?,
             reach,
             lent: Reach::default(),
@@ -238,8 +241,7 @@ impl Network {
                 answer = receive(request) => answer,
                 () = inbox.closed() => return,
             };
-            drop(place);
-            drop(inbox.send(Incoming::Response(id, answer)).await);
+            drop(inbox.send(Incoming::Response(id, answer, place)).await);
         });
         Ok(id)
     }
@@ -254,7 +256,7 @@ impl Network {
         let (url, permit) = self.check(url, Means::Http)?;
         let client = match permit {
             Permit::Named => &self.http,
-            Permit::Public => &self.public,
+            Permit::Site | Permit::Public => &self.public,
         };
         let method = Method::from_bytes(method.as_bytes()).map_err(|error| error.to_string())?;
         let mut request = client.request(method, url);
@@ -364,7 +366,7 @@ async fn receive(request: RequestBuilder) -> Result<Fetched, String> {
     let mut response = request
         .send()
         .await
-        .map_err(|error| error.without_url().to_string())?;
+        .map_err(|error| why(&error.without_url()))?;
     let status = response.status().as_u16();
     let headers = response
         .headers()
@@ -378,7 +380,7 @@ async fn receive(request: RequestBuilder) -> Result<Fetched, String> {
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|error| error.without_url().to_string())?
+        .map_err(|error| why(&error.without_url()))?
     {
         if body.len() + chunk.len() > MAX_BODY {
             return Err(tr!("réponse trop volumineuse").to_owned());
@@ -392,13 +394,105 @@ async fn receive(request: RequestBuilder) -> Result<Fetched, String> {
     })
 }
 
-/// Se connecte à `url` ; ce qu'une étoile permet doit être sur Internet.
+/// Dit pourquoi une demande a échoué. Le client, lui, ne dit que « error sending request ».
+fn why(error: &reqwest::Error) -> String {
+    if error.is_timeout() {
+        return tr!("pas de réponse à temps").to_owned();
+    }
+    let mut last: &(dyn std::error::Error + 'static) = error;
+    let mut named = false;
+    while let Some(source) = last.source() {
+        last = source;
+        named |= last.to_string().starts_with("dns error");
+        if let Some(broken) = last.downcast_ref::<io::Error>() {
+            let known = match broken.kind() {
+                io::ErrorKind::TimedOut => Some(tr!("pas de réponse à temps")),
+                io::ErrorKind::ConnectionRefused => Some(tr!("connexion refusée par le serveur")),
+                io::ErrorKind::NetworkUnreachable | io::ErrorKind::HostUnreachable => {
+                    Some(tr!("réseau injoignable"))
+                }
+                io::ErrorKind::ConnectionReset | io::ErrorKind::BrokenPipe => {
+                    Some(tr!("connexion coupée"))
+                }
+                _ => None,
+            };
+            if let Some(known) = known {
+                return known.to_owned();
+            }
+        }
+    }
+    let detail = last.to_string();
+    if named {
+        return tr!("adresse introuvable : {detail}", detail);
+    }
+    tr!("échec de la demande : {detail}", detail)
+}
+
+/// Dernières adresses des noms en « .local », et quand elles ont répondu.
+static NEIGHBOURS: Mutex<BTreeMap<String, (Instant, Vec<SocketAddr>)>> =
+    Mutex::new(BTreeMap::new());
+/// Temps pendant lequel elles servent encore si le nom ne répond plus. Un routeur qui filtre les
+/// questions envoyées à tous peut faire taire un nom pour des jours.
+const REMEMBERED: Duration = Duration::from_hours(7 * 24);
+/// Attente d'un nom dont on connaît déjà une adresse.
+const IMPATIENCE: Duration = Duration::from_secs(1);
+
+/// Adresses de `host`. La question d'un nom en « .local » part à tout le réseau, et se perd
+/// parfois : sa dernière adresse connue sert alors.
+async fn look(host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
+    let name = host.trim_end_matches('.').to_ascii_lowercase();
+    let search = async { lookup_host((host, port)).await.map(Iterator::collect) };
+    if name.rsplit('.').next() != Some("local") {
+        return search.await;
+    }
+    let neighbours = || NEIGHBOURS.lock().unwrap_or_else(PoisonError::into_inner);
+    let known = neighbours().contains_key(&name);
+    let found = if known {
+        let late = |_| Err(io::Error::from(io::ErrorKind::TimedOut));
+        timeout(IMPATIENCE, search).await.unwrap_or_else(late)
+    } else {
+        search.await
+    };
+    remember(&mut neighbours(), name, port, found)
+}
+
+/// Retient ce qui vient d'être trouvé, ou rend ce qui l'avait été. L'IPv4 passe devant : une
+/// adresse IPv6 de lien, en « fe80 », ne vaut que sur une carte et répond moins souvent.
+fn remember(
+    known: &mut BTreeMap<String, (Instant, Vec<SocketAddr>)>,
+    name: String,
+    port: u16,
+    found: io::Result<Vec<SocketAddr>>,
+) -> io::Result<Vec<SocketAddr>> {
+    let before = known.get(&name);
+    let before = before.filter(|(seen, _)| seen.elapsed() < REMEMBERED);
+    let mut before = before.map_or_else(Vec::new, |(_, places)| places.clone());
+    // L'adresse entière est gardée : celle de lien porte aussi sa carte.
+    for place in &mut before {
+        place.set_port(port);
+    }
+    let mut places = match found {
+        Ok(places) if !places.is_empty() => places,
+        other if before.is_empty() => return other,
+        _ => return Ok(before),
+    };
+    // La question de l'IPv4 a pu se perdre seule.
+    if !places.iter().any(SocketAddr::is_ipv4) {
+        places.extend(before.into_iter().filter(SocketAddr::is_ipv4));
+    }
+    places.sort_by_key(SocketAddr::is_ipv6);
+    known.insert(name, (Instant::now(), places.clone()));
+    Ok(places)
+}
+
+/// Se connecte à `url` ; un site, ou ce qu'une étoile permet, doit être sur Internet.
 async fn dial(url: &Url, permit: Permit) -> Result<TcpStream, String> {
     let host = url.host_str().unwrap_or_default();
     let port = url.port().or_else(|| usual_port(url.scheme()));
-    let found = lookup_host((host.trim_matches(['[', ']']), port.unwrap_or_default())).await;
+    let found = look(host.trim_matches(['[', ']']), port.unwrap_or_default()).await;
     let found: Vec<SocketAddr> = found
         .map_err(|error| error.to_string())?
+        .into_iter()
         .filter(|address| permit == Permit::Named || is_public(address.ip()))
         .collect();
     if found.is_empty() {
@@ -408,6 +502,18 @@ async fn dial(url: &Url, permit: Permit) -> Result<TcpStream, String> {
     let stream = stream.map_err(|error| error.to_string())?;
     drop(stream.set_nodelay(true));
     Ok(stream)
+}
+
+/// Cherche des noms, et se souvient de ceux de la maison.
+struct Inside;
+
+impl Resolve for Inside {
+    fn resolve(&self, name: Name) -> Resolving {
+        Box::pin(async move {
+            let found = look(name.as_str(), 0).await?;
+            Ok(Box::new(found.into_iter()) as Addrs)
+        })
+    }
 }
 
 /// Cherche des noms, et cache ceux qui mènent à la maison.
@@ -430,6 +536,55 @@ impl Resolve for Outside {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn un_nom_de_la_maison_garde_son_adresse_un_moment() {
+        let mut known = BTreeMap::new();
+        let address: SocketAddr = "192.168.1.20:8123".parse().unwrap();
+        let lost = || Err(io::Error::other("perdu"));
+        let name = || "ha.local".to_owned();
+        remember(&mut known, name(), 8123, lost()).unwrap_err();
+        remember(&mut known, name(), 8123, Ok(vec![address])).unwrap();
+        assert_eq!(
+            remember(&mut known, name(), 8123, lost()).unwrap(),
+            [address]
+        );
+        remember(&mut known, "autre.local".to_owned(), 80, lost()).unwrap_err();
+        // Seule l'adresse de lien répond : l'IPv4 connue passe quand même devant.
+        let link: SocketAddr = "[fe80::1%3]:8123".parse().unwrap();
+        let both = remember(&mut known, name(), 8123, Ok(vec![link])).unwrap();
+        assert_eq!(both, [address, link]);
+        assert_eq!(remember(&mut known, name(), 8123, lost()).unwrap(), both);
+        known.get_mut("ha.local").unwrap().0 = Instant::now().checked_sub(REMEMBERED).unwrap();
+        remember(&mut known, name(), 8123, lost()).unwrap_err();
+    }
+
+    #[tokio::test]
+    async fn dit_pourquoi_une_demande_echoue() {
+        let client = Client::new();
+        let ask = async |url: &str| {
+            let request = client.get(url).timeout(Duration::from_secs(5));
+            receive(request).await.unwrap_err()
+        };
+        // Un port que rien n'écoute.
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let place = port.local_addr().unwrap();
+        drop(port);
+        let refused = ask(&format!("http://{place}/?jeton=secret")).await;
+        assert!(
+            refused.contains("refusée") && !refused.contains("secret"),
+            "{refused}"
+        );
+        let absent = ask("http://absent.invalid/?jeton=secret").await;
+        assert!(
+            absent.contains("introuvable") && !absent.contains("secret"),
+            "{absent}"
+        );
+        let mute = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let request = client.get(format!("http://{}", mute.local_addr().unwrap()));
+        let late = receive(request.timeout(Duration::from_millis(200))).await;
+        assert!(late.unwrap_err().contains("à temps"));
+    }
 
     #[tokio::test]
     async fn attend_que_le_reseau_mene_quelque_part() {

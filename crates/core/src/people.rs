@@ -596,14 +596,22 @@ impl People {
                 "Choisis d’abord ton mot de passe d’administration sur l’écran, dans Réglages > Profils"
             )));
         };
-        count_try(&connection, id, Place::Network)?;
         // Le calcul est long exprès : que l'écran ne l'attende pas.
         drop(connection);
+        // Pas d'attente par personne : n'importe quel appareil du réseau empêcherait la vraie
+        // d'entrer. L'administration compte les essais par adresse, et un mot de passe est long.
+        let _one = one_at_a_time();
         if !is_sealed(secret, &salt, &print, PASSWORD_ROUNDS) {
             return Err(wrong());
         }
-        forgive(&*self.connection()?, id, Some(Place::Network))?;
         Ok(person)
+    }
+
+    /// Prend le temps d'une vérification : un prénom inconnu ne se reconnaît pas à la vitesse de
+    /// la réponse.
+    pub fn pretend(&self) {
+        let _one = one_at_a_time();
+        let _never = is_sealed("", &[0; 16], &[0; 32], PASSWORD_ROUNDS);
     }
 
     /// Remplace le mot de passe d'administration de `id`. Ses pages ouvertes se ferment.
@@ -765,7 +773,10 @@ impl People {
         }
         let connection = self.connection()?;
         // Compté à part : se tromper de NIP ne retarde pas le code qui en sort.
-        count_try(&connection, "rescue", place)?;
+        // Par le réseau, l'administration compte déjà par adresse : voir `verify_remote`.
+        if place == Place::Screen {
+            count_try(&connection, "rescue", place)?;
+        }
         let sealed: Option<(Vec<u8>, Vec<u8>)> = connection
             .query_row("SELECT salt, code FROM rescue", [], |row| {
                 Ok((row.get(0)?, row.get(1)?))
@@ -855,6 +866,12 @@ fn save_rescue(connection: &Connection, code: &str) -> Result<(), Error> {
         )
         .map(drop)
         .map_err(broken)
+}
+
+/// Un seul mot de passe se vérifie à la fois : en envoyer cent n'occupe pas tout l'appareil.
+fn one_at_a_time() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Compte un essai avant de le juger : en envoyer cent à la fois n'aide pas.
@@ -991,7 +1008,11 @@ mod tests {
         let after = people.find(&marie.id).unwrap();
         assert!(!before.password && after.password && after.stamp > before.stamp);
         people.verify_remote(&marie.id, "un chat gris").unwrap();
-        people.verify_remote(&marie.id, "7391").unwrap_err();
+        // Qui se trompe exprès n'empêche pas la vraie d'entrer.
+        for _ in 0..=FREE_TRIES {
+            people.verify_remote(&marie.id, "7391").unwrap_err();
+        }
+        people.verify_remote(&marie.id, "un chat gris").unwrap();
         // Le NIP reste celui de l'écran, et un membre n'a que lui.
         people.enter(&marie.id, "7391").unwrap();
         people.set_password(&lea.id, "un chat gris").unwrap_err();

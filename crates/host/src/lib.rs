@@ -41,7 +41,7 @@ pub use manifest::{
     Access, Category, Choice, Field, FieldKind, List, Manifest, Setting, SettingKind, Tool, Topic,
 };
 #[doc(inline)]
-pub use modules::{Edited, Gesture};
+pub use modules::{Consents, Edited, Gesture};
 #[doc(inline)]
 pub use modules::{Installed, Modules, State, Status, digest, host_of};
 #[doc(inline)]

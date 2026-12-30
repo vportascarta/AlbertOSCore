@@ -45,9 +45,9 @@ pub trait ToolProvider: Send + Sync {
         false
     }
 
-    /// Vrai si ses outils changent ce que l'assistant croira ensuite : jamais après un texte
-    /// venu d'ailleurs.
-    fn lasts(&self) -> bool {
+    /// Vrai si l'outil `name` change ce que l'assistant croira ou fera ensuite, sans que la
+    /// personne y soit : jamais après un texte venu d'ailleurs.
+    fn lasts(&self, _name: &str) -> bool {
         false
     }
 

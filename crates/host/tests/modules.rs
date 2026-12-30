@@ -780,15 +780,15 @@ async fn une_beta_du_contrat_ne_va_qu_avec_elle_meme() {
     let engine = Engine::default();
     let component = Component::from_file(&engine, albertos_test::module("essai")).unwrap();
     for (offered, accepted) in [
-        ("1.0.0-beta.3", true),
-        ("1.0.0-beta.4", false),
+        ("1.0.0-beta.4", true),
+        ("1.0.0-beta.5", false),
         ("1.0.0", false),
     ] {
         let mut linker = Linker::<Later>::new(&engine);
         wasmtime_wasi::p2::add_to_linker_async(&mut linker).unwrap();
         for (name, item) in component.component_type().imports(&engine) {
             let (Some(interface), ComponentItem::ComponentInstance(instance)) =
-                (name.strip_suffix("@1.0.0-beta.3"), item.ty)
+                (name.strip_suffix("@1.0.0-beta.4"), item.ty)
             else {
                 continue;
             };
@@ -1006,6 +1006,8 @@ async fn une_permission_se_demande_se_refuse_et_se_retire() {
         country: "CA".to_owned(),
         latitude: 45.508_84.into(),
         longitude: (-73.587_81).into(),
+        address: "1, rue Test".to_owned(),
+        centre: Some([45.503.into(), (-73.569).into()]),
     });
     let mut bench = Bench::new(&wanted);
     let (answers, mut answered) = mpsc::unbounded_channel();
@@ -1052,8 +1054,12 @@ async fn une_permission_se_demande_se_refuse_et_se_retire() {
     answered.try_recv().unwrap_err();
 
     for (consent, expected) in [
-        (Consent::Granted, Some("45.50884 -73.58781 Montréal true")),
-        (Consent::Approximate, Some("45.5 -73.6 Montréal false")),
+        (
+            Consent::Granted,
+            Some("45.50884 -73.58781 Montréal | 1, rue Test"),
+        ),
+        (Consent::City, Some("45.503 -73.569 Montréal | ")),
+        (Consent::Approximate, Some("45.5 -73.6  | ")),
         (Consent::Denied, None),
     ] {
         let module = wanted.modules.get_mut("essai").unwrap();

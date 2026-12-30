@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
+pub use albertos_core::config::Precision as Level;
 use albertos_core::config::{Channel, Consent, Module as Settings};
 use albertos_core::database::Database;
 use albertos_core::people::owner_of;
@@ -121,17 +122,6 @@ impl Permission {
     }
 }
 
-/// Précision demandée pour la position.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Level {
-    /// À une dizaine de kilomètres.
-    #[default]
-    Approximate,
-    /// Telle qu'elle est saisie.
-    Exact,
-}
-
 /// Permission demandée par un module.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Wish {
@@ -241,7 +231,7 @@ pub(crate) const HOUSE: &str = "albertos";
 /// Canal des demandes de permission.
 const CHANNEL: &str = "permission";
 /// Boutons d'une demande ; un module ne peut pas deviner la suite.
-const ALLOW: &str = "host-permit:";
+pub(crate) const ALLOW: &str = "host-permit:";
 const REFUSE: &str = "cancel-permit:";
 /// Début de toute erreur de texte quand la personne n'a pas permis l'appel.
 const DENIED: &str = "DENIED";
@@ -440,6 +430,7 @@ impl Rights {
             None => Standing::Undecided,
             Some(Consent::Denied) => Standing::Denied,
             Some(Consent::Approximate) => Standing::Granted(Level::Approximate),
+            Some(Consent::City) => Standing::Granted(wish.level.min(Level::City)),
             Some(Consent::Granted) => Standing::Granted(wish.level),
         }
     }

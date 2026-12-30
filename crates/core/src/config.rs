@@ -454,8 +454,10 @@ fn undecided() -> Option<bool> {
 pub enum Consent {
     /// Tout ce que le module demande.
     Granted,
-    /// Pour la position seulement : arrondie, même s'il la demande exacte.
+    /// Pour la position seulement : à dix kilomètres près, même s'il demande mieux.
     Approximate,
+    /// Pour la position seulement : la ville, même s'il la demande exacte.
+    City,
     /// Rien.
     Denied,
 }
@@ -768,6 +770,74 @@ pub struct Position {
     pub latitude: Degrees,
     /// Longitude, de -180 à 180.
     pub longitude: Degrees,
+    /// Adresse complète ; vide si la maison n'est située que par sa ville.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub address: String,
+    /// Latitude et longitude du centre de la ville, si l'adresse dit mieux.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub centre: Option<[Degrees; 2]>,
+}
+
+impl Position {
+    /// Ce qu'un module en reçoit à ce niveau. Un niveau plus bas ne laisse rien deviner du
+    /// reste : ni la rue dans les coordonnées de la ville, ni la ville à dix kilomètres près.
+    #[must_use]
+    pub fn at(&self, level: Precision) -> Self {
+        let coarse = || (self.latitude.coarse(), self.longitude.coarse());
+        let ((latitude, longitude), place, address) = match level {
+            Precision::Exact => (
+                (self.latitude, self.longitude),
+                self.place.clone(),
+                self.address.clone(),
+            ),
+            Precision::City => (
+                self.centre
+                    .map_or_else(coarse, |[north, east]| (north, east)),
+                self.place.clone(),
+                String::new(),
+            ),
+            Precision::Approximate => (coarse(), String::new(), String::new()),
+        };
+        Self {
+            place,
+            country: self.country.clone(),
+            latitude,
+            longitude,
+            address,
+            centre: None,
+        }
+    }
+
+    /// Le même en une ligne : l'adresse, sinon la ville et le pays, sinon les coordonnées.
+    #[must_use]
+    pub fn line(&self) -> String {
+        if !self.address.is_empty() {
+            return self.address.clone();
+        }
+        let named = [self.place.as_str(), self.country.as_str()];
+        let named = named.into_iter().filter(|part| !part.is_empty());
+        let named = named.collect::<Vec<_>>().join(", ");
+        if !self.place.is_empty() {
+            return named;
+        }
+        let points = [self.latitude, self.longitude].map(|one| f64::from(one).to_string());
+        let mut parts = vec![points.join(" ; ")];
+        parts.extend(Some(named).filter(|named| !named.is_empty()));
+        parts.join(", ")
+    }
+}
+
+/// Précision de la position donnée à un module, de la moindre à la plus grande.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Precision {
+    /// À une dizaine de kilomètres, sans nom de ville.
+    #[default]
+    Approximate,
+    /// La ville, sans l'adresse.
+    City,
+    /// Telle qu'elle est saisie.
+    Exact,
 }
 
 /// Configuration complète.
@@ -1282,6 +1352,8 @@ mod tests {
             country: "CA".to_owned(),
             latitude: 45.508_84.into(),
             longitude: (-73.587_81).into(),
+            address: "275, rue Notre-Dame Est, Montréal".to_owned(),
+            centre: Some([45.503.into(), (-73.569).into()]),
         });
         config.save(folder.path()).unwrap();
         assert_eq!(Config::load(folder.path()).unwrap(), config);
@@ -1294,6 +1366,40 @@ mod tests {
                 .permissions();
             assert_eq!(mode.mode() & 0o777, 0o600);
         }
+    }
+
+    #[test]
+    fn un_niveau_plus_bas_ne_laisse_rien_deviner() {
+        let mut home = Position {
+            place: "Montréal".to_owned(),
+            country: "CA".to_owned(),
+            latitude: 45.508_84.into(),
+            longitude: (-73.554_14).into(),
+            address: "275, rue Notre-Dame Est, Montréal".to_owned(),
+            centre: Some([45.503.into(), (-73.569).into()]),
+        };
+        let given = |home: &Position, level| {
+            let given = home.at(level);
+            let (north, east) = (f64::from(given.latitude), f64::from(given.longitude));
+            assert_eq!(given.centre, None);
+            (north, east, given.line())
+        };
+        let exact = "275, rue Notre-Dame Est, Montréal".to_owned();
+        assert_eq!(
+            given(&home, Precision::Exact),
+            (45.508_84, -73.554_14, exact)
+        );
+        let city = "Montréal, CA".to_owned();
+        assert_eq!(
+            given(&home, Precision::City),
+            (45.503, -73.569, city.clone())
+        );
+        let area = "45.5 ; -73.6, CA".to_owned();
+        assert_eq!(given(&home, Precision::Approximate), (45.5, -73.6, area));
+        // Sans centre connu, la ville arrondit : la saisie est peut-être une adresse.
+        home.centre = None;
+        assert_eq!(given(&home, Precision::City), (45.5, -73.6, city));
+        assert!(Precision::Approximate < Precision::City && Precision::City < Precision::Exact);
     }
 
     #[test]

@@ -1205,6 +1205,11 @@ impl ToolProvider for Reminders {
         name == LIST
     }
 
+    /// Le texte d'une tâche sera suivi comme une demande de la personne.
+    fn lasts(&self, name: &str) -> bool {
+        name == SCHEDULE
+    }
+
     fn specs(&self, _: &Who) -> Vec<ToolSpec> {
         let spec = |name: &str, description: &str, parameters: Value| ToolSpec {
             name: name.to_owned(),
