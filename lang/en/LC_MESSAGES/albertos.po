@@ -169,6 +169,9 @@ msgstr "Albert"
 msgid "Allumé depuis"
 msgstr "On for"
 
+msgid "Allumé, Albert cherche de temps en temps le titre qui manque à une radio ou à une entrée ligne. Éteint, une loupe dans le lecteur le cherche quand tu la touches. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "On, Albert looks now and then for the title missing from a radio or a line input. Off, a magnifying glass in the player looks for it when you touch it. An eight-second fingerprint goes to Shazam, without an official agreement: this service may stop responding."
+
 msgid "Amérique"
 msgstr "America"
 
@@ -528,6 +531,9 @@ msgstr "Choose 4 to 12 digits, then tap the check mark."
 msgid "Choisis d’abord ton mot de passe d’administration sur l’écran, dans Réglages > Profils"
 msgstr "First choose your administration password on the screen, in Settings > Profiles"
 
+msgid "Choisis d’abord ton mot de passe. L’adresse à ouvrir s’affichera ensuite."
+msgstr "Choose your password first. The address to open will then appear."
+
 msgid "Choisis ton mot de passe d’administration"
 msgstr "Choose your administration password"
 
@@ -596,6 +602,9 @@ msgstr "Controls"
 
 msgid "Commencer"
 msgstr "Get started"
+
+msgid "Compléments"
+msgstr "Extras"
 
 msgid "Compléments en ligne"
 msgstr "Online extras"
@@ -1431,9 +1440,6 @@ msgstr "Longitude"
 msgid "Longue à taper : colle-la plutôt depuis l’administration."
 msgstr "Long to type: better to paste it from the admin page."
 
-msgid "Loupe du lecteur"
-msgstr "Player magnifier"
-
 msgid "Lui envoyer les pièces jointes"
 msgstr "Send it attachments"
 
@@ -1884,9 +1890,6 @@ msgstr "To recognise it, like “Léa’s account”."
 msgid "Pour régler l’appareil depuis un ordinateur ou un téléphone."
 msgstr "To set up the device from a computer or a phone."
 
-msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
-msgstr "For a radio or a line input, and for a cover not found elsewhere. An eight-second fingerprint is sent to Shazam, without an official agreement: the service may stop responding."
-
 msgid "Pour {name}"
 msgstr "For {name}"
 
@@ -1971,8 +1974,8 @@ msgstr "Searching…"
 msgid "Recherche inconnue."
 msgstr "Unknown search."
 
-msgid "Reconnaître les morceaux sans titre"
-msgstr "Recognize songs without a title"
+msgid "Reconnaître les morceaux automatiquement"
+msgstr "Recognize tracks automatically"
 
 msgid "Reconnecte {name}"
 msgstr "Reconnect {name}"
@@ -2090,6 +2093,9 @@ msgstr "Settings"
 
 msgid "Réglages de mise à jour non enregistrés"
 msgstr "Update settings not saved"
+
+msgid "Régler depuis un téléphone ou un ordinateur"
+msgstr "Set up from a phone or a computer"
 
 msgid "Régler ses notifications"
 msgstr "Set up its notifications"
@@ -2519,9 +2525,6 @@ msgstr "One more person"
 
 msgid "Une pour chacun"
 msgstr "One for each person"
-
-msgid "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
-msgstr "One search per tap, through Shazam too. When off, it asks for your approval again."
 
 msgid "Utilisable sans profil"
 msgstr "Usable without a profile"

@@ -146,20 +146,12 @@ pub(super) fn online(config: &Config) -> Vec<Group> {
                     "Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste."
                 )),
                 Row::toggle(
-                    tr!("Reconnaître les morceaux sans titre"),
+                    tr!("Reconnaître les morceaux automatiquement"),
                     config.online.recognize,
                     |config, on| config.online.recognize = on,
                 )
                 .hint(tr!(
-                    "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
-                )),
-                Row::toggle(
-                    tr!("Loupe du lecteur"),
-                    config.online.ask,
-                    |config, on| config.online.ask = on,
-                )
-                .hint(tr!(
-                    "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
+                    "Allumé, Albert cherche de temps en temps le titre qui manque à une radio ou à une entrée ligne. Éteint, une loupe dans le lecteur le cherche quand tu la touches. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
                 )),
             ],
         )

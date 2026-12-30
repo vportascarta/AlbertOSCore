@@ -121,6 +121,9 @@ msgstr "Alimentation"
 msgid "Aller au contenu"
 msgstr "Aller au contenu"
 
+msgid "Allumé, Albert cherche de temps en temps le titre qui manque à une radio ou à une entrée ligne. Éteint, une loupe dans le lecteur le cherche quand tu la touches. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "Allumé, Albert cherche de temps en temps le titre qui manque à une radio ou à une entrée ligne. Éteint, une loupe dans le lecteur le cherche quand tu la touches. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+
 msgid "Améthyste"
 msgstr "Améthyste"
 
@@ -1101,9 +1104,6 @@ msgstr "Lit les réponses à voix haute."
 msgid "Longitude"
 msgstr "Longitude"
 
-msgid "Loupe du lecteur"
-msgstr "Loupe du lecteur"
-
 msgid "Lui envoyer les pièces jointes"
 msgstr "Lui envoyer les pièces jointes"
 
@@ -1512,9 +1512,6 @@ msgstr "Pour le reconnaître, comme « Compte de Léa »."
 msgid "Pour les essayer, ouvre la même page sur l’écran."
 msgstr "Pour les essayer, ouvre la même page sur l’écran."
 
-msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
-msgstr "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
-
 msgid "Premier profil"
 msgstr "Premier profil"
 
@@ -1593,8 +1590,8 @@ msgstr "Rechercher sur le réseau"
 msgid "Rechercher une mise à jour"
 msgstr "Rechercher une mise à jour"
 
-msgid "Reconnaître les morceaux sans titre"
-msgstr "Reconnaître les morceaux sans titre"
+msgid "Reconnaître les morceaux automatiquement"
+msgstr "Reconnaître les morceaux automatiquement"
 
 msgid "Reconnecter"
 msgstr "Reconnecter"
@@ -2084,9 +2081,6 @@ msgstr "Une platine ou un téléviseur, à choisir ensuite dans la page Média."
 
 msgid "Une pour chacun"
 msgstr "Une pour chacun"
-
-msgid "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
-msgstr "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
 
 msgid "Utilisable sans profil"
 msgstr "Utilisable sans profil"

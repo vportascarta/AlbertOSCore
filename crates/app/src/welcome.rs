@@ -304,6 +304,8 @@ pub fn refresh(window: &MainWindow, control: &Control) {
     let settings = page == Page::Settings;
     if page == Page::Welcome {
         state.set_welcome_done(is_done(control, state.get_welcome_step()));
+        let here = control.household().here();
+        state.set_admin_ready(here.is_some_and(|person| person.password));
     }
     if page == Page::Welcome || settings && section == Section::Network {
         show_wifi(window);
@@ -329,7 +331,8 @@ fn is_done(control: &Control, step: WelcomeStep) -> bool {
         WelcomeStep::Network => return system::is_connected(),
         WelcomeStep::Apps => return !Backend::modules(control).is_empty(),
         WelcomeStep::Finish => return waiting.is_empty(),
-        WelcomeStep::Person => "profils",
+        // Son mot de passe se choisit à la dernière étape.
+        WelcomeStep::Person => return !control.household().is_empty(),
         WelcomeStep::Home => "position",
         WelcomeStep::Model => "modele",
         WelcomeStep::Voice => "voix",

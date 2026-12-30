@@ -213,7 +213,7 @@ component Cover inherits Rectangle {
 component Titles inherits HorizontalLayout {
     in property <MediaNow> now;
     // Un balado ou un livre n'est pas un morceau.
-    private property <bool> findable: root.now.kind == MediaKind.sound && !root.now.long && root.now.step == MediaStep.playing;
+    private property <bool> findable: root.now.kind == MediaKind.sound && !root.now.long && root.now.step == MediaStep.playing && !(State.tune-automatic && root.now.live);
     // Lignes du titre, au plus : la suite se coupe, et rien ne bouge dessous.
     in property <int> lines: 2;
     private property <bool> troubled: root.now.step == MediaStep.opening || root.now.step == MediaStep.reconnecting || root.now.step == MediaStep.failed;

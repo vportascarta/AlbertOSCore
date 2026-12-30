@@ -28,6 +28,9 @@ msgstr "Adicionar aos favoritos"
 msgid "Ajouter une page"
 msgstr "Adicionar uma página"
 
+msgid "Albert t’attend sur la page de repos."
+msgstr "Albert espera por você na página de repouso."
+
 msgid "Albert écoute, répond et écrit dans cette langue. Sa voix la suit."
 msgstr "O Albert ouve, responde e escreve neste idioma. A voz dele acompanha."
 
@@ -277,6 +280,12 @@ msgstr "Desconectar"
 msgid "Couper le son"
 msgstr "Silenciar"
 
+msgid "Crée ton profil"
+msgstr "Crie seu perfil"
+
+msgid "Créer"
+msgstr "Criar"
+
 msgid "Créer le premier profil"
 msgstr "Criar o primeiro perfil"
 
@@ -376,6 +385,9 @@ msgstr "Salvar: {}"
 msgid "Enregistré"
 msgstr "Salva"
 
+msgid "Entre avec ton prénom et ton mot de passe."
+msgstr "Entre com seu nome e sua senha."
+
 msgid "Entrée"
 msgstr "Entrada"
 
@@ -417,6 +429,9 @@ msgstr "Fechar meu perfil"
 
 msgid "Fermer sans changer"
 msgstr "Fechar sem alterar"
+
+msgid "Finaliser"
+msgstr "Finalizar"
 
 msgid "Force de l’entrée ligne"
 msgstr "Nível da entrada de linha"
@@ -462,6 +477,9 @@ msgstr "Oito segundos do que está tocando, reduzidos a uma impressão, vão par
 
 msgid "Icône de {}"
 msgstr "Ícone de {}"
+
+msgid "Il faut un profil et un mot de passe : sans eux, n’importe qui sur ton réseau pourrait essayer d’y entrer."
+msgstr "É preciso um perfil e uma senha: sem eles, qualquer pessoa na sua rede poderia tentar entrar."
 
 msgid "Il jouera sa musique sur cet appareil."
 msgstr "Ele vai tocar a música dele neste dispositivo."
@@ -769,9 +787,6 @@ msgstr "Para o clima e os trajetos. O endereço fica no aparelho."
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "Para ligá-lo de novo, aperte o botão dele."
 
-msgid "Pour me régler depuis un téléphone ou un ordinateur"
-msgstr "Para me configurar por um telefone ou computador"
-
 msgid "Problème"
 msgstr "Problema"
 
@@ -885,6 +900,9 @@ msgstr "Configurações"
 
 msgid "Régler automatiquement"
 msgstr "Ajustar automaticamente"
+
+msgid "Régler depuis un téléphone ou un ordinateur"
+msgstr "Configurar por um celular ou computador"
 
 msgid "Réseau"
 msgstr "Rede"

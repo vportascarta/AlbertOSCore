@@ -28,6 +28,9 @@ msgstr "Ajouter aux favoris"
 msgid "Ajouter une page"
 msgstr "Ajouter une page"
 
+msgid "Albert t’attend sur la page de repos."
+msgstr "Albert t’attend sur la page de repos."
+
 msgid "Albert écoute, répond et écrit dans cette langue. Sa voix la suit."
 msgstr "Albert écoute, répond et écrit dans cette langue. Sa voix la suit."
 
@@ -277,6 +280,12 @@ msgstr "Couper"
 msgid "Couper le son"
 msgstr "Couper le son"
 
+msgid "Crée ton profil"
+msgstr "Crée ton profil"
+
+msgid "Créer"
+msgstr "Créer"
+
 msgid "Créer le premier profil"
 msgstr "Créer le premier profil"
 
@@ -376,6 +385,9 @@ msgstr "Enregistrer : {}"
 msgid "Enregistré"
 msgstr "Enregistré"
 
+msgid "Entre avec ton prénom et ton mot de passe."
+msgstr "Entre avec ton prénom et ton mot de passe."
+
 msgid "Entrée"
 msgstr "Entrée"
 
@@ -417,6 +429,9 @@ msgstr "Fermer mon profil"
 
 msgid "Fermer sans changer"
 msgstr "Fermer sans changer"
+
+msgid "Finaliser"
+msgstr "Finaliser"
 
 msgid "Force de l’entrée ligne"
 msgstr "Force de l’entrée ligne"
@@ -462,6 +477,9 @@ msgstr "Huit secondes de ce qui joue, réduites à une empreinte, partiront vers
 
 msgid "Icône de {}"
 msgstr "Icône de {}"
+
+msgid "Il faut un profil et un mot de passe : sans eux, n’importe qui sur ton réseau pourrait essayer d’y entrer."
+msgstr "Il faut un profil et un mot de passe : sans eux, n’importe qui sur ton réseau pourrait essayer d’y entrer."
 
 msgid "Il jouera sa musique sur cet appareil."
 msgstr "Il jouera sa musique sur cet appareil."
@@ -769,9 +787,6 @@ msgstr "Pour la météo et les trajets. L’adresse reste dans l’appareil."
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "Pour le rallumer, appuie sur son bouton."
 
-msgid "Pour me régler depuis un téléphone ou un ordinateur"
-msgstr "Pour me régler depuis un téléphone ou un ordinateur"
-
 msgid "Problème"
 msgstr "Problème"
 
@@ -885,6 +900,9 @@ msgstr "Réglages"
 
 msgid "Régler automatiquement"
 msgstr "Régler automatiquement"
+
+msgid "Régler depuis un téléphone ou un ordinateur"
+msgstr "Régler depuis un téléphone ou un ordinateur"
 
 msgid "Réseau"
 msgstr "Réseau"

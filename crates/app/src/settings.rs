@@ -189,6 +189,7 @@ pub fn mirror(window: &MainWindow, control: &Control) {
 pub fn refresh(window: &MainWindow, control: &Control) {
     welcome::refresh(window, control);
     let state = window.global::<State>();
+    state.set_tune_automatic(control.config().online.recognize);
     if !matches!(state.get_page(), Page::Settings | Page::Welcome) {
         return;
     }

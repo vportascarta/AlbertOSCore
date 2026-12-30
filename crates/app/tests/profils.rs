@@ -214,7 +214,10 @@ fn chacun_chez_soi() {
     pages_et_tuiles(&bench);
     listes(&bench);
     memoire(&bench);
+    derniere_etape(&bench, false);
     jamais(&bench);
+    derniere_etape(&bench, true);
+    presence(&bench);
     oubli(&bench);
     depart(&bench, folder.path());
 }
@@ -661,6 +664,58 @@ fn jamais(bench: &Bench) {
     let mut config = bench.control.config();
     config.profiles.leave_after = 2;
     bench.control.save(config).unwrap();
+}
+
+/// La fin du premier démarrage ne montre l'adresse de l'administration qu'une fois `ready` :
+/// protégée par un mot de passe.
+fn derniere_etape(bench: &Bench, ready: bool) {
+    let state = bench.state();
+    bench.enter("Léa", "482913");
+    let welcomed = |on| bench.control.change(|config| config.welcomed = on).unwrap();
+    welcomed(false);
+    state.set_page(Page::Welcome);
+    state.set_welcome_step(WelcomeStep::Finish);
+    state.set_section(Section::Access);
+    bench.logic().invoke_opened(Section::Access);
+    bench.pass(50);
+    settings::refresh(&bench.ui, &bench.control);
+    assert_eq!(state.get_admin_ready(), ready);
+    let asked = bench.labels();
+    assert_eq!(
+        asked.contains(&"Mot de passe d’administration".to_owned()),
+        !ready
+    );
+    bench.draw(if ready {
+        "fin"
+    } else {
+        "fin-sans-mot-de-passe"
+    });
+    welcomed(true);
+    state.set_page(Page::Home);
+}
+
+/// Un geste compte comme une présence, même là où aucun bouton ne le dit.
+fn presence(bench: &Bench) {
+    let state = bench.state();
+    let view = |act: fn(&mut View, &MainWindow)| {
+        let (ui, view) = (bench.ui.as_weak(), Rc::clone(&bench.view));
+        move || act(&mut view.borrow_mut(), &ui.unwrap())
+    };
+    bench.logic().on_touched(view(View::touch));
+    bench.enter("Léa", "482913");
+    bench.open(Section::Online);
+    for _ in 0..4 {
+        bench.clock.set(bench.clock.get() + Duration::from_secs(90));
+        // Un interrupteur, puis le vide sous la page.
+        bench.tap(700.0, 150.0);
+        bench.pass(50);
+        profile::tick(&bench.control, &bench.view);
+        bench.pass(50);
+        assert_eq!(state.get_person_name(), "Léa");
+    }
+    state.set_page(Page::Home);
+    bench.pass(50);
+    bench.view.borrow_mut().touch(&bench.ui);
 }
 
 /// Le calme ferme le profil ; le supprimer efface tout ce qui est à lui.

@@ -733,16 +733,19 @@ impl View {
         self.sleep(window, false);
     }
 
-    /// Réveille l'écran si le pointeur, venu en `x` et `y`, a vraiment bougé.
+    /// Réveille l'écran, ou note une présence, si le pointeur, venu en `x` et `y`, a vraiment
+    /// bougé : une souris posée tremble parfois.
     pub fn stir(&mut self, window: &MainWindow, x: f32, y: f32) {
-        if !window.global::<State>().get_asleep() {
-            return;
-        }
         let now = (self.clock)();
         match self.stirred {
             Some((from_x, from_y, since)) if now.saturating_sub(since) <= STIR_WITHIN => {
                 if (x - from_x).hypot(y - from_y) >= STIR {
-                    self.wake(window);
+                    if window.global::<State>().get_asleep() {
+                        self.wake(window);
+                    } else {
+                        self.stirred = None;
+                        self.touch(window);
+                    }
                 }
             }
             _ => self.stirred = Some((x, y, now)),

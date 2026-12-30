@@ -438,6 +438,7 @@ fn application(bench: &Bench) {
     bench.tap(SUITE.0, SUITE.1);
     assert_eq!(state.get_welcome_step(), WelcomeStep::Person);
     state.set_admin_address("https://192.168.1.20:8080".into());
+    state.set_admin_ready(true);
     state.set_welcome_step(WelcomeStep::Finish);
     bench.draw("app-fin", 800, 480);
     state.set_section(Section::Widgets);
@@ -1386,7 +1387,10 @@ fn accueil(bench: &Bench) {
     bench.draw("accueil-son-essai", 800, 480);
     bench.draw("accueil-son-essai", 1280, 720);
     state.set_admin_address("https://192.168.1.42:8080".into());
+    state.set_admin_ready(false);
     state.set_welcome_step(WelcomeStep::Finish);
+    bench.draw("accueil-fin-sans-profil", 1280, 720);
+    state.set_admin_ready(true);
     bench.draw("accueil-fin", 1280, 720);
     bench.draw("accueil-fin", 800, 480);
     state.set_page(Page::Settings);

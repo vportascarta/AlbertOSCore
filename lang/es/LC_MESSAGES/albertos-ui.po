@@ -28,6 +28,9 @@ msgstr "Añadir a favoritos"
 msgid "Ajouter une page"
 msgstr "Añadir una página"
 
+msgid "Albert t’attend sur la page de repos."
+msgstr "Albert te espera en la página de reposo."
+
 msgid "Albert écoute, répond et écrit dans cette langue. Sa voix la suit."
 msgstr "Albert escucha, responde y escribe en este idioma. Su voz lo sigue."
 
@@ -277,6 +280,12 @@ msgstr "Desconectar"
 msgid "Couper le son"
 msgstr "Silenciar"
 
+msgid "Crée ton profil"
+msgstr "Crea tu perfil"
+
+msgid "Créer"
+msgstr "Crear"
+
 msgid "Créer le premier profil"
 msgstr "Crear el primer perfil"
 
@@ -376,6 +385,9 @@ msgstr "Guardar: {}"
 msgid "Enregistré"
 msgstr "Guardada"
 
+msgid "Entre avec ton prénom et ton mot de passe."
+msgstr "Entra con tu nombre y tu contraseña."
+
 msgid "Entrée"
 msgstr "Entrada"
 
@@ -417,6 +429,9 @@ msgstr "Cerrar mi perfil"
 
 msgid "Fermer sans changer"
 msgstr "Cerrar sin cambiar"
+
+msgid "Finaliser"
+msgstr "Finalizar"
 
 msgid "Force de l’entrée ligne"
 msgstr "Nivel de la entrada de línea"
@@ -462,6 +477,9 @@ msgstr "Ocho segundos de lo que suena, reducidos a una huella, se enviarán a Sh
 
 msgid "Icône de {}"
 msgstr "Icono de {}"
+
+msgid "Il faut un profil et un mot de passe : sans eux, n’importe qui sur ton réseau pourrait essayer d’y entrer."
+msgstr "Hacen falta un perfil y una contraseña: sin ellos, cualquiera en tu red podría intentar entrar."
 
 msgid "Il jouera sa musique sur cet appareil."
 msgstr "Reproducirá su música en este dispositivo."
@@ -769,9 +787,6 @@ msgstr "Para el tiempo y los trayectos. La dirección se queda en el dispositivo
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "Para volver a encenderlo, pulsa su botón."
 
-msgid "Pour me régler depuis un téléphone ou un ordinateur"
-msgstr "Para configurarme desde un teléfono o un ordenador"
-
 msgid "Problème"
 msgstr "Problema"
 
@@ -885,6 +900,9 @@ msgstr "Ajustes"
 
 msgid "Régler automatiquement"
 msgstr "Ajustar automáticamente"
+
+msgid "Régler depuis un téléphone ou un ordinateur"
+msgstr "Configurar desde un teléfono o un ordenador"
 
 msgid "Réseau"
 msgstr "Red"

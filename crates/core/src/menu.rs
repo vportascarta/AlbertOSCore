@@ -302,7 +302,7 @@ pub const MENU: [Section; 7] = [
             ),
             page(
                 "complements",
-                mark!("Compléments en ligne"),
+                mark!("Compléments"),
                 "sparkles",
                 mark!("pochettes, Shazam, reconnaître un morceau"),
             ),

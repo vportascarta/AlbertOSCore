@@ -175,6 +175,23 @@ fn password(person: &Person) -> Row {
     .guarded(&person.id)
 }
 
+/// Dernière étape du premier démarrage : ce qui protège l'administration.
+pub(super) fn finish(control: &Control) -> Vec<Group> {
+    let household = control.household();
+    let Some(person) = household.here().filter(|person| !person.password) else {
+        return Vec::new();
+    };
+    vec![
+        Group::new(
+            tr!("Régler depuis un téléphone ou un ordinateur"),
+            vec![password(&person)],
+        )
+        .about(tr!(
+            "Choisis d’abord ton mot de passe. L’adresse à ouvrir s’affichera ensuite."
+        )),
+    ]
+}
+
 /// Page d'une personne ; `admin` : vue par qui règle l'appareil.
 fn detail(person: &Person, admin: bool, me: bool) -> Vec<Group> {
     let edited = |edit: fn(&mut Person, String, i32)| {

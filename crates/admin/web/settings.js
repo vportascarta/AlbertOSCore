@@ -492,10 +492,12 @@ function ownWord(redraw) {
 
 /** La voix entière en un choix, comme à l'écran ; `opened` ouvre le détail pour y régler un serveur. */
 function simpleVoice(stops, opened, changed) {
-  let models = [];
+  let models = [], serving = false;
   const box = rows(), status = rows();
   const place = () => {
     const { local, stt, tts, wake } = draft;
+    // « Sur un serveur » choisi, avant même d'avoir son adresse.
+    if (serving && !local.speech && !local.voice) return "server";
     if (Boolean(local.speech) !== Boolean(local.voice)) return "mixed";
     if (local.speech) return "device";
     if (Boolean(stt.address) !== Boolean(tts.address)) return "mixed";
@@ -504,6 +506,7 @@ function simpleVoice(stops, opened, changed) {
   const first = (kind, language) => { const all = models.filter((model) => model.kind === kind && !model.own); return (all.find((model) => language && model.language === language) ?? all[0])?.id ?? ""; };
   const settle = (next) => {
     const { local } = draft;
+    serving = next === "server";
     if (next === "device") {
       if (!models.length) { say(t("Aucun modèle n’est proposé pour l’instant."), true); return draw(); }
       set(["local", "speech"], local.speech || first("speech"));
@@ -638,8 +641,7 @@ export function bluetooth(root) {
 export function online(root) {
   root.append(group(t("Compléments en ligne"), t("Éteints au départ : ces services apprennent ce que tu écoutes. Rien ne vient jamais du micro."),
     toggle(["online", "covers"], t("Chercher les pochettes manquantes"), t("Par MusicBrainz et Cover Art Archive, avec le titre et l’artiste.")),
-    toggle(["online", "recognize"], t("Reconnaître les morceaux sans titre"), t("Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre.")),
-    toggle(["online", "ask"], t("Loupe du lecteur"), t("Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."))));
+    toggle(["online", "recognize"], t("Reconnaître les morceaux automatiquement"), t("Allumé, Albert cherche de temps en temps le titre qui manque à une radio ou à une entrée ligne. Éteint, une loupe dans le lecteur le cherche quand tu la touches. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."))));
 }
 
 /** Tuile facultative de la page Tâches. */

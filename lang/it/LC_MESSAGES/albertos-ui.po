@@ -28,6 +28,9 @@ msgstr "Aggiungi ai preferiti"
 msgid "Ajouter une page"
 msgstr "Aggiungi una pagina"
 
+msgid "Albert t’attend sur la page de repos."
+msgstr "Albert ti aspetta nella pagina di riposo."
+
 msgid "Albert écoute, répond et écrit dans cette langue. Sa voix la suit."
 msgstr "Albert ascolta, risponde e scrive in questa lingua. La sua voce la segue."
 
@@ -277,6 +280,12 @@ msgstr "Scollega"
 msgid "Couper le son"
 msgstr "Disattiva l'audio"
 
+msgid "Crée ton profil"
+msgstr "Crea il tuo profilo"
+
+msgid "Créer"
+msgstr "Crea"
+
 msgid "Créer le premier profil"
 msgstr "Crea il primo profilo"
 
@@ -376,6 +385,9 @@ msgstr "Salva: {}"
 msgid "Enregistré"
 msgstr "Salvata"
 
+msgid "Entre avec ton prénom et ton mot de passe."
+msgstr "Entra con il tuo nome e la tua password."
+
 msgid "Entrée"
 msgstr "Ingresso"
 
@@ -417,6 +429,9 @@ msgstr "Chiudi il mio profilo"
 
 msgid "Fermer sans changer"
 msgstr "Chiudi senza modificare"
+
+msgid "Finaliser"
+msgstr "Completa"
 
 msgid "Force de l’entrée ligne"
 msgstr "Livello dell'ingresso di linea"
@@ -462,6 +477,9 @@ msgstr "Otto secondi di ciò che si sta ascoltando, ridotti a un’impronta, and
 
 msgid "Icône de {}"
 msgstr "Icona di {}"
+
+msgid "Il faut un profil et un mot de passe : sans eux, n’importe qui sur ton réseau pourrait essayer d’y entrer."
+msgstr "Servono un profilo e una password: senza, chiunque sulla tua rete potrebbe provare a entrare."
 
 msgid "Il jouera sa musique sur cet appareil."
 msgstr "Riprodurrà la sua musica su questo dispositivo."
@@ -769,9 +787,6 @@ msgstr "Per il meteo e i tragitti. L’indirizzo resta nel dispositivo."
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "Per riaccenderlo, premi il suo pulsante."
 
-msgid "Pour me régler depuis un téléphone ou un ordinateur"
-msgstr "Per configurarmi da un telefono o un computer"
-
 msgid "Problème"
 msgstr "Problema"
 
@@ -885,6 +900,9 @@ msgstr "Impostazioni"
 
 msgid "Régler automatiquement"
 msgstr "Imposta automaticamente"
+
+msgid "Régler depuis un téléphone ou un ordinateur"
+msgstr "Impostare da un telefono o da un computer"
 
 msgid "Réseau"
 msgstr "Rete"

@@ -254,6 +254,8 @@ export global State {
     in-out property <WelcomeStep> welcome-step;
     // Vrai si l'étape en cours n'attend plus rien ; à la fin, si toutes sont faites.
     in property <bool> welcome-done;
+    // Vrai si un mot de passe protège l'administration.
+    in property <bool> admin-ready;
     // Vrai si l'on tape au doigt : les champs ouvrent alors le clavier de l'écran.
     in property <bool> keyboard;
 
@@ -393,6 +395,8 @@ export global State {
     in property <MediaNow> sound;
     // Cherche autre chose pendant que ça joue.
     in-out property <TuneStep> tune-step;
+    // Vrai si les titres se cherchent seuls : la loupe ne sert plus à la radio.
+    in property <bool> tune-automatic;
     // Titre et artiste trouvés, ou raison de l'échec.
     in property <string> tune-text;
     in-out property <bool> media-browsing;

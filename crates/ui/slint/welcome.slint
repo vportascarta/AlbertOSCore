@@ -5,7 +5,7 @@ import { Logic, Section, State, WelcomeStep } from "state.slint";
 import { Face } from "voice.slint";
 import { SizePicker } from "display.slint";
 import { MicrophonePicker, SpeakerPicker } from "sound.slint";
-import { FormPage, Full, Group, Pick } from "rows.slint";
+import { FormPage, Full, Group, Line, Pick } from "rows.slint";
 import { NetworkPage, SimpleVoice } from "settings.slint";
 
 // Une étape, et la page des réglages qu'elle reprend.
@@ -13,10 +13,10 @@ struct Stage { step: WelcomeStep, section: Section, name: string, title: string,
 
 global Tour {
     // L'ordinateur a déjà son réseau.
-    out property <[Stage]> stages: State.os ? [root.language, root.network, root.person, root.home, root.model, root.voice, root.apps]
-        : [root.language, root.person, root.home, root.model, root.voice, root.apps];
+    out property <[Stage]> stages: State.os ? [root.language, root.network, root.person, root.home, root.model, root.voice, root.apps, root.finish]
+        : [root.language, root.person, root.home, root.model, root.voice, root.apps, root.finish];
     // Les étapes passées avec « Plus tard » : elles ne se montrent pas comme faites.
-    in-out property <[bool]> skipped: [false, false, false, false, false, false, false];
+    in-out property <[bool]> skipped: [false, false, false, false, false, false, false, false];
     property <Stage> language: { step: WelcomeStep.language, section: Section.language, name: @tr("Langue"), title: @tr("Bonjour, je suis Albert."), about: @tr("Choisis ta langue. Tout se change plus tard, dans Réglages."), glyph: LucideIcons.globe() };
     property <Stage> network: { step: WelcomeStep.network, section: Section.network, name: @tr("Réseau"), title: @tr("Relie-moi au réseau"), about: @tr("Par le Wi-Fi, ou avec un câble branché à ton routeur."), glyph: LucideIcons.wifi() };
     property <Stage> person: { step: WelcomeStep.person, section: Section.profiles, name: @tr("Toi"), title: @tr("Qui es-tu ?"), about: @tr("Ton profil garde tes rappels, tes rendez-vous et tes conversations pour toi."), glyph: LucideIcons.user-round() };
@@ -25,6 +25,7 @@ global Tour {
     property <Stage> voice: { step: WelcomeStep.voice, section: Section.voice, name: @tr("Voix"), title: @tr("On se parle ?"), about: @tr("Choisis ma voix, puis vérifie qu’on s’entend."), glyph: LucideIcons.audio-lines() };
     property <Stage> apps: { step: WelcomeStep.apps, section: Section.store, name: @tr("Applications"), title: @tr("Que veux-tu que je sache faire ?"), about: @tr("Chaque application m’apprend quelque chose. Tu peux en ajouter à tout moment."), glyph: LucideIcons.blocks() };
 
+    property <Stage> finish: { step: WelcomeStep.finish, section: Section.access, name: @tr("Finaliser"), title: State.welcome-done ? @tr("Tout est prêt") : @tr("On peut commencer"), about: State.welcome-done ? @tr("Albert t’attend sur la page de repos.") : @tr("Ce que tu as laissé pour plus tard t’attend dans Réglages, à l’accueil."), glyph: LucideIcons.circle-check() };
     public pure function place(step: WelcomeStep) -> int {
         // L'ordre de `stages`, moins le réseau sur un ordinateur.
         step == WelcomeStep.language ? 0
@@ -32,14 +33,10 @@ global Tour {
             : step == WelcomeStep.model ? 4 : step == WelcomeStep.voice ? 5 : step == WelcomeStep.apps ? 6 : 7) - (State.os ? 0 : 1)
     }
     public function open(index: int) {
-        if index >= root.stages.length {
-            State.welcome-step = WelcomeStep.finish;
-            Logic.prepare-address();
-            return;
-        }
         State.welcome-step = root.stages[index].step;
         State.section = root.stages[index].section;
         Logic.opened(State.section);
+        if State.welcome-step == WelcomeStep.finish { Logic.prepare-address(); }
         if State.welcome-step == WelcomeStep.network && !State.connected { Logic.scan-wifi(); }
     }
 }
@@ -80,9 +77,64 @@ component StageLine inherits Rectangle {
     }
 }
 
+// La dernière étape : l'administration ne se montre qu'une fois protégée par un mot de passe.
+component FinishPage inherits VerticalLayout {
+    spacing: 28px;
+    if State.persons.length == 0 && !State.admin-ready: Group {
+        title: @tr("Régler depuis un téléphone ou un ordinateur");
+        about: @tr("Il faut un profil et un mot de passe : sans eux, n’importe qui sur ton réseau pourrait essayer d’y entrer.");
+        Line {
+            label: @tr("Crée ton profil");
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.secondary;
+                text: @tr("Créer");
+                activated => { Tour.open(Tour.place(WelcomeStep.person)); }
+            }
+        }
+    }
+    if State.persons.length > 0 && !State.admin-ready: FormPage { }
+    if State.admin-ready: Group {
+        title: @tr("Régler depuis un téléphone ou un ordinateur");
+        about: @tr("Entre avec ton prénom et ton mot de passe.");
+        Full {
+            HorizontalLayout {
+                spacing: 18px;
+                VerticalLayout {
+                    alignment: start;
+                    Rectangle {
+                        width: Look.compact ? 132px : 160px;
+                        height: self.width;
+                        border-radius: 12px;
+                        background: #ffffff;
+                        Image {
+                            source: State.admin-qr;
+                            width: 100%;
+                            height: 100%;
+                            image-rendering: pixelated;
+                            accessible-role: image;
+                            accessible-label: @tr("Code QR vers {}", State.admin-address);
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    spacing: 6px;
+                    Text { text: State.admin-address; color: KitThemeContext.current.accent-ink; font-size: 19px; font-weight: 600; wrap: char-wrap; }
+                    Text { text: @tr("Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."); color: KitThemeContext.current.text-secondary; font-size: 14px; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+}
+
 component StagePage inherits VerticalLayout {
     in property <int> index;
     private property <Stage> stage: Tour.stages[root.index];
+    private property <bool> last: root.stage.step == WelcomeStep.finish;
+    // « Sur un serveur » choisi, avant même d'avoir son adresse.
+    private property <bool> serving;
     spacing: 0px;
     HorizontalLayout {
         padding: Look.margin;
@@ -107,6 +159,7 @@ component StagePage inherits VerticalLayout {
     KitScrollArea {
         vertical-stretch: 1;
         overlay-scrollbars: true;
+        scrolled => { Logic.touched(); }
         VerticalLayout {
             alignment: start;
             padding-left: Look.margin;
@@ -134,7 +187,9 @@ component StagePage inherits VerticalLayout {
                 }
             }
             if root.stage.step == WelcomeStep.network && !State.wired: NetworkPage { brief: true; }
-            if root.stage.step == WelcomeStep.voice: SimpleVoice { }
+            if root.stage.step == WelcomeStep.finish: FinishPage { }
+            if root.stage.step == WelcomeStep.voice: SimpleVoice { serving <=> root.serving; }
+            if root.stage.step == WelcomeStep.voice && (root.serving || State.voice-place == 1): FormPage { }
             if root.stage.step == WelcomeStep.voice: Group {
                 title: @tr("Haut-parleur");
                 Full { SpeakerPicker { } }
@@ -143,7 +198,7 @@ component StagePage inherits VerticalLayout {
                 title: @tr("Micro");
                 Full { MicrophonePicker { } }
             }
-            if root.stage.step != WelcomeStep.language && root.stage.step != WelcomeStep.network && root.stage.step != WelcomeStep.voice: FormPage { }
+            if root.stage.step != WelcomeStep.language && root.stage.step != WelcomeStep.network && root.stage.step != WelcomeStep.voice && root.stage.step != WelcomeStep.finish: FormPage { }
         }
     }
     Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
@@ -162,70 +217,12 @@ component StagePage inherits VerticalLayout {
         Rectangle { horizontal-stretch: 1; }
         KitButton {
             control-size: ControlSize.comfortable;
-            intent: State.welcome-done || root.index == 0 ? ButtonIntent.primary : ButtonIntent.secondary;
-            text: State.welcome-done || root.index == 0 ? @tr("Continuer") : @tr("Plus tard");
+            intent: root.last || State.welcome-done || root.index == 0 ? ButtonIntent.primary : ButtonIntent.secondary;
+            text: root.last ? @tr("Commencer") : State.welcome-done || root.index == 0 ? @tr("Continuer") : @tr("Plus tard");
             activated => {
+                if root.last { Logic.finish-welcome(); return; }
                 Tour.skipped[root.index] = !State.welcome-done && root.index != 0;
                 Tour.open(root.index + 1);
-            }
-        }
-    }
-}
-
-component FinishStep inherits HorizontalLayout {
-    padding: Look.margin;
-    spacing: 28px;
-    VerticalLayout {
-        alignment: center;
-        Face { width: Look.compact ? 180px : 300px; height: self.width; }
-    }
-    VerticalLayout {
-        alignment: center;
-        spacing: 14px;
-        horizontal-stretch: 1;
-        Text { text: State.welcome-done ? @tr("Tout est prêt") : @tr("On peut commencer"); color: KitThemeContext.current.text-primary; font-size: 28px; font-weight: 600; wrap: word-wrap; }
-        if !State.welcome-done: Text { text: @tr("Ce que tu as laissé pour plus tard t’attend dans Réglages, à l’accueil."); color: KitThemeContext.current.text-secondary; font-size: 17px; wrap: word-wrap; }
-        HorizontalLayout {
-            spacing: 18px;
-            alignment: start;
-            Rectangle {
-                width: Look.compact ? 132px : 180px;
-                height: self.width;
-                border-radius: 12px;
-                background: #ffffff;
-                Image {
-                    source: State.admin-qr;
-                    width: 100%;
-                    height: 100%;
-                    image-rendering: pixelated;
-                    accessible-role: image;
-                    accessible-label: @tr("Code QR vers {}", State.admin-address);
-                }
-            }
-            VerticalLayout {
-                alignment: center;
-                spacing: 6px;
-                max-width: Look.compact ? 290px : 480px;
-                Text { text: @tr("Pour me régler depuis un téléphone ou un ordinateur"); color: KitThemeContext.current.text-primary; font-size: 16px; font-weight: 600; wrap: word-wrap; }
-                Text { text: State.admin-address; color: KitThemeContext.current.accent-ink; font-size: 16px; font-weight: 600; wrap: char-wrap; }
-                Text { text: @tr("Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."); color: KitThemeContext.current.text-secondary; font-size: 14px; wrap: word-wrap; }
-            }
-        }
-        HorizontalLayout {
-            alignment: start;
-            spacing: 12px;
-            KitButton {
-                control-size: ControlSize.comfortable;
-                intent: ButtonIntent.secondary;
-                leading-icon: LucideIcons.chevron-left();
-                text: @tr("Retour");
-                activated => { Tour.open(Tour.stages.length - 1); }
-            }
-            KitButton {
-                control-size: ControlSize.comfortable;
-                intent: ButtonIntent.primary;
-                text: @tr("Commencer");
-                activated => { Logic.finish-welcome(); }
             }
         }
     }
@@ -234,8 +231,7 @@ component FinishStep inherits HorizontalLayout {
 // Premier démarrage : une étape à la fois, avec les pages mêmes des réglages.
 export component WelcomePage inherits Rectangle {
     private property <int> now: Tour.place(State.welcome-step);
-    if State.welcome-step == WelcomeStep.finish: FinishStep { }
-    if State.welcome-step != WelcomeStep.finish: HorizontalLayout {
+    HorizontalLayout {
         if !Look.compact: VerticalLayout {
             min-width: 330px;
             max-width: 330px;

@@ -46,70 +46,82 @@ export component MainWindow inherits Window {
     private property <bool> settling: State.page == Page.settings || State.page == Page.welcome;
     changed settling => { Logic.resized(); }
 
-    if State.page == Page.welcome: WelcomePage { }
-    if State.page == Page.settings: SettingsPage { }
-    if State.page == Page.home || State.page == Page.talk || State.page == Page.history || State.page == Page.media: HorizontalLayout {
-        padding: Look.margin;
-        spacing: Look.margin;
-        // Au-dessus : une page de widgets qui glisse passe dessous.
-        VoicePanel { z: 1; width: root.side; }
-        Rectangle {
-            horizontal-stretch: 1;
-            home := HomePage {
-                private property <bool> shown: State.page == Page.home;
-                visible: self.opacity > 0;
-                opacity: self.shown ? 1 : 0;
-                animate opacity { duration: Look.reduce-motion ? 0ms : 200ms; easing: ease-out; }
+    // Tout geste compte comme une présence, où qu'il tombe : cette zone voit passer ceux que
+    // la page prend. Un doigt entre et sort ; une souris doit vraiment bouger.
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        capture-key-pressed => { Logic.touched(); reject }
+        TouchArea {
+            changed has-hover => { Logic.touched(); }
+            changed mouse-x => { if !State.asleep { Logic.stir(self.mouse-x, self.mouse-y); } }
+            changed mouse-y => { if !State.asleep { Logic.stir(self.mouse-x, self.mouse-y); } }
+            if State.page == Page.welcome: WelcomePage { }
+            if State.page == Page.settings: SettingsPage { }
+            if State.page == Page.home || State.page == Page.talk || State.page == Page.history || State.page == Page.media: HorizontalLayout {
+                padding: Look.margin;
+                spacing: Look.margin;
+                // Au-dessus : une page de widgets qui glisse passe dessous.
+                VoicePanel { z: 1; width: root.side; }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    home := HomePage {
+                        private property <bool> shown: State.page == Page.home;
+                        visible: self.opacity > 0;
+                        opacity: self.shown ? 1 : 0;
+                        animate opacity { duration: Look.reduce-motion ? 0ms : 200ms; easing: ease-out; }
+                    }
+                    // La conversation arrive de quelques pixels, du côté de la voix.
+                    if State.page == Page.talk || State.page == Page.history || State.page == Page.media: Rectangle {
+                        private property <float> arrival;
+                        x: Look.reduce-motion ? 0px : (self.arrival - 1) * 16px;
+                        width: parent.width;
+                        opacity: self.arrival;
+                        animate arrival { duration: 250ms; easing: ease-out; }
+                        init => { self.arrival = 1; }
+                        if State.page == Page.talk: TalkPage { }
+                        if State.page == Page.history: HistoryPage { }
+                        if State.page == Page.media: MediaPage { }
+                    }
+                }
             }
-            // La conversation arrive de quelques pixels, du côté de la voix.
-            if State.page == Page.talk || State.page == Page.history || State.page == Page.media: Rectangle {
-                private property <float> arrival;
-                x: Look.reduce-motion ? 0px : (self.arrival - 1) * 16px;
-                width: parent.width;
-                opacity: self.arrival;
-                animate arrival { duration: 250ms; easing: ease-out; }
-                init => { self.arrival = 1; }
-                if State.page == Page.talk: TalkPage { }
-                if State.page == Page.history: HistoryPage { }
-                if State.page == Page.media: MediaPage { }
+            if State.page == Page.media && State.media-full && State.media-open: PictureView { now: State.media; }
+            // Un doigt qui descend du bord ouvre le volet ; cette bande est dans la marge.
+            // Une zone tactile suit le doigt dès le contact ; SwipeGestureHandler attend un
+            // délai, et le doigt a déjà quitté la bande.
+            if State.page != Page.welcome: edge := TouchArea {
+                private property <bool> near: self.has-hover && abs((self.mouse-x - self.width / 2) / 1px) < 120;
+                y: 0px;
+                height: Look.margin;
+                mouse-cursor: self.near ? pointer : default;
+                // À la souris, un clic sur la barre suffit.
+                clicked => { if edge.near { State.shade = true; Logic.touched(); } }
+                Rectangle {
+                    y: 6px;
+                    width: edge.near ? 88px : 64px;
+                    height: 5px;
+                    border-radius: 2.5px;
+                    background: KitThemeContext.current.text-primary.with-alpha(edge.near ? 0.9 : 0.5);
+                    animate width { duration: Look.reduce-motion ? 0ms : 150ms; easing: ease-out; }
+                    accessible-role: button;
+                    accessible-label: @tr("Ouvrir les notifications");
+                    accessible-action-default => { State.shade = true; }
+                }
+                moved => {
+                    if self.pressed && self.mouse-y - self.pressed-y > 32px && !State.shade {
+                        State.shade = true;
+                        Logic.touched();
+                    }
+                }
             }
+            Shade { }
+            // Sous le clavier, qui sert au code de secours.
+            if State.profile-open: ProfileWindow { }
+            EntryPanel { }
+            if State.bluetooth-asking: BluetoothAsk { }
+            Banner { width: min(600px, root.width - 2 * Look.margin); }
         }
     }
-    if State.page == Page.media && State.media-full && State.media-open: PictureView { now: State.media; }
-    // Un doigt qui descend du bord ouvre le volet ; cette bande est dans la marge.
-    // Une zone tactile suit le doigt dès le contact ; SwipeGestureHandler attend un
-    // délai, et le doigt a déjà quitté la bande.
-    if State.page != Page.welcome: edge := TouchArea {
-        private property <bool> near: self.has-hover && abs((self.mouse-x - self.width / 2) / 1px) < 120;
-        y: 0px;
-        height: Look.margin;
-        mouse-cursor: self.near ? pointer : default;
-        // À la souris, un clic sur la barre suffit.
-        clicked => { if edge.near { State.shade = true; Logic.touched(); } }
-        Rectangle {
-            y: 6px;
-            width: edge.near ? 88px : 64px;
-            height: 5px;
-            border-radius: 2.5px;
-            background: KitThemeContext.current.text-primary.with-alpha(edge.near ? 0.9 : 0.5);
-            animate width { duration: Look.reduce-motion ? 0ms : 150ms; easing: ease-out; }
-            accessible-role: button;
-            accessible-label: @tr("Ouvrir les notifications");
-            accessible-action-default => { State.shade = true; }
-        }
-        moved => {
-            if self.pressed && self.mouse-y - self.pressed-y > 32px && !State.shade {
-                State.shade = true;
-                Logic.touched();
-            }
-        }
-    }
-    Shade { }
-    // Sous le clavier, qui sert au code de secours.
-    if State.profile-open: ProfileWindow { }
-    EntryPanel { }
-    if State.bluetooth-asking: BluetoothAsk { }
-    Banner { width: min(600px, root.width - 2 * Look.margin); }
     // Noir complet, au-dessus de tout, puis transparent le temps que l'écran se rallume.
     // Les gestes s'arrêtent ici : on ne veut pas allumer une lampe en réveillant l'écran.
     if State.asleep || State.waking: FocusScope {

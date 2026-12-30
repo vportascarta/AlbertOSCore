@@ -719,6 +719,7 @@ fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Gro
         Section::Online => (device::online(&config), String::new()),
         Section::Update => (device::source(&config), String::new()),
         Section::About => (device::erase(os), String::new()),
+        Section::Access if !config.welcomed => (people::finish(control), String::new()),
         Section::Access => {
             let locked = control.is_locked() && !control.left_open();
             (device::access(&config, os, locked), String::new())

@@ -89,7 +89,9 @@ Sur tout le projet, tel que publié dans la 0.16.0.
 
 **Premier démarrage,** demandé le 30 décembre 2026. Décidé : tout se fait à l'écran, sans parcours à part sur le téléphone.
 
-- **Sept étapes, avec les pages mêmes des réglages** et leur mise à l'échelle : langue, réseau, toi, maison, intelligence, voix, applications. Chacune peut se passer ; ce qui manque reste dans « À faire ».
+- **Huit étapes, avec les pages mêmes des réglages** et leur mise à l'échelle : langue, réseau, toi, maison, intelligence, voix, applications, finaliser.
+- **L'adresse de l'administration ne se montre qu'après le choix du mot de passe,** à la dernière étape.
+- **Rien n'est obligatoire :** chacune peut se passer ; ce qui manque reste dans « À faire ».
 - **Un câble branché suffit :** l'étape du réseau ne montre plus le Wi-Fi, seulement que l'appareil est relié, et « Continuer ».
 - **Le haut-parleur et le micro ont chacun leur consigne** et leur résultat, dans leur partie.
 - **Le téléphone n'est qu'une aide :** un code QR à côté d'un champ long, la connexion à OpenRouter, et l'adresse de l'administration à la fin.

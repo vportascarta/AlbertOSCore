@@ -496,27 +496,27 @@ component LocalGroup inherits Group {
 // La voix entière en un choix : ce qu'il faut télécharger et régler suit tout seul. Aussi au
 // premier démarrage.
 export component SimpleVoice inherits Group {
-    // Le serveur se règle ailleurs que dans ce choix.
-    callback served();
+    // « Sur un serveur » choisi : tant qu'il n'a pas d'adresse, rien ne l'enregistre encore.
+    in-out property <bool> serving;
     title: @tr("Voix d’Albert");
     about: @tr("Il t’entend, te répond à voix haute, et s’éveille quand tu l’appelles.");
     Pick {
         label: @tr("Dans cet appareil");
         hint: @tr("Conseillé. Rien ne sort d’ici, même sans Internet. Il télécharge une fois environ 900 Mo.");
         current: State.voice-place == 0;
-        chosen => { Logic.place-voice(0); }
+        chosen => { root.serving = false; Logic.place-voice(0); }
     }
     Pick {
         label: @tr("Sur un serveur");
         hint: @tr("Un ordinateur de la maison, ou un service en ligne.");
-        current: State.voice-place == 1;
-        chosen => { Logic.place-voice(1); root.served(); }
+        current: State.voice-place == 1 || (root.serving && State.voice-place != 0);
+        chosen => { root.serving = true; Logic.place-voice(1); }
     }
     Pick {
         label: @tr("Sans voix");
         hint: @tr("Tu écris, il répond à l’écran.");
-        current: State.voice-place == 2;
-        chosen => { Logic.place-voice(2); }
+        current: State.voice-place == 2 && !root.serving;
+        chosen => { root.serving = false; Logic.place-voice(2); }
     }
     if State.voice-status != "": Full {
         VerticalLayout {
@@ -530,9 +530,11 @@ export component SimpleVoice inherits Group {
 
 component VoicePage inherits VerticalLayout {
     private property <bool> unfolded;
+    private property <bool> serving;
+    private property <bool> served: root.serving || State.voice-place == 1;
     spacing: 28px;
     SimpleVoice {
-        served => { root.unfolded = true; }
+        serving <=> root.serving;
         if State.wake-possible: SettingSwitch {
             checked: !State.wake-paused;
             label: @tr("Écouter le mot de réveil");
@@ -551,6 +553,8 @@ component VoicePage inherits VerticalLayout {
             }
         }
     }
+    // Juste sous le choix qui les demande.
+    if root.served: FormPage { }
     Advanced {
         names: @tr("Mot de réveil, écoute et parole réglés à part ; serveurs");
         open <=> root.unfolded;
@@ -586,7 +590,7 @@ component VoicePage inherits VerticalLayout {
             off: @tr("Aucune : les réponses restent écrites");
         }
         // Les serveurs qui remplacent l'appareil.
-        FormPage { }
+        if !root.served: FormPage { }
     }
 }
 
@@ -1118,6 +1122,7 @@ component MenuPageView inherits Rectangle {
         KitScrollArea {
             vertical-stretch: 1;
             overlay-scrollbars: true;
+        scrolled => { Logic.touched(); }
             VerticalLayout {
                 alignment: start;
                 padding-right: Look.margin + Look.bar;
@@ -1148,6 +1153,7 @@ component SideMenu inherits VerticalLayout {
     KitScrollArea {
         vertical-stretch: 1;
         overlay-scrollbars: true;
+        scrolled => { Logic.touched(); }
         VerticalLayout {
             alignment: start;
             // L'espace avant la barre, puis la barre : la page choisie ne passe pas dessous.
@@ -1184,6 +1190,7 @@ component PageView inherits Rectangle {
     private property <length> column: root.wide ? root.room : min(root.room, 960px);
     KitScrollArea {
         overlay-scrollbars: true;
+        scrolled => { Logic.touched(); }
         VerticalLayout {
             alignment: start;
             padding-top: Look.margin;

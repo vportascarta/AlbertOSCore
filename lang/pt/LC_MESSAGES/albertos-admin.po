@@ -121,6 +121,9 @@ msgstr "Energia"
 msgid "Aller au contenu"
 msgstr "Ir para o conteúdo"
 
+msgid "Allumé, Albert cherche de temps en temps le titre qui manque à une radio ou à une entrée ligne. Éteint, une loupe dans le lecteur le cherche quand tu la touches. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "Ligado, Albert procura de vez em quando o título que falta em uma rádio ou entrada de linha. Desligado, uma lupa no player o procura quando você toca nela. Uma impressão de oito segundos vai para o Shazam, sem acordo oficial: esse serviço pode parar de responder."
+
 msgid "Améthyste"
 msgstr "Ametista"
 
@@ -1101,9 +1104,6 @@ msgstr "Lê as respostas em voz alta."
 msgid "Longitude"
 msgstr "Longitude"
 
-msgid "Loupe du lecteur"
-msgstr "Lupa do player"
-
 msgid "Lui envoyer les pièces jointes"
 msgstr "Enviar anexos a ele"
 
@@ -1512,9 +1512,6 @@ msgstr "Para reconhecê-la, como “Conta da Léa”."
 msgid "Pour les essayer, ouvre la même page sur l’écran."
 msgstr "Para testá-los, abra a mesma página na tela."
 
-msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
-msgstr "Para uma rádio ou uma entrada de linha, e para uma capa não encontrada em outro lugar. Uma impressão de oito segundos vai para o Shazam, sem acordo oficial: o serviço pode parar de responder."
-
 msgid "Premier profil"
 msgstr "Primeiro perfil"
 
@@ -1593,8 +1590,8 @@ msgstr "Procurar na rede"
 msgid "Rechercher une mise à jour"
 msgstr "Buscar atualizações"
 
-msgid "Reconnaître les morceaux sans titre"
-msgstr "Reconhecer músicas sem título"
+msgid "Reconnaître les morceaux automatiquement"
+msgstr "Reconhecer as músicas automaticamente"
 
 msgid "Reconnecter"
 msgstr "Reconectar"
@@ -2084,9 +2081,6 @@ msgstr "Um toca-discos ou uma TV, a escolher depois na página Mídia."
 
 msgid "Une pour chacun"
 msgstr "Um para cada pessoa"
-
-msgid "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
-msgstr "Uma só busca por toque, também pelo Shazam. Desligada, ela pede sua autorização de novo."
 
 msgid "Utilisable sans profil"
 msgstr "Utilizável sem perfil"

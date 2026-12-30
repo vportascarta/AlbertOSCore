@@ -217,6 +217,7 @@ fn welcome(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
         state.set_welcome_step(step);
         if step == WelcomeStep::Finish {
             albertos::welcome::show_pairing(&ui, "https://192.168.1.42:8080");
+            state.set_admin_ready(true);
         }
         album.take(camera, &format!("accueil-{name}"))?;
     }

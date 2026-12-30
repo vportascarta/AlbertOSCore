@@ -22,6 +22,8 @@ const APART: &[(&str, &str)] = &[
     ("grants", "écran"),
     // Ce que le programme retient seul.
     ("welcomed", "écran"),
+    // L'accord donné au premier toucher de la loupe.
+    ("ask", "écran"),
     // L'adresse d'écoute : en changer à distance couperait la page.
     ("listen", ""),
 ];

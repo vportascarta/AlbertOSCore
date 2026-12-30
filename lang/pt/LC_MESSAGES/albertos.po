@@ -169,6 +169,9 @@ msgstr "Albert"
 msgid "Allumé depuis"
 msgstr "Ligado há"
 
+msgid "Allumé, Albert cherche de temps en temps le titre qui manque à une radio ou à une entrée ligne. Éteint, une loupe dans le lecteur le cherche quand tu la touches. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
+msgstr "Ligado, Albert procura de vez em quando o título que falta em uma rádio ou entrada de linha. Desligado, uma lupa no player o procura quando você toca nela. Uma impressão de oito segundos vai para o Shazam, sem acordo oficial: esse serviço pode parar de responder."
+
 msgid "Amérique"
 msgstr "América"
 
@@ -528,6 +531,9 @@ msgstr "Escolha de 4 a 12 dígitos e toque no botão de confirmar."
 msgid "Choisis d’abord ton mot de passe d’administration sur l’écran, dans Réglages > Profils"
 msgstr "Escolha primeiro sua senha de administração na tela, em Configurações > Perfis"
 
+msgid "Choisis d’abord ton mot de passe. L’adresse à ouvrir s’affichera ensuite."
+msgstr "Escolha primeiro sua senha. O endereço a abrir aparecerá em seguida."
+
 msgid "Choisis ton mot de passe d’administration"
 msgstr "Escolha sua senha de administração"
 
@@ -596,6 +602,9 @@ msgstr "Comandos"
 
 msgid "Commencer"
 msgstr "Começar"
+
+msgid "Compléments"
+msgstr "Complementos"
 
 msgid "Compléments en ligne"
 msgstr "Complementos online"
@@ -1431,9 +1440,6 @@ msgstr "Longitude"
 msgid "Longue à taper : colle-la plutôt depuis l’administration."
 msgstr "Longa para digitar: melhor colá-la pela administração."
 
-msgid "Loupe du lecteur"
-msgstr "Lupa do player"
-
 msgid "Lui envoyer les pièces jointes"
 msgstr "Enviar anexos a ele"
 
@@ -1884,9 +1890,6 @@ msgstr "Para reconhecê-la, como “Conta da Léa”."
 msgid "Pour régler l’appareil depuis un ordinateur ou un téléphone."
 msgstr "Para configurar o aparelho por um computador ou telefone."
 
-msgid "Pour une radio ou une entrée ligne, et pour une pochette introuvable ailleurs. Une empreinte de huit secondes part vers Shazam, sans accord officiel : ce service peut cesser de répondre."
-msgstr "Para uma rádio ou uma entrada de linha, e para uma capa não encontrada em outro lugar. Uma impressão de oito segundos vai para o Shazam, sem acordo oficial: o serviço pode parar de responder."
-
 msgid "Pour {name}"
 msgstr "Para {name}"
 
@@ -1971,8 +1974,8 @@ msgstr "Buscando…"
 msgid "Recherche inconnue."
 msgstr "Busca desconhecida."
 
-msgid "Reconnaître les morceaux sans titre"
-msgstr "Reconhecer músicas sem título"
+msgid "Reconnaître les morceaux automatiquement"
+msgstr "Reconhecer as músicas automaticamente"
 
 msgid "Reconnecte {name}"
 msgstr "Reconecte {name}"
@@ -2090,6 +2093,9 @@ msgstr "Configurações"
 
 msgid "Réglages de mise à jour non enregistrés"
 msgstr "Configurações de atualização não salvas"
+
+msgid "Régler depuis un téléphone ou un ordinateur"
+msgstr "Configurar por um celular ou computador"
 
 msgid "Régler ses notifications"
 msgstr "Ajustar suas notificações"
@@ -2519,9 +2525,6 @@ msgstr "Mais uma pessoa"
 
 msgid "Une pour chacun"
 msgstr "Um para cada pessoa"
-
-msgid "Une seule recherche par toucher, par Shazam aussi. Éteinte, elle redemande ton accord."
-msgstr "Uma só busca por toque, também pelo Shazam. Desligada, ela pede sua autorização de novo."
 
 msgid "Utilisable sans profil"
 msgstr "Utilizável sem perfil"

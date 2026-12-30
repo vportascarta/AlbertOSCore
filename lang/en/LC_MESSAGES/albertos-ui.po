@@ -28,6 +28,9 @@ msgstr "Add to favorites"
 msgid "Ajouter une page"
 msgstr "Add a page"
 
+msgid "Albert t’attend sur la page de repos."
+msgstr "Albert is waiting for you on the home page."
+
 msgid "Albert écoute, répond et écrit dans cette langue. Sa voix la suit."
 msgstr "Albert listens, answers and writes in this language. Its voice follows."
 
@@ -277,6 +280,12 @@ msgstr "Disconnect"
 msgid "Couper le son"
 msgstr "Mute"
 
+msgid "Crée ton profil"
+msgstr "Create your profile"
+
+msgid "Créer"
+msgstr "Create"
+
 msgid "Créer le premier profil"
 msgstr "Create the first profile"
 
@@ -376,6 +385,9 @@ msgstr "Save: {}"
 msgid "Enregistré"
 msgstr "Saved"
 
+msgid "Entre avec ton prénom et ton mot de passe."
+msgstr "Sign in with your name and your password."
+
 msgid "Entrée"
 msgstr "Input"
 
@@ -417,6 +429,9 @@ msgstr "Close my profile"
 
 msgid "Fermer sans changer"
 msgstr "Close without changing"
+
+msgid "Finaliser"
+msgstr "Finish"
 
 msgid "Force de l’entrée ligne"
 msgstr "Line input level"
@@ -462,6 +477,9 @@ msgstr "Eight seconds of what is playing, reduced to a fingerprint, will be sent
 
 msgid "Icône de {}"
 msgstr "Icon of {}"
+
+msgid "Il faut un profil et un mot de passe : sans eux, n’importe qui sur ton réseau pourrait essayer d’y entrer."
+msgstr "You need a profile and a password: without them, anyone on your network could try to get in."
 
 msgid "Il jouera sa musique sur cet appareil."
 msgstr "It will play its music on this device."
@@ -769,9 +787,6 @@ msgstr "For the weather and trips. The address stays on the device."
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "To turn it back on, press its button."
 
-msgid "Pour me régler depuis un téléphone ou un ordinateur"
-msgstr "To set me up from a phone or a computer"
-
 msgid "Problème"
 msgstr "Problem"
 
@@ -885,6 +900,9 @@ msgstr "Settings"
 
 msgid "Régler automatiquement"
 msgstr "Set automatically"
+
+msgid "Régler depuis un téléphone ou un ordinateur"
+msgstr "Set up from a phone or a computer"
 
 msgid "Réseau"
 msgstr "Network"

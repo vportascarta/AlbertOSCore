@@ -570,7 +570,6 @@ pub(super) fn servers(config: &Config) -> Vec<Group> {
     ];
     let about = tr!("Il sert quand aucun modèle de l’appareil n’est choisi.");
     vec![
-        Group::new(tr!("Serveur du mot de réveil"), wake).about(about),
         Group::new(
             tr!("Serveur de transcription"),
             speech(&config.stt, |config| &mut config.stt, false),
@@ -581,6 +580,7 @@ pub(super) fn servers(config: &Config) -> Vec<Group> {
             speech(&config.tts, |config| &mut config.tts, true),
         )
         .about(about),
+        Group::new(tr!("Serveur du mot de réveil"), wake).about(about),
     ]
 }
 
