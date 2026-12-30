@@ -536,15 +536,16 @@ fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Login {
-    /// Code de secours d'un administrateur, et son nouveau NIP.
+    /// Code de secours d'un administrateur, et son nouveau mot de passe.
     Rescue {
         name: String,
         rescue: Secret,
-        pin: Secret,
+        secret: Secret,
     },
+    /// Mot de passe d'un administrateur, ou NIP d'un membre.
     Person {
         name: String,
-        pin: Secret,
+        secret: Secret,
     },
     Code {
         code: String,
@@ -555,7 +556,7 @@ enum Login {
 fn enter(backend: &dyn Backend, login: &Login) -> Result<(Key, Option<String>), Response> {
     let forbidden = |message: &str| failure(StatusCode::FORBIDDEN, message);
     let people = backend.people();
-    let (name, pin, rescue) = match login {
+    let (name, secret, rescue) = match login {
         Login::Code { code } => {
             let expected = backend.config().admin.code;
             let given = code.trim().to_ascii_uppercase();
@@ -567,18 +568,22 @@ fn enter(backend: &dyn Backend, login: &Login) -> Result<(Key, Option<String>), 
             }
             return Err(forbidden(tr!("Ce code n'est pas le bon")));
         }
-        Login::Person { name, pin } => (name, pin, None),
-        Login::Rescue { name, rescue, pin } => (name, pin, Some(rescue)),
+        Login::Person { name, secret } => (name, secret, None),
+        Login::Rescue {
+            name,
+            rescue,
+            secret,
+        } => (name, secret, Some(rescue)),
     };
     // Ne dit pas lequel des deux est faux.
-    let wrong = tr!("Ce prénom et ce NIP ne vont pas ensemble");
+    let wrong = tr!("Ce prénom et ce mot de passe ne vont pas ensemble");
     let person = people.named(name).ok_or_else(|| forbidden(wrong))?;
     let code = match rescue {
         Some(code) => {
-            let new = people.rescue(&person.id, code.reveal(), pin.reveal(), Where::Network);
+            let new = people.rescue(&person.id, code.reveal(), secret.reveal(), Where::Network);
             Some(new.map_err(|error| forbidden(error.message()))?)
         }
-        None => match people.verify(&person.id, pin.reveal(), Where::Network) {
+        None => match people.verify_remote(&person.id, secret.reveal()) {
             Ok(_) => None,
             Err(error) if error.message() == tr!("Ce n’est pas le bon NIP.") => {
                 return Err(forbidden(wrong));

@@ -7,14 +7,14 @@ use albertos_core::config::{Config, Secret};
 use albertos_core::people::{COLORS, Person};
 use albertos_i18n::{tr, trn};
 
-use super::{Context, Group, Input, Row, enter, inside};
+use super::{Context, Group, Input, Row, Tone, enter, inside};
 use crate::control::Control;
 use crate::profile;
 
 /// Chemin du formulaire d'un nouveau profil ; aucun numéro n'a ce nom.
 const NEW: &str = "new";
-/// Minutes de calme proposées.
-const DELAYS: [u16; 5] = [1, 2, 5, 10, 30];
+/// Minutes de calme proposées ; 0 : jamais.
+const DELAYS: [u16; 6] = [1, 2, 5, 10, 30, 0];
 
 /// Profil que l'on prépare.
 #[derive(Default)]
@@ -111,12 +111,13 @@ fn creation(first: bool) -> Group {
                 return;
             };
             let (context, name) = (context.clone(), name.clone());
-            profile::choose_pin(&window, None, admin, move |pin| {
+            profile::choose_pin(&window, None, move |pin| {
                 let change = Change::Add {
                     name: name.clone(),
                     pin: Secret::new(pin),
                     color,
                     admin,
+                    password: Secret::default(),
                 };
                 if first {
                     let code = context.control.alter_people(change)?;
@@ -133,7 +134,7 @@ fn creation(first: bool) -> Group {
     )
     .main();
     // Qui n'a pas le code de l'appareil ne s'en fait pas administrateur.
-    rows.push(if first { button.guarded(NEW) } else { button });
+    rows.push(button.guarded(NEW));
     if first {
         Group::new(tr!("Premier profil"), rows).about(tr!(
             "Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : chacun entrera avec son prénom et son NIP, ici comme dans un navigateur."
@@ -141,6 +142,35 @@ fn creation(first: bool) -> Group {
     } else {
         Group::new(tr!("Nouveau profil"), rows)
     }
+}
+
+/// Mot de passe de l'administration ; mieux tapé sur un téléphone.
+fn password(person: &Person) -> Row {
+    let kept = if person.password { "x" } else { "" };
+    let id = person.id.clone();
+    let row = Row::secret(
+        tr!("Mot de passe d’administration"),
+        &Secret::new(kept),
+        |_, _| {},
+    );
+    row.act(move |context, input| {
+        // Il se remplace, il ne s'efface pas.
+        let Input::Text(text) = input else {
+            return;
+        };
+        let change = Change::Password {
+            id: id.clone(),
+            password: Secret::new(text.trim()),
+        };
+        context.report(alter(context, change));
+        context.redraw();
+    })
+    .hint(if person.password {
+        tr!("Il ouvre l’administration dans un navigateur. Le NIP ne sert qu’ici.")
+    } else {
+        tr!("À choisir pour ouvrir l’administration dans un navigateur : 10 caractères au moins.")
+    })
+    .guarded(&person.id)
 }
 
 /// Page d'une personne ; `admin` : vue par qui règle l'appareil.
@@ -178,7 +208,7 @@ fn detail(person: &Person, admin: bool, me: bool) -> Vec<Group> {
                 return;
             };
             let (context, id) = (context.clone(), own.id.clone());
-            profile::choose_pin(&window, Some(&own), own.admin, move |pin| {
+            profile::choose_pin(&window, Some(&own), move |pin| {
                 let pin = Secret::new(pin);
                 alter(
                     &context,
@@ -193,8 +223,12 @@ fn detail(person: &Person, admin: bool, me: bool) -> Vec<Group> {
         })
         .hint(tr!(
             "Le changer ferme ses pages ouvertes dans un navigateur."
-        )),
+        ))
+        .guarded(&person.id),
     ];
+    if admin && person.admin {
+        rows.push(password(person));
+    }
     if admin {
         let grant = edited(|person, _, on| person.admin = on == 1);
         rows.push(
@@ -203,7 +237,8 @@ fn detail(person: &Person, admin: bool, me: bool) -> Vec<Group> {
                     let on = i32::from(matches!(input, Input::Number(1)));
                     grant(context, String::new(), on);
                 })
-                .hint(tr!("Il règle l’appareil, les modules et les profils.")),
+                .hint(tr!("Il règle l’appareil, les modules et les profils."))
+                .guarded(&person.id),
         );
     }
     if admin && !me {
@@ -222,7 +257,8 @@ fn detail(person: &Person, admin: bool, me: bool) -> Vec<Group> {
             .danger(tr!(
                 "Supprimer {name} ? Impossible de revenir en arrière.",
                 name = person.name
-            )),
+            ))
+            .guarded(&person.id),
         );
     }
     vec![Group::new(person.name.as_str(), rows)]
@@ -314,24 +350,31 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
 /// Ce qui vaut pour tous les profils.
 fn shared(config: &Config) -> Group {
     let after = config.profiles.leave_after;
-    let names = DELAYS.map(|minutes| trn!(minutes, "Après {n} minute", "Après {n} minutes"));
+    let names = DELAYS.map(|minutes| match minutes {
+        0 => tr!("Jamais").to_owned(),
+        _ => trn!(minutes, "Après {n} minute", "Après {n} minutes"),
+    });
     let current = DELAYS.iter().position(|&minutes| minutes == after);
-    Group::new(
-        tr!("Écran"),
-        vec![
-            Row::choice(
-                tr!("Fermer le profil"),
-                names.to_vec(),
-                current,
-                |config, index| {
-                    config.profiles.leave_after = DELAYS[index.min(DELAYS.len() - 1)];
-                },
-            )
-            .hint(tr!(
-                "Sans geste ni parole pendant ce temps, l’écran revient à la maison."
-            )),
-        ],
-    )
+    let mut rows = vec![
+        Row::choice(
+            tr!("Fermer le profil"),
+            names.to_vec(),
+            current,
+            |config, index| {
+                config.profiles.leave_after = DELAYS[index.min(DELAYS.len() - 1)];
+            },
+        )
+        .hint(tr!(
+            "Sans geste ni parole pendant ce temps, l’écran revient à la maison."
+        )),
+    ];
+    if after == 0 {
+        rows.push(Row::note(
+            tr!("Ton profil reste ouvert, même après un redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."),
+            Tone::Warning,
+        ));
+    }
+    Group::new(tr!("Écran"), rows)
     .about(tr!(
         "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
     ))
@@ -344,7 +387,8 @@ fn secours() -> Group {
             Row::button(tr!("Le remplacer"), tr!("Nouveau code"), |context| {
                 context.report(alter(context, Change::Rescue));
             })
-            .danger(tr!("L’ancien code ne vaudra plus rien.")),
+            .danger(tr!("L’ancien code ne vaudra plus rien."))
+            .guarded("rescue"),
         ],
     )
     .about(tr!(

@@ -153,7 +153,7 @@ async function drawLogin() {
   answers = read;
   $("#fields").replaceChildren(...fields);
   $("#forgot").hidden = !profiles;
-  $("#forgot").textContent = forgotten ? t("Entrer avec mon NIP") : t("NIP oublié");
+  $("#forgot").textContent = forgotten ? t("Entrer avec mon mot de passe") : t("Mot de passe oublié");
   await fields[0].updateComplete;
   fields[0].focus();
 }

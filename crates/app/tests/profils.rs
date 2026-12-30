@@ -213,6 +213,7 @@ fn chacun_chez_soi() {
     pages_et_tuiles(&bench);
     listes(&bench);
     memoire(&bench);
+    jamais(&bench);
     oubli(&bench);
     depart(&bench, folder.path());
 }
@@ -238,8 +239,8 @@ fn premier_profil(bench: &Bench) {
     assert!(state.get_profile_open());
     bench.type_pin("123456");
     assert!(state.get_pad_error().contains("facile"));
-    bench.type_pin("4829");
-    assert!(state.get_pad_error().contains('6'));
+    bench.type_pin("482");
+    assert!(state.get_pad_error().contains('4'));
     bench.type_pin("482913");
     bench.type_pin("482914");
     assert!(state.get_pad_error().contains("différents"));
@@ -588,6 +589,43 @@ fn oubli(bench: &Bench) {
     bench.type_pin("735914");
     assert_eq!(state.get_person_name(), "Léa");
     assert!(bench.labels().contains(&"À noter maintenant".to_owned()));
+}
+
+/// Un profil laissé ouvert ne se ferme pas, mais redemande le NIP pour ce qui compte.
+fn jamais(bench: &Bench) {
+    let state = bench.state();
+    bench.enter("Léa", "482913");
+    bench.open(Section::Profiles);
+    bench.act("Fermer le profil", "", 5);
+    assert_eq!(bench.control.config().profiles.leave_after, 0);
+    bench.draw("jamais");
+    bench
+        .clock
+        .set(bench.clock.get() + Duration::from_secs(36_000));
+    profile::tick(&bench.control, &bench.view);
+    bench.pass(50);
+    assert_eq!(state.get_person_name(), "Léa");
+    let old = bench.control.people().renew_rescue().unwrap();
+    bench.act("Le remplacer", "", 1);
+    assert_eq!(bench.labels()[0], "NIP");
+    bench.act("NIP", "1379", 0);
+    assert_eq!(bench.labels()[0], "NIP");
+    bench.act("NIP", "482913", 0);
+    assert!(bench.labels().contains(&"À noter maintenant".to_owned()));
+    assert_ne!(old, "");
+    bench.act("", "", 1);
+    // Le mot de passe de l'administration se choisit ici aussi.
+    bench.act("Léa", "", 1);
+    bench.act("Mot de passe d’administration", "un chat gris", 0);
+    let lea = bench.id("Léa");
+    if !bench.control.people().find(&lea).unwrap().password {
+        bench.act("NIP", "482913", 0);
+    }
+    let people = bench.control.people();
+    people.verify_remote(&lea, "un chat gris").unwrap();
+    let mut config = bench.control.config();
+    config.profiles.leave_after = 2;
+    bench.control.save(config).unwrap();
 }
 
 /// Le calme ferme le profil ; le supprimer efface tout ce qui est à lui.

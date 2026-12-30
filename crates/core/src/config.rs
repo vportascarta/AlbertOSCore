@@ -832,7 +832,7 @@ pub struct Config {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Profiles {
-    /// Minutes de calme avant de revenir à la maison.
+    /// Minutes de calme avant de revenir à la maison ; 0 : le profil reste ouvert.
     pub leave_after: u16,
     /// Vrai si l'on peut faire retenir quelque chose à la maison sans ouvrir de profil.
     pub guest_memory: bool,

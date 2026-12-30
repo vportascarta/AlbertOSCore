@@ -333,6 +333,7 @@ component SoundPage inherits VerticalLayout {
             hint: @tr("Tu devrais entendre un son.");
             SpeakerTest { text: @tr("Essayer le son"); }
         }
+        SoundStatus { }
     }
     Group {
         title: @tr("Micro");
@@ -355,7 +356,7 @@ component SoundPage inherits VerticalLayout {
             hint: @tr("Parle pendant quatre secondes, puis réécoute-toi.");
             SpeakerTest { microphone: true; text: @tr("Essayer le micro"); }
         }
-        SoundStatus { }
+        SoundStatus { microphone: true; }
     }
     Group {
         title: @tr("Équilibre");
@@ -1112,7 +1113,7 @@ component OpenProfile inherits VerticalLayout {
         control-size: ControlSize.comfortable;
         intent: ButtonIntent.secondary;
         leading-icon: LucideIcons.user-round();
-        text: @tr("Ouvrir un profil pour voir plus");
+        text: @tr("Ouvrir un profil");
         activated => { Logic.open-profiles(); }
     }
 }

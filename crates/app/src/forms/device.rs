@@ -204,7 +204,8 @@ pub(super) fn access(config: &Config, os: bool, locked: bool) -> Vec<Group> {
         let mut rows = vec![
             Row::toggle(tr!("Ouvrir SSH"), config.ssh.enabled, |config, on| {
                 config.ssh.enabled = on;
-            }),
+            })
+            .guarded("ssh"),
             Row::text(tr!("Ajouter une clé publique"), "", |config, text| {
                 if !text.is_empty() {
                     let keys = config.ssh.keys.trim_end();
@@ -214,6 +215,7 @@ pub(super) fn access(config: &Config, os: bool, locked: bool) -> Vec<Group> {
             .hint(tr!(
                 "Longue à taper : colle-la plutôt depuis l’administration."
             ))
+            .guarded("ssh")
             .example("ssh-ed25519 AAAA…"),
         ];
         if count > 0 {

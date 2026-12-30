@@ -1,4 +1,5 @@
-//! Ce qui demande le code d'administration avant d'agir : installer, autoriser, retirer.
+//! Ce qui demande le code d'administration avant d'agir : installer, autoriser, retirer. Le NIP,
+//! si un profil est laissé ouvert.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -100,9 +101,15 @@ fn answer(context: &Context, code: &str) {
 }
 
 /// La demande, si elle est ouverte.
-pub(super) fn page() -> Option<(Vec<Group>, String)> {
+pub(super) fn page(open: bool) -> Option<(Vec<Group>, String)> {
     let gate = OPEN.with_borrow(|open| open.gate.clone())?;
-    let field = Row::secret(tr!("Code d’administration"), &Secret::default(), |_, _| {});
+    // Un profil laissé ouvert : le code est le NIP de qui l'a laissé.
+    let label = if open {
+        tr!("NIP")
+    } else {
+        tr!("Code d’administration")
+    };
+    let field = Row::secret(label, &Secret::default(), |_, _| {});
     let mut rows = vec![field.here().act(|context, input| {
         if let Input::Text(code) = input {
             answer(context, &code);
@@ -115,9 +122,17 @@ pub(super) fn page() -> Option<(Vec<Group>, String)> {
         close();
         context.redraw();
     }));
-    let title = tr!("Réservé à qui a le code");
-    let group = Group::new(title, rows).about(tr!(
-        "Il est demandé pour installer, autoriser ou retirer un module."
-    ));
+    let (title, about) = if open {
+        (
+            tr!("Tape ton NIP"),
+            tr!("Ton profil reste ouvert : le NIP est redemandé pour ce qui compte."),
+        )
+    } else {
+        (
+            tr!("Réservé à qui a le code"),
+            tr!("Il est demandé pour installer, autoriser ou retirer un module."),
+        )
+    };
+    let group = Group::new(title, rows).about(about);
     Some((vec![group], title.to_owned()))
 }

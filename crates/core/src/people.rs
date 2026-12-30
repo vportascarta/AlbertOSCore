@@ -1,5 +1,6 @@
 //! Personnes de la maison : qui est là, et ce qui est à chacun.
 //!
+//! Un administrateur a deux clés : un NIP devant l'écran, un mot de passe dans un navigateur.
 //! Un NIP court arrête un curieux, pas qui copie le disque : cette protection-là vient du
 //! chiffrement des données. Les échecs sont comptés par personne et par endroit, et survivent
 //! au redémarrage : débrancher l'appareil ne redonne pas d'essais.
@@ -27,10 +28,15 @@ const MARK: char = '@';
 const MOST: usize = 12;
 /// Longueur d'un prénom.
 const MAX_NAME: usize = 24;
-/// Chiffres d'un NIP : pour un membre, pour un administrateur, et au plus.
+/// Chiffres d'un NIP, au moins et au plus.
 const DIGITS: usize = 4;
-const ADMIN_DIGITS: usize = 6;
 const MAX_DIGITS: usize = 12;
+/// Chiffres du NIP d'un administrateur d'avant les mots de passe : il ouvre encore
+/// l'administration dans un navigateur, tant qu'il n'a pas choisi de mot de passe.
+const OLD_ADMIN_DIGITS: usize = 6;
+/// Longueur d'un mot de passe d'administration.
+pub const PASSWORD_LEAST: usize = 10;
+const PASSWORD_MOST: usize = 128;
 /// Couleurs proposées, dans l'ordre où l'écran les dessine.
 pub const COLORS: u8 = 6;
 /// Échecs permis avant de faire patienter ; l'attente double ensuite à chaque échec.
@@ -40,6 +46,8 @@ const MAX_WAIT: Duration = Duration::from_mins(15);
 /// Lettres d'un code de secours, sans celles qui se confondent.
 const LETTERS: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ROUNDS: NonZeroU32 = NonZeroU32::new(100_000).expect("plus de zéro");
+/// Un mot de passe s'essaie depuis tout le réseau : chaque essai coûte plus cher.
+const PASSWORD_ROUNDS: NonZeroU32 = NonZeroU32::new(600_000).expect("plus de zéro");
 
 const SCHEMA: &str = "
 PRAGMA journal_mode = WAL;
@@ -50,12 +58,19 @@ CREATE TABLE IF NOT EXISTS people (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, folded TEXT NOT NULL UNIQUE,
     color INTEGER NOT NULL, admin INTEGER NOT NULL, digits INTEGER NOT NULL,
     salt BLOB NOT NULL, pin BLOB NOT NULL, stamp INTEGER NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS present (
+    one INTEGER PRIMARY KEY CHECK (one = 1), person TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS rescue (
     one INTEGER PRIMARY KEY CHECK (one = 1), salt BLOB NOT NULL, code BLOB NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS tries (
     person TEXT NOT NULL, place TEXT NOT NULL, count INTEGER NOT NULL, until INTEGER NOT NULL,
     PRIMARY KEY (person, place)) STRICT;
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
+";
+/// Mot de passe d'administration, ajouté aux profils d'avant.
+const PASSWORDS: &str = "
+ALTER TABLE people ADD COLUMN password_salt BLOB;
+ALTER TABLE people ADD COLUMN password BLOB;
 ";
 
 /// Personne pour qui l'appareil agit.
@@ -153,7 +168,9 @@ pub struct Person {
     pub color: u8,
     /// Vrai si elle règle l'appareil.
     pub admin: bool,
-    /// Change avec son NIP et ses droits : les accès ouverts avant ne valent plus.
+    /// Vrai si elle a un mot de passe pour l'administration dans un navigateur.
+    pub password: bool,
+    /// Change avec son NIP, son mot de passe et ses droits : les accès ouverts avant ne valent plus.
     #[serde(skip)]
     pub stamp: u64,
 }
@@ -236,12 +253,12 @@ fn random<const N: usize>() -> Result<[u8; N], Error> {
 }
 
 /// Sel neuf et empreinte de `text`.
-fn seal(text: &str) -> Result<([u8; 16], [u8; 32]), Error> {
+fn seal(text: &str, rounds: NonZeroU32) -> Result<([u8; 16], [u8; 32]), Error> {
     let salt = random::<16>()?;
     let mut print = [0; 32];
     pbkdf2::derive(
         pbkdf2::PBKDF2_HMAC_SHA256,
-        ROUNDS,
+        rounds,
         &salt,
         text.as_bytes(),
         &mut print,
@@ -249,10 +266,10 @@ fn seal(text: &str) -> Result<([u8; 16], [u8; 32]), Error> {
     Ok((salt, print))
 }
 
-fn is_sealed(text: &str, salt: &[u8], print: &[u8]) -> bool {
+fn is_sealed(text: &str, salt: &[u8], print: &[u8], rounds: NonZeroU32) -> bool {
     pbkdf2::verify(
         pbkdf2::PBKDF2_HMAC_SHA256,
-        ROUNDS,
+        rounds,
         salt,
         text.as_bytes(),
         print,
@@ -265,13 +282,12 @@ fn is_sealed(text: &str, salt: &[u8], print: &[u8]) -> bool {
 /// # Errors
 ///
 /// Échoue avec la raison à montrer.
-pub fn check_pin(pin: &str, admin: bool) -> Result<(), Error> {
-    let least = if admin { ADMIN_DIGITS } else { DIGITS };
-    if !(least..=MAX_DIGITS).contains(&pin.len()) || !pin.bytes().all(|byte| byte.is_ascii_digit())
+pub fn check_pin(pin: &str) -> Result<(), Error> {
+    if !(DIGITS..=MAX_DIGITS).contains(&pin.len()) || !pin.bytes().all(|byte| byte.is_ascii_digit())
     {
         return Err(Error::config(tr!(
             "Le NIP doit avoir de {least} à {most} chiffres",
-            least,
+            least = DIGITS,
             most = MAX_DIGITS
         )));
     }
@@ -283,6 +299,30 @@ pub fn check_pin(pin: &str, admin: bool) -> Result<(), Error> {
     };
     if step(0) || step(1) || step(-1) {
         return Err(Error::config(tr!("Ce NIP est trop facile à deviner")));
+    }
+    Ok(())
+}
+
+/// Vérifie qu'un mot de passe d'administration convient, avant de l'accepter.
+///
+/// # Errors
+///
+/// Échoue avec la raison à montrer.
+pub fn check_password(text: &str) -> Result<(), Error> {
+    let length = text.chars().count();
+    if !(PASSWORD_LEAST..=PASSWORD_MOST).contains(&length) {
+        return Err(Error::config(tr!(
+            "Le mot de passe doit avoir au moins {least} caractères",
+            least = PASSWORD_LEAST
+        )));
+    }
+    let first = text.chars().next();
+    if text.chars().all(|letter| Some(letter) == first)
+        || text.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return Err(Error::config(tr!(
+            "Ce mot de passe est trop facile à deviner"
+        )));
     }
     Ok(())
 }
@@ -322,8 +362,9 @@ fn now() -> i64 {
 }
 
 fn read(connection: &Connection) -> rusqlite::Result<Vec<Person>> {
-    let mut query =
-        connection.prepare("SELECT id, name, color, admin, stamp FROM people ORDER BY rowid")?;
+    let mut query = connection.prepare(
+        "SELECT id, name, color, admin, stamp, password IS NOT NULL FROM people ORDER BY rowid",
+    )?;
     let found = query.query_map([], |row| {
         Ok(Person {
             id: row.get(0)?,
@@ -331,6 +372,7 @@ fn read(connection: &Connection) -> rusqlite::Result<Vec<Person>> {
             color: row.get(2)?,
             admin: row.get(3)?,
             stamp: row.get::<_, i64>(4)?.cast_unsigned(),
+            password: row.get(5)?,
         })
     })?;
     found.collect()
@@ -357,6 +399,14 @@ impl People {
         }
         let connection = Connection::open(&path).map_err(broken)?;
         connection.execute_batch(SCHEMA).map_err(broken)?;
+        let ready = connection.query_row(
+            "SELECT count(*) FROM pragma_table_info('people') WHERE name = 'password'",
+            [],
+            |row| row.get::<_, u32>(0),
+        );
+        if ready.map_err(broken)? == 0 {
+            connection.execute_batch(PASSWORDS).map_err(broken)?;
+        }
         let known = read(&connection).map_err(broken)?;
         Ok(Self::with(Some(connection), known))
     }
@@ -445,18 +495,50 @@ impl People {
     /// Échoue si le NIP n'est pas le bon, ou s'il faut attendre.
     pub fn enter(&self, id: &str, pin: &str) -> Result<Person, Error> {
         let person = self.verify(id, pin, Place::Screen)?;
-        id.clone_into(&mut lock(&self.inner.here));
+        self.settle(id);
         Ok(person)
     }
 
     /// Ouvre à l'écran le profil `id`, dont le NIP vient d'être [vérifié](Self::verify).
     pub fn settle(&self, id: &str) {
         id.clone_into(&mut lock(&self.inner.here));
+        self.note_present(id);
+    }
+
+    /// Rouvre le profil laissé ouvert avant un redémarrage ; `stay` : il ne se ferme jamais
+    /// seul. Sinon, l'oublie.
+    pub fn resume(&self, stay: bool) {
+        if !stay {
+            return self.note_present("");
+        }
+        let kept = self.connection().ok().and_then(|connection| {
+            let mut query = connection.prepare("SELECT person FROM present").ok()?;
+            query.query_row([], |row| row.get::<_, String>(0)).ok()
+        });
+        if let Some(person) = kept.and_then(|id| self.find(&id)) {
+            *lock(&self.inner.here) = person.id;
+        }
+    }
+
+    /// Retient qui est là. Perdu, il faudra seulement retaper son NIP.
+    fn note_present(&self, id: &str) {
+        if let Ok(connection) = self.connection() {
+            let kept = if id.is_empty() {
+                connection.execute("DELETE FROM present", [])
+            } else {
+                connection.execute(
+                    "INSERT OR REPLACE INTO present (one, person) VALUES (1, ?)",
+                    [id],
+                )
+            };
+            drop(kept);
+        }
     }
 
     /// Revient à la maison.
     pub fn leave(&self) {
         lock(&self.inner.here).clear();
+        self.note_present("");
     }
 
     /// Vérifie le NIP de `id`.
@@ -474,12 +556,80 @@ impl People {
             .map_err(broken)?;
         let (salt, print) = sealed.ok_or_else(unknown)?;
         count_try(&connection, id, place)?;
-        if !is_sealed(pin.trim(), &salt, &print) {
+        if !is_sealed(pin.trim(), &salt, &print, ROUNDS) {
             return Err(wrong());
         }
         forgive(&connection, id, Some(place))?;
         drop(connection);
         self.find(id).ok_or_else(unknown)
+    }
+
+    /// Vérifie ce que `id` tape dans un navigateur : son mot de passe pour un administrateur,
+    /// son NIP pour un membre.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si ce n'est pas le bon, s'il faut attendre, ou si un administrateur n'a pas encore
+    /// de quoi entrer.
+    pub fn verify_remote(&self, id: &str, secret: &str) -> Result<Person, Error> {
+        let person = self.find(id).ok_or_else(unknown)?;
+        if !person.admin {
+            return self.verify(id, secret, Place::Network);
+        }
+        let connection = self.connection()?;
+        let (digits, sealed) = connection
+            .query_row(
+                "SELECT digits, password_salt, password FROM people WHERE id = ?",
+                [id],
+                |row| {
+                    let sealed: (Option<Vec<u8>>, Option<Vec<u8>>) = (row.get(1)?, row.get(2)?);
+                    Ok((row.get::<_, i64>(0)?, sealed.0.zip(sealed.1)))
+                },
+            )
+            .map_err(broken)?;
+        let Some((salt, print)) = sealed else {
+            drop(connection);
+            if usize::try_from(digits).unwrap_or(0) >= OLD_ADMIN_DIGITS {
+                return self.verify(id, secret, Place::Network);
+            }
+            return Err(Error::config(tr!(
+                "Choisis d’abord ton mot de passe d’administration sur l’écran, dans Réglages > Profils"
+            )));
+        };
+        count_try(&connection, id, Place::Network)?;
+        // Le calcul est long exprès : que l'écran ne l'attende pas.
+        drop(connection);
+        if !is_sealed(secret, &salt, &print, PASSWORD_ROUNDS) {
+            return Err(wrong());
+        }
+        forgive(&*self.connection()?, id, Some(Place::Network))?;
+        Ok(person)
+    }
+
+    /// Remplace le mot de passe d'administration de `id`. Ses pages ouvertes se ferment.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si elle n'est pas administratrice, si le mot de passe ne convient pas ou si
+    /// l'écriture échoue.
+    pub fn set_password(&self, id: &str, password: &str) -> Result<(), Error> {
+        if !self.find(id).ok_or_else(unknown)?.admin {
+            return Err(Error::config(tr!(
+                "Un membre entre avec son NIP, sans mot de passe"
+            )));
+        }
+        check_password(password)?;
+        let (salt, print) = seal(password, PASSWORD_ROUNDS)?;
+        let connection = self.connection()?;
+        connection
+            .execute(
+                "UPDATE people SET password_salt = ?2, password = ?3, stamp = max(stamp + 1, ?4)
+                 WHERE id = ?1",
+                params![id, salt, print, now()],
+            )
+            .map_err(broken)?;
+        forgive(&connection, id, Some(Place::Network))?;
+        self.refresh(&connection)
     }
 
     /// Crée un profil. Le premier est administrateur ; il reçoit aussi un code de secours, à
@@ -499,7 +649,7 @@ impl People {
         let first = lock(&self.inner.known).is_empty();
         let admin = admin || first;
         let name = check_name(name)?;
-        check_pin(pin, admin)?;
+        check_pin(pin)?;
         if lock(&self.inner.known).len() >= MOST {
             return Err(Error::config(tr!(
                 "déjà {most} profils : il faut en retirer",
@@ -508,7 +658,7 @@ impl People {
         }
         let id = random::<4>()?.map(|byte| format!("{byte:02x}")).concat();
         let id = format!("p{id}");
-        let (salt, print) = seal(pin)?;
+        let (salt, print) = seal(pin, ROUNDS)?;
         let rescue = if first { Some(new_rescue()?) } else { None };
         let transaction = connection.transaction().map_err(broken)?;
         transaction
@@ -542,32 +692,25 @@ impl People {
     ///
     /// # Errors
     ///
-    /// Échoue si le prénom est pris, si plus personne ne pourrait régler l'appareil, ou si
-    /// le NIP est trop court pour un administrateur.
+    /// Échoue si le prénom est pris ou si plus personne ne pourrait régler l'appareil.
     pub fn edit(&self, id: &str, name: &str, color: u8, admin: bool) -> Result<(), Error> {
         let name = check_name(name)?;
         let connection = self.connection()?;
-        let (was, digits): (bool, i64) = connection
-            .query_row(
-                "SELECT admin, digits FROM people WHERE id = ?",
-                [id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
+        let was: bool = connection
+            .query_row("SELECT admin FROM people WHERE id = ?", [id], |row| {
+                row.get(0)
+            })
             .optional()
             .map_err(broken)?
             .ok_or_else(unknown)?;
         if was && !admin && admins(&connection).map_err(broken)? < 2 {
             return Err(last_admin());
         }
-        if admin && !was && usize::try_from(digits).unwrap_or(0) < ADMIN_DIGITS {
-            return Err(Error::config(tr!(
-                "Donne-lui d’abord un NIP de {least} chiffres : un administrateur en a besoin",
-                least = ADMIN_DIGITS
-            )));
-        }
         connection
             .execute(
                 "UPDATE people SET name = ?2, folded = ?3, color = ?4, admin = ?5,
+                 password_salt = CASE WHEN ?5 THEN password_salt END,
+                 password = CASE WHEN ?5 THEN password END,
                  stamp = CASE WHEN admin = ?5 THEN stamp ELSE max(stamp + 1, ?6) END
                  WHERE id = ?1",
                 params![id, name, fold(&name), color % COLORS, admin, now()],
@@ -582,9 +725,9 @@ impl People {
     ///
     /// Échoue si le NIP ne convient pas ou si l'écriture échoue.
     pub fn set_pin(&self, id: &str, pin: &str) -> Result<(), Error> {
-        let admin = self.find(id).ok_or_else(unknown)?.admin;
-        check_pin(pin, admin)?;
-        let (salt, print) = seal(pin)?;
+        self.find(id).ok_or_else(unknown)?;
+        check_pin(pin)?;
+        let (salt, print) = seal(pin, ROUNDS)?;
         let connection = self.connection()?;
         connection
             .execute(
@@ -603,19 +746,23 @@ impl People {
         self.refresh(&connection)
     }
 
-    /// Remplace le NIP oublié de l'administrateur `id`, avec le code de secours. Rend le
-    /// nouveau code : l'ancien ne sert qu'une fois.
+    /// Remplace ce que l'administrateur `id` a oublié, avec le code de secours : son NIP à
+    /// l'écran, son mot de passe dans un navigateur. Rend le nouveau code : l'ancien ne sert
+    /// qu'une fois.
     ///
     /// # Errors
     ///
-    /// Échoue si le code n'est pas le bon, s'il faut attendre ou si le NIP ne convient pas.
-    pub fn rescue(&self, id: &str, code: &str, pin: &str, place: Place) -> Result<String, Error> {
+    /// Échoue si le code n'est pas le bon, s'il faut attendre ou si `new` ne convient pas.
+    pub fn rescue(&self, id: &str, code: &str, new: &str, place: Place) -> Result<String, Error> {
         if !self.find(id).ok_or_else(unknown)?.admin {
             return Err(Error::config(tr!(
                 "Le code de secours est pour un administrateur : lui peut changer ton NIP"
             )));
         }
-        check_pin(pin, true)?;
+        match place {
+            Place::Screen => check_pin(new)?,
+            Place::Network => check_password(new)?,
+        }
         let connection = self.connection()?;
         // Compté à part : se tromper de NIP ne retarde pas le code qui en sort.
         count_try(&connection, "rescue", place)?;
@@ -625,16 +772,20 @@ impl People {
             })
             .optional()
             .map_err(broken)?;
-        let good = sealed.is_some_and(|(salt, print)| is_sealed(&plain(code), &salt, &print));
+        let good =
+            sealed.is_some_and(|(salt, print)| is_sealed(&plain(code), &salt, &print, ROUNDS));
         if !good {
             return Err(Error::config(tr!("Ce n’est pas le bon code de secours.")));
         }
-        let new = new_rescue()?;
-        save_rescue(&connection, &new)?;
+        let next = new_rescue()?;
+        save_rescue(&connection, &next)?;
         forgive(&connection, "rescue", None)?;
         drop(connection);
-        self.set_pin(id, pin)?;
-        Ok(new)
+        match place {
+            Place::Screen => self.set_pin(id, new)?,
+            Place::Network => self.set_password(id, new)?,
+        }
+        Ok(next)
     }
 
     /// Donne un nouveau code de secours ; l'ancien ne vaut plus rien.
@@ -696,7 +847,7 @@ fn plain(code: &str) -> String {
 }
 
 fn save_rescue(connection: &Connection, code: &str) -> Result<(), Error> {
-    let (salt, print) = seal(&plain(code))?;
+    let (salt, print) = seal(&plain(code), ROUNDS)?;
     connection
         .execute(
             "INSERT OR REPLACE INTO rescue (one, salt, code) VALUES (1, ?, ?)",
@@ -760,7 +911,7 @@ mod tests {
         let people = People::open(folder.path()).unwrap();
         assert_eq!(people.who(), Who::Anyone);
         // Le premier est administrateur, quoi qu'on dise.
-        people.add("Marie", "4829", 0, false).unwrap_err();
+        people.add("Marie", "482", 0, false).unwrap_err();
         let (marie, rescue) = people.add(" Marie ", "482915", 0, false).unwrap();
         assert!(marie.admin && rescue.is_some());
         assert_eq!(people.who(), Who::Guest);
@@ -768,7 +919,7 @@ mod tests {
         assert_eq!((lea.color, none, lea.initial()), (1, None, "L".to_owned()));
         people.add("lea", "7391", 0, false).unwrap_err();
         for easy in ["1234", "4321", "0000", "12", "12a4", "1234567890123"] {
-            check_pin(easy, false).unwrap_err();
+            check_pin(easy).unwrap_err();
         }
         assert_eq!(people.named("LEA").unwrap().id, lea.id);
 
@@ -801,8 +952,6 @@ mod tests {
         let (lea, _) = people.add("Léa", "4829", 1, false).unwrap();
         people.remove(&marie.id).unwrap_err();
         people.edit(&marie.id, "Marie", 0, false).unwrap_err();
-        people.edit(&lea.id, "Léa", 1, true).unwrap_err();
-        people.set_pin(&lea.id, "739164").unwrap();
         people.edit(&lea.id, "Léa", 1, true).unwrap();
 
         let code = rescue.unwrap();
@@ -822,6 +971,76 @@ mod tests {
         people.remove(&marie.id).unwrap();
         assert_eq!(people.who(), Who::Guest);
         assert_eq!(people.on_behalf(&marie.id), Who::Guest);
+    }
+
+    #[test]
+    fn un_administrateur_entre_du_reseau_avec_un_mot_de_passe() {
+        let folder = tempfile::tempdir().unwrap();
+        let people = People::open(folder.path()).unwrap();
+        let (marie, code) = people.add("Marie", "482915", 0, true).unwrap();
+        let (lea, _) = people.add("Léa", "4829", 1, false).unwrap();
+        // Un NIP d'avant sert encore ; un NIP court, jamais.
+        people.verify_remote(&marie.id, "482915").unwrap();
+        people.set_pin(&marie.id, "7391").unwrap();
+        people.verify_remote(&marie.id, "7391").unwrap_err();
+        for weak in ["court", "aaaaaaaaaaaa", "8264019375"] {
+            people.set_password(&marie.id, weak).unwrap_err();
+        }
+        let before = people.find(&marie.id).unwrap();
+        people.set_password(&marie.id, "un chat gris").unwrap();
+        let after = people.find(&marie.id).unwrap();
+        assert!(!before.password && after.password && after.stamp > before.stamp);
+        people.verify_remote(&marie.id, "un chat gris").unwrap();
+        people.verify_remote(&marie.id, "7391").unwrap_err();
+        // Le NIP reste celui de l'écran, et un membre n'a que lui.
+        people.enter(&marie.id, "7391").unwrap();
+        people.set_password(&lea.id, "un chat gris").unwrap_err();
+        people.verify_remote(&lea.id, "4829").unwrap();
+        // Oublié, le code de secours en donne un autre sans toucher au NIP.
+        let code = code.unwrap();
+        people
+            .rescue(&marie.id, &code, "un chien roux", Place::Network)
+            .unwrap();
+        people.verify_remote(&marie.id, "un chien roux").unwrap();
+        people.enter(&marie.id, "7391").unwrap();
+        // Redevenue membre, elle n'a plus de mot de passe.
+        people.edit(&lea.id, "Léa", 1, true).unwrap();
+        people.edit(&marie.id, "Marie", 0, false).unwrap();
+        assert!(!people.find(&marie.id).unwrap().password);
+    }
+
+    #[test]
+    fn un_profil_jamais_ferme_revient_apres_un_redemarrage() {
+        let folder = tempfile::tempdir().unwrap();
+        let people = People::open(folder.path()).unwrap();
+        let (marie, _) = people.add("Marie", "4829", 0, true).unwrap();
+        people.enter(&marie.id, "4829").unwrap();
+        let again = |stay| {
+            let people = People::open(folder.path()).unwrap();
+            people.resume(stay);
+            people.here().map(|person| person.id)
+        };
+        assert_eq!(again(true), Some(marie.id.clone()));
+        assert_eq!(again(false), None);
+        // Fermé, ou oublié par un réglage changé, il ne revient pas.
+        assert_eq!(again(true), None);
+        people.settle(&marie.id);
+        people.leave();
+        assert_eq!(again(true), None);
+    }
+
+    #[test]
+    fn des_profils_d_avant_gagnent_un_mot_de_passe() {
+        let folder = tempfile::tempdir().unwrap();
+        let old = Connection::open(folder.path().join(FILE)).unwrap();
+        old.execute_batch(SCHEMA).unwrap();
+        drop(old);
+        for _ in 0..2 {
+            People::open(folder.path()).unwrap();
+        }
+        let people = People::open(folder.path()).unwrap();
+        let (marie, _) = people.add("Marie", "4829", 0, true).unwrap();
+        people.set_password(&marie.id, "un chat gris").unwrap();
     }
 
     #[test]

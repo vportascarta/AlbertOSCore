@@ -703,7 +703,7 @@ fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Gro
     if !crate::profile::admits(section, &control.who()) {
         return (Vec::new(), String::new());
     }
-    let over = gate::page().or_else(finder::page);
+    let over = gate::page(control.left_open()).or_else(finder::page);
     if let Some(page) = over.or_else(|| phone::page(control)) {
         return page;
     }
@@ -717,7 +717,7 @@ fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Gro
         Section::Online => (device::online(&config), String::new()),
         Section::Update => (device::source(&config), String::new()),
         Section::Access => {
-            let locked = control.is_locked();
+            let locked = control.is_locked() && !control.left_open();
             (device::access(&config, os, locked), String::new())
         }
         Section::Tasks => (device::tasks(control), String::new()),

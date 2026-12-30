@@ -304,6 +304,8 @@ export global State {
     in property <string> bluetooth-guest;
     in property <string> bluetooth-code;
     in property <SoundStep> sound-step;
+    // Vrai si l'essai est celui du micro.
+    in-out property <bool> sound-microphone;
     in property <float> sound-level;
     in property <string> sound-message;
     in property <int> sound-input-volume: 50;

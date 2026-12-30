@@ -21,7 +21,7 @@ export component VolumeSlider inherits VerticalLayout {
         chosen(value) => {
             Logic.choose-volume(root.level, value);
             // Le son d'essai dit tout de suite si c'est le bon volume.
-            if !root.busy && value > 0 { Logic.test-speaker(root.level); }
+            if !root.busy && value > 0 { State.sound-microphone = false; Logic.test-speaker(root.level); }
         }
     }
 }
@@ -38,7 +38,7 @@ export component SpeakerTest inherits HorizontalLayout {
         disabled: root.busy;
         leading-icon: root.microphone ? LucideIcons.mic() : LucideIcons.volume-2();
         text: root.text;
-        activated => { if root.microphone { Logic.test-microphone(); } else { Logic.test-speaker(root.level); } }
+        activated => { State.sound-microphone = root.microphone; if root.microphone { Logic.test-microphone(); } else { Logic.test-speaker(root.level); } }
     }
 }
 
@@ -61,7 +61,9 @@ component Heard inherits VerticalLayout {
 
 // Ce que donne un essai, dans une ligne de réglages.
 export component SoundStatus inherits VerticalLayout {
-    if State.sound-step != SoundStep.idle: Full { Heard { } }
+    // Chaque essai parle dans sa partie.
+    in property <bool> microphone;
+    if State.sound-step != SoundStep.idle && State.sound-microphone == root.microphone: Full { Heard { } }
 }
 
 // Haut-parleur, puis micro, à l'accueil : le second essai rejoue ce qu'il entend.

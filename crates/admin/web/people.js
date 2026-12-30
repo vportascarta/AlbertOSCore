@@ -1,10 +1,11 @@
 // Profils : qui s'en sert, et le NIP de chacun. Tout s'enregistre aussitôt.
 import { api, group, h, line, say, start, t, tn } from "/ui.js";
-import { choice, field, isAdmin, load } from "/settings.js";
+import { caution, choice, field, isAdmin, load } from "/settings.js";
 
 // Dans l'ordre de `Look.person`, à l'écran.
 const COLORS = [["#7cc4ff", t("Bleu")], ["#8be0a4", t("Vert")], ["#ffc46b", t("Jaune")], ["#ff9d8f", t("Corail")], ["#c9a6ff", t("Violet")], ["#6fe0d6", t("Turquoise")]];
-const MINUTES = [1, 2, 5, 10, 30];
+// 0 : jamais.
+const MINUTES = [1, 2, 5, 10, 30, 0];
 
 /** Code de secours à noter : montré une seule fois. */
 let rescue = "";
@@ -19,21 +20,24 @@ const face = ({ name, color }) => {
 /** Champ d'un NIP, que le navigateur ne montre pas. */
 export const pin = (label, hint, autocomplete = "new-password") => h("wa-input", { label, hint, type: "password", inputmode: "numeric", "password-toggle": "", maxlength: 12, autocomplete });
 
-const LONG = t("6 chiffres au moins pour un administrateur.");
-const SHORT = t("4 chiffres au moins. Pour un administrateur, 6.");
+const DIGITS = t("De 4 à 12 chiffres. Il ouvre le profil devant l’écran.");
+const PASSWORD = t("10 caractères au moins. Il ouvre cette page dans un navigateur ; le NIP n’y sert plus.");
+const password = (label, hint, autocomplete = "new-password") => h("wa-input", { label, hint, type: "password", "password-toggle": "", maxlength: 128, autocomplete });
 
-/** Deux fois le même NIP, ou une phrase qui dit pourquoi pas. */
+/** Deux fois la même chose, ou une phrase qui dit pourquoi pas. */
 function twice(first, second) {
   const given = (first.value ?? "").trim();
   if (!given) throw new Error(t("Il manque encore quelque chose."));
-  if (given !== (second.value ?? "").trim()) throw new Error(t("Les deux NIP sont différents."));
+  if (given !== (second.value ?? "").trim()) throw new Error(first.getAttribute("inputmode") === "numeric" ? t("Les deux NIP sont différents.") : t("Les deux mots de passe sont différents."));
   return given;
 }
 
 export function people(root, { argument }) {
+  let mine = "";
   const show = async () => {
     if (rescue) { root.replaceChildren(noted()); return; }
     const { me: id, admin, people: all } = await api("GET", "/api/people");
+    mine = id;
     if (!all.length) { root.replaceChildren(creation(true)); return; }
     const own = all.find((person) => person.id === id);
     if (!admin) { root.replaceChildren(detail(own, false, true)); return; }
@@ -63,7 +67,7 @@ export function people(root, { argument }) {
     } catch (error) { say(error.message, true); } finally { button.loading = false; }
   };
 
-  const noted = () => group(t("Code de secours"), t("Il remplace le NIP d’un administrateur qui l’a oublié. Garde-le ailleurs que sur cet appareil : il ne sera plus jamais montré."),
+  const noted = () => group(t("Code de secours"), t("Il remplace le NIP ou le mot de passe d’un administrateur qui l’a oublié. Garde-le ailleurs que sur cet appareil : il ne sera plus jamais montré."),
     line(t("À noter maintenant"), null, h("strong", { class: "code" }, rescue)),
     h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: () => { rescue = ""; show().catch(fail); } }, start("check"), t("Je l’ai noté"))));
 
@@ -76,33 +80,48 @@ export function people(root, { argument }) {
 
   function creation(first) {
     const [name, color, read] = look({ name: "", color: 0 }), admin = !first && rights(false);
-    const one = pin(t("NIP"), first ? LONG : SHORT), two = pin(t("Le même NIP"));
+    const one = pin(t("NIP"), DIGITS), two = pin(t("Le même NIP"));
+    const key = password(t("Mot de passe d’administration"), PASSWORD), same = password(t("Le même mot de passe"));
+    const ruling = () => first || admin.checked;
+    const ask = () => { key.hidden = same.hidden = !ruling(); };
+    admin && admin.addEventListener("change", ask);
+    ask();
     return group(first ? t("Premier profil") : t("Nouveau profil"),
-      first && t("Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : chacun entrera avec son prénom et son NIP, ici comme dans un navigateur."),
-      name, color, admin, one, two,
-      h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: act(() => ({ change: "add", ...read(), admin: first || admin.checked, pin: twice(one, two) }), t("Profil créé."), true) }, start("check"), t("Créer le profil"))));
+      first && t("Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : tu entreras avec ton prénom et ton mot de passe."),
+      name, color, admin, one, two, key, same,
+      h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: act(() => ({ change: "add", ...read(), admin: ruling(), pin: twice(one, two), password: ruling() ? twice(key, same) : "" }), t("Profil créé."), true) }, start("check"), t("Créer le profil"))));
   }
 
   function detail(person, admin, self) {
     const [name, color, read] = look(person), grant = admin && rights(person.admin);
-    const one = pin(t("Nouveau NIP"), person.admin ? LONG : SHORT), two = pin(t("Le même NIP"));
+    const one = pin(t("Nouveau NIP"), DIGITS), two = pin(t("Le même NIP"));
     return h("div", { class: "groups inner" },
       group([face(person), person.name], null, name, color, grant,
         h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: act(() => ({ change: "edit", id: person.id, ...read(), admin: grant ? grant.checked : person.admin }), t("Profil enregistré.")) }, t("Enregistrer")))),
       group(t("NIP"), t("Le changer ferme ses pages ouvertes dans un navigateur."), one, two,
         h("div", { class: "line" }, h("wa-button", { appearance: "outlined", onclick: act(() => ({ change: "pin", id: person.id, pin: twice(one, two) }), t("NIP changé.")) }, t("Changer le NIP")))),
+      admin && person.admin && secret(person),
       admin && !self && group(t("Supprimer"), null,
         line(t("Supprimer ce profil"), t("Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses modules gardaient."),
           h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: (event) => { if (confirm(t("Supprimer {name} ? Impossible de revenir en arrière.", person))) act(() => ({ change: "remove", id: person.id }), t("Profil supprimé."), true)(event); } }, start("trash"), t("Supprimer")))));
   }
 
+  /** Mot de passe d'administration ; sans lui, un ancien NIP de 6 chiffres sert encore. */
+  function secret(person) {
+    const one = password(t("Nouveau mot de passe"), PASSWORD), two = password(t("Le même mot de passe"));
+    return group(t("Mot de passe d’administration"), person.password ? t("Le changer ferme ses autres pages ouvertes dans un navigateur.") : t("Pas encore choisi : cette page s’ouvre toujours avec le NIP, plus facile à deviner."), one, two,
+      h("div", { class: "line" }, h("wa-button", { appearance: "outlined", variant: person.password ? "neutral" : "brand", onclick: act(() => ({ change: "password", id: person.id, password: twice(one, two) }), t("Mot de passe enregistré.")) }, person.password ? t("Changer le mot de passe") : t("Choisir ce mot de passe"))));
+  }
+
   const home = (all) => [
+    all.some((person) => person.id === mine && person.admin && !person.password) && caution("key", t("Choisis un mot de passe pour cette page : le NIP est plus facile à deviner."), h("wa-button", { size: "s", appearance: "outlined", href: `#/profils/${encodeURIComponent(mine)}` }, t("Le choisir"))),
     group(t("Personnes"), null, all.map((person) => h("a", { class: "line pick", href: `#/profils/${encodeURIComponent(person.id)}` },
       face(person), h("div", { class: "line-text" }, h("div", { class: "line-label" }, person.name), h("div", { class: "about" }, person.admin ? t("Administrateur") : t("Membre"))))),
       line(t("Une personne de plus"), t("Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."), h("wa-button", { size: "s", appearance: "outlined", href: "#/profils/nouveau" }, t("Ajouter")))),
     group(t("Écran"), t("Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."),
-      field(["profiles", "leave_after"], t("Fermer le profil"), { tag: "wa-select", hint: t("Sans geste ni parole pendant ce temps, l’écran revient à la maison."), options: MINUTES.map((count) => [String(count), tn(count, "Après {n} minute", "Après {n} minutes")]) }, { read: String, write: Number })),
-    group(t("Code de secours"), t("Il remplace le NIP d’un administrateur qui l’a oublié."),
+      field(["profiles", "leave_after"], t("Fermer le profil"), { tag: "wa-select", hint: t("Sans geste ni parole pendant ce temps, l’écran revient à la maison."), options: MINUTES.map((count) => [String(count), count ? tn(count, "Après {n} minute", "Après {n} minutes") : t("Jamais")]) }, { read: String, write: Number }),
+      caution("eye", t("« Jamais » : ton profil reste ouvert, même après un redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."))),
+    group(t("Code de secours"), t("Il remplace le NIP ou le mot de passe d’un administrateur qui l’a oublié."),
       line(t("Le remplacer"), t("L’ancien code ne vaudra plus rien."), h("wa-button", { size: "s", appearance: "outlined", onclick: (event) => { if (confirm(t("L’ancien code ne vaudra plus rien."))) act(() => ({ change: "rescue" }), t("Nouveau code prêt."))(event); } }, t("Nouveau code")))),
   ];
 
@@ -110,16 +129,20 @@ export function people(root, { argument }) {
   show().catch(fail);
 }
 
-/** Champs de la page d'entrée : le code de l'écran, un prénom et un NIP, ou le code de secours. */
+/** Champs de la page d'entrée : le code de l'écran, un prénom et un mot de passe, ou le code de secours. */
 export function gate(profiles, forgotten) {
   if (!profiles) {
     const code = h("wa-input", { label: t("Code d’accès"), hint: t("Sur l’écran d’AlbertOS, touche « Réglages », puis « Accès »."), autocomplete: "one-time-code", autocapitalize: "characters", required: true });
     return [[code], () => ({ code: code.value ?? "" })];
   }
   const name = h("wa-input", { label: t("Prénom"), autocomplete: "username", required: true });
-  const digits = pin(forgotten ? t("Nouveau NIP") : t("NIP"), forgotten ? LONG : undefined, forgotten ? "new-password" : "current-password");
-  digits.required = true;
-  if (!forgotten) return [[name, digits], () => ({ name: name.value ?? "", pin: digits.value ?? "" })];
+  if (!forgotten) {
+    const key = password(t("Mot de passe"), t("Le tien si tu règles l’appareil ; sinon, ton NIP."), "current-password");
+    key.required = true;
+    return [[name, key], () => ({ name: name.value ?? "", secret: (key.value ?? "").trim() })];
+  }
+  const key = password(t("Nouveau mot de passe"), t("10 caractères au moins."));
+  key.required = true;
   const code = h("wa-input", { label: t("Code de secours"), hint: t("Celui noté à la création du premier profil."), placeholder: "XXXX-XXXX-XXXX", autocomplete: "off", autocapitalize: "characters", required: true });
-  return [[name, code, digits], () => ({ name: name.value ?? "", rescue: code.value ?? "", pin: digits.value ?? "" })];
+  return [[name, code, key], () => ({ name: name.value ?? "", rescue: code.value ?? "", secret: (key.value ?? "").trim() })];
 }

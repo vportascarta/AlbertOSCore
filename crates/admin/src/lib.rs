@@ -83,6 +83,9 @@ pub enum Change {
         /// Vrai s'il règle l'appareil.
         #[serde(default)]
         admin: bool,
+        /// Mot de passe d'administration ; vide s'il se choisit plus tard.
+        #[serde(default)]
+        password: Secret,
     },
     /// Prénom, couleur et droits.
     Edit {
@@ -101,6 +104,13 @@ pub enum Change {
         id: String,
         /// NIP.
         pin: Secret,
+    },
+    /// Nouveau mot de passe d'administration.
+    Password {
+        /// Son numéro.
+        id: String,
+        /// Mot de passe.
+        password: Secret,
     },
     /// Supprimé, avec tout ce qui est à lui.
     Remove {

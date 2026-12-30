@@ -83,7 +83,18 @@ impl Backend for Fake {
                 pin,
                 color,
                 admin,
-            } => Ok(self.4.add(&name, pin.reveal(), color, admin)?.1),
+                password,
+            } => {
+                let (person, rescue) = self.4.add(&name, pin.reveal(), color, admin)?;
+                if person.admin {
+                    self.4.set_password(&person.id, password.reveal())?;
+                }
+                Ok(rescue)
+            }
+            Change::Password { id, password } => {
+                let done = self.4.set_password(&id, password.reveal());
+                done.map(|()| None)
+            }
             Change::Pin { id, pin } => self.4.set_pin(&id, pin.reveal()).map(|()| None),
             _ => Err(Error::config("pas dans cet essai")),
         }
@@ -649,13 +660,13 @@ fn codes_differents() {
     assert_ne!(first, second);
 }
 
-/// Un code tant qu'il n'y a personne, puis un prénom et un NIP ; chacun ses routes.
+/// Un code tant qu'il n'y a personne, puis un prénom et un mot de passe ; chacun ses routes.
 #[tokio::test]
 #[expect(
     clippy::too_many_lines,
-    reason = "un seul parcours, du code au NIP oublié"
+    reason = "un seul parcours, du code au mot de passe oublié"
 )]
-async fn chacun_entre_avec_son_nip() {
+async fn chacun_entre_avec_sa_cle() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");
     config.modules = ["a.maison", "a.agenda", "a.agenda@x"]
@@ -683,10 +694,10 @@ async fn chacun_entre_avec_son_nip() {
         Err((status, body["error"].as_str().unwrap().to_owned()))
     };
     let first = enter(json!({ "code": "abcd2345" })).await.unwrap();
-    let add = |name: &str, pin: &str, admin| json!({ "change": "add", "name": name, "pin": pin, "color": 1, "admin": admin });
+    let add = |name: &str, pin: &str, admin| json!({ "change": "add", "name": name, "pin": pin, "color": 1, "admin": admin, "password": "un chat gris" });
     // Le premier devient administrateur ; sa session continue, celle d'un autre se ferme.
     let other = enter(json!({ "code": "ABCD2345" })).await.unwrap();
-    let made: Value = post("/api/people", &first, add("Léa", "482913", false))
+    let made: Value = post("/api/people", &first, add("Léa", "4829", false))
         .await
         .json()
         .await
@@ -704,14 +715,14 @@ async fn chacun_entre_avec_son_nip() {
         StatusCode::FORBIDDEN
     );
     post("/api/people", &first, add("Tom", "2580", false)).await;
-    let wrong = enter(json!({ "name": "Tom", "pin": "1379" }))
+    let wrong = enter(json!({ "name": "Tom", "secret": "1379" }))
         .await
         .unwrap_err();
-    let unknown = enter(json!({ "name": "Zoé", "pin": "1379" }))
+    let unknown = enter(json!({ "name": "Zoé", "secret": "1379" }))
         .await
         .unwrap_err();
     assert_eq!(wrong, unknown);
-    let tom = enter(json!({ "name": " tom ", "pin": "2580" }))
+    let tom = enter(json!({ "name": " tom ", "secret": "2580" }))
         .await
         .unwrap();
     let me: Value = get("/api/people", &tom).await.json().await.unwrap();
@@ -768,7 +779,7 @@ async fn chacun_entre_avec_son_nip() {
         assert_eq!(now.language == "en", cookie == &first, "{status}");
     }
     // Changer un NIP ferme les autres sessions de la personne, pas celle-ci.
-    let elsewhere = enter(json!({ "name": "Tom", "pin": "2580" }))
+    let elsewhere = enter(json!({ "name": "Tom", "secret": "2580" }))
         .await
         .unwrap();
     let id = me["me"].as_str().unwrap();
@@ -782,11 +793,18 @@ async fn chacun_entre_avec_son_nip() {
         get("/api/config", &elsewhere).await.status(),
         StatusCode::UNAUTHORIZED
     );
-    // NIP oublié : le code de secours en donne un autre, une seule fois.
-    let lost = json!({ "name": "Léa", "rescue": rescue, "pin": "735914" });
+    // Le NIP de l'administratrice n'ouvre que l'écran. Oublié, son mot de passe se remplace une
+    // seule fois par code.
+    enter(json!({ "name": "Léa", "secret": "4829" }))
+        .await
+        .unwrap_err();
+    enter(json!({ "name": "Léa", "secret": "un chat gris" }))
+        .await
+        .unwrap();
+    let lost = json!({ "name": "Léa", "rescue": rescue, "secret": "un chien roux" });
     enter(lost.clone()).await.unwrap();
     enter(lost).await.unwrap_err();
-    enter(json!({ "name": "Léa", "pin": "735914" }))
+    enter(json!({ "name": "Léa", "secret": "un chien roux" }))
         .await
         .unwrap();
 }

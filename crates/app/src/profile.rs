@@ -33,11 +33,7 @@ enum Asked {
     /// Le NIP de cette personne, pour ouvrir son profil.
     Enter(Person),
     /// Un nouveau NIP, deux fois.
-    Choose {
-        admin: bool,
-        first: String,
-        done: Done,
-    },
+    Choose { first: String, done: Done },
 }
 
 thread_local! {
@@ -72,7 +68,6 @@ fn badge(window: &MainWindow, person: Option<&Person>) {
 pub(crate) fn choose_pin(
     window: &MainWindow,
     person: Option<&Person>,
-    admin: bool,
     done: impl Fn(&str) -> Result<(), Error> + 'static,
 ) {
     badge(window, person);
@@ -80,20 +75,18 @@ pub(crate) fn choose_pin(
     state.set_pad_back(false);
     state.set_pad_rescue(false);
     ask(Asked::Choose {
-        admin,
         first: String::new(),
         done: Rc::new(done),
     });
-    first_time(window, admin);
+    first_time(window);
 }
 
-fn first_time(window: &MainWindow, admin: bool) {
-    let about = if admin {
-        tr!("6 chiffres au moins, pour qui règle l’appareil.")
-    } else {
-        tr!("4 chiffres au moins.")
-    };
-    pad(window, tr!("Nouveau NIP"), about);
+fn first_time(window: &MainWindow) {
+    pad(
+        window,
+        tr!("Nouveau NIP"),
+        tr!("Choisis de 4 à 12 chiffres, puis touche le crochet."),
+    );
 }
 
 /// Montre qui est là, et ce qu'il peut ouvrir.
@@ -192,12 +185,11 @@ fn typed(hall: &Hall, window: &MainWindow, digits: &str) {
             Ok(person) => hall.change(Some(person), None),
             Err(error) => refuse(&error),
         },
-        Asked::Choose { admin, first, done } if first.is_empty() => {
-            if let Err(error) = check_pin(digits, admin) {
+        Asked::Choose { first, done } if first.is_empty() => {
+            if let Err(error) = check_pin(digits) {
                 return refuse(&error);
             }
             ask(Asked::Choose {
-                admin,
                 first: digits.to_owned(),
                 done,
             });
@@ -207,7 +199,7 @@ fn typed(hall: &Hall, window: &MainWindow, digits: &str) {
                 tr!("Pour être sûr de le retenir."),
             );
         }
-        Asked::Choose { admin, first, done } => {
+        Asked::Choose { first, done } => {
             let result = if first == digits {
                 done(digits)
             } else {
@@ -222,11 +214,10 @@ fn typed(hall: &Hall, window: &MainWindow, digits: &str) {
                 }
                 Err(error) => {
                     ask(Asked::Choose {
-                        admin,
                         first: String::new(),
                         done,
                     });
-                    first_time(window, admin);
+                    first_time(window);
                     refuse(&error);
                 }
             }
@@ -237,7 +228,7 @@ fn typed(hall: &Hall, window: &MainWindow, digits: &str) {
 /// Un administrateur a oublié son NIP : le code de secours lui en fait choisir un autre.
 fn rescue(hall: &Hall, window: &MainWindow, person: &Person, code: &str) {
     let (hall, code, id) = (hall.clone(), code.to_owned(), person.id.clone());
-    choose_pin(window, Some(person), true, move |pin| {
+    choose_pin(window, Some(person), move |pin| {
         let people = hall.control.household();
         let new = people.rescue(&id, &code, pin, Place::Screen)?;
         hall.change(people.find(&id), Some(new));
@@ -342,9 +333,10 @@ pub fn connect(
 
 /// Revient à la maison après le calme choisi ; à appeler chaque seconde.
 pub fn tick(control: &Control, view: &Rc<RefCell<View>>) {
-    let after = u64::from(control.config().profiles.leave_after.max(1));
+    let after = u64::from(control.config().profiles.leave_after);
     let calm = view.borrow().calm();
-    if control.household().here().is_none() || calm < Duration::from_mins(after) {
+    // Zéro : le profil reste ouvert.
+    if after == 0 || control.household().here().is_none() || calm < Duration::from_mins(after) {
         return;
     }
     if let Some(hall) = HALL.with_borrow(Clone::clone) {

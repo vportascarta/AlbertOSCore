@@ -190,6 +190,7 @@ impl Control {
         });
         set_language(Language::from_code(&config.language));
         let people = open_people(folder, &events);
+        people.resume(config.profiles.leave_after == 0);
         // Avec des profils, chacun entre avec son NIP.
         if config.admin.code.is_empty() && people.is_empty() {
             config.admin.code = albertos_admin::new_code();
@@ -476,15 +477,25 @@ impl Control {
     /// le NIP qui a ouvert la page.
     #[must_use]
     pub fn is_locked(&self) -> bool {
-        self.inner.people.is_empty() && !self.config().admin.code.is_empty()
+        self.inner.people.is_empty() && !self.config().admin.code.is_empty() || self.left_open()
     }
 
-    /// Accepte le code d'administration saisi à l'écran.
+    /// Vrai si un profil est laissé ouvert pour toujours : n'importe qui peut être devant, et ce
+    /// qui compte redemande son NIP.
+    #[must_use]
+    pub fn left_open(&self) -> bool {
+        self.config().profiles.leave_after == 0 && self.inner.people.here().is_some()
+    }
+
+    /// Accepte le code d'administration saisi à l'écran, ou le NIP de qui y a laissé son profil.
     ///
     /// # Errors
     ///
     /// Échoue si ce n'est pas le bon.
     pub fn unlock(&self, code: &str) -> Result<(), Error> {
+        if let Some(person) = self.inner.people.here() {
+            return self.check_pin(&person.id, code.trim()).map(drop);
+        }
         let good = self.config().admin.code;
         if code.trim().eq_ignore_ascii_case(good.reveal()) {
             return Ok(());

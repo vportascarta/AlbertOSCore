@@ -177,7 +177,7 @@ function live(root, build) {
 }
 
 /** Ce qu'il faut savoir avant de choisir, à la suite des lignes d'un groupe. */
-const caution = (name, text) => h("p", { class: "caution" }, icon(name), h("span", {}, text));
+export const caution = (name, text, more) => h("p", { class: "caution" }, icon(name), h("span", {}, text), more);
 
 const PROVIDERS = {
   ollama: { name: t("Ollama (local)"), kind: "open-ai", url: "http://localhost:11434/v1", model: "qwen3:8b" },

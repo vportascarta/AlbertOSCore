@@ -7,7 +7,9 @@ use albertos_admin::device::Offer;
 use albertos_admin::{Backend, Change};
 use albertos_core::Error;
 use albertos_core::config::{Config, HomePage, PEOPLE, Secret};
-use albertos_core::people::{People, Person, Place, Who, base_of, copy_for, owner_of};
+use albertos_core::people::{
+    People, Person, Place, Who, base_of, check_password, copy_for, owner_of,
+};
 use albertos_core::reminder::{Reminder, Viewer};
 use albertos_core::vault::Credential;
 use albertos_host::Status;
@@ -178,9 +180,17 @@ impl Control {
                 pin,
                 color,
                 admin,
+                password,
             } => {
                 self.need_admin()?;
-                let (_, rescue) = people.add(&name, pin.reveal(), color, admin)?;
+                // Refusé d'abord : le profil ne doit pas rester à moitié fait.
+                if !password.is_empty() {
+                    check_password(password.reveal())?;
+                }
+                let (person, rescue) = people.add(&name, pin.reveal(), color, admin)?;
+                if person.admin && !password.is_empty() {
+                    people.set_password(&person.id, password.reveal())?;
+                }
                 rescue
             }
             Change::Edit {
@@ -202,6 +212,13 @@ impl Control {
                     return Err(reserved());
                 }
                 people.set_pin(&id, pin.reveal())?;
+                None
+            }
+            Change::Password { id, password } => {
+                if !who.is_admin() {
+                    return Err(reserved());
+                }
+                people.set_password(&id, password.reveal())?;
                 None
             }
             Change::Remove { id } => {

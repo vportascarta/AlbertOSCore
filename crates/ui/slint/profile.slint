@@ -102,7 +102,7 @@ component Pad inherits VerticalLayout {
     }
     function send() { if root.ready { Logic.pad-done(State.pad-digits); } }
 
-    // Le nombre de chiffres tapés, jamais lesquels.
+    // Un point par chiffre tapé, jamais lequel ; aucun d'avance, pour ne pas en promettre 4.
     Rectangle {
         height: 22px;
         // Un vrai clavier tape aussi.
@@ -123,14 +123,12 @@ component Pad inherits VerticalLayout {
         HorizontalLayout {
             alignment: center;
             spacing: 12px;
-            for place in max(4, State.pad-digits.character-count): Rectangle {
+            for place in State.pad-digits.character-count: Rectangle {
                 width: 14px;
                 y: 4px;
                 height: 14px;
                 border-radius: 7px;
-                border-width: 2px;
-                border-color: KitThemeContext.current.text-secondary;
-                background: place < State.pad-digits.character-count ? KitThemeContext.current.text-primary : transparent;
+                background: KitThemeContext.current.text-primary;
             }
         }
     }
