@@ -3,7 +3,7 @@
 use albertos::media::{Pixels, show};
 use albertos::view::glyph;
 use albertos_core::media::{Genre, Kind, Line, Now, Origin, Playing, State as Progress};
-use albertos_ui::{Logic, MainWindow, MediaRow, MediaSource, Page, State};
+use albertos_ui::{Hearing, Logic, MainWindow, MediaRow, MediaSource, Page, State};
 use slint::{ComponentHandle, ModelRc, Rgba8Pixel, SharedString};
 
 /// Côté d'une pochette.
@@ -113,6 +113,7 @@ fn rows(all: &[(&str, &str, &str)]) -> ModelRc<MediaRow> {
         folder: false,
         available: true,
         removable: false,
+        hearing: Hearing::default(),
         glyph: glyph(icon),
     });
     ModelRc::from(rows.collect::<Vec<_>>().as_slice())

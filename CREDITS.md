@@ -104,7 +104,7 @@ Le programme `engines/` et les modèles qu'il fait tourner. Aucun modèle n'est 
 
 ## Services, à installer à part
 
-[Ollama](https://ollama.com), [Whisper](https://github.com/rhasspy/wyoming-faster-whisper), [Piper](https://github.com/rhasspy/wyoming-piper) et [openWakeWord](https://github.com/rhasspy/wyoming-openwakeword) par le protocole [Wyoming](https://github.com/OHF-Voice/wyoming), [Home Assistant](https://www.home-assistant.io) et [Open-Meteo](https://open-meteo.com) (données météo, CC BY 4.0).
+[Ollama](https://ollama.com), [Whisper](https://github.com/rhasspy/wyoming-faster-whisper), [Piper](https://github.com/rhasspy/wyoming-piper) et [openWakeWord](https://github.com/rhasspy/wyoming-openwakeword) par le protocole [Wyoming](https://github.com/OHF-Voice/wyoming), [Home Assistant](https://www.home-assistant.io) et [Open-Meteo](https://open-meteo.com) (données météo, CC BY 4.0). La position de la maison se cherche avec [Nominatim](https://nominatim.org), sur les données d'[OpenStreetMap](https://www.openstreetmap.org/copyright), © les contributeurs d'OpenStreetMap, ODbL.
 
 ## Sons
 

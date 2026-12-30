@@ -311,7 +311,7 @@ export component Shade inherits Rectangle {
                 }
             }
             volume := HorizontalLayout {
-                padding-right: Look.margin;
+                padding-right: Look.margin + Look.bar;
                 VolumeSlider { }
             }
             KitScrollArea {
@@ -320,7 +320,7 @@ export component Shade inherits Rectangle {
                 scrolled => { Logic.touched(); }
                 list := VerticalLayout {
                     alignment: start;
-                    padding-right: Look.margin;
+                    padding-right: Look.margin + Look.bar;
                     spacing: 10px;
                     if root.empty: Text {
                         text: @tr("Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière.");

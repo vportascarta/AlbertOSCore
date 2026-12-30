@@ -2,7 +2,7 @@ import { ButtonIntent, ControlSize, KitButton, KitProgress, KitThemeContext } fr
 import { LucideIcons } from "@kit-icons/all.slint";
 import { TintSlider } from "controls.slint";
 import { Dropdown } from "dropdown.slint";
-import { Full } from "rows.slint";
+import { Full, Note } from "rows.slint";
 import { Logic, SoundLevel, SoundPort, SoundStep, State } from "state.slint";
 
 // Un volume ; relâché, il se fait entendre.
@@ -42,6 +42,14 @@ export component SpeakerTest inherits HorizontalLayout {
     }
 }
 
+// Où se dit le résultat : l'étape suffit, sauf pour un échec, qui suit le bouton touché.
+global Trial {
+    out property <bool> microphone: State.sound-step == SoundStep.listening || State.sound-step == SoundStep.replaying
+        || State.sound-step == SoundStep.heard || State.sound-step == SoundStep.silent
+        || (State.sound-step == SoundStep.failed && State.sound-microphone);
+    out property <bool> speaker: State.sound-step != SoundStep.idle && !root.microphone;
+}
+
 component Heard inherits VerticalLayout {
     spacing: 10px;
     if State.sound-step == SoundStep.listening: KitProgress { value: State.sound-level; }
@@ -63,22 +71,31 @@ component Heard inherits VerticalLayout {
 export component SoundStatus inherits VerticalLayout {
     // Chaque essai parle dans sa partie.
     in property <bool> microphone;
-    if State.sound-step != SoundStep.idle && State.sound-microphone == root.microphone: Full { Heard { } }
+    // La consigne est déjà dans la ligne du bouton.
+    if (root.microphone ? Trial.microphone : Trial.speaker) && State.sound-step != SoundStep.playing: Full { Heard { } }
 }
 
-// Haut-parleur, puis micro, à l'accueil : le second essai rejoue ce qu'il entend.
-export component SoundPicker inherits VerticalLayout {
+// Le haut-parleur, au premier démarrage.
+export component SpeakerPicker inherits VerticalLayout {
     spacing: 14px;
     init => { Logic.list-sound(); }
     Dropdown {
-        label: @tr("Haut-parleur");
+        name: @tr("Haut-parleur");
         options: State.sound-outputs;
         current: State.sound-output;
         chosen(index) => { Logic.choose-sound(SoundPort.speaker, index); }
     }
     VolumeSlider { label: @tr("Volume"); }
+    HorizontalLayout { alignment: start; SpeakerTest { text: @tr("Essayer le son"); } }
+    if Trial.speaker: Heard { }
+    if !Trial.speaker: Note { text: @tr("Tu devrais entendre un son."); }
+}
+
+// Le micro, au premier démarrage : l'essai rejoue ce qu'il entend.
+export component MicrophonePicker inherits VerticalLayout {
+    spacing: 14px;
     Dropdown {
-        label: @tr("Micro");
+        name: @tr("Micro");
         options: State.sound-inputs;
         current: State.sound-input;
         chosen(index) => { Logic.choose-sound(SoundPort.microphone, index); }
@@ -87,11 +104,7 @@ export component SoundPicker inherits VerticalLayout {
         item: { label: @tr("Sensibilité du micro"), value: State.sound-input-volume, minimum: 0, maximum: 100, step: 5, unit: "%" };
         chosen(value) => { Logic.choose-volume(SoundLevel.microphone, value); }
     }
-    HorizontalLayout {
-        alignment: start;
-        spacing: 8px;
-        SpeakerTest { text: @tr("Essayer le son"); }
-        SpeakerTest { microphone: true; text: @tr("Essayer le micro"); }
-    }
-    if State.sound-step != SoundStep.idle: Heard { }
+    HorizontalLayout { alignment: start; SpeakerTest { microphone: true; text: @tr("Essayer le micro"); } }
+    if Trial.microphone: Heard { }
+    if !Trial.microphone: Note { text: @tr("Parle pendant quatre secondes, puis réécoute-toi."); }
 }

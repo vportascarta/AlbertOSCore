@@ -1,5 +1,5 @@
 // Échanges bruts des modules, tous mélangés dans l'ordre où ils arrivent.
-import { api, bounds, clock, date, duration, every, fold, h, icon, lazy, number, pretty, save, say, start, t, tn } from "/ui.js";
+import { api, bounds, brief, clock, duration, every, fold, h, icon, lazy, number, pretty, save, say, start, t, tn } from "/ui.js";
 import { sourceOf } from "/settings.js";
 
 const KINDS = {
@@ -38,7 +38,7 @@ export function journal(root, { query, actions }) {
     // Un avertissement du programme n'est pas une panne : il se dit autrement.
     const warned = entry.failed && entry.detail?.startsWith("WARN ");
     const line = [
-      h("time", { class: "when" }, `${new Date(entry.time).toDateString() === new Date().toDateString() ? "" : `${date(entry.time)} `}${clock(entry.time)}`),
+      h("time", { class: "when" }, `${new Date(entry.time).toDateString() === new Date().toDateString() ? "" : `${brief(entry.time)} `}${clock(entry.time)}`),
       h("span", { class: "from" }, sourceOf(entry.source)), h("span", { class: "kind" }, KINDS[entry.kind] ?? entry.kind),
       h("span", { class: "what" }, warned ? icon("triangle-exclamation", { label: t("Avertissement") }) : entry.failed && icon("circle-exclamation", { label: t("Échec") }), entry.summary),
       h("span", { class: "long" }, entry.duration === null ? "" : duration(entry.duration)),
@@ -55,7 +55,7 @@ export function journal(root, { query, actions }) {
     none.hidden = shown > 0;
     items.parentElement?.toggleAttribute("hidden", shown === 0);
     none.replaceChildren(icon("list-ul"), h("h2", { class: "wa-heading-m" }, entries.length ? t("Aucun échange ne correspond") : t("Aucun échange")),
-      entries.length ? h("wa-button", { size: "s", onclick: reset }, t("Retirer les filtres")) : h("p", {}, t("Les échanges apparaîtront dès qu’un module démarrera ou recevra une demande.")));
+      entries.length ? h("wa-button", { size: "s", onclick: reset }, t("Retirer les filtres")) : h("p", {}, t("Les échanges apparaîtront dès qu’une application démarrera ou recevra une demande.")));
   }
 
   /** Lit dans la base ce qui précède et répond aux filtres. */
@@ -120,7 +120,7 @@ export function journal(root, { query, actions }) {
 
   actions.append(pause, download);
   root.append(
-    h("p", { class: "about" }, t("Tout ce que les modules envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager.")),
+    h("p", { class: "about" }, t("Tout ce que les applications envoient et reçoivent, et les messages d’AlbertOS. L’appareil garde les 20 000 derniers échanges, même après un redémarrage. Les jetons sont masqués, mais l’état de ta maison peut y paraître : relis avant de partager.")),
     h("div", { class: "filters" }, source, kind, text, day, failed), counter, none, h("div", { class: "sheet entries-sheet" }, items), h("div", { class: "wa-cluster" }, older));
   count();
   return every(1500, refresh);

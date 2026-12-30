@@ -162,10 +162,19 @@ impl Hall {
         if state.get_page() == Page::Media {
             window.global::<Logic>().invoke_leave_media();
         }
-        state.set_page(Page::Home);
         show(&window, &self.control);
+        let welcoming = state.get_page() == Page::Welcome;
+        if !welcoming {
+            state.set_page(Page::Home);
+        }
+        let first = code.is_some();
         if let Some(code) = code {
             forms::show_rescue(code);
+        }
+        if welcoming {
+            // Le premier démarrage reprend où il en était.
+            window.global::<Logic>().invoke_opened(state.get_section());
+        } else if first {
             notices::open(&window, Section::Profiles);
         }
     }
@@ -335,8 +344,12 @@ pub fn connect(
 pub fn tick(control: &Control, view: &Rc<RefCell<View>>) {
     let after = u64::from(control.config().profiles.leave_after);
     let calm = view.borrow().calm();
-    // Zéro : le profil reste ouvert.
-    if after == 0 || control.household().here().is_none() || calm < Duration::from_mins(after) {
+    // Zéro : le profil reste ouvert. Au premier démarrage aussi, jusqu'au bout.
+    if after == 0
+        || !control.config().welcomed
+        || control.household().here().is_none()
+        || calm < Duration::from_mins(after)
+    {
         return;
     }
     if let Some(hall) = HALL.with_borrow(Clone::clone) {

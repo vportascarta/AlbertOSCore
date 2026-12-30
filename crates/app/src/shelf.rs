@@ -10,7 +10,7 @@ use albertos_core::Error;
 use albertos_core::config::Module as Settings;
 use albertos_core::reach::{Means, Width, allows};
 use albertos_host::{
-    Access, Contract, FieldKind, Manifest, Permission, SettingKind, Status, Support,
+    Access, Contract, FieldKind, Level, Manifest, Permission, SettingKind, Status, Support,
 };
 use albertos_i18n::tr;
 
@@ -107,15 +107,16 @@ pub fn shown(file: &str) -> Image {
     PICTURES.with_borrow(|known| known.get(file).cloned().unwrap_or_default())
 }
 
-/// Télécharge un module, ou sa nouvelle version ; il attend ensuite un accord.
-pub fn fetch(control: &Control, id: String) {
+/// Télécharge un module, ou sa nouvelle version. Il attend ensuite un accord, sauf si la
+/// personne l'a donné en lisant ce qu'il demande.
+pub fn fetch(control: &Control, id: String, agreed: bool) {
     let shelf = SHELF.with(Arc::clone);
     if !lock(&shelf).busy.insert(id.clone()) {
         return;
     }
     let control = control.clone();
     tokio::spawn(async move {
-        let done = control.install_from_store(&id).await;
+        let done = control.install_from_store(&id, agreed).await;
         let mut shelf = lock(&shelf);
         shelf.busy.remove(&id);
         shelf.message = done.map_or_else(|error| error.message().to_owned(), |_| String::new());
@@ -159,7 +160,7 @@ pub fn described(contract: &Contract) -> String {
     match contract.support {
         Support::Supported => tr!("API {contract}, prise en charge", contract = contract_name),
         Support::Outdated => tr!(
-            "API {contract}, non prise en charge : mets ce module à jour",
+            "API {contract}, non prise en charge : mets cette application à jour",
             contract = contract_name
         ),
         Support::TooNew => tr!(
@@ -224,7 +225,11 @@ pub fn asks(manifest: &Manifest, settings: &Settings) -> String {
         let later = wish.optional.then(|| tr!("facultatif").to_owned());
         let why = Some(wish.why.to_lowercase()).filter(|why| !why.is_empty());
         let notes: Vec<String> = why.into_iter().chain(later).collect();
-        let title = wish.name.title().to_lowercase();
+        let title = match (wish.name, wish.level) {
+            (Permission::Location, Level::Exact) => tr!("adresse exacte de la maison").to_owned(),
+            (Permission::Location, Level::City) => tr!("ville de la maison").to_owned(),
+            _ => wish.name.title().to_lowercase(),
+        };
         points.push(if notes.is_empty() {
             title
         } else {
@@ -297,10 +302,15 @@ pub fn lines(points: &[String]) -> String {
     points.collect::<Vec<_>>().join("\n")
 }
 
-/// Nombres d'une version, pour ranger 0.10.0 après 0.9.2.
-pub(crate) fn numbers(version: &str) -> Vec<u32> {
-    let parts = version.split(['.', '-']);
-    parts.filter_map(|part| part.parse().ok()).collect()
+/// Rang d'une version : 0.10.0 après 0.9.2, et une bêta avant la version qu'elle annonce.
+pub(crate) fn numbers(version: &str) -> (Vec<u32>, bool, Vec<u32>) {
+    let (core, early) = version.split_once('-').unwrap_or((version, ""));
+    let read = |text: &str| {
+        text.split('.')
+            .filter_map(|part| part.parse().ok())
+            .collect()
+    };
+    (read(core), early.is_empty(), read(early))
 }
 
 /// Permet les adresses `asked`. Une adresse permise en entier avant que chaque permission ait
@@ -326,7 +336,7 @@ pub fn accept(settings: &mut Settings, status: &Status, digest: &str) -> Result<
     let shown = status.digest == digest && waits(settings, digest);
     let Some(manifest) = status.manifest.as_ref().filter(|_| shown) else {
         return Err(Error::config(tr!(
-            "Ce module vient de changer : relis ce qu’il demande"
+            "Cette application vient de changer : relis ce qu’elle demande"
         )));
     };
     permit(&mut settings.hosts, &manifest.hosts);
@@ -339,6 +349,18 @@ mod tests {
     use albertos_host::State as Condition;
 
     use super::*;
+
+    #[test]
+    fn une_beta_vient_avant_sa_version() {
+        let order = [
+            "0.9.2",
+            "0.10.0-beta.2",
+            "0.10.0-beta.11",
+            "0.10.0",
+            "1.0.0",
+        ];
+        assert!(order.is_sorted_by(|a, b| numbers(a) < numbers(b)));
+    }
 
     fn status(id: &str, version: &str, digest: &str, contract: &str) -> Status {
         let described = format!(

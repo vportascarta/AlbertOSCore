@@ -3,6 +3,7 @@ import { api, drawing, fold, h, icon, say, start, t, translate } from "/ui.js";
 import * as settings from "/settings.js";
 import { conversations } from "/conversations.js";
 import { hardware } from "/hardware.js";
+import { home } from "/home.js";
 import { journal } from "/journal.js";
 import { credentials } from "/credentials.js";
 import { memory } from "/memory.js";
@@ -17,6 +18,7 @@ const $ = (selector) => document.querySelector(selector);
 // Chaque page reçoit sa place et ce que dit l'adresse. Elle rend de quoi arrêter ce qu'elle
 // répète. `alone` : elle remplit l'écran à elle seule, sans les autres de sa section.
 const pages = {
+  accueil: { render: (root) => home(root, sections.filter(({ id }) => id !== "accueil").map((section) => ({ ...section, pages: shownIn(section) })).filter(({ pages: all }) => all.length)), alone: true },
   modele: { render: settings.model },
   voix: { render: settings.voice },
   conversation: { render: settings.talk },
@@ -79,6 +81,8 @@ function drawMenu() {
   const whole = small.matches || innerHeight > 190 + count * 40 + sections.length * 44;
   box.classList.toggle("whole", whole);
   box.replaceChildren(...some.map((section) => {
+    // Une section d'une seule page est cette page.
+    if (shownIn(section).length === 1) return h("div", { class: "section lone" }, link(shownIn(section)[0]));
     const shown = whole || unfolded === section.id;
     const list = h("div", { class: "pages", id: `section-${section.id}` }, shown && shownIn(section).map(link));
     const title = [drawing(section.icon), h("span", {}, section.title)];
@@ -131,7 +135,7 @@ function route() {
     root.replaceChildren(h("header", { class: "head" }, h("p", { class: "place" }, section.title)), ...bands);
   } else {
     const box = h("div", { class: "groups" });
-    root.replaceChildren(h("header", { class: "head" }, back, h("div", { class: "head-text" }, h("p", { class: "crumb" }, section.title), h("h1", {}, page.title)), actions), box);
+    root.replaceChildren(h("header", { class: "head" }, back, h("div", { class: "head-text" }, section.title !== page.title && h("p", { class: "crumb" }, section.title), h("h1", {}, page.title)), actions), box);
     draw(name, box, actions);
   }
   // À l'arrivée, le navigateur place lui-même le focus ; ensuite, c'est à nous.

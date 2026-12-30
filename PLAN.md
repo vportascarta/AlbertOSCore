@@ -87,13 +87,13 @@ Sur tout le projet, tel que publié dans la 0.16.0.
 - **Une panne dit quoi faire,** avec le bouton qui répare, au lieu de « En panne » seul.
 - **« Avancé » replié au bas de chaque page,** jamais un mode à part : rien ne disparaît, et la recherche trouve tout.
 
-**Premier démarrage,** demandé le 30 décembre 2026. Proposé, à approuver sur l'aperçu :
+**Premier démarrage,** demandé le 30 décembre 2026. Décidé : tout se fait à l'écran, sans parcours à part sur le téléphone.
 
-- **À l'écran, deux gestes seulement :** la langue, puis le réseau. Ensuite un code QR, et tout s'écrit sur le téléphone ; l'écran suit et montre où l'on en est. Sans téléphone, les mêmes étapes se font à l'écran.
-- **Cinq étapes sur le téléphone :** toi (prénom, NIP, mot de passe d'administration), la maison (nom de l'appareil, adresse), l'intelligence, la voix, les applications. Chacune a une valeur de départ et peut se passer ; ce qui manque reste dans « À faire ».
-- **Le technique est dans « Avancé »,** replié : adresse exacte, modèle, clé, réveil, écoute et parole séparés.
-- **Même mécanisme que le code QR d'un seul champ** (`pass.rs`) : un accès à usage unique, qui s'arrête quand l'écran quitte la page. L'étendre à plusieurs étapes passe par l'analyse de sécurité.
-- **À trancher :** le mot de passe Wi-Fi se tape encore à l'écran, car le téléphone ne joint pas l'appareil avant. L'éviter demande un réseau Wi-Fi temporaire ouvert par l'appareil. L'avertissement de certificat du téléphone reste aussi : l'écran le montre d'avance, faute de mieux.
+- **Sept étapes, avec les pages mêmes des réglages** et leur mise à l'échelle : langue, réseau, toi, maison, intelligence, voix, applications. Chacune peut se passer ; ce qui manque reste dans « À faire ».
+- **Un câble branché suffit :** l'étape du réseau ne montre plus le Wi-Fi, seulement que l'appareil est relié, et « Continuer ».
+- **Le haut-parleur et le micro ont chacun leur consigne** et leur résultat, dans leur partie.
+- **Le téléphone n'est qu'une aide :** un code QR à côté d'un champ long, la connexion à OpenRouter, et l'adresse de l'administration à la fin.
+- **Aucun code à retenir :** le code d'administration ne se demande plus pendant le premier démarrage. Il reste dans Accès.
 
 **Voix prête pour chaque langue,** demandé le 30 décembre 2026 :
 

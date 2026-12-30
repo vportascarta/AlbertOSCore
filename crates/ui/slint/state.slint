@@ -48,7 +48,7 @@ export struct PastTalk { id: string, title: string, about: string }
 export enum FollowUp { off, question, always }
 // Une page de réglages. Le menu lui-même vient d'`albertos-core`, comme celui de
 // l'administration : voir `app/src/menu.rs`.
-export enum Section { model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, permissions, credentials, store, notices, tasks, talks, journal, place, time, network, update, access, hardware, about, profiles, memory }
+export enum Section { start, model, voice, talk, widgets, themes, screen, language, sound, bluetooth, files, online, modules, permissions, credentials, store, notices, tasks, talks, journal, place, time, network, update, access, hardware, about, profiles, memory }
 // Fenêtre des profils : choisir quelqu'un, taper un NIP, ou un code de secours.
 export enum ProfileStep { people, pin, rescue }
 export struct PersonChip { id: string, name: string, initial: string, color: int, current: bool }
@@ -90,7 +90,7 @@ export struct FormRow {
 export struct FormGroup { title: string, about: string, advanced: bool, rows: [FormRow] }
 // Un module installé, dans la liste à côté de sa page.
 export struct ModulePick { id: string, name: string, about: string, status: string, tone: FormTone, glyph: IconGlyph }
-export enum WelcomeStep { language, name, code, wifi, sound, finish }
+export enum WelcomeStep { language, network, person, home, model, voice, apps, finish }
 export enum RestMode { off, schedule, always }
 
 // Modèle de la voix dans l'appareil.
@@ -110,6 +110,8 @@ export enum SoundPort { microphone, speaker, music, line }
 export enum SoundLevel { general, voice, notices, music, microphone, line }
 export enum SoundStep { idle, playing, played, listening, replaying, heard, silent, failed }
 
+// Lien avec l'extérieur : tout va bien, plus de réseau, ou un réseau sans Internet.
+export enum Link { good, none, local }
 export enum WifiStep { unavailable, idle, scanning, connecting, failed }
 export struct WifiNetwork {
     name: string,
@@ -250,6 +252,8 @@ export global State {
     in property <string> piece-message;
     in property <[MediaRow]> pieces;
     in-out property <WelcomeStep> welcome-step;
+    // Vrai si l'étape en cours n'attend plus rien ; à la fin, si toutes sont faites.
+    in property <bool> welcome-done;
     // Vrai si l'on tape au doigt : les champs ouvrent alors le clavier de l'écran.
     in property <bool> keyboard;
 
@@ -447,10 +451,12 @@ export global State {
     in property <string> admin-code;
     in property <string> admin-fingerprint;
     in property <image> admin-qr;
-    in property <string> code-error;
     in property <bool> connected;
+    // Relié par un câble : le premier démarrage ne propose plus de Wi-Fi.
+    in property <bool> wired;
     in property <[WifiNetwork]> wifi;
     in property <WifiStep> wifi-step;
+    in property <Link> link;
     in property <string> wifi-message;
     in property <string> zone;
     in property <string> zone-name;
@@ -596,7 +602,6 @@ export global Logic {
     callback install-update();
     callback restart();
     callback shut-down();
-    callback factory-reset();
     callback nightly(on: bool);
     callback beta(on: bool);
 
@@ -604,7 +609,6 @@ export global Logic {
     // Adresse que donnerait ce nom ; puis le garde.
     pure callback host-of(name: string) -> string;
     callback name-device(name: string);
-    callback set-code(code: string) -> bool;
     callback prepare-address();
     callback finish-welcome();
     callback scan-wifi();

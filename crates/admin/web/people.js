@@ -76,7 +76,7 @@ export function people(root, { argument }) {
     const color = choice(t("Couleur"), String(person.color), COLORS.map(([, text], index) => [String(index), text]), () => {});
     return [name, color, () => ({ name: (name.value ?? "").trim(), color: Number(color.value) })];
   }
-  const rights = (on) => h("wa-switch", { checked: on, hint: t("Il règle l’appareil, les modules et les profils.") }, t("Administrateur"));
+  const rights = (on) => h("wa-switch", { checked: on, hint: t("Il règle l’appareil, les applications et les profils.") }, t("Administrateur"));
 
   function creation(first) {
     const [name, color, read] = look({ name: "", color: 0 }), admin = !first && rights(false);
@@ -102,7 +102,7 @@ export function people(root, { argument }) {
         h("div", { class: "line" }, h("wa-button", { appearance: "outlined", onclick: act(() => ({ change: "pin", id: person.id, pin: twice(one, two) }), t("NIP changé.")) }, t("Changer le NIP")))),
       admin && person.admin && secret(person),
       admin && !self && group(t("Supprimer"), null,
-        line(t("Supprimer ce profil"), t("Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses modules gardaient."),
+        line(t("Supprimer ce profil"), t("Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses applications gardaient."),
           h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: (event) => { if (confirm(t("Supprimer {name} ? Impossible de revenir en arrière.", person))) act(() => ({ change: "remove", id: person.id }), t("Profil supprimé."), true)(event); } }, start("trash"), t("Supprimer")))));
   }
 
@@ -118,7 +118,7 @@ export function people(root, { argument }) {
     group(t("Personnes"), null, all.map((person) => h("a", { class: "line pick", href: `#/profils/${encodeURIComponent(person.id)}` },
       face(person), h("div", { class: "line-text" }, h("div", { class: "line-label" }, person.name), h("div", { class: "about" }, person.admin ? t("Administrateur") : t("Membre"))))),
       line(t("Une personne de plus"), t("Elle aura ses pages, ses rappels, ses conversations et ses comptes, protégés par son NIP."), h("wa-button", { size: "s", appearance: "outlined", href: "#/profils/nouveau" }, t("Ajouter")))),
-    group(t("Écran"), t("Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."),
+    group(t("Écran"), t("Sans profil ouvert, Albert ne se sert que des applications permises à tous. Chacune se règle sur sa page."),
       field(["profiles", "leave_after"], t("Fermer le profil"), { tag: "wa-select", hint: t("Sans geste ni parole pendant ce temps, l’écran revient à la maison."), options: MINUTES.map((count) => [String(count), count ? tn(count, "Après {n} minute", "Après {n} minutes") : t("Jamais")]) }, { read: String, write: Number }),
       caution("eye", t("« Jamais » : ton profil reste ouvert, même après un redémarrage. Toute personne devant l’écran voit tes pages, tes rappels et tes conversations. Ton NIP est redemandé pour installer, autoriser, ou changer un profil."))),
     group(t("Code de secours"), t("Il remplace le NIP ou le mot de passe d’un administrateur qui l’a oublié."),

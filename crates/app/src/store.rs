@@ -189,7 +189,7 @@ pub async fn fetch_signed(base: &str, id: &str, version: &str) -> Result<Vec<u8>
 }
 
 fn gone() -> Error {
-    Error::config(tr!("Ce module n’est plus dans le magasin"))
+    Error::config(tr!("Cette application n’est plus dans le magasin"))
 }
 
 async fn get(base: &str, sheet: &Sheet) -> Result<Vec<u8>, Error> {
@@ -223,10 +223,10 @@ async fn download(base: &str, file: &str, most: usize) -> Result<Vec<u8>, Error>
     let base = base.trim_end_matches('/');
     if base.is_empty() {
         return Err(Error::config(tr!(
-            "Aucune adresse n’est réglée pour les versions et les modules"
+            "Aucune adresse n’est réglée pour les versions et les applications"
         )));
     }
-    let lost = |error| Error::config(tr!("Magasin de modules injoignable")).with_source(error);
+    let lost = |error| Error::config(tr!("Magasin injoignable")).with_source(error);
     let client = Client::builder()
         // Sans nom, un pare-feu nous prend pour un robot et bannit l'adresse de la maison.
         .user_agent(albertos_core::USER_AGENT)

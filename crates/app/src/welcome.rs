@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
-use albertos_core::config::{Config, Secret, host_name};
-use albertos_core::{Error, clock};
+use albertos_core::clock;
+use albertos_core::config::{Config, host_name};
 use albertos_i18n::{Language, mark, tr, translate};
 use albertos_ui::{
     Keys, Logic, MainWindow, Page, Section, State, WelcomeStep, WifiNetwork, WifiStep, Zone,
@@ -19,7 +19,7 @@ use slint::{
     ComponentHandle, Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel,
 };
 
-use crate::control::{Control, check_code};
+use crate::control::Control;
 use crate::helper::Helper;
 use crate::{system, wifi, zones};
 
@@ -47,6 +47,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
     if !control.config().welcomed {
         state.set_page(Page::Welcome);
         state.set_welcome_step(WelcomeStep::Language);
+        state.set_welcome_done(true);
     }
     window.global::<Keys>().on_pressed({
         let window = window.as_weak();
@@ -58,19 +59,6 @@ pub fn connect(window: &MainWindow, control: &Control) {
                 window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
                 window.dispatch_event(WindowEvent::KeyReleased { text });
             }
-        }
-    });
-    logic.on_set_code({
-        let (window, control) = (window.as_weak(), control.clone());
-        move |code| {
-            let code = code.trim().to_ascii_uppercase();
-            let result = check_code(&code)
-                .and_then(|()| control.change(|config| config.admin.code = Secret::new(code)));
-            let message = result.as_ref().err().map_or("", Error::message);
-            if let Some(window) = window.upgrade() {
-                window.global::<State>().set_code_error(message.into());
-            }
-            result.is_ok()
         }
     });
     logic.on_prepare_address({
@@ -314,6 +302,9 @@ pub fn refresh(window: &MainWindow, control: &Control) {
     let state = window.global::<State>();
     let (page, section) = (state.get_page(), state.get_section());
     let settings = page == Page::Settings;
+    if page == Page::Welcome {
+        state.set_welcome_done(is_done(control, state.get_welcome_step()));
+    }
     if page == Page::Welcome || settings && section == Section::Network {
         show_wifi(window);
         show_name(window, control);
@@ -330,9 +321,26 @@ pub fn refresh(window: &MainWindow, control: &Control) {
     }
 }
 
+/// Vrai si l'étape n'attend plus rien, d'après ce que l'accueil des réglages réclamerait.
+fn is_done(control: &Control, step: WelcomeStep) -> bool {
+    let waiting = control.todo();
+    let page = match step {
+        WelcomeStep::Language => return true,
+        WelcomeStep::Network => return system::is_connected(),
+        WelcomeStep::Apps => return !Backend::modules(control).is_empty(),
+        WelcomeStep::Finish => return waiting.is_empty(),
+        WelcomeStep::Person => "profils",
+        WelcomeStep::Home => "position",
+        WelcomeStep::Model => "modele",
+        WelcomeStep::Voice => "voix",
+    };
+    !waiting.iter().any(|todo| todo.page == page)
+}
+
 fn show_wifi(window: &MainWindow) {
     let state = window.global::<State>();
     state.set_connected(system::is_connected());
+    state.set_wired(system::is_wired());
     let helper = Helper::default();
     let report = helper.read("wifi");
     let step = match report.get("step") {

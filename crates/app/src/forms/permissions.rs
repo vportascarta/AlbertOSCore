@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use albertos_admin::Backend;
-use albertos_core::config::{Config, Consent, Module};
+use albertos_core::config::{Config, Consent, Module, Position};
 use albertos_core::people::owner_of;
 use albertos_host::{Level, Permission, Status, Wish};
 use albertos_i18n::tr;
@@ -15,13 +15,22 @@ use crate::control::Control;
 /// Réponse montrée : celle de la personne, ou celle qui vaut sans réponse.
 fn shown(wish: &Wish, settings: &Module) -> Option<Consent> {
     match wish.consent(settings) {
-        Some(Consent::Granted) if wish.level == Level::Approximate => Some(Consent::Approximate),
+        Some(Consent::Granted | Consent::City) if wish.level == Level::Approximate => {
+            Some(Consent::Approximate)
+        }
+        Some(Consent::Granted) if wish.level == Level::City => Some(Consent::City),
         consent => consent,
     }
 }
 
 /// Ligne d'une permission : à qui, ou laquelle, puis de quoi répondre.
-fn line(label: &str, about: &str, status: &Status, wish: &Wish, settings: &Module) -> Row {
+fn line(
+    (label, about): (&str, &str),
+    status: &Status,
+    wish: &Wish,
+    settings: &Module,
+    home: Option<&Position>,
+) -> Row {
     let mut notes = Vec::new();
     if !wish.why.is_empty() {
         notes.push(wish.why.clone());
@@ -33,10 +42,22 @@ fn line(label: &str, about: &str, status: &Status, wish: &Wish, settings: &Modul
     if consent.is_none() {
         notes.push(tr!("Pas encore décidé : il te la demandera au premier besoin.").to_owned());
     } else if !wish.optional {
-        notes.push(tr!("Sans elle, ce module s’arrête.").to_owned());
+        notes.push(tr!("Sans elle, l’application s’arrête.").to_owned());
     }
     if let Some(time) = status.uses.get(&wish.name) {
         notes.push(tr!("Dernier usage : {time}", time = when(*time)));
+    }
+    // Ce qu'il reçoit vraiment, et non un mot à interpréter.
+    let level = match consent {
+        Some(Consent::Approximate) => Some(Level::Approximate),
+        Some(Consent::City) => Some(Level::City),
+        Some(Consent::Granted) => Some(Level::Exact),
+        _ => None,
+    };
+    if wish.name == Permission::Location
+        && let (Some(level), Some(home)) = (level, home)
+    {
+        notes.push(tr!("Il reçoit : {place}", place = home.at(level).line()));
     }
     let (id, name) = (status.id.clone(), wish.name.name().to_owned());
     let put = move |config: &mut Config, consent: Consent| {
@@ -47,6 +68,9 @@ fn line(label: &str, about: &str, status: &Status, wish: &Wish, settings: &Modul
             (Consent::Denied, tr!("Non")),
             (Consent::Approximate, tr!("À 10 km près")),
         ];
+        if wish.level >= Level::City {
+            choices.push((Consent::City, tr!("Ville")));
+        }
         if wish.level == Level::Exact {
             choices.push((Consent::Granted, tr!("Exacte")));
         }
@@ -74,11 +98,15 @@ fn line(label: &str, about: &str, status: &Status, wish: &Wish, settings: &Modul
 }
 
 /// Permissions d'un module autorisé.
-pub(super) fn of_module(status: &Status, settings: &Module) -> Option<Group> {
+pub(super) fn of_module(status: &Status, settings: &Module, config: &Config) -> Option<Group> {
+    let home = config.position.as_ref();
     let wishes = &status.manifest.as_ref()?.permissions;
     let rows: Vec<Row> = wishes
         .iter()
-        .map(|wish| line(wish.name.title(), wish.name.about(), status, wish, settings))
+        .map(|wish| {
+            let texts = (wish.name.title(), wish.name.about());
+            line(texts, status, wish, settings, home)
+        })
         .collect();
     (!rows.is_empty()).then(|| {
         Group::new(tr!("Permissions"), rows).about(tr!(
@@ -102,14 +130,21 @@ pub(super) fn page(control: &Control, config: &Config) -> Vec<Group> {
             .filter_map(|(status, settings)| {
                 let manifest = status.manifest.as_ref()?;
                 let wish = manifest.wish(permission)?;
-                Some(line(&manifest.name, "", status, wish, settings))
+                let texts = (manifest.name.as_str(), "");
+                Some(line(
+                    texts,
+                    status,
+                    wish,
+                    settings,
+                    config.position.as_ref(),
+                ))
             })
             .collect();
         (!rows.is_empty()).then(|| Group::new(permission.title(), rows).about(permission.about()))
     });
     let groups: Vec<Group> = groups.collect();
     if groups.is_empty() {
-        let none = tr!("Aucun module autorisé pour l’instant.");
+        let none = tr!("Aucune application autorisée pour l’instant.");
         return vec![Group::new(
             tr!("Permissions"),
             vec![Row::note(none, super::Tone::Neutral)],

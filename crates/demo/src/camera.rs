@@ -272,7 +272,8 @@ fn pretend(ui: &MainWindow, section: Section) {
     let state = ui.global::<State>();
     menu::place(ui, section);
     match section {
-        Section::Model
+        Section::Start
+        | Section::Model
         | Section::Files
         | Section::Online
         | Section::Permissions

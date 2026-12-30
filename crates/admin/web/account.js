@@ -19,7 +19,7 @@ async function finish() {
   }
   try {
     const { phone, model } = await api("POST", "/api/account", { state: given.get("state") ?? "", code: given.get("code") });
-    end(t("Compte relié"), phone ? t("La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page.") : model ? t("Albert s’en sert dès maintenant.") : t("Les modules que tu as choisis peuvent maintenant s’en servir."), !phone, model);
+    end(t("Compte relié"), phone ? t("La suite est sur l’écran d’AlbertOS. Tu peux fermer cette page.") : model ? t("Albert s’en sert dès maintenant.") : t("Les applications que tu as choisies peuvent maintenant s’en servir."), !phone, model);
   } catch (error) { end(t("Compte non relié"), error.message, error.status !== 401); }
 }
 

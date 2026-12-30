@@ -456,7 +456,7 @@ mod tests {
             "serveur:10200".clone_into(&mut config.tts.address);
             arrange(&mut config, Place::Server);
             assert_eq!(place(&config), Place::Server);
-            assert!(!config.local.word.is_empty());
+            assert_ne!(config.local.word, "");
             arrange(&mut config, Place::Off);
             assert_eq!(place(&config), Place::Off);
         }

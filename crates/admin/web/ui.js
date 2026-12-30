@@ -43,6 +43,9 @@ export function clock(ms) {
   return `${two(time.getHours())}:${two(time.getMinutes())}:${two(time.getSeconds())}`;
 }
 const day = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
+const briefly = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+/** Jour en peu de place, comme « 29 déc. ». */
+export const brief = (ms) => briefly.format(ms);
 export const date = (ms) => day.format(ms);
 
 /** Jour et heure d'un moment passé. */
@@ -54,21 +57,34 @@ export function finder(input, find) {
   if (!find) return input;
   const list = h("div", { class: "rows found", "aria-live": "polite" });
   const note = (text) => h("div", { class: "line" }, h("div", { class: "about" }, text));
-  const button = h("wa-button", { size: "s", appearance: "outlined", onclick: async () => {
+  const where = h("wa-input", { size: "s", label: t("Adresse IP de l’appareil"), hint: t("S’il est sur un autre réseau de la maison"), placeholder: "192.168.1.20", inputmode: "decimal", autocomplete: "off" });
+  const pick = ({ name, address }) => line(name, address, h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Choisir")} : ${name}, ${address}`, onclick: () => {
+    input.value = address;
+    list.replaceChildren();
+    input.dispatchEvent(new Event("input"));
+    input.dispatchEvent(new Event("change"));
+  } }, t("Choisir")));
+  /** Cherche ceux qui s'annoncent, ou demande au seul appareil de l'adresse `at`. */
+  async function search(button, at) {
     button.loading = true;
+    const direct = h("div", { class: "line under" }, where, ask);
     list.replaceChildren(note(t("Recherche en cours…")));
     try {
-      const found = await api("POST", "/api/find", { find });
-      list.replaceChildren(...(found.length ? [note(t("N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne.")), ...found.map(({ name, address }) =>
-        line(name, address, h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Choisir")} : ${name}, ${address}`, onclick: () => {
-          input.value = address;
-          list.replaceChildren();
-          input.dispatchEvent(new Event("input"));
-          input.dispatchEvent(new Event("change"));
-        } }, t("Choisir"))))] : [note(t("Aucun appareil ne s’annonce. Vérifie qu’il est allumé et sur le même réseau, ou tape son adresse."))]));
-    } catch (error) { list.replaceChildren(note(error.message)); }
+      const found = await api("POST", "/api/find", at === undefined ? { find } : { find, at });
+      list.replaceChildren(...(found.length ? [note(t("N’importe quel appareil peut prendre un nom : vérifie que l’adresse est la bonne.")), ...found.map(pick)]
+        : [note(at === undefined ? t("Aucun appareil ne s’annonce. S’il est sur un autre réseau de la maison, écris son adresse IP.")
+          : t("Rien ne répond à {ip}. Vérifie l’adresse, que l’appareil est allumé, et que ton routeur laisse passer d’un réseau à l’autre.", { ip: at }))]), direct);
+    } catch (error) { list.replaceChildren(note(error.message), direct); }
     button.loading = false;
-  } }, start("magnifying-glass"), t("Rechercher sur le réseau"));
+  }
+  const ask = h("wa-button", { size: "s", appearance: "outlined", onclick: () => search(ask, (where.value ?? "").trim()) }, t("Demander"));
+  where.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    // Sans envoyer le formulaire qui l'entoure.
+    event.preventDefault();
+    ask.click();
+  });
+  const button = h("wa-button", { size: "s", appearance: "outlined", onclick: () => search(button) }, start("magnifying-glass"), t("Rechercher sur le réseau"));
   return h("div", { class: "rows" }, input, h("div", { class: "line under" }, button), list);
 }
 

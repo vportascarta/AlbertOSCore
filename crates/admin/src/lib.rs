@@ -12,6 +12,7 @@ mod server;
 pub mod store;
 
 use std::collections::BTreeMap;
+use std::net::Ipv4Addr;
 use std::sync::Arc;
 
 use albertos_core::Error;
@@ -39,13 +40,30 @@ pub use secure::Identity;
 #[doc(inline)]
 pub use server::serve;
 
-/// Ville trouvée, à choisir comme position de la maison.
+/// Adresse ou ville trouvée, à choisir comme position de la maison.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Place {
-    /// Région et pays, pour distinguer deux villes du même nom.
+    /// Ce qui distingue deux lieux du même nom : ville, région et pays.
     pub about: String,
     /// Position à enregistrer.
     pub position: Position,
+}
+
+/// Ce qui attend la personne, à l'accueil des réglages.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Todo {
+    /// Page du menu où le faire.
+    pub page: &'static str,
+    /// Ce qui s'ouvre dans cette page, comme un module ; vide pour la page elle-même.
+    pub inside: String,
+    /// Ce qu'il y a à faire.
+    pub title: String,
+    /// Pourquoi, ou la raison de la panne.
+    pub about: String,
+    /// Texte du bouton.
+    pub button: String,
+    /// Vrai pour une panne.
+    pub broken: bool,
 }
 
 /// Réponse à un module qui attend un identifiant.
@@ -258,12 +276,29 @@ pub trait Backend: Send + Sync {
         arguments: &Value,
     ) -> Result<Value, Error>;
 
-    /// Appareils du réseau qui s'annoncent, pour remplir une adresse.
+    /// Appareils du réseau qui s'annoncent, ou celui de l'adresse `at`, pour remplir un champ.
     ///
     /// # Errors
     ///
     /// Échoue sans profil ouvert, ou si l'appareil n'est sur aucun réseau.
-    async fn find(&self, sort: &Sort) -> Result<Vec<Found>, Error>;
+    async fn find(&self, sort: &Sort, at: Option<Ipv4Addr>) -> Result<Vec<Found>, Error>;
+
+    /// Ce qui attend la personne : un réglage qui manque, un accord, une panne.
+    fn todo(&self) -> Vec<Todo>;
+
+    /// Autorise le module `id`, si son fichier est toujours celui d'empreinte `digest`.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si le fichier a changé, si la personne n'en a pas le droit ou si l'écriture échoue.
+    fn agree(&self, id: &str, digest: &str) -> Result<(), Error>;
+
+    /// Relance un module en panne.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la personne n'en a pas le droit.
+    fn restart(&self, id: &str) -> Result<(), Error>;
 
     /// Modules offerts par le magasin, lus sur le site des versions.
     ///
@@ -279,12 +314,13 @@ pub trait Backend: Send + Sync {
     /// Échoue si elle n'arrive pas.
     async fn store_image(&self, file: &str) -> Result<Vec<u8>, Error>;
 
-    /// Télécharge le module d'identifiant `id` du magasin et l'installe, sans l'approuver.
+    /// Télécharge le module d'identifiant `id` du magasin et l'installe. `agreed` : la
+    /// personne a lu ce qu'il demande, et l'autorise si le fichier reçu ne demande rien d'autre.
     ///
     /// # Errors
     ///
     /// Échoue si le fichier n'est pas celui qui est annoncé, ou s'il est refusé.
-    async fn install_from_store(&self, id: &str) -> Result<Installed, Error>;
+    async fn install_from_store(&self, id: &str, agreed: bool) -> Result<Installed, Error>;
 
     /// Accès ouvert à un téléphone par un code QR à l'écran.
     fn passes(&self) -> &Passes;

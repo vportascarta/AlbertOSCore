@@ -100,7 +100,7 @@ fn creation(first: bool) -> Group {
                     TYPED.with_borrow_mut(|typed| typed.admin = on);
                     context.redraw();
                 })
-                .hint(tr!("Il règle l’appareil, les modules et les profils.")),
+                .hint(tr!("Il règle l’appareil, les applications et les profils.")),
         );
     }
     let button = Row::button(
@@ -137,7 +137,7 @@ fn creation(first: bool) -> Group {
     rows.push(button.guarded(NEW));
     if first {
         Group::new(tr!("Premier profil"), rows).about(tr!(
-            "Il règle l’appareil et crée les autres. Le code d’administration ne servira plus : chacun entrera avec son prénom et son NIP, ici comme dans un navigateur."
+            "Il règle l’appareil et crée les autres. Chacun ouvre le sien à l’écran avec son NIP."
         ))
     } else {
         Group::new(tr!("Nouveau profil"), rows)
@@ -170,6 +170,8 @@ fn password(person: &Person) -> Row {
     } else {
         tr!("À choisir pour ouvrir l’administration dans un navigateur : 10 caractères au moins.")
     })
+    // Un code QR photographié par un autre lui donnerait l'administration.
+    .here()
     .guarded(&person.id)
 }
 
@@ -237,7 +239,7 @@ fn detail(person: &Person, admin: bool, me: bool) -> Vec<Group> {
                     let on = i32::from(matches!(input, Input::Number(1)));
                     grant(context, String::new(), on);
                 })
-                .hint(tr!("Il règle l’appareil, les modules et les profils."))
+                .hint(tr!("Il règle l’appareil, les applications et les profils."))
                 .guarded(&person.id),
         );
     }
@@ -252,7 +254,7 @@ fn detail(person: &Person, admin: bool, me: bool) -> Vec<Group> {
                 context.report(result);
             })
             .hint(tr!(
-                "Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses modules gardaient."
+                "Partent avec lui : ses pages, ses rappels, ses conversations, ses comptes, et ce que ses applications gardaient."
             ))
             .danger(tr!(
                 "Supprimer {name} ? Impossible de revenir en arrière.",
@@ -350,9 +352,12 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
 /// Ce qui vaut pour tous les profils.
 fn shared(config: &Config) -> Group {
     let after = config.profiles.leave_after;
-    let names = DELAYS.map(|minutes| match minutes {
-        0 => tr!("Jamais").to_owned(),
-        _ => trn!(minutes, "Après {n} minute", "Après {n} minutes"),
+    let names = DELAYS.map(|minutes| {
+        if minutes == 0 {
+            tr!("Jamais").to_owned()
+        } else {
+            trn!(minutes, "Après {n} minute", "Après {n} minutes")
+        }
     });
     let current = DELAYS.iter().position(|&minutes| minutes == after);
     let mut rows = vec![
@@ -366,7 +371,9 @@ fn shared(config: &Config) -> Group {
         )
         .hint(tr!(
             "Sans geste ni parole pendant ce temps, l’écran revient à la maison."
-        )),
+        ))
+        // Le raccourcir ferait aussi cesser de redemander le NIP.
+        .always_guarded("leave"),
     ];
     if after == 0 {
         rows.push(Row::note(
@@ -376,7 +383,7 @@ fn shared(config: &Config) -> Group {
     }
     Group::new(tr!("Écran"), rows)
     .about(tr!(
-        "Sans profil ouvert, Albert ne se sert que des modules permis à tous. Chacun se règle sur sa page."
+        "Sans profil ouvert, Albert ne se sert que des applications permises à tous. Chacune se règle sur sa page."
     ))
 }
 

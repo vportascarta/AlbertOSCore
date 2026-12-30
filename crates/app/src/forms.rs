@@ -10,6 +10,7 @@ mod credentials;
 mod device;
 mod finder;
 mod gate;
+mod home;
 mod lists;
 mod memory;
 mod modules;
@@ -710,12 +711,14 @@ fn content(window: &MainWindow, control: &Control, section: Section) -> (Vec<Gro
     let config = draft(control);
     let os = window.global::<State>().get_os();
     match section {
+        Section::Start => (home::page(window, control), String::new()),
         Section::Model => (assistant::model(control, &config), String::new()),
         Section::Voice => (assistant::servers(&config), String::new()),
         Section::Screen => (device::sizes(window, &config), String::new()),
         Section::Files => (device::files(control, &config, os), String::new()),
         Section::Online => (device::online(&config), String::new()),
         Section::Update => (device::source(&config), String::new()),
+        Section::About => (device::erase(os), String::new()),
         Section::Access => {
             let locked = control.is_locked() && !control.left_open();
             (device::access(&config, os, locked), String::new())

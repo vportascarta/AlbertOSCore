@@ -217,7 +217,7 @@ const service = (path, slot, known) => live(rows(), (draw) => {
     field([...path, "model"], t("Modèle"), { placeholder: name === "ollama" ? "qwen3:8b" : "", hint: name === "ollama" ? t("Il doit savoir appeler des outils et être déjà téléchargé dans Ollama.") : undefined }),
     preset.key && secret([...path, "api_key"], t("Clé d’API")),
     ...abilities(path, slot, known, llm, draw),
-    preset.key && !preset.address && caution("globe", t("Tes demandes et les réponses des modules partiront vers ce service en ligne.")),
+    preset.key && !preset.address && caution("globe", t("Tes demandes et les réponses des applications partiront vers ce service en ligne.")),
   ];
 });
 
@@ -252,7 +252,7 @@ function abilities(path, slot, known, llm, draw) {
   return [
     choice(t("Ce qu’il sait lire"), now, options, (key) => { set([...path, "reads"], READS.find(([name]) => name === key)?.[2] ?? null); draw(); }),
     line(t("Essayer avec des fichiers connus"), [said, h("div", {}, t("Une image et un PDF d’AlbertOS, où un nombre est écrit. Enregistre d’abord tes changements."))], trial),
-    away && toggle([...path, "files"], t("Lui envoyer les pièces jointes"), t("Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description.")),
+    away && toggle([...path, "files"], t("Lui envoyer les pièces jointes"), t("Photos, documents et images des applications sortent alors de la maison. Éteint, rien n’en part, pas même leur description.")),
   ];
 }
 
@@ -283,7 +283,7 @@ function simpleModel(draw) {
     linked && choice(t("Modèle"), llm.model, known ? CHOICES : [...CHOICES, [llm.model, llm.model]], (id) => { set(["llm", "model"], id); draw(); }, { hint: t("Du moins cher au plus cher. Chaque demande est payée à OpenRouter.") }),
     linked ? line("OpenRouter", t("Ton compte est relié."), h("wa-button", { size: "s", appearance: "outlined", href: "https://openrouter.ai/settings/credits", target: "_blank", rel: "noopener noreferrer" }, t("Voir mon crédit")), h("wa-button", { size: "s", appearance: "outlined", onclick: linkModel }, t("Reconnecter")))
       : line("OpenRouter", t("Un seul compte pour Claude, GPT et Gemini, sans clé à copier. Chaque demande est payée à OpenRouter."), h("wa-button", { size: "s", appearance: "plain", href: "https://openrouter.ai/sign-up", target: "_blank", rel: "noopener noreferrer" }, t("Créer un compte")), h("wa-button", { size: "s", variant: "brand", onclick: linkModel }, t("Se connecter"))),
-    (llm.kind === "claude" && !llm.url || !isHome(llm.url)) && caution("globe", t("Tes demandes et les réponses des modules partiront vers ce service en ligne.")));
+    (llm.kind === "claude" && !llm.url || !isHome(llm.url)) && caution("globe", t("Tes demandes et les réponses des applications partiront vers ce service en ligne.")));
 }
 
 export function model(root) {
@@ -646,7 +646,7 @@ export const taskTile = (root) => root.append(group(t("Page de repos"), null, to
 export function accounts(root) {
   const at = (key) => ["accounts", "server", key], box = rows();
   const server = live(box, (draw) => [
-    field(at("name"), t("Nom"), { hint: t("Celui que le module demande. Le service suit la norme OpenID Connect."), autocomplete: "off" }),
+    field(at("name"), t("Nom"), { hint: t("Celui que l’application demande. Le service suit la norme OpenID Connect."), autocomplete: "off" }),
     field(at("issuer"), t("Adresse"), { placeholder: "https://comptes.exemple.ca", ...moved(at("issuer"), get(at("issuer")), [at("secret")], draw) }),
     field(at("client"), t("Numéro d’application"), { autocomplete: "off" }),
     secret(at("secret"), t("Clé"), t("Seulement si le service en demande une.")),
@@ -661,7 +661,7 @@ const STATES = {
   waiting: ["warning", t("À autoriser")],
   running: ["success", t("En marche")],
   failed: ["danger", t("En panne")],
-  "per-person": ["success", t("Un pour chacun")],
+  "per-person": ["neutral", t("Une pour chacun")],
 };
 
 const MODES = [["free", t("Libre")], ["ask", t("Demander à l’écran")], ["off", t("Désactivé")]];
@@ -673,12 +673,21 @@ function setting(id, item, settings, draw) {
   if (item.kind === "choice") return choice(item.label, get(at) || item.default, item.options.map(({ value, label }) => [value, label]), (value) => set(at, value), { hint: item.hint });
   if (item.kind === "toggle") return h("wa-switch", { hint: item.hint, checked: (get(at) || item.default) === "yes", onchange: (event) => set(at, event.target.checked ? "yes" : "no") }, item.label);
   const secrets = settings.filter(({ kind }) => kind === "secret").map(({ key }) => ["modules", id, "settings", key]);
-  return finder(field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: t("Le module pourra joindre cette adresse. En changer efface le jeton enregistré."), ...moved(at, get(at), secrets, draw) } : {}) }), item.find);
+  return finder(field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: t("L’application pourra joindre cette adresse. En changer efface le jeton enregistré."), ...moved(at, get(at), secrets, draw) } : {}) }), item.find);
 }
 
 const wishOf = (manifest, name) => manifest?.permissions.find((wish) => wish.name === name);
 /** Vrai si le module garde des données ou des fichiers. */
 const keeps = (manifest) => Boolean(wishOf(manifest, "database") ?? wishOf(manifest, "files"));
+
+/** Ce qu'un module reçoit de la position, comme `Position::at` et `line`. */
+function received({ address, place, country, latitude, longitude }, answer) {
+  if (!answer || answer === "denied") return "";
+  if (answer === "granted" && address) return address;
+  if (answer !== "approximate" && place) return [place, country].filter(Boolean).join(", ");
+  const round = (degrees) => (answer === "granted" ? degrees : Math.round(degrees * 10) / 10);
+  return [`${round(latitude)} ; ${round(longitude)}`, country].filter(Boolean).join(", ");
+}
 
 /** De quoi répondre à une permission. `label` et `about` disent laquelle, ou à qui. */
 function permission({ id, uses }, wish, label, about) {
@@ -687,12 +696,15 @@ function permission({ id, uses }, wish, label, about) {
   const answer = get(at)[wish.name] ?? (wish.optional ? null : "granted");
   const put = (value) => set(at, { ...get(at), [wish.name]: value });
   const hint = [wish.why, about,
-    answer === null ? t("Pas encore décidé : il te la demandera au premier besoin.") : !wish.optional && t("Sans elle, ce module s’arrête."),
+    answer === null ? t("Pas encore décidé : il te la demandera au premier besoin.") : !wish.optional && t("Sans elle, l’application s’arrête."),
     uses[wish.name] && t("Dernier usage : {time}", { time: when(uses[wish.name]) })].filter(Boolean).map((text) => (/[.!?]$/.test(text) ? text : `${text}.`)).join(" ");
   if (wish.name === "location") {
-    const exact = wish.level === "exact";
-    return choice(label, answer === "granted" && !exact ? "approximate" : answer ?? "",
-      [["denied", t("Non")], ["approximate", t("À 10 km près")], exact && ["granted", t("Exacte")]].filter(Boolean), put, { hint, placeholder: t("À décider") });
+    const exact = wish.level === "exact", town = exact || wish.level === "city";
+    const now = answer === "granted" && !exact || answer === "city" && !town ? (town ? "city" : "approximate") : answer ?? "";
+    const given = draft.position && received(draft.position, now);
+    return choice(label, now,
+      [["denied", t("Non")], ["approximate", t("À 10 km près")], town && ["city", t("Ville")], exact && ["granted", t("Exacte")]].filter(Boolean), put,
+      { hint: [hint, given && t("Il reçoit : {place}", { place: given })].filter(Boolean).join(" "), placeholder: t("À décider") });
   }
   return h("wa-switch", { checked: answer !== null && answer !== "denied", hint, onchange: (event) => put(event.target.checked ? "granted" : "denied") }, label);
 }
@@ -702,7 +714,7 @@ function isAllowed({ id, digest }) {
   const base = draft.modules[baseOf(id)];
   return Boolean(base?.enabled && base.approved === digest && draft.modules[id]?.enabled);
 }
-const nameOf = ({ id, manifest }) => (ownerOf(id) && manifest ? t("{name}, le tien", manifest) : manifest?.name ?? id);
+const nameOf = ({ id, manifest }) => (ownerOf(id) && manifest ? t("{name}, la tienne", manifest) : manifest?.name ?? id);
 
 /** Chaque permission, et les modules autorisés qui la demandent. */
 export function permissions(root) {
@@ -712,31 +724,32 @@ export function permissions(root) {
     return asking.length > 0 && group(title, about, asking.map((module) => permission(module, wishOf(module.manifest, name), nameOf(module))));
   }).filter(Boolean);
   if (groups.length) root.append(...groups);
-  else root.append(empty("puzzle-piece", t("Aucune permission"), t("Les modules que tu autorises et ce qu’ils demandent apparaîtront ici.")));
+  else root.append(empty("puzzle-piece", t("Aucune permission"), t("Les applications que tu autorises et ce qu’elles demandent apparaîtront ici.")));
 }
 
-/** Où est la maison : une ville cherchée, ou des coordonnées. */
+/** Où est la maison : une adresse ou une ville cherchée, ou des coordonnées. */
 export function position(root) {
   let found = null;
   live(root, (draw) => {
     const at = ["position"], now = get(at);
     const put = (part) => set(at, { place: "", country: "", latitude: 0, longitude: 0, ...get(at), ...part });
-    const search = h("wa-input", { label: t("Chercher une ville"), placeholder: t("Montréal"), hint: t("Le nom saisi part vers Open-Meteo, seulement quand tu cherches."), onkeydown: (event) => { if (event.key === "Enter") button.click(); } });
+    const search = h("wa-input", { label: t("Adresse ou ville"), placeholder: t("275, rue Notre-Dame Est, Montréal"), hint: t("Avec l’adresse complète, un trajet part de chez toi ; une ville suffit pour la météo. Ce que tu écris part vers OpenStreetMap, seulement quand tu cherches."), onkeydown: (event) => { if (event.key === "Enter") button.click(); } });
     const button = h("wa-button", { appearance: "outlined", onclick: async () => {
       button.loading = true;
       try { found = await api("POST", "/api/places", { text: search.value ?? "" }); draw(); } catch (error) { say(error.message, true); } finally { button.loading = false; }
     } }, start("magnifying-glass"), t("Chercher"));
-    const text = (key, label, props, read = (value) => value) => h("wa-input", { label, ...props, value: String(now?.[key] ?? ""), onchange: (event) => { const value = read((event.target.value ?? "").trim()); if (value !== null) put({ [key]: value }); draw(); } });
+    const text = (key, label, props, read = (value) => value) => h("wa-input", { label, ...props, value: String(now?.[key] ?? ""), onchange: (event) => { const value = read((event.target.value ?? "").trim()); if (value !== null) put({ [key]: value, ...(key !== "address" && { centre: null }) }); draw(); } });
     // « 45,5 » se lit comme « 45.5 » ; le reste ne change rien.
     const degrees = (value) => (value && Number.isFinite(Number(value.replace(",", "."))) ? Number(value.replace(",", ".")) : null);
     return [
-      group(t("Où est la maison"), t("Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."),
-        now ? line([now.place, now.country].filter(Boolean).join(", ") || t("Sans nom"), `${now.latitude}, ${now.longitude}`, h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: () => { set(at, null); draw(); } }, start("trash"), t("Effacer")))
-          : caution("globe", t("Pas encore indiquée. Les modules qui en ont besoin te demanderont une ville."))),
-      group(t("Choisir une ville"), null, search, h("div", { class: "line" }, button),
-        found?.map(({ about, position }) => line(position.place, about, h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Choisir")} : ${position.place}, ${about}`, onclick: () => { found = null; set(at, position); draw(); } }, t("Choisir")))),
-        found?.length === 0 && caution("circle-exclamation", t("Aucune ville de ce nom."))),
-      advanced(group(t("Saisir les coordonnées"), null,
+      group(t("Où est la maison"), t("Elle reste ici. Une application ne la reçoit que si tu le lui permets : l’adresse, la ville, ou à dix kilomètres près. Voir Applications > Permissions."),
+        now ? line(now.address || [now.place, now.country].filter(Boolean).join(", ") || t("Sans nom"), `${now.latitude}, ${now.longitude}`, h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: () => { set(at, null); draw(); } }, start("trash"), t("Effacer")))
+          : caution("globe", t("Pas encore indiquée. Les applications qui en ont besoin te demanderont une ville."))),
+      group(t("Chercher"), null, search, h("div", { class: "line" }, button),
+        found?.map(({ about, position }) => line((position.address ?? "").split(`, ${position.place}`)[0] || position.place, about, h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Choisir")} : ${position.place}, ${about}`, onclick: () => { found = null; set(at, position); draw(); } }, t("Choisir")))),
+        found?.length === 0 && caution("circle-exclamation", t("Rien trouvé. Essaie avec le numéro, la rue et la ville, ou la ville seule."))),
+      advanced(group(t("Saisir à la main"), null,
+        text("address", t("Adresse complète")),
         text("place", t("Nom du lieu")), text("country", t("Pays, en deux lettres"), { maxlength: 2, placeholder: "CA" }, (value) => value.toUpperCase()),
         text("latitude", t("Latitude"), { inputmode: "decimal", placeholder: "45.50884" }, degrees), text("longitude", t("Longitude"), { inputmode: "decimal", placeholder: "-73.58781" }, degrees))),
     ];
@@ -750,9 +763,9 @@ function hosts(id, asked) {
   const whole = (host) => host.split(" ")[0];
   const known = asked.flatMap(({ host }) => [host, whole(host)]);
   const extra = { read: () => get(at).filter((host) => !known.includes(host)).join(", "), write: (text) => [...get(at).filter((host) => known.includes(host)), ...LIST.write(text)] };
-  return group(t("Adresses permises"), asked.length ? t("Tout le reste est bloqué.") : t("Ce module ne demande aucune adresse fixe."),
+  return group(t("Adresses permises"), asked.length ? t("Tout le reste est bloqué.") : t("Cette application ne demande aucune adresse fixe."),
     asked.map((access) => h("wa-switch", {
-      checked: get(at).some((host) => host === access.host || host === whole(access.host)), hint: [warning(access), access.why || t("Le module ne dit pas à quoi sert cette adresse.")].filter(Boolean).join(" "),
+      checked: get(at).some((host) => host === access.host || host === whole(access.host)), hint: [warning(access), access.why || t("L’application ne dit pas à quoi sert cette adresse.")].filter(Boolean).join(" "),
       onchange: (event) => set(at, event.target.checked ? [...get(at), access.host] : get(at).filter((other) => other !== access.host && other !== whole(access.host))),
     }, `${place(access)}${access.means.length === 1 ? ` · ${access.means[0]}` : ""}`)),
     field(at, t("Autres hôtes permis"), { placeholder: t("api.exemple.ca, serveur:8123"), hint: t("Séparés par des virgules.") }, extra));
@@ -792,14 +805,14 @@ function storage(id, name, used, erase) {
   const spent = megabytes.format(used / 1e6);
   return group(t("Données"), null,
     field(["modules", id, "storage"], t("Place accordée, en Mo"), { type: "number", min: "1", max: "1000", step: "1", hint: t("De 1 à 1000. Une limite plus basse que la place déjà prise garde les données, et refuse d’en ajouter.") }, SPACE),
-    line(t("Place prise"), used ? t("{spent} utilisés. Seul ce module lit ces données.", { spent }) : t("Rien de gardé pour l’instant."),
+    line(t("Place prise"), used ? t("{spent} utilisés. Seule cette application lit ces données.", { spent }) : t("Rien de gardé pour l’instant."),
       used > 0 && h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: (event) => erase(id, name, event.currentTarget) }, start("eraser"), t("Effacer ses données"))));
 }
 
 /** Contrat d'un module, et quoi mettre à jour s'il n'est pas pris en charge. */
 function contractLine({ name, support }) {
   if (support === "supported") return line(t("API"), null, h("span", { class: "value" }, name));
-  return caution("circle-exclamation", support === "outdated" ? t("API {name} : installe une nouvelle version de ce module.", { name }) : t("API {name} : mets d’abord AlbertOS à jour.", { name }));
+  return caution("circle-exclamation", support === "outdated" ? t("API {name} : installe une nouvelle version de cette application.", { name }) : t("API {name} : mets d’abord AlbertOS à jour.", { name }));
 }
 
 /** Adresse d'une règle, sans ses moyens. */
@@ -807,9 +820,9 @@ const place = ({ host, width }) => ({ secure: t("tout Internet, chiffré"), clea
 /** Ce qu'une règle large permet, dit avant l'accord ; rien pour un hôte et un port. */
 function warning({ host, width, means }) {
   const free = means.some((name) => name !== "media");
-  if (width === "device") return t("Ce module pourra joindre tous les services de {host}.", { host: host.split(":*")[0] });
-  if (width === "secure") return free ? t("Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet.") : t("Ce module pourra jouer un média de n’importe quel site d’Internet, et glisser quelques données dans son adresse.");
-  if (width === "clear") return free ? t("Ce module pourra envoyer ce qu’il sait à n’importe quel site d’Internet, sans chiffrement : le réseau peut le lire ou le changer.") : t("Ce module pourra jouer un média non chiffré de n’importe quel site d’Internet : le réseau peut le lire ou le changer.");
+  if (width === "device") return t("Cette application pourra joindre tous les services de {host}.", { host: host.split(":*")[0] });
+  if (width === "secure") return free ? t("Cette application pourra envoyer ce qu’elle sait à n’importe quel site d’Internet.") : t("Cette application pourra jouer un média de n’importe quel site d’Internet, et glisser quelques données dans son adresse.");
+  if (width === "clear") return free ? t("Cette application pourra envoyer ce qu’elle sait à n’importe quel site d’Internet, sans chiffrement : le réseau peut le lire ou le changer.") : t("Cette application pourra jouer un média non chiffré de n’importe quel site d’Internet : le réseau peut le lire ou le changer.");
   return null;
 }
 
@@ -831,10 +844,16 @@ function wishes(manifest, entry) {
   ].filter(Boolean));
 }
 
-/** Situation d'un module, tant que son accord n'est pas enregistré. */
+/** L'exemplaire de la personne, s'il y en a un : dans la page, il ne fait qu'un avec le module. */
+const mineOf = ({ id }) => person.me ? installed.find((module) => module.id === `${baseOf(id)}@${person.me}`) : undefined;
+
+/** Situation d'un module, tant que ce qui a changé n'est pas enregistré. */
 function situation(module) {
+  const mine = mineOf(module);
+  if (module.state === "per-person" && mine) return situation(mine);
   const { id, state } = module, enabled = isAllowed(module);
-  if (ownerOf(id) && !enabled && state === "waiting") return ["neutral", t("Désactivé")];
+  const off = ownerOf(id) || (saved.modules[id]?.approved && !saved.modules[id].enabled);
+  if (off && !enabled && state === "waiting") return ["neutral", t("Éteinte")];
   return enabled && state === "waiting" ? ["brand", t("À enregistrer")] : STATES[state];
 }
 const dot = ([tone, text]) => h("span", { class: `state ${tone}` }, text);
@@ -842,7 +861,7 @@ const dot = ([tone, text]) => h("span", { class: `state ${tone}` }, text);
 /** Avoir son propre exemplaire d'un module, ou l'éteindre. */
 function take(id, draw) {
   const own = `${baseOf(id)}@${person.me}`;
-  return h("wa-switch", { checked: Boolean(draft.modules[own]?.enabled), hint: t("Tu as le tien, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."), onchange: (event) => {
+  return h("wa-switch", { checked: Boolean(draft.modules[own]?.enabled), hint: t("Tu as la tienne, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."), onchange: (event) => {
     const on = event.target.checked;
     // Jamais pris, il ne laisse aucune trace s'il ne l'est finalement pas.
     if (!on && !saved.modules[own]) { delete draft.modules[own]; notify(dirty()); } else set(["modules", own], { guest: false, settings: {}, tools: {}, channels: {}, ...draft.modules[own], enabled: on });
@@ -852,23 +871,26 @@ function take(id, draw) {
 
 /** Qui se sert d'un module de la maison ; rien tant qu'il n'y a pas de profil. */
 function sharing(id, { scope, tools }, draw) {
-  if (!person.people.length) return null;
+  if (!person.people.length) {
+    // Propre à chacun, il ne sert à personne tant qu'il n'y a pas de profil.
+    return !scope.includes("house") && group(t("Qui s’en sert"), null, line(t("Chacun a la sienne : crée d’abord ton profil."), null, h("wa-button", { variant: "brand", href: "#/profils" }, t("Créer mon profil"))));
+  }
   const at = ["modules", id], entry = get(at), house = scope.includes("house");
   const members = person.people.filter(({ admin }) => !admin), everyone = members.map((one) => one.id);
   const review = house && entry.guest == null;
   const rows = [
+    scope.includes("user") && person.me && take(id, draw),
     house && h("wa-switch", { checked: entry.guest !== false, hint: t("Par n’importe qui devant l’écran : ses outils, ses widgets, ses boutons et ses notifications."), onchange: (event) => { set([...at, "guest"], event.target.checked); draw(); } }, t("Utilisable sans profil")),
-    review && line(dot(["warning", t("À revoir")]), t("Installé avant les profils, il est resté ouvert à tous."), h("wa-button", { size: "s", appearance: "outlined", onclick: () => { set([...at, "guest"], true); draw(); } }, t("Le laisser ouvert"))),
-    ...(house && entry.guest === true ? tools.map((tool) => h("wa-switch", { checked: entry.guest_tools[tool.name] ?? !tool.private, hint: tool.private ? t("Le module le déconseille.") : undefined, onchange: (event) => set([...at, "guest_tools"], { ...entry.guest_tools, [tool.name]: event.target.checked }) }, t("Sans profil : {tool}", { tool: tool.title || tool.name }))) : []),
+    review && line(dot(["warning", t("À revoir")]), t("Installée avant les profils, elle est restée ouverte à tous."), h("wa-button", { size: "s", appearance: "outlined", onclick: () => { set([...at, "guest"], true); draw(); } }, t("La laisser ouverte"))),
+    ...(house && entry.guest === true ? tools.map((tool) => h("wa-switch", { checked: entry.guest_tools[tool.name] ?? !tool.private, hint: tool.private ? t("L’application le déconseille.") : undefined, onchange: (event) => set([...at, "guest_tools"], { ...entry.guest_tools, [tool.name]: event.target.checked }) }, t("Sans profil : {tool}", { tool: tool.title || tool.name }))) : []),
     ...members.map((one) => h("wa-switch", { checked: !entry.members || entry.members.includes(one.id), onchange: (event) => {
       const chosen = (get([...at, "members"]) ?? everyone).filter((other) => other !== one.id);
       if (event.target.checked) chosen.push(one.id);
       // Permis à tous, il l'est aussi à qui arrivera plus tard.
       if (everyone.every((other) => chosen.includes(other))) { delete get(at).members; notify(dirty()); } else set([...at, "members"], chosen.sort());
     } }, one.name)),
-    scope.includes("user") && person.me && take(id, draw),
   ].filter(Boolean);
-  return rows.length > 0 && group(t("Qui s’en sert"), t("Un administrateur peut toujours s’en servir."), rows);
+  return rows.length > 0 && group(t("Qui s’en sert"), t("Chacun, ou seulement qui tu choisis. Un administrateur peut toujours s’en servir."), rows);
 }
 
 /** Listes d'un module, dessinées une seule fois : régler autre chose dans la page garde le
@@ -881,33 +903,66 @@ function listsOf(id) {
   });
 }
 
-/** Page d'un module pour qui ne règle que le sien. */
-function ownDetail(module, erase) {
-  const { id, state, error, manifest, used } = module, drawLists = listsOf(id);
-  return live(h("div", { class: "groups" }), (draw) => {
-    if (!manifest) return [group(id, null, line(t("Version inconnue"), null, dot(situation(module))))];
-    const { settings, tools, lists, channels, permissions: asked } = manifest;
-    const head = group(nameOf(module), manifest.description, line(t("Version {version}", manifest), null, dot(situation(module))),
-      error && caution("circle-exclamation", error),
-      manifest.scope.includes("user") ? take(id, draw) : caution("lock", t("Il sert à toute la maison : un administrateur le règle.")));
-    if (!ownerOf(id) || !isAllowed(module)) return [head];
-    const own = settings.filter((item) => !tools.some(({ name }) => name === item.tool));
-    return [head,
+/** La panne, et le bouton qui relance. */
+const trouble = ({ id, error }) => error ? [caution("circle-exclamation", error),
+  line(t("Vérifie ses réglages, puis relance-la."), null, h("wa-button", { size: "s", variant: "brand", onclick: async (event) => {
+    const button = event.currentTarget;
+    button.loading = true;
+    try { await api("POST", `/api/modules/${encodeURIComponent(id)}/restart`); say(t("Elle redémarre.")); } catch (problem) { say(problem.message, true); }
+    button.loading = false;
+  } }, start("rotate-right"), t("Relancer")))] : [];
+
+/** Réglages d'un exemplaire : les siens et ses listes, puis ses permissions, puis ce qui se replie. */
+function ownParts({ id, state, manifest, used }, name, drawLists, erase, draw) {
+  const { settings, tools, lists, channels, permissions: asked } = manifest;
+  const own = settings.filter((item) => !tools.some(({ name: tool }) => tool === item.tool));
+  return {
+    main: [
       own.length > 0 && group(t("Réglages"), null, own.map((item) => setting(id, item, settings, draw))),
+      // Une liste se règle dans un module en marche, et s'enregistre d'elle-même.
       ...(state === "running" ? drawLists(lists) : []),
-      tools.length > 0 && group(t("Outils"), t("Quand l’assistant les utilise."), tools.map((item) => tool(id, item, settings, draw))),
+    ],
+    allowed: [
       channels.length > 0 && group(t("Notifications"), t("Ce qu’il advient de chacune."), channels.map((item) => channel(id, item, draw))),
-      asked.length > 0 && group(t("Permissions"), t("Ce qu’il peut faire. Tu peux changer d’avis à tout moment."), asked.map((wish) => { const { title, about } = known.find(({ name }) => name === wish.name); return permission(module, wish, title, about); })),
-      keeps(manifest) && storage(id, nameOf(module), used, erase)];
+      asked.length > 0 && group(t("Permissions"), t("Ce qu’elle peut faire. Tu peux changer d’avis à tout moment."), asked.map((wish) => { const { title, about } = known.find(({ name: one }) => one === wish.name); return permission({ ...installed.find((one) => one.id === id), id }, wish, title, about); })),
+    ],
+    more: [
+      tools.length > 0 && group(t("Outils"), t("Quand Albert s’en sert."), tools.map((item) => tool(id, item, settings, draw))),
+      keeps(manifest) && storage(id, name, used, erase),
+    ],
+  };
+}
+/** Ce qui est sous « Avancé » reste ouvert quand la page se redessine. */
+const folded = (unfold, groups) => {
+  const box = advanced(...groups.filter(Boolean));
+  box.open = unfold.open;
+  box.addEventListener("toggle", () => { unfold.open = box.open; });
+  return box;
+};
+
+/** Page d'un module pour qui ne règle que le sien. */
+function ownDetail(module, erase, unfold) {
+  const mine = mineOf(module), one = mine ?? module, { manifest } = one, drawLists = listsOf(one.id);
+  return live(h("div", { class: "groups" }), (draw) => {
+    if (!manifest) return [group(module.id, null, line(t("État"), null, dot(situation(module))))];
+    const each = manifest.scope.includes("user"), on = mine && isAllowed(mine);
+    const head = group(manifest.name, manifest.description, line(t("État"), null, dot(situation(module))),
+      on && trouble(mine), each ? take(module.id, draw) : caution("lock", t("Elle sert à toute la maison : un administrateur la règle.")));
+    if (!on) return [head];
+    const parts = ownParts(mine, manifest.name, drawLists, erase, draw);
+    return [head, ...parts.main, ...parts.allowed, parts.more.some(Boolean) && folded(unfold, parts.more)];
   });
 }
 
-/** Page d'un module. `next` : fiche plus récente du magasin, à installer par `install`. */
-function detail(module, next, offer, { remove, erase, install }) {
-  const { id, state, error, manifest, digest, used, contract } = module;
-  if (ownerOf(id) || !person.admin) return ownDetail(module, erase);
-  const at = ["modules", id], drawLists = listsOf(id);
-  const { settings = [], tools = [], hosts: asked = [], channels = [], lists = [] } = manifest ?? {};
+/** Page d'un module : d'abord ce qui sert, puis « Avancé ». `next` : fiche plus récente du
+    magasin, à installer par `install`. */
+function detail(module, next, offer, { remove, erase, install, agree, unfold }) {
+  if (!person.admin) return ownDetail(module, erase, unfold);
+  const { id, manifest, digest, used, contract } = module, mine = mineOf(module);
+  // Propre à chacun, il n'a rien à régler pour la maison.
+  const house = manifest?.scope.includes("house"), shown = mine ?? module;
+  const at = ["modules", id], drawLists = listsOf(shown.id);
+  const { hosts: asked = [] } = manifest ?? {};
   const name = manifest?.name ?? next?.name ?? id;
   // D'un module qu'il ne lit pas, l'appareil ne sait rien de plus que le contrat.
   const unread = contract && contract.support !== "supported";
@@ -915,39 +970,25 @@ function detail(module, next, offer, { remove, erase, install }) {
     const entry = get(at);
     const enabled = entry.enabled && entry.approved === digest;
     const changed = entry.approved && entry.enabled && !enabled;
-    const approve = () => {
-      // Comme à l'écran, accepter une version permet les adresses qu'elle vient d'annoncer.
-      // Rallumer la même garde celles que la personne a choisies.
-      if (entry.approved !== digest) entry.hosts = [...new Set([...entry.hosts.filter((host) => !asked.some((access) => access.host.split(" ")[0] === host)), ...asked.map(({ host }) => host)])];
-      entry.enabled = true;
-      set([...at, "approved"], digest);
-      draw();
-    };
-    const head = group(name, manifest?.description,
-      line(manifest?.version ? t("Version {version}", { version: manifest.version }) : t("Version inconnue"), manifest?.id ?? id, dot(situation(module))),
+    const head = group(name, manifest?.description, line(t("État"), null, dot(situation(module))),
+      unread ? contractLine(contract) : trouble(shown),
       next && line(t("Version {version} disponible", next), next.notes.length > 0 && h("ul", {}, next.notes.map((note) => h("li", {}, note))),
         h("wa-button", { size: "s", variant: "brand", onclick: (event) => install(next, event.currentTarget) }, start("download"), t("Mettre à jour"))),
-      contract && contractLine(contract),
-      error && !unread && caution("circle-exclamation", error),
-      enabled && !unread && h("wa-switch", { checked: true, hint: t("Il peut joindre les adresses permises et offrir ses outils à l’assistant."), onchange: () => { set([...at, "enabled"], false); draw(); } }, t("Autoriser ce module")),
-      line(t("Ses échanges"), t("Ce qu’il envoie et reçoit."), h("wa-button", { size: "s", appearance: "outlined", href: `#/journal?source=${encodeURIComponent(id)}` }, t("Ouvrir le journal"))),
-      line(t("Retirer ce module"), t("Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."), h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: (event) => remove(id, name, event.currentTarget) }, start("trash"), t("Retirer"))));
-    if (unread || !manifest) return [head];
-    if (!enabled) return [group(changed ? t("Une nouvelle version attend ton accord") : t("Ce module demande"),
-      changed && (used ? t("Le fichier de ce module a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Le fichier de ce module a changé. La nouvelle version attend ton accord.")),
-      wishes(manifest, entry), h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: approve }, start("check"), changed ? t("Accepter cette version") : t("Autoriser ce module")))), head, ...presented(offer)];
-    const own = settings.filter((item) => !tools.some(({ name: tool }) => tool === item.tool));
-    return [head, sharing(id, manifest, draw),
-      own.length > 0 && group(t("Réglages"), null, own.map((item) => setting(id, item, settings, draw))),
-      // Une liste se règle dans un module en marche, et s'enregistre d'elle-même.
-      ...(state === "running" ? drawLists(lists) : []),
-      tools.length > 0 && group(t("Outils"), t("Quand l’assistant les utilise."), tools.map((item) => tool(id, item, settings, draw))),
-      channels.length > 0 && group(t("Notifications"), t("Ce qu’il advient de chacune."), channels.map((item) => channel(id, item, draw))),
-      manifest.permissions.length > 0 && group(t("Permissions"), t("Ce qu’il peut faire. Tu peux changer d’avis à tout moment."), manifest.permissions.map((wish) => { const { title, about } = known.find(({ name }) => name === wish.name); return permission(module, wish, title, about); })),
+      enabled && !unread && house && h("wa-switch", { checked: true, hint: t("Éteinte, elle ne fait plus rien, et garde ses réglages."), onchange: () => { set([...at, "enabled"], false); draw(); } }, t("Se servir de cette application")));
+    const removal = h("div", { class: "sheet" }, line(t("Retirer cette application"), t("Partent avec elle : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un compte dont elle seule se sert aussi."), h("wa-button", { size: "s", appearance: "outlined", variant: "danger", onclick: (event) => remove(id, name, event.currentTarget) }, start("trash"), t("Retirer"))));
+    const details = group(t("Détails"), null, line(t("Version"), manifest?.id ?? id, h("span", { class: "value" }, manifest?.version || t("Version inconnue"))),
+      contract && !unread && contractLine(contract),
+      line(t("Ses échanges"), t("Ce qu’elle envoie et reçoit."), h("wa-button", { size: "s", appearance: "outlined", href: `#/journal?source=${encodeURIComponent(id)}` }, t("Ouvrir le journal"))));
+    if (unread || !manifest) return [head, removal, folded(unfold, [details])];
+    if (!enabled) return [group(changed ? t("Une nouvelle version attend ton accord") : t("Cette application demande"),
+      changed && (used ? t("Son fichier a changé. La nouvelle version attend ton accord. Elle retrouvera tes réglages et les données déjà gardées : n’accepte que si tu sais d’où vient ce fichier.") : t("Son fichier a changé. La nouvelle version attend ton accord.")),
+      wishes(manifest, entry), h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: (event) => agree(module, event.currentTarget) }, start("check"), changed ? t("Accepter cette version") : t("Autoriser")))), head, removal, folded(unfold, [details])];
+    const useful = house || (mine && isAllowed(mine));
+    const parts = useful ? ownParts(shown, name, drawLists, erase, draw) : { main: [], allowed: [], more: [] };
+    return [head, ...parts.main, sharing(id, manifest, draw), ...parts.allowed, removal, folded(unfold, [parts.more[0],
       hosts(id, asked),
       wishOf(manifest, "background") && group(t("Travail en arrière-plan"), null, field(["modules", id, "minutes"], t("Durée permise à une tâche, en minutes"), { type: "number", min: 1, max: 240, hint: t("De 1 à 240. Plus longue, elle est arrêtée.") }, MINUTES)),
-      keeps(manifest) && storage(id, name, used, erase),
-      ...presented(offer)];
+      parts.more[1], details])];
   });
 }
 
@@ -984,12 +1025,13 @@ function offerPage(offer, install) {
   const { name, description, manifest, signed, version, contract, author, size, guide } = offer;
   return h("div", { class: "groups" },
     group(name, description,
-      line(signed ? t("Signé par AlbertOS") : t("Non signé"), signed ? author : [author, t("Installe-le seulement si tu connais son auteur.")].filter(Boolean).join(". "), dot(signed ? ["success", t("Vérifié")] : ["warning", t("À vérifier")])),
+      manifest && h("div", { class: "asks-title" }, t("Elle demande :")), manifest && wishes(manifest, { hosts: [], storage: 10 }),
+      manifest && caution("users", manifest.scope.includes("house") ? t("Elle sert à toute la maison. Tu pourras choisir qui s’en sert.") : t("Chacun a la sienne, avec ses réglages et ses données. Tu auras la tienne tout de suite.")),
+      line(signed ? t("Signée par AlbertOS") : t("Non signée"), signed ? author : [author, t("Installe-la seulement si tu connais son auteur.")].filter(Boolean).join(". "), dot(signed ? ["success", t("Vérifiée")] : ["warning", t("À vérifier")])),
       contract.support === "supported"
-        ? line(t("Version {version}", { version }), megabytes.format(size / 1e6), h("wa-button", { variant: "brand", onclick: (event) => install(offer, event.currentTarget) }, start("download"), t("Installer")))
+        ? line(t("Version {version}", { version }), megabytes.format(size / 1e6), h("wa-button", { variant: "brand", onclick: (event) => install(offer, event.currentTarget) }, start("download"), manifest ? t("Installer et autoriser") : t("Installer")))
         : contractLine(contract),
       guide && line(t("Mode d’emploi"), t("Sur le site de son auteur."), h("wa-button", { size: "s", appearance: "outlined", href: guide, target: "_blank", rel: "noopener noreferrer" }, t("Ouvrir")))),
-    manifest && group(t("Ce module demande"), t("Rien ne démarre avant ton accord, une fois installé."), wishes(manifest, { hosts: [], storage: 10 })),
     ...presented(offer));
 }
 
@@ -1001,22 +1043,33 @@ async function add(send, trigger, done) {
     // L'appareil compile le module avant de le décrire.
     await new Promise((resolve) => setTimeout(resolve, 2500));
     await reread();
-    say(updated ? t("Module mis à jour, avec ses réglages. Accepte cette version pour la démarrer.") : t("Module installé. Autorise-le pour le démarrer."));
+    const ready = isAllowed(installed.find((module) => module.id === id) ?? {});
+    say(updated ? t("Application mise à jour, avec ses réglages. Accepte cette version pour la démarrer.") : ready ? t("Application installée.") : t("Application installée. Autorise-la pour la démarrer."));
     done(id);
   } catch (error) { say(error.message, true); } finally { trigger.loading = false; }
 }
-const fromStore = (item) => () => api("POST", `/api/store/${encodeURIComponent(item.id)}`);
+/** `agreed` : ce qu'il demande vient d'être lu, l'installer l'autorise. */
+const fromStore = (item, agreed = false) => () => api("POST", `/api/store/${encodeURIComponent(item.id)}`, { agreed });
 
 // Gardé d'une visite à l'autre : le relire ne redessine la page que s'il a changé.
 let shelf = null;
 
 export function modules(root, { argument }) {
   let offered = shelf, chosen = argument;
-  const side = h("nav", { "aria-label": t("Modules installés"), class: "side" });
+  const side = h("nav", { "aria-label": t("Mes applications"), class: "side" });
   const view = h("div", { class: "view" });
   const box = h("div", { class: `split${chosen ? " chosen" : ""}` }, side, view);
   const actions = {
+    unfold: { open: false },
     install: (item, trigger) => add(fromStore(item), trigger, draw),
+    agree: async ({ id, digest }, trigger) => {
+      trigger.loading = true;
+      try {
+        await api("POST", `/api/modules/${encodeURIComponent(id)}/agree`, { digest });
+        await reread();
+        draw();
+      } catch (error) { trigger.loading = false; say(error.message, true); }
+    },
     remove: async (id, name, trigger) => {
       if (!confirm(t("Retirer {name} ? Ses réglages, ses secrets, ses permissions et ses données seront effacés. Impossible de revenir en arrière.", { name }))) return;
       trigger.loading = true;
@@ -1025,7 +1078,7 @@ export function modules(root, { argument }) {
         // Un changement en cours sur ce module ne doit pas le remettre dans la configuration.
         for (const config of [saved, draft]) { delete config.modules[id]; delete config.display.hidden[id]; }
         await reread();
-        say(t("Module retiré."));
+        say(t("Application retirée."));
         if (argument) location.hash = "#/modules"; else { chosen = ""; draw(); }
       } catch (error) { trigger.loading = false; say(error.message, true); }
     },
@@ -1036,27 +1089,26 @@ export function modules(root, { argument }) {
         await api("DELETE", `/api/modules/${encodeURIComponent(id)}/data`);
         installed = await api("GET", "/api/modules");
         draw();
-        say(t("Données effacées. Le module redémarre."));
+        say(t("Données effacées. L’application redémarre."));
       } catch (error) { trigger.loading = false; say(error.message, true); }
     },
   };
   const draw = () => {
     if (!installed.length) {
-      root.replaceChildren(empty("puzzle-piece", t("Aucun module"), t("Un module ajoute des outils à l’assistant et des widgets à l’écran."), person.admin && h("wa-button", { variant: "brand", href: "#/magasin" }, t("Ouvrir le magasin"))));
+      root.replaceChildren(empty("puzzle-piece", t("Aucune application"), t("Une application apprend de nouvelles choses à Albert, et ajoute des widgets à l’écran."), person.admin && h("wa-button", { variant: "brand", href: "#/magasin" }, t("Ouvrir le magasin"))));
       return;
     }
     const decoded = decodeURIComponent(chosen || "");
-    // Pour un membre, le sien plutôt que celui dont il vient.
-    const mine = (id) => installed.some((module) => module.id === `${id}@${person.me}`);
-    const listed = installed.filter(({ id }) => person.admin || ownerOf(id) || !mine(id));
+    // Celui de la personne se montre avec le module dont il vient.
+    const listed = installed.filter(({ id }) => !ownerOf(id));
     // Sur un grand écran, le premier s'ouvre de lui-même.
-    const shown = listed.find(({ id }) => id === decoded) ?? listed.find(({ id }) => baseOf(id) === baseOf(decoded)) ?? listed[0];
+    const shown = listed.find(({ id }) => id === baseOf(decoded)) ?? listed[0];
     const update = newer(offered);
     side.replaceChildren(h("div", { class: "sheet" }, listed.map((module) => h("a", { class: "line pick", href: `#/modules/${encodeURIComponent(module.id)}`, "aria-current": module === shown ? "true" : undefined },
-      badge(module), h("div", { class: "line-text" }, h("div", { class: "line-label" }, nameOf(module)),
-        h("div", { class: "about" }, update(module) ? t("Version {version} disponible", update(module)) : module.manifest?.version ? t("Version {version}", { version: module.manifest.version }) : "")),
+      badge(module), h("div", { class: "line-text" }, h("div", { class: "line-label" }, module.manifest?.name ?? module.id),
+        update(module) && h("div", { class: "about" }, t("Version {version} disponible", update(module)))),
       dot(situation(module))))));
-    view.replaceChildren(h("wa-button", { class: "back", size: "s", appearance: "plain", href: "#/modules" }, start("arrow-left"), t("Modules installés")), detail(shown, update(shown), offered?.find((item) => isSame(shown, item)), actions));
+    view.replaceChildren(h("wa-button", { class: "back", size: "s", appearance: "plain", href: "#/modules" }, start("arrow-left"), t("Mes applications")), detail(shown, update(shown), offered?.find((item) => isSame(shown, item)), actions));
     if (!box.isConnected) root.replaceChildren(box);
   };
   draw();
@@ -1113,8 +1165,8 @@ export function store(root, { actions, argument }) {
       h("a", { class: "shop-text", href: page }, h("div", { class: "shop-name" }, badge(item), h("h2", {}, item.name)), h("p", { class: "about" }, item.description),
         fresh && item.notes.length > 0 && h("ul", { class: "about" }, item.notes.map((note) => h("li", {}, note))),
         !readable && contractLine(item.contract)),
-      h("div", { class: "line" }, h("div", { class: "about" }, [item.signed ? t("Signé par AlbertOS") : t("Non signé"), item.version, megabytes.format(item.size / 1e6)].join(" · ")),
-        h("div", { class: "line-end" }, known && !fresh ? [dot(["success", t("Installé")]), h("wa-button", { size: "s", appearance: "plain", "aria-label": `${t("Régler")} : ${item.name}`, href: `#/modules/${encodeURIComponent(known.id)}` }, t("Régler"))]
+      h("div", { class: "line" }, h("div", { class: "about" }, [item.signed ? t("Signée par AlbertOS") : t("Non signée"), item.version, megabytes.format(item.size / 1e6)].join(" · ")),
+        h("div", { class: "line-end" }, known && !fresh ? [dot(["success", t("Installée")]), h("wa-button", { size: "s", appearance: "plain", "aria-label": `${t("Régler")} : ${item.name}`, href: `#/modules/${encodeURIComponent(known.id)}` }, t("Régler"))]
           : !readable ? null
             : fresh ? h("wa-button", { size: "s", variant: "brand", "aria-label": `${t("Mettre à jour")} : ${item.name}`, onclick: (event) => add(fromStore(item), event.currentTarget, show) }, start("download"), t("Mettre à jour"))
               // Ce qu'il demande se lit avant de l'installer.
@@ -1124,7 +1176,7 @@ export function store(root, { actions, argument }) {
   const fill = () => {
     const words = fold(text).split(/\s+/).filter(Boolean);
     const found = offered.filter((item) => (!category || item.category === category) && words.every((word) => fold(`${item.name} ${item.description}`).includes(word)));
-    shelf.replaceChildren(...(found.length ? found.map(card) : [h("p", { class: "about" }, t("Aucun module ne correspond."))]));
+    shelf.replaceChildren(...(found.length ? found.map(card) : [h("p", { class: "about" }, t("Aucune application ne correspond."))]));
   };
   const finder = () => {
     fill();
@@ -1136,7 +1188,7 @@ export function store(root, { actions, argument }) {
   const opened = () => {
     const wanted = decodeURIComponent(argument || ""), item = offered.find(({ id }) => id === wanted);
     if (!item) return null;
-    return h("div", { class: "view" }, h("wa-button", { class: "back shown", size: "s", appearance: "plain", href: "#/magasin" }, start("arrow-left"), t("Magasin")), offerPage(item, (chosen, trigger) => add(fromStore(chosen), trigger, show)));
+    return h("div", { class: "view" }, h("wa-button", { class: "back shown", size: "s", appearance: "plain", href: "#/magasin" }, start("arrow-left"), t("Magasin")), offerPage(item, (chosen, trigger) => add(fromStore(chosen, Boolean(chosen.manifest)), trigger, show)));
   };
   const visit = async () => {
     offered = null;
@@ -1152,11 +1204,11 @@ export function store(root, { actions, argument }) {
     trouble ? empty("circle-exclamation", t("Magasin injoignable"), trouble, h("wa-button", { appearance: "outlined", onclick: visit }, start("rotate-right"), t("Réessayer")))
       : offered === null ? h("wa-spinner", {})
         : offered.length ? finder() : empty("puzzle-piece", t("Le magasin est vide."), t("Reviens plus tard, ou installe un fichier .wasm.")),
-    h("div", { class: "narrow" }, group(t("Mises à jour des modules"), t("Un module téléchargé attend ton accord avant de démarrer."),
+    h("div", { class: "narrow" }, group(t("Mises à jour des applications"), t("Une nouvelle version qui demande plus attend ton accord avant de démarrer."),
       !os && field(["update", "url"], t("Adresse des versions"), { type: "url", placeholder: t("https://exemple.ca/albertos") }),
-      toggle(["update", "modules"], t("Mettre à jour la nuit"), t("Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord.")),
-      line(t("Écrire un module"), t("Le code de ces modules est public, avec un guide pour écrire le tien."),
-        h("wa-button", { size: "s", appearance: "outlined", href: "https://github.com/vportascarta/AlbertOSModules", target: "_blank", rel: "noopener noreferrer" }, t("Dépôt des modules sur GitHub"))))));
+      toggle(["update", "modules"], t("Mettre à jour la nuit"), t("Seulement les applications signées par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord.")),
+      line(t("Écrire une application"), t("Le code de ces applications est public, avec un guide pour écrire la tienne."),
+        h("wa-button", { size: "s", appearance: "outlined", href: "https://github.com/vportascarta/AlbertOSModules", target: "_blank", rel: "noopener noreferrer" }, t("Le dépôt sur GitHub"))))));
   };
   visit();
 }
@@ -1193,7 +1245,7 @@ function tiles(module, offer, draw) {
     save(names.every((item) => next.includes(item)) ? ["*"] : next);
   };
   return group(offer.name, null,
-    offer.widgets.length > 1 && h("wa-switch", { checked: names.some(isShown), onchange: (event) => save(event.target.checked ? [] : ["*"]) }, t("Afficher ce module")),
+    offer.widgets.length > 1 && h("wa-switch", { checked: names.some(isShown), onchange: (event) => save(event.target.checked ? [] : ["*"]) }, t("Afficher cette application")),
     offer.widgets.map(({ key, name }) => h("wa-switch", { checked: isShown(key), onchange: (event) => change(key, event.target.checked) }, name)));
 }
 
@@ -1208,7 +1260,7 @@ export function widgets(root) {
         choice(t("Faire défiler les pages"), String(draft.display.rotation), [["0", t("Jamais")], ["10", t("Toutes les 10 secondes")], ["30", t("Toutes les 30 secondes")], ["60", t("Toutes les minutes")], ["300", t("Toutes les 5 minutes")]], (pause) => set(["display", "rotation"], Number(pause)),
           { hint: t("Quand personne ne touche l’écran depuis une minute. Une page vide est sautée.") })),
       ...(!device ? [h("wa-spinner", {})] : known.length ? known.map(([module, offer]) => tiles(module, offer, () => draw(device)))
-        : [empty("table-cells-large", t("Aucun widget"), t("Aucun module n’affiche de widget pour l’instant. Autorise-en un dans Modules."), h("wa-button", { appearance: "outlined", href: "#/modules" }, t("Ouvrir les modules")))]),
+        : [empty("table-cells-large", t("Aucun widget"), t("Aucune application n’affiche de widget pour l’instant."), h("wa-button", { appearance: "outlined", href: "#/modules" }, t("Ouvrir mes applications")))]),
     ];
   });
   draw(null);
@@ -1248,7 +1300,7 @@ export function screen(root) {
 }
 
 export function language(root) {
-  root.append(group(t("Langue"), t("Celle de l’écran, de la voix, des réponses, des modules et de cette page."),
+  root.append(group(t("Langue"), t("Celle de l’écran, de la voix, des réponses, des applications et de cette page."),
     choice(t("Langue de l’appareil"), draft.language, [...languages, ...(languages.some(([code]) => code === draft.language) ? [] : [[draft.language, draft.language]])], (value) => set(["language"], value))));
 }
 
@@ -1266,7 +1318,7 @@ export function notices(root) {
     const told = (module) => group(nameOf(module), null, module.manifest.channels.map((item) => channel(module.id, item, draw)));
     const talking = installed.filter(({ id, manifest }) => manifest?.channels?.length && get(["modules", id]).enabled && (person.admin || ownerOf(id)));
     // Un membre ne règle que ce qui vient de ses modules.
-    if (!person.admin) return talking.length ? talking.map(told) : [empty("comments", t("Aucune notification à régler"), t("Celles de tes modules se règlent ici."))];
+    if (!person.admin) return talking.length ? talking.map(told) : [empty("comments", t("Aucune notification à régler"), t("Celles de tes applications se règlent ici."))];
     return [
       group(t("Quand elles arrivent"), t("Minuteurs, rappels et ce que trouvent les tâches programmées."),
         toggle(["notify", "sound"], t("Sons"), t("Conversations, notifications et erreurs. Sans son, tout s’affiche quand même.")),

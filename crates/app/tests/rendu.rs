@@ -21,8 +21,8 @@ use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_i18n::Language;
 use albertos_ui::{
-    Card, Channel, EntryKind, Fact, FactGroup, FormTone, Grip, Keys, Logic, MainWindow, ModulePick,
-    NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel, SoundPort, SoundStep, State,
+    Card, Channel, EntryKind, Fact, FactGroup, FormTone, Grip, Keys, Link, Logic, MainWindow,
+    ModulePick, NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel, SoundStep, State,
     Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
@@ -231,7 +231,16 @@ fn parcours_complet() {
     for (width, height) in SIZES {
         bench.draw("repos", width, height);
     }
-    assert_ne!(bench.draw("repos", 1280, 720), empty);
+    let calm = bench.draw("repos", 1280, 720);
+    assert_ne!(calm, empty);
+    // Sans réseau, puis sans Internet : une icône à côté de l'heure, chaque fois la sienne.
+    state.set_link(Link::None);
+    let alone = bench.draw("sans-reseau", 1280, 720);
+    state.set_link(Link::Local);
+    let cut = bench.draw("sans-internet", 1280, 720);
+    assert!(alone != calm && cut != calm && alone != cut);
+    bench.draw("sans-internet", 800, 480);
+    state.set_link(Link::Good);
 
     // Écoute : la conversation remplace les widgets, avec une bulle en attente.
     bench.apply(Event::Phase(Phase::Listening));
@@ -358,10 +367,7 @@ fn langues(bench: &Bench) {
         state.set_page(Page::Welcome);
         for step in [
             WelcomeStep::Language,
-            WelcomeStep::Name,
-            WelcomeStep::Code,
-            WelcomeStep::Wifi,
-            WelcomeStep::Sound,
+            WelcomeStep::Voice,
             WelcomeStep::Finish,
         ] {
             state.set_welcome_step(step);
@@ -386,7 +392,6 @@ fn langues(bench: &Bench) {
     }
     choose("fr");
     assert_eq!(state.get_themes().row_data(0).unwrap().name, "Océan");
-    // La liste s'ouvre dans la page, et un toucher rend le rang de la langue.
     let picked = Rc::new(Cell::new(-1));
     bench.ui.global::<Logic>().on_choose_language({
         let picked = Rc::clone(&picked);
@@ -395,11 +400,10 @@ fn langues(bench: &Bench) {
     state.set_page(Page::Welcome);
     state.set_welcome_step(WelcomeStep::Language);
     bench.draw("langues", 1280, 720);
-    let closed = bench.draw("langues", 800, 480);
-    bench.tap(500.0, 261.0);
-    assert_ne!(bench.draw("langues-liste", 800, 480), closed);
-    bench.tap(500.0, 204.0);
-    assert_eq!(picked.get(), 0);
+    bench.draw("langues", 800, 480);
+    // Chaque langue est une ligne ; un toucher rend son rang.
+    bench.tap(400.0, 205.0);
+    assert_eq!(picked.get(), 1);
     state.set_page(Page::Home);
 }
 
@@ -427,22 +431,14 @@ fn application(bench: &Bench) {
     assert_ne!(bench.draw("os-nom-pris", 800, 480), named);
     state.set_os(false);
 
-    // Sans réseau connu, l'accueil passe quand même du code à l'adresse.
-    bench.ui.global::<Logic>().on_set_code(|_| true);
+    // L'ordinateur a déjà son réseau : l'accueil n'en parle pas.
     state.set_page(Page::Welcome);
-    state.set_welcome_step(WelcomeStep::Code);
+    state.set_welcome_step(WelcomeStep::Language);
     bench.draw("app-accueil", 800, 480);
-    for text in ["a", "l", "b", "e", "r", "t", "\n"] {
-        let text = slint::SharedString::from(text);
-        bench
-            .window
-            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-        bench
-            .window
-            .dispatch_event(WindowEvent::KeyReleased { text });
-    }
-    assert_eq!(state.get_welcome_step(), WelcomeStep::Sound);
+    bench.tap(SUITE.0, SUITE.1);
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Person);
     state.set_admin_address("https://192.168.1.20:8080".into());
+    state.set_welcome_step(WelcomeStep::Finish);
     bench.draw("app-fin", 800, 480);
     state.set_section(Section::Widgets);
     state.set_page(Page::Home);
@@ -1342,69 +1338,29 @@ fn parametres(bench: &Bench) {
     }
 }
 
+/// Bouton qui mène à l'étape suivante, en 800 × 480.
+const SUITE: (f32, f32) = (720.0, 446.0);
+
 /// Premier démarrage au doigt, sur le plus petit écran.
 fn accueil(bench: &Bench) {
     let state = bench.ui.global::<State>();
-    state.set_welcome_step(WelcomeStep::Code);
     state.set_keyboard(true);
-    bench.ui.global::<Keys>().on_pressed({
-        let ui = bench.ui.as_weak();
-        move |text| {
-            let ui = ui.unwrap();
-            let window = ui.window();
-            window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-            window.dispatch_event(WindowEvent::KeyReleased { text });
-        }
-    });
-    let chosen = Rc::new(RefCell::new(String::new()));
-    bench.ui.global::<Logic>().on_set_code({
-        let chosen = Rc::clone(&chosen);
-        move |code| {
-            *chosen.borrow_mut() = code.into();
-            true
-        }
-    });
     state.set_page(Page::Welcome);
-    bench.draw("accueil-code", 1280, 720);
-    bench.draw("accueil-code", 800, 480);
-
-    // Le champ ouvre le clavier ; ce qui est tapé n'y entre qu'à la validation.
-    bench.tap(400.0, FIELD);
-    bench.draw("clavier-vide", 800, 480);
-    for key in "albert".chars() {
-        let (x, y) = place(key);
-        bench.tap(x, y);
+    state.set_welcome_step(WelcomeStep::Language);
+    for (width, height) in [(1920, 1080), (1280, 720), (800, 480)] {
+        bench.draw("accueil-langue", width, height);
     }
-    bench.draw("clavier-saisie", 800, 480);
-    bench.tap(750.0, 452.0);
-    bench.draw("accueil-saisi", 800, 480);
-    bench.tap(700.0, FIELD);
-    assert_eq!(chosen.borrow().as_str(), "albert");
-    assert_eq!(state.get_welcome_step(), WelcomeStep::Wifi);
-
-    // Ni Wi-Fi ni câble : l'écran le dit, et repart seul dès que le câble répond.
-    state.set_wifi_step(WifiStep::Unavailable);
-    bench.draw("accueil-sans-reseau", 1280, 720);
-    bench.draw("accueil-sans-reseau", 800, 480);
+    bench.tap(SUITE.0, SUITE.1);
+    assert_eq!(state.get_welcome_step(), WelcomeStep::Network);
+    bench.draw("accueil-reseau", 800, 480);
     state.set_connected(true);
-    bench.draw("accueil-branche", 800, 480);
-    assert_eq!(state.get_welcome_step(), WelcomeStep::Sound);
-
-    // Déjà branché quand le code est choisi : l'étape du Wi-Fi n'apparaît pas.
-    state.set_welcome_step(WelcomeStep::Code);
-    bench.draw("accueil-code", 800, 480);
-    bench.tap(400.0, FIELD);
-    bench.draw("clavier-vide", 800, 480);
-    for key in "albert".chars() {
-        let (x, y) = place(key);
-        bench.tap(x, y);
-    }
-    bench.tap(750.0, 452.0);
-    bench.draw("accueil-saisi", 800, 480);
-    bench.tap(700.0, FIELD);
-    assert_eq!(state.get_welcome_step(), WelcomeStep::Sound);
+    state.set_wired(true);
+    state.set_welcome_done(true);
+    bench.draw("accueil-cable", 800, 480);
+    bench.draw("accueil-cable", 1280, 720);
     state.set_connected(false);
-    state.set_welcome_step(WelcomeStep::Wifi);
+    state.set_wired(false);
+    state.set_welcome_done(false);
 
     let network = |name: &str, signal, secured, connected| WifiNetwork {
         name: name.into(),
@@ -1422,21 +1378,9 @@ fn accueil(bench: &Bench) {
     ]));
     bench.draw("accueil-wifi", 1280, 720);
     bench.draw("accueil-wifi", 800, 480);
-    state.set_welcome_step(WelcomeStep::Sound);
+    state.set_welcome_step(WelcomeStep::Voice);
     state.set_sound_step(SoundStep::Idle);
     bench.draw("accueil-son", 1280, 720);
-    let closed = bench.draw("accueil-son", 800, 480);
-    let chosen = Rc::new(RefCell::new(Vec::new()));
-    bench.ui.global::<Logic>().on_choose_sound({
-        let chosen = Rc::clone(&chosen);
-        move |port, index| chosen.borrow_mut().push((port, index))
-    });
-    bench.tap(500.0, 193.0);
-    assert_ne!(bench.draw("accueil-son-liste", 800, 480), closed);
-    bench.tap(500.0, 255.0);
-    assert_eq!(*chosen.borrow(), [(SoundPort::Speaker, 1)]);
-    bench.draw("accueil-son", 800, 480);
-    regle_le_volume(bench);
     state.set_sound_step(SoundStep::Listening);
     state.set_sound_level(0.6);
     bench.draw("accueil-son-essai", 800, 480);
@@ -1445,6 +1389,48 @@ fn accueil(bench: &Bench) {
     state.set_welcome_step(WelcomeStep::Finish);
     bench.draw("accueil-fin", 1280, 720);
     bench.draw("accueil-fin", 800, 480);
+    state.set_page(Page::Settings);
+    state.set_section(Section::Sound);
+    state.set_sound_step(SoundStep::Idle);
+    bench.draw("volume", 800, 480);
+    regle_le_volume(bench);
+    tape_un_nom(bench);
+}
+
+/// Le clavier de l'écran : ce qui est tapé n'entre dans le champ qu'à la validation.
+fn tape_un_nom(bench: &Bench) {
+    let state = bench.ui.global::<State>();
+    bench.ui.global::<Keys>().on_pressed({
+        let ui = bench.ui.as_weak();
+        move |text| {
+            let ui = ui.unwrap();
+            let window = ui.window();
+            window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            window.dispatch_event(WindowEvent::KeyReleased { text });
+        }
+    });
+    let named = Rc::new(RefCell::new(String::new()));
+    bench.ui.global::<Logic>().on_name_device({
+        let named = Rc::clone(&named);
+        move |name| *named.borrow_mut() = name.into()
+    });
+    let os = state.get_os();
+    state.set_os(true);
+    state.set_device_name("".into());
+    state.set_section(Section::Network);
+    bench.draw("nom", 800, 480);
+    bench.tap(NAME.0, NAME.1);
+    bench.draw("clavier-vide", 800, 480);
+    for key in "albert".chars() {
+        let (x, y) = place(key);
+        bench.tap(x, y);
+    }
+    bench.draw("clavier-saisie", 800, 480);
+    bench.tap(750.0, 452.0);
+    bench.draw("nom-saisi", 800, 480);
+    bench.tap(KEEP.0, KEEP.1);
+    assert_eq!(named.borrow().as_str(), "albert");
+    state.set_os(os);
 }
 
 /// Un toucher sur le curseur choisit le volume et le fait entendre.
@@ -1460,14 +1446,15 @@ fn regle_le_volume(bench: &Bench) {
         move |_| tried.set(tried.get() + 1)
     });
     bench.tap(VOLUME.0, VOLUME.1);
-    assert_eq!(*set.borrow(), [(SoundLevel::General, 60)]);
+    assert_eq!(*set.borrow(), [(SoundLevel::General, 70)]);
     assert_eq!(tried.get(), 1, "le nouveau volume s'entend aussitôt");
 }
 
-/// Milieu du curseur du volume, à l'accueil en 800 × 480.
-const VOLUME: (f32, f32) = (520.0, 260.0);
-/// Hauteur du champ du code, à 800 × 480.
-const FIELD: f32 = 258.0;
+/// 70 % du curseur du volume, dans Réglages > Son en 800 × 480.
+const VOLUME: (f32, f32) = (630.0, 243.0);
+/// Champ du nom de l'appareil et son bouton, dans Réglages > Réseau en 800 × 480.
+const NAME: (f32, f32) = (300.0, 182.0);
+const KEEP: (f32, f32) = (705.0, 182.0);
 
 /// Centre d'une touche, à 800 × 480.
 fn place(key: char) -> (f32, f32) {

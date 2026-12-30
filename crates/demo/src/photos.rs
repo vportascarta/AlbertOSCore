@@ -212,8 +212,6 @@ fn welcome(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
     state.set_page(Page::Welcome);
     for (name, step) in [
         ("langue", WelcomeStep::Language),
-        ("code", WelcomeStep::Code),
-        ("son", WelcomeStep::Sound),
         ("fin", WelcomeStep::Finish),
     ] {
         state.set_welcome_step(step);

@@ -1,284 +1,221 @@
-import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitIcon, KitScrollArea, KitSpinner, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, IconGlyph, KitButton, KitIcon, KitScrollArea, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
-import { Dropdown } from "dropdown.slint";
-import { EntryField } from "entry.slint";
-import { Logic, SoundStep, State, WelcomeStep, WifiStep } from "state.slint";
+import { Logic, Section, State, WelcomeStep } from "state.slint";
 import { Face } from "voice.slint";
 import { SizePicker } from "display.slint";
-import { SoundPicker } from "sound.slint";
-import { WifiPicker } from "wifi.slint";
+import { MicrophonePicker, SpeakerPicker } from "sound.slint";
+import { FormPage, Full, Group, Pick } from "rows.slint";
+import { NetworkPage, SimpleVoice } from "settings.slint";
 
-component Title inherits Text {
-    color: KitThemeContext.current.text-primary;
-    font-size: 27px;
-    font-weight: 600;
-    wrap: word-wrap;
+// Une étape, et la page des réglages qu'elle reprend.
+struct Stage { step: WelcomeStep, section: Section, name: string, title: string, about: string, glyph: IconGlyph }
+
+global Tour {
+    // L'ordinateur a déjà son réseau.
+    out property <[Stage]> stages: State.os ? [root.language, root.network, root.person, root.home, root.model, root.voice, root.apps]
+        : [root.language, root.person, root.home, root.model, root.voice, root.apps];
+    property <Stage> language: { step: WelcomeStep.language, section: Section.language, name: @tr("Langue"), title: @tr("Bonjour, je suis Albert."), about: @tr("Choisis ta langue. Tout se change plus tard, dans Réglages."), glyph: LucideIcons.globe() };
+    property <Stage> network: { step: WelcomeStep.network, section: Section.network, name: @tr("Réseau"), title: @tr("Relie-moi au réseau"), about: @tr("Par le Wi-Fi, ou avec un câble branché à ton routeur."), glyph: LucideIcons.wifi() };
+    property <Stage> person: { step: WelcomeStep.person, section: Section.profiles, name: @tr("Toi"), title: @tr("Qui es-tu ?"), about: @tr("Ton profil garde tes rappels, tes rendez-vous et tes conversations pour toi."), glyph: LucideIcons.user-round() };
+    property <Stage> home: { step: WelcomeStep.home, section: Section.place, name: @tr("Maison"), title: @tr("Où est la maison ?"), about: @tr("Pour la météo et les trajets. L’adresse reste dans l’appareil."), glyph: LucideIcons.house() };
+    property <Stage> model: { step: WelcomeStep.model, section: Section.model, name: @tr("Intelligence"), title: @tr("Choisis mon intelligence"), about: @tr("C’est elle qui comprend tes demandes et y répond."), glyph: LucideIcons.brain() };
+    property <Stage> voice: { step: WelcomeStep.voice, section: Section.voice, name: @tr("Voix"), title: @tr("On se parle ?"), about: @tr("Choisis ma voix, puis vérifie qu’on s’entend."), glyph: LucideIcons.audio-lines() };
+    property <Stage> apps: { step: WelcomeStep.apps, section: Section.store, name: @tr("Applications"), title: @tr("Que veux-tu que je sache faire ?"), about: @tr("Chaque application m’apprend quelque chose. Tu peux en ajouter à tout moment."), glyph: LucideIcons.blocks() };
+
+    public pure function place(step: WelcomeStep) -> int {
+        // L'ordre de `stages`, moins le réseau sur un ordinateur.
+        step == WelcomeStep.language ? 0
+            : (step == WelcomeStep.network ? 1 : step == WelcomeStep.person ? 2 : step == WelcomeStep.home ? 3
+            : step == WelcomeStep.model ? 4 : step == WelcomeStep.voice ? 5 : step == WelcomeStep.apps ? 6 : 7) - (State.os ? 0 : 1)
+    }
+    public function open(index: int) {
+        if index >= root.stages.length {
+            State.welcome-step = WelcomeStep.finish;
+            Logic.prepare-address();
+            return;
+        }
+        State.welcome-step = root.stages[index].step;
+        State.section = root.stages[index].section;
+        Logic.opened(State.section);
+        if State.welcome-step == WelcomeStep.network && !State.connected { Logic.scan-wifi(); }
+    }
 }
 
-component Note inherits Text {
-    color: KitThemeContext.current.text-secondary;
-    font-size: 17px;
-    wrap: word-wrap;
-}
-
-// La langue d'abord : tout ce qui suit se lit dans celle-là.
-component LanguageStep inherits VerticalLayout {
-    alignment: center;
-    spacing: 12px;
-    Title { text: @tr("Bonjour, je suis Albert."); }
-    Note { text: @tr("Choisis ta langue. Tu pourras la changer dans Réglages."); }
-    KitScrollArea {
-        overlay-scrollbars: true;
-        // La hauteur du contenu, pour centrer l'écran ; moins si la place manque, et il défile.
-        preferred-height: content.preferred-height;
-        content := VerticalLayout {
-            alignment: start;
-            padding-right: 12px;
-            spacing: 14px;
-            // Chaque langue est écrite dans la sienne : on la trouve sans lire le reste.
-            Dropdown {
-                label: @tr("Langue");
-                options: State.languages;
-                current: State.language-index;
-                chosen(index) => { Logic.choose-language(index); }
+// Une étape dans la colonne de gauche : faite, en cours, ou à venir.
+component StageLine inherits Rectangle {
+    in property <Stage> stage;
+    in property <int> index;
+    in property <int> now;
+    private property <bool> current: root.index == root.now;
+    min-height: 44px;
+    border-radius: 10px;
+    background: root.current ? KitThemeContext.current.accent-subtle : transparent;
+    accessible-role: text;
+    accessible-label: root.stage.name;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            KitIcon {
+                control-size: ControlSize.comfortable;
+                glyph: root.index < root.now ? LucideIcons.check() : root.stage.glyph;
+                ink: root.index <= root.now ? KitThemeContext.current.accent-ink : KitThemeContext.current.text-secondary;
             }
-            if State.scale-largest > 100: SizePicker { }
         }
-    }
-    HorizontalLayout {
-        alignment: end;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
-            text: @tr("Continuer");
-            // L'ordinateur a déjà son nom.
-            activated => { State.welcome-step = State.os ? WelcomeStep.name : WelcomeStep.code; }
+        Text {
+            text: root.stage.name;
+            color: root.index <= root.now ? KitThemeContext.current.text-primary : KitThemeContext.current.text-secondary;
+            font-size: 16px;
+            font-weight: root.current ? 600 : 400;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
         }
     }
 }
 
-// Deux appareils du même nom ne peuvent pas répondre à la même adresse.
-component NameStep inherits VerticalLayout {
-    alignment: center;
-    spacing: 12px;
-    Title { text: @tr("Comment appeler cet appareil ?"); }
-    Note { text: @tr("Si tu en as plusieurs, donne à chacun son nom, comme « Cuisine ». Tu pourras le changer dans Réglages."); }
+component StagePage inherits VerticalLayout {
+    in property <int> index;
+    private property <Stage> stage: Tour.stages[root.index];
+    spacing: 0px;
     HorizontalLayout {
-        spacing: 8px;
-        name := EntryField {
+        padding: Look.margin;
+        padding-bottom: 14px;
+        spacing: 16px;
+        // Sur un petit écran, le visage n'accueille qu'au début.
+        if Look.compact && root.stage.step == WelcomeStep.language: Face { width: 72px; height: 72px; }
+        VerticalLayout {
             horizontal-stretch: 1;
-            name: @tr("Nom de l’appareil");
-            placeholder: "AlbertOS";
-            submitted => { next.activated(); }
-        }
-        next := KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
-            text: @tr("Continuer");
-            activated => { Logic.name-device(name.text); State.welcome-step = WelcomeStep.code; }
-        }
-    }
-    Note { text: @tr("Son adresse sur le réseau : {}", Logic.host-of(name.text)); }
-    HorizontalLayout {
-        alignment: start;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
-            leading-icon: LucideIcons.chevron-left();
-            text: @tr("Retour");
-            activated => { State.welcome-step = WelcomeStep.language; }
+            alignment: center;
+            spacing: 2px;
+            if Look.compact: Text {
+                text: @tr("Étape {} sur {}", root.index + 1, Tour.stages.length);
+                color: KitThemeContext.current.accent-ink;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            Text { text: root.stage.title; color: KitThemeContext.current.text-primary; font-size: Look.compact ? 24px : 28px; font-weight: 600; wrap: word-wrap; }
+            Text { text: root.stage.about; color: KitThemeContext.current.text-secondary; font-size: 16px; wrap: word-wrap; }
         }
     }
-    init => { name.text = State.device-name; }
-}
-
-component CodeStep inherits VerticalLayout {
-    alignment: center;
-    spacing: 12px;
-    Title { text: @tr("Choisis un code d’administration"); }
-    Note {
-        text: @tr("Au moins 6 lettres ou chiffres. Il protège la page d’administration, d’où l’on règle tout le reste.");
-    }
-    HorizontalLayout {
-        spacing: 8px;
-        code := EntryField {
-            horizontal-stretch: 1;
-            name: @tr("Code d’administration");
-            placeholder: @tr("Par exemple LUNE42");
-            submitted => { next.activated(); }
-        }
-        next := KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
-            disabled: code.text.character-count < 6;
-            text: @tr("Continuer");
-            activated => {
-                if code.text.character-count >= 6 && Logic.set-code(code.text) {
-                    // Déjà branché par un câble, ou réseau géré par l'ordinateur : rien à choisir.
-                    if State.connected || !State.os {
-                        State.welcome-step = WelcomeStep.sound;
-                    } else {
-                        State.welcome-step = WelcomeStep.wifi;
-                        Logic.scan-wifi();
+    KitScrollArea {
+        vertical-stretch: 1;
+        overlay-scrollbars: true;
+        VerticalLayout {
+            alignment: start;
+            padding-left: Look.margin;
+            padding-right: Look.margin + Look.bar;
+            padding-bottom: Look.margin;
+            spacing: 28px;
+            if root.stage.step == WelcomeStep.language: Group {
+                for name[index] in State.languages: Pick {
+                    label: name;
+                    current: State.language-index == index;
+                    chosen => { Logic.choose-language(index); }
+                }
+            }
+            if root.stage.step == WelcomeStep.language && State.scale-largest > 100: Group {
+                title: @tr("Taille");
+                Full { SizePicker { } }
+            }
+            if root.stage.step == WelcomeStep.network && State.connected: Group {
+                Full {
+                    HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout { alignment: center; KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.circle-check(); ink: KitThemeContext.current.accent-ink; } }
+                        Text { text: State.wired ? @tr("L’appareil est relié par câble.") : @tr("L’appareil est relié au réseau."); color: KitThemeContext.current.text-primary; font-size: 17px; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
                     }
                 }
             }
-        }
-    }
-    HorizontalLayout {
-        alignment: start;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
-            leading-icon: LucideIcons.chevron-left();
-            text: @tr("Retour");
-            activated => { State.welcome-step = State.os ? WelcomeStep.name : WelcomeStep.language; }
-        }
-    }
-    if State.code-error != "": Text {
-        text: State.code-error;
-        color: KitThemeContext.current.danger;
-        font-size: 15px;
-        wrap: word-wrap;
-    }
-}
-
-component WifiStepPage inherits VerticalLayout {
-    // Sans Wi-Fi, seul un câble peut relier l'appareil.
-    private property <bool> wired-only: State.wifi-step == WifiStep.unavailable;
-    private property <bool> connected: State.connected;
-    alignment: center;
-    spacing: 12px;
-    // Câble branché ou Wi-Fi rejoint : la suite vient d'elle-même.
-    changed connected => {
-        if self.connected { State.welcome-step = WelcomeStep.sound; }
-    }
-    if root.wired-only: VerticalLayout {
-        alignment: center;
-        spacing: 12px;
-        accessible-role: groupbox;
-        accessible-label: @tr("Aucun réseau");
-        HorizontalLayout {
-            spacing: 12px;
-            VerticalLayout {
-                alignment: center;
-                KitIcon { control-size: ControlSize.comfortable; glyph: LucideIcons.triangle-alert(); ink: KitThemeContext.current.danger; }
+            if root.stage.step == WelcomeStep.network && !State.wired: NetworkPage { brief: true; }
+            if root.stage.step == WelcomeStep.voice: SimpleVoice { }
+            if root.stage.step == WelcomeStep.voice: Group {
+                title: @tr("Haut-parleur");
+                Full { SpeakerPicker { } }
             }
-            Title { text: @tr("Aucun réseau"); horizontal-stretch: 1; }
-        }
-        Note { text: @tr("Cet appareil n’a pas de Wi-Fi, et aucun câble réseau n’est branché ou ne répond. Branche un câble Ethernet relié à ton routeur : la suite s’affichera toute seule."); }
-        HorizontalLayout {
-            alignment: start;
-            spacing: 12px;
-            KitSpinner { }
-            Text { text: @tr("En attente du réseau"); color: KitThemeContext.current.text-secondary; font-size: 15px; vertical-alignment: center; }
+            if root.stage.step == WelcomeStep.voice: Group {
+                title: @tr("Micro");
+                Full { MicrophonePicker { } }
+            }
+            if root.stage.step != WelcomeStep.language && root.stage.step != WelcomeStep.network && root.stage.step != WelcomeStep.voice: FormPage { }
         }
     }
-    if !root.wired-only: Title { text: @tr("Choisis ton réseau"); }
-    if !root.wired-only: Note { text: @tr("Ou branche un câble Ethernet : la suite s’affichera toute seule."); }
-    if !root.wired-only: KitScrollArea {
-        overlay-scrollbars: true;
-        // La hauteur du contenu, pour centrer l'écran ; moins si la place manque, et il défile.
-        preferred-height: content.preferred-height;
-        content := VerticalLayout {
-            alignment: start;
-            padding-right: 12px;
-            WifiPicker { }
-        }
-    }
+    Rectangle { height: 1px; background: KitThemeContext.current.border-subtle; }
     HorizontalLayout {
-        spacing: 8px;
-        KitButton {
+        padding: 12px;
+        padding-left: Look.margin;
+        padding-right: Look.margin;
+        spacing: 12px;
+        if root.index > 0 || State.form-inside != "": KitButton {
             control-size: ControlSize.comfortable;
             intent: ButtonIntent.secondary;
             leading-icon: LucideIcons.chevron-left();
             text: @tr("Retour");
-            activated => { State.welcome-step = WelcomeStep.code; }
+            activated => { if State.form-inside != "" { Logic.leave-form(); } else { Tour.open(root.index - 1); } }
         }
         Rectangle { horizontal-stretch: 1; }
         KitButton {
             control-size: ControlSize.comfortable;
-            intent: ButtonIntent.secondary;
-            text: @tr("Continuer sans réseau");
-            activated => { State.welcome-step = WelcomeStep.sound; }
-        }
-    }
-}
-
-component SoundStepPage inherits VerticalLayout {
-    alignment: center;
-    spacing: 12px;
-    Title { text: @tr("Tu m’entends ?"); }
-    KitScrollArea {
-        overlay-scrollbars: true;
-        // La hauteur du contenu, pour centrer l'écran ; moins si la place manque, et il défile.
-        preferred-height: content.preferred-height;
-        content := VerticalLayout {
-            alignment: start;
-            padding-right: 12px;
-            spacing: 12px;
-            // Pendant un essai, son résultat prend la place de la consigne.
-            if State.sound-step == SoundStep.idle: Note { text: @tr("Choisis le haut-parleur et le micro, puis essaie-les. Sans eux, tu peux toujours m’écrire."); }
-            SoundPicker { }
-        }
-    }
-    HorizontalLayout {
-        alignment: end;
-        KitButton {
-            control-size: ControlSize.comfortable;
-            intent: ButtonIntent.primary;
-            text: @tr("Continuer");
-            activated => { Logic.prepare-address(); State.welcome-step = WelcomeStep.finish; }
+            intent: State.welcome-done || root.index == 0 ? ButtonIntent.primary : ButtonIntent.secondary;
+            text: State.welcome-done || root.index == 0 ? @tr("Continuer") : @tr("Plus tard");
+            activated => { Tour.open(root.index + 1); }
         }
     }
 }
 
 component FinishStep inherits HorizontalLayout {
+    padding: Look.margin;
     spacing: 28px;
     VerticalLayout {
         alignment: center;
-        spacing: 10px;
-        Rectangle {
-            width: Look.compact ? 200px : 280px;
-            height: self.width;
-            border-radius: 14px;
-            background: #ffffff;
-            Image {
-                source: State.admin-qr;
-                width: 100%;
-                height: 100%;
-                image-rendering: pixelated;
-                accessible-role: image;
-                accessible-label: @tr("Code QR vers {}", State.admin-address);
-            }
-        }
+        Face { width: Look.compact ? 180px : 300px; height: self.width; }
     }
     VerticalLayout {
         alignment: center;
-        spacing: 12px;
+        spacing: 14px;
         horizontal-stretch: 1;
-        Title { text: @tr("Il reste à me régler"); }
-        if State.os && !State.connected: Text {
-            text: @tr("L’appareil n’est relié à aucun réseau : la page ne s’ouvrira qu’une fois un câble branché, ou le Wi-Fi réglé dans Réglages.");
-            color: KitThemeContext.current.danger;
-            font-size: 15px;
-            wrap: word-wrap;
-        }
-        Note {
-            text: State.os
-                ? @tr("Scanne ce code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules.")
-                : @tr("Ouvre cette adresse sur cet ordinateur, ou scanne le code avec un téléphone du même réseau, puis choisis le modèle de langage, la voix et tes modules.");
-        }
-        Text { text: State.admin-address; color: KitThemeContext.current.accent-ink; font-size: 19px; font-weight: 600; wrap: char-wrap; }
-        Text {
-            text: @tr("Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer ».");
-            color: KitThemeContext.current.text-secondary;
-            font-size: 15px;
-            wrap: word-wrap;
+        Text { text: State.welcome-done ? @tr("Tout est prêt") : @tr("On peut commencer"); color: KitThemeContext.current.text-primary; font-size: 28px; font-weight: 600; wrap: word-wrap; }
+        if !State.welcome-done: Text { text: @tr("Ce que tu as laissé pour plus tard t’attend dans Réglages, à l’accueil."); color: KitThemeContext.current.text-secondary; font-size: 17px; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 18px;
+            alignment: start;
+            Rectangle {
+                width: Look.compact ? 132px : 180px;
+                height: self.width;
+                border-radius: 12px;
+                background: #ffffff;
+                Image {
+                    source: State.admin-qr;
+                    width: 100%;
+                    height: 100%;
+                    image-rendering: pixelated;
+                    accessible-role: image;
+                    accessible-label: @tr("Code QR vers {}", State.admin-address);
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                max-width: Look.compact ? 290px : 480px;
+                Text { text: @tr("Pour me régler depuis un téléphone ou un ordinateur"); color: KitThemeContext.current.text-primary; font-size: 16px; font-weight: 600; wrap: word-wrap; }
+                Text { text: State.admin-address; color: KitThemeContext.current.accent-ink; font-size: 16px; font-weight: 600; wrap: char-wrap; }
+                Text { text: @tr("Le navigateur avertira que le certificat n’est pas reconnu : c’est normal, l’appareil l’a fait lui-même. Choisis « Avancé », puis « Continuer »."); color: KitThemeContext.current.text-secondary; font-size: 14px; wrap: word-wrap; }
+            }
         }
         HorizontalLayout {
             alignment: start;
+            spacing: 12px;
+            KitButton {
+                control-size: ControlSize.comfortable;
+                intent: ButtonIntent.secondary;
+                leading-icon: LucideIcons.chevron-left();
+                text: @tr("Retour");
+                activated => { Tour.open(Tour.stages.length - 1); }
+            }
             KitButton {
                 control-size: ControlSize.comfortable;
                 intent: ButtonIntent.primary;
@@ -289,21 +226,33 @@ component FinishStep inherits HorizontalLayout {
     }
 }
 
-// Premier démarrage : la langue, un code, un réseau, le son, puis l'adresse de l'administration.
-export component WelcomePage inherits HorizontalLayout {
-    padding: 24px;
-    spacing: 28px;
-    if State.welcome-step != WelcomeStep.finish: VerticalLayout {
-        alignment: center;
-        Face {
-            width: Look.compact ? 200px : 320px;
-            height: self.width;
+// Premier démarrage : une étape à la fois, avec les pages mêmes des réglages.
+export component WelcomePage inherits Rectangle {
+    private property <int> now: Tour.place(State.welcome-step);
+    if State.welcome-step == WelcomeStep.finish: FinishStep { }
+    if State.welcome-step != WelcomeStep.finish: HorizontalLayout {
+        if !Look.compact: VerticalLayout {
+            min-width: 330px;
+            max-width: 330px;
+            padding: Look.margin;
+            padding-right: 0px;
+            spacing: 4px;
+            HorizontalLayout {
+                alignment: center;
+                padding-bottom: 20px;
+                Face { width: 200px; height: 200px; }
+            }
+            for stage[index] in Tour.stages: StageLine { stage: stage; index: index; now: root.now; }
+            Rectangle { vertical-stretch: 1; }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            // Chaque étape s'ouvre en haut.
+            for index in [root.now]: StagePage {
+                index: index;
+                width: min(parent.width, 1000px);
+                height: parent.height;
+            }
         }
     }
-    if State.welcome-step == WelcomeStep.language: LanguageStep { horizontal-stretch: 1; }
-    if State.welcome-step == WelcomeStep.name: NameStep { horizontal-stretch: 1; }
-    if State.welcome-step == WelcomeStep.code: CodeStep { horizontal-stretch: 1; }
-    if State.welcome-step == WelcomeStep.wifi: WifiStepPage { horizontal-stretch: 1; }
-    if State.welcome-step == WelcomeStep.sound: SoundStepPage { horizontal-stretch: 1; }
-    if State.welcome-step == WelcomeStep.finish: FinishStep { }
 }

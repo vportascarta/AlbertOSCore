@@ -323,7 +323,7 @@ pub(super) fn form(
     let hint = if edit.checked {
         tr!("Enregistre si c’est bien ça, sinon corrige.")
     } else {
-        tr!("Le module contrôle ce que tu as saisi.")
+        tr!("L’application contrôle ce que tu as saisi.")
     };
     rows.push(
         Row::button("", button, |_| {})

@@ -25,13 +25,7 @@ use crate::view::glyph;
 
 /// Nom d'un module, même si l'appareil ne sait pas le lire.
 fn name(status: &Status, shelf: &Shelf) -> String {
-    let own = status.manifest.as_ref().map(|found| {
-        if owner_of(&status.id).is_empty() {
-            found.name.clone()
-        } else {
-            tr!("{name}, le tien", name = found.name)
-        }
-    });
+    let own = status.manifest.as_ref().map(|found| found.name.clone());
     own.or_else(|| {
         let known = shelf
             .offers
@@ -66,65 +60,87 @@ fn condition(status: &Status, config: &Config) -> (&'static str, Tone) {
         Condition::Loading => (tr!("Lecture en cours"), Tone::Neutral),
         Condition::Running => (tr!("En marche"), Tone::Good),
         Condition::Failed => (tr!("En panne"), Tone::Danger),
-        Condition::PerPerson => (tr!("Un pour chacun"), Tone::Good),
+        Condition::PerPerson => (tr!("Une pour chacun"), Tone::Neutral),
         Condition::Waiting => match config.modules.get(&status.id) {
             Some(own)
                 if !own.enabled
                     && (!own.approved.is_empty() || !owner_of(&status.id).is_empty()) =>
             {
-                (tr!("Désactivé"), Tone::Neutral)
+                (tr!("Éteinte"), Tone::Neutral)
             }
             _ => (tr!("À autoriser"), Tone::Warning),
         },
     }
 }
 
+/// Application telle que la personne la voit : une seule, même si elle a son propre exemplaire.
+struct Entry {
+    base: Status,
+    /// L'exemplaire de la personne, s'il y en a un.
+    mine: Option<Status>,
+}
+
+impl Entry {
+    /// Exemplaire dont l'état et les réglages comptent pour la personne.
+    fn shown(&self) -> &Status {
+        self.mine.as_ref().unwrap_or(&self.base)
+    }
+
+    fn state(&self, config: &Config) -> (&'static str, Tone) {
+        // Tant qu'elle attend un accord, celle de la personne ne peut pas marcher.
+        if self.base.state == Condition::PerPerson {
+            condition(self.shown(), config)
+        } else {
+            condition(&self.base, config)
+        }
+    }
+}
+
+/// Applications de la page.
+fn entries(control: &Control) -> Vec<Entry> {
+    let (all, who) = (control.installed(), control.who());
+    let bases = all.iter().filter(|status| owner_of(&status.id).is_empty());
+    let found = bases.map(|base| {
+        let copy = copy_for(&base.id, who.id());
+        let mine = all
+            .iter()
+            .find(|one| !who.id().is_empty() && one.id == copy);
+        Entry {
+            base: base.clone(),
+            mine: mine.cloned(),
+        }
+    });
+    found.collect()
+}
+
 /// Ouvre le module de ce rang.
 pub(super) fn pick(context: &Context, index: usize) {
-    if let Some(status) = listed_here(&context.control).into_iter().nth(index) {
-        enter(context, vec![status.id]);
+    if let Some(entry) = entries(&context.control).into_iter().nth(index) {
+        enter(context, vec![entry.base.id]);
     }
 }
 
-/// Modules de la page : pour un membre, le sien plutôt que celui dont il vient.
-fn listed_here(control: &Control) -> Vec<Status> {
-    let (mut all, who) = (control.installed(), control.who());
-    if !who.is_admin() {
-        let mine: Vec<String> = all
-            .iter()
-            .filter(|status| !owner_of(&status.id).is_empty())
-            .map(|status| base_of(&status.id).to_owned())
-            .collect();
-        all.retain(|status| !mine.contains(&status.id));
-    }
-    all
-}
-
-/// Page Modules : la liste, et le module ouvert. Sans choix, le premier.
+/// Page des applications : la liste, et celle qui est ouverte. Sans choix, la première.
 pub(super) fn modules(
     window: &MainWindow,
     control: &Control,
     config: &Config,
 ) -> (Vec<Group>, String) {
-    let (all, shelf, path) = (listed_here(control), shelf::look(), inside());
+    let (all, shelf, path) = (entries(control), shelf::look(), inside());
     let opened = path.first();
-    let index = opened.and_then(|id| all.iter().position(|status| status.id == *id));
-    let picks = all.iter().map(|status| {
-        let (state, color) = condition(status, config);
-        let next = shelf::next(status, &shelf.offers);
-        let version = status.manifest.as_ref().map(|found| &found.version);
+    let index = opened.and_then(|id| all.iter().position(|one| one.base.id == base_of(id)));
+    let picks = all.iter().map(|entry| {
+        let (state, color) = entry.state(config);
+        let next = shelf::next(&entry.base, &shelf.offers);
         ModulePick {
-            id: status.id.as_str().into(),
-            name: name(status, &shelf).into(),
-            glyph: glyph(&icon(status)),
-            about: match (next, version) {
-                (Some(next), _) => tr!("Version {version} disponible", version = next.version),
-                (None, Some(version)) if !version.is_empty() => {
-                    tr!("Version {version}", version)
-                }
-                _ => String::new(),
-            }
-            .into(),
+            id: entry.base.id.as_str().into(),
+            name: name(&entry.base, &shelf).into(),
+            glyph: glyph(&icon(&entry.base)),
+            about: next
+                .map_or_else(String::new, |next| {
+                    tr!("Version {version} disponible", version = next.version)
+                })
+                .into(),
             status: state.into(),
             tone: tone(color),
         }
@@ -134,18 +150,26 @@ pub(super) fn modules(
     if picks != slint::Model::iter(&state.get_modules()).collect::<Vec<_>>() {
         state.set_modules(ModelRc::from(Rc::new(VecModel::from(picks))));
     }
-    let Some(status) = all.get(index.unwrap_or(0)) else {
+    let Some(entry) = all.get(index.unwrap_or(0)) else {
         state.set_module_current(-1);
         return (Vec::new(), String::new());
     };
     state.set_module_current(i32::try_from(index.unwrap_or(0)).unwrap_or(-1));
-    let title = index.map_or_else(String::new, |_| name(status, &shelf));
-    if let [_, list, item @ ..] = path.as_slice()
-        && let Some(found) = lists::form(control, status, list, item.first())
-    {
+    let title = index.map_or_else(String::new, |_| name(&entry.base, &shelf));
+    if let Some(found) = list_form(control, entry, &path) {
         return (found, title);
     }
-    (detail(control, status, &shelf, config), title)
+    (detail(control, entry, &shelf, config), title)
+}
+
+/// Élément de liste ouvert dans la page, s'il y en a un.
+fn list_form(control: &Control, entry: &Entry, path: &[String]) -> Option<Vec<Group>> {
+    let [id, list, item @ ..] = path else {
+        return None;
+    };
+    let mut both = [Some(&entry.base), entry.mine.as_ref()].into_iter();
+    let status = both.find_map(|one| one.filter(|status| status.id == *id))?;
+    lists::form(control, status, list, item.first())
 }
 
 /// Réglages d'un module dans `config`.
@@ -153,206 +177,222 @@ pub(super) fn own<'a>(config: &'a mut Config, id: &str) -> &'a mut Module {
     config.modules.entry(id.to_owned()).or_default()
 }
 
-/// Page d'un module.
-#[expect(
-    clippy::too_many_lines,
-    reason = "les groupes de la page, l'un après l'autre"
-)]
-fn detail(control: &Control, status: &Status, shelf: &Shelf, config: &Config) -> Vec<Group> {
+/// Page d'une application : d'abord ce qui sert, puis « Avancé ».
+fn detail(control: &Control, entry: &Entry, shelf: &Shelf, config: &Config) -> Vec<Group> {
+    if !control.who().is_admin() {
+        return own_page(control, entry, shelf, config);
+    }
+    let status = &entry.base;
     let id = status.id.clone();
-    let (who, personal) = (control.who(), !owner_of(&id).is_empty());
-    if personal || !who.is_admin() {
-        return own_page(control, status, shelf, config);
-    }
     let settings = config.modules.get(&id).cloned().unwrap_or_default();
-    let title = name(status, shelf);
-    let mut offers = shelf.offers.iter();
-    let offer = offers.find(|offer| offer.id == status.identity);
-    let about = status
-        .manifest
-        .as_ref()
-        .map(|found| found.description.clone());
-    let (state, color) = condition(status, config);
-    let version = status.manifest.as_ref().map_or("", |found| &found.version);
-    let version = if version.is_empty() {
-        tr!("Version inconnue").to_owned()
-    } else {
-        tr!("Version {version}", version)
-    };
-    let mut head = vec![Row::state(version, state, color).hint(status.identity.as_str())];
-    if let Some(next) = shelf::next(status, &shelf.offers) {
-        let store = next.id.clone();
-        let busy = shelf.busy.contains(&next.id);
-        let signed = if next.signed {
-            tr!("Signée par AlbertOS.")
-        } else {
-            tr!("Non signée : installe-la seulement si tu connais son auteur.")
-        };
-        let notes = shelf::lines(&next.notes);
-        head.push(
-            Row::button(
-                tr!("Version {version} disponible", version = next.version),
-                if busy {
-                    tr!("Téléchargement…")
-                } else {
-                    tr!("Mettre à jour")
-                },
-                move |context| {
-                    shelf::fetch(&context.control, store.clone());
-                    context.redraw();
-                },
-            )
-            .hint(format!("{signed}\n{notes}").trim_end())
-            .main()
-            .busy(busy)
-            .guarded(&status.identity),
-        );
-    }
     let readable = status
         .contract
         .as_ref()
         .is_none_or(|contract| contract.support == Support::Supported);
-    if let Some(contract) = &status.contract {
-        let tone = if readable {
-            Tone::Neutral
-        } else {
-            Tone::Danger
-        };
-        head.push(Row::note(shelf::described(contract), tone));
+    let (head, removal) = (
+        head(entry, shelf, config, readable),
+        removal(status, &name(status, shelf)),
+    );
+    let Some(manifest) = status.manifest.as_ref().filter(|_| readable) else {
+        return vec![head, removal, technical(status)];
+    };
+    if !allowed(status, config) {
+        return vec![
+            agreement(status, manifest, &settings),
+            head,
+            removal,
+            technical(status),
+        ];
+    }
+    let mut groups = vec![head];
+    let shown = entry.shown();
+    let own = config.modules.get(&shown.id).cloned().unwrap_or_default();
+    // Une application propre à chacun n'a rien à régler pour la maison.
+    let useful = manifest.serves_house() || entry.mine.is_some();
+    if useful {
+        groups.extend(chosen(control, shown, &own));
+    }
+    groups.extend(sharing(control, status, &settings));
+    if useful {
+        groups.extend(permissions::of_module(shown, &own, config));
+    }
+    groups.extend(lent(control, &shown.id));
+    groups.push(removal);
+    if useful {
+        groups.extend(tools(shown, &own));
+    }
+    groups.push(hosts(&id, manifest, &settings).advanced());
+    groups.extend(duration(&id, manifest, &settings).map(Group::advanced));
+    if manifest.keeps() && useful {
+        groups.push(storage(&shown.id, shown.used, &own).advanced());
+    }
+    groups.push(technical(status));
+    groups
+}
+
+/// Haut de la page : son état, ce qui ne va pas, et de quoi l'éteindre.
+fn head(entry: &Entry, shelf: &Shelf, config: &Config, readable: bool) -> Group {
+    let status = &entry.base;
+    let (state, color) = entry.state(config);
+    let mut rows = vec![Row::state(tr!("État"), state, color)];
+    if !readable && let Some(contract) = &status.contract {
+        rows.push(Row::note(shelf::described(contract), Tone::Danger));
     }
     // Le contrat dit déjà pourquoi un module non pris en charge ne marche pas.
-    if readable && let Some(error) = &status.error {
-        head.push(Row::note(error.as_str(), Tone::Danger));
+    if readable {
+        rows.extend(trouble(entry.shown()));
     }
+    rows.extend(renewal(status, shelf));
     let on = allowed(status, config);
-    if on {
-        let module = id.clone();
-        head.push(
-            Row::toggle(tr!("Autoriser ce module"), true, move |config, on| {
-                own(config, &module).enabled = on;
-            })
-            .hint(tr!(
-                "Il peut joindre les adresses permises et offrir ses outils à l’assistant."
-            )),
-        );
+    if on && let Some(manifest) = &status.manifest {
+        if manifest.serves_house() {
+            let module = status.id.clone();
+            rows.push(
+                Row::toggle(
+                    tr!("Se servir de cette application"),
+                    true,
+                    move |config, on| {
+                        own(config, &module).enabled = on;
+                    },
+                )
+                .hint(tr!(
+                    "Éteinte, elle ne fait plus rien, et garde ses réglages."
+                )),
+            );
+        }
+        if !manifest.channels.is_empty() {
+            rows.push(
+                Row::open(tr!("Régler ses notifications"), |context| {
+                    show(context, Section::Notices);
+                })
+                .hint(tr!("Affichées, silencieuses, analysées ou ignorées.")),
+            );
+        }
     }
-    let source = id.clone();
-    head.push(
-        Row::open(tr!("Ses échanges"), move |context| {
-            device::follow(&source);
-            if let Some(window) = context.window() {
-                window.global::<State>().set_section(Section::Journal);
-                window.global::<Logic>().invoke_opened(Section::Journal);
-            }
-        })
-        .hint(tr!("Ce qu’il envoie et reçoit.")),
+    let about = status.manifest.as_ref();
+    let about = about.map_or("", |found| found.description.as_str());
+    Group::new(name(status, shelf), rows).about(about)
+}
+
+/// La panne, et le bouton qui relance.
+fn trouble(status: &Status) -> Vec<Row> {
+    let Some(error) = &status.error else {
+        return Vec::new();
+    };
+    let id = status.id.clone();
+    let again = Row::button(
+        tr!("Vérifie ses réglages, puis relance-la."),
+        tr!("Relancer"),
+        move |context| {
+            let result = context.control.restart(&id);
+            context.report(result);
+        },
     );
-    let module = id.clone();
-    head.push(
-        Row::button(tr!("Retirer ce module"), tr!("Retirer"), move |context| {
+    vec![Row::note(error.as_str(), Tone::Danger), again.main()]
+}
+
+/// La version plus récente du magasin, et le bouton qui la télécharge.
+fn renewal(status: &Status, shelf: &Shelf) -> Option<Row> {
+    let next = shelf::next(status, &shelf.offers)?;
+    let store = next.id.clone();
+    let busy = shelf.busy.contains(&next.id);
+    let signed = if next.signed {
+        tr!("Signée par AlbertOS.")
+    } else {
+        tr!("Non signée : installe-la seulement si tu connais son auteur.")
+    };
+    let notes = shelf::lines(&next.notes);
+    let button = if busy {
+        tr!("Téléchargement…")
+    } else {
+        tr!("Mettre à jour")
+    };
+    let row = Row::button(
+        tr!("Version {version} disponible", version = next.version),
+        button,
+        move |context| {
+            shelf::fetch(&context.control, store.clone(), false);
+            context.redraw();
+        },
+    );
+    let row = row.hint(format!("{signed}\n{notes}").trim_end()).main();
+    Some(row.busy(busy).guarded(&status.identity))
+}
+
+/// Ce que demande une application, et le bouton qui l'accepte.
+fn agreement(status: &Status, manifest: &albertos_host::Manifest, settings: &Module) -> Group {
+    let changed = !shelf::asked(status, Some(settings)).is_empty();
+    let (module, digest) = (status.id.clone(), status.digest.clone());
+    let button = if changed {
+        tr!("Accepter cette version")
+    } else {
+        tr!("Autoriser")
+    };
+    let rows = vec![
+        Row::note(shelf::asks(manifest, settings), Tone::Neutral),
+        Row::button("", button, move |context| {
+            let result = context.control.agree(&module, &digest);
+            context.report(result);
+        })
+        .main()
+        .guarded(&status.identity),
+    ];
+    let title = if changed {
+        tr!("Une nouvelle version attend ton accord")
+    } else {
+        tr!("Cette application demande")
+    };
+    Group::new(title, rows)
+}
+
+fn removal(status: &Status, title: &str) -> Group {
+    let module = status.id.clone();
+    let row = Row::button(
+        tr!("Retirer cette application"),
+        tr!("Retirer"),
+        move |context| {
             let result = context.control.uninstall(&module);
             if result.is_ok() {
                 enter(context, Vec::new());
             }
             context.report(result);
-        })
-        .hint(tr!(
-            "Partent avec lui : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un identifiant dont lui seul se sert aussi."
-        ))
-        .danger(tr!(
-            "Retirer {name} ? Impossible de revenir en arrière.",
-            name = title
-        ))
-        .guarded(&status.identity),
-    );
-    let head = Group::new(title, head).about(about.unwrap_or_default());
-    let Some(manifest) = status.manifest.as_ref().filter(|_| readable) else {
-        return vec![head];
-    };
-    if !on {
-        let changed = !shelf::asked(status, Some(&settings)).is_empty();
-        let (module, digest) = (id, status.digest.clone());
-        let hosts = manifest.hosts.clone();
-        let button = if changed {
-            tr!("Accepter cette version")
-        } else {
-            tr!("Autoriser ce module")
-        };
-        let rows = vec![
-            Row::note(shelf::asks(manifest, &settings), Tone::Neutral),
-            Row::button("", button, move |context| {
-                let status = context.control.installed();
-                // Seulement le fichier que la personne vient de lire.
-                if !status
-                    .iter()
-                    .any(|one| one.id == module && one.digest == digest)
-                {
-                    context.redraw();
-                    return;
-                }
-                let (module, digest, hosts) = (module.clone(), digest.clone(), hosts.clone());
-                save(
-                    context,
-                    Rc::new(move |config| {
-                        let own = own(config, &module);
-                        // Rallumer la même version garde les adresses que la personne a choisies.
-                        if own.approved != digest {
-                            shelf::permit(&mut own.hosts, &hosts);
-                        }
-                        own.enabled = true;
-                        digest.clone_into(&mut own.approved);
-                    }),
-                );
-            })
-            .main()
-            .guarded(&status.identity),
-        ];
-        let title = if changed {
-            tr!("Une nouvelle version attend ton accord")
-        } else {
-            tr!("Ce module demande")
-        };
-        let mut groups = vec![Group::new(title, rows), head];
-        groups.extend(
-            offer
-                .into_iter()
-                .flat_map(|offer| presented(control, offer)),
-        );
-        return groups;
-    }
-    let mut groups = vec![head];
-    groups.extend(sharing(control, status, &settings));
-    groups.extend(chosen(control, status, &settings));
-    if !manifest.channels.is_empty() {
-        groups.push(Group::new(
-            tr!("Notifications"),
-            vec![
-                Row::open(tr!("Régler ses notifications"), |context| {
-                    if let Some(window) = context.window() {
-                        window.global::<State>().set_section(Section::Notices);
-                        window.global::<Logic>().invoke_opened(Section::Notices);
-                    }
-                })
-                .hint(tr!("Affichées, silencieuses, analysées ou ignorées.")),
-            ],
-        ));
-    }
-    groups.extend(permissions::of_module(status, &settings));
-    groups.extend(lent(control, &id));
-    groups.push(hosts(&id, manifest, &settings));
-    groups.extend(duration(&id, manifest, &settings));
-    if manifest.keeps() {
-        groups.push(storage(&id, status.used, &settings));
-    }
-    groups.extend(
-        offer
-            .into_iter()
-            .flat_map(|offer| presented(control, offer)),
-    );
-    groups
+        },
+    )
+    .hint(tr!(
+        "Partent avec elle : ses réglages, ses données et ses fichiers, ses permissions, ses favoris et ses widgets. Un compte dont elle seule se sert aussi."
+    ))
+    .danger(tr!(
+        "Retirer {name} ? Impossible de revenir en arrière.",
+        name = title
+    ))
+    .guarded(&status.identity);
+    Group::new("", vec![row])
 }
 
-/// Réglages, listes et outils d'un exemplaire.
+/// Ce qui ne sert qu'à comprendre une panne.
+fn technical(status: &Status) -> Group {
+    let version = status.manifest.as_ref().map_or("", |found| &found.version);
+    let version = if version.is_empty() {
+        tr!("Version inconnue")
+    } else {
+        version
+    };
+    let mut rows = vec![Row::value(tr!("Version"), version).hint(status.identity.as_str())];
+    if let Some(contract) = &status.contract {
+        rows.push(Row::note(shelf::described(contract), Tone::Neutral));
+    }
+    let source = status.id.clone();
+    rows.push(
+        Row::open(tr!("Ses échanges"), move |context| {
+            device::follow(&source);
+            show(context, Section::Journal);
+        })
+        .hint(tr!("Ce qu’elle envoie et reçoit.")),
+    );
+    Group::new(tr!("Détails"), rows).advanced()
+}
+
+/// Réglages et listes d'un exemplaire.
 fn chosen(control: &Control, status: &Status, settings: &Module) -> Vec<Group> {
     let (id, mut groups) = (status.id.clone(), Vec::new());
     let Some(manifest) = &status.manifest else {
@@ -374,44 +414,46 @@ fn chosen(control: &Control, status: &Status, settings: &Module) -> Vec<Group> {
             groups.push(lists::items(control, &id, list));
         }
     }
-    if !manifest.tools.is_empty() {
+    groups
+}
+
+/// Quand l'assistant se sert de chaque outil, avec les réglages propres à un outil.
+fn tools(status: &Status, settings: &Module) -> Option<Group> {
+    let (id, manifest) = (&status.id, status.manifest.as_ref()?);
+    (!manifest.tools.is_empty()).then(|| {
         let rows = manifest.tools.iter().flat_map(|item| {
             let mode = settings.tools.get(&item.name).copied().unwrap_or(item.mode);
             let own = manifest
                 .settings
                 .iter()
                 .filter(|setting| mode != ToolMode::Off && setting.tool == item.name);
-            let mut rows = vec![tool(&id, item, mode)];
-            rows.extend(own.map(|item| setting(&id, item, settings, &manifest.settings)));
+            let mut rows = vec![tool(id, item, mode)];
+            rows.extend(own.map(|item| setting(id, item, settings, &manifest.settings)));
             rows
         });
-        groups.push(
-            Group::new(tr!("Outils"), rows.collect()).about(tr!("Quand l’assistant les utilise.")),
-        );
-    }
-    groups
+        Group::new(tr!("Outils"), rows.collect())
+            .about(tr!("Quand Albert s’en sert."))
+            .advanced()
+    })
 }
 
-/// Page de l'exemplaire d'une personne : ses réglages, pas ceux de la maison.
-fn own_page(control: &Control, status: &Status, shelf: &Shelf, config: &Config) -> Vec<Group> {
-    let (state, color) = condition(status, config);
+/// Page d'une application pour qui ne règle que la sienne.
+fn own_page(control: &Control, entry: &Entry, shelf: &Shelf, config: &Config) -> Vec<Group> {
+    let status = entry.shown();
+    let (state, color) = entry.state(config);
     let Some(manifest) = &status.manifest else {
         return Vec::new();
     };
-    let on = allowed(status, config) && !owner_of(&status.id).is_empty();
-    let mut head = vec![Row::state(
-        tr!("Version {version}", version = manifest.version),
-        state,
-        color,
-    )];
-    if let Some(error) = &status.error {
-        head.push(Row::note(error.as_str(), Tone::Danger));
-    }
+    let on = entry.mine.is_some() && allowed(status, config);
+    let mut head = vec![Row::state(tr!("État"), state, color)];
     if manifest.serves_each() {
-        head.push(take(status, on));
+        if on {
+            head.extend(trouble(status));
+        }
+        head.push(take(&entry.base, on));
     } else {
         head.push(Row::note(
-            tr!("Il sert à toute la maison : un administrateur le règle."),
+            tr!("Elle sert à toute la maison : un administrateur la règle."),
             Tone::Neutral,
         ));
     }
@@ -421,10 +463,11 @@ fn own_page(control: &Control, status: &Status, shelf: &Shelf, config: &Config) 
         let id = &status.id;
         let settings = config.modules.get(id).cloned().unwrap_or_default();
         groups.extend(chosen(control, status, &settings));
-        groups.extend(permissions::of_module(status, &settings));
+        groups.extend(permissions::of_module(status, &settings, config));
         groups.extend(lent(control, id));
+        groups.extend(tools(status, &settings));
         if manifest.keeps() {
-            groups.push(storage(id, status.used, &settings));
+            groups.push(storage(id, status.used, &settings).advanced());
         }
     }
     groups
@@ -437,14 +480,10 @@ fn take(status: &Status, on: bool) -> Row {
         .act(move |context, input| {
             let on = matches!(input, Input::Number(1));
             let result = context.control.take_module(&base, on);
-            if result.is_ok() && on {
-                let me = context.control.who();
-                enter(context, vec![copy_for(&base, me.id())]);
-            }
             context.report(result);
         })
         .hint(tr!(
-            "Tu as le tien, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
+            "Tu as la tienne, avec tes réglages, tes comptes et tes données. Personne d’autre ne les voit."
         ))
 }
 
@@ -453,10 +492,24 @@ fn sharing(control: &Control, status: &Status, settings: &Module) -> Option<Grou
     let manifest = status.manifest.as_ref()?;
     let people = control.household().list();
     if people.is_empty() {
-        return None;
+        // Propre à chacun, elle ne sert à personne tant qu'il n'y a pas de profil.
+        return (!manifest.serves_house()).then(|| {
+            let row = Row::button(
+                tr!("Chacun a la sienne : crée d’abord ton profil."),
+                tr!("Créer mon profil"),
+                |context| show(context, Section::Profiles),
+            );
+            Group::new(tr!("Qui s’en sert"), vec![row.main()])
+        });
     }
     let id = status.id.clone();
     let mut rows = Vec::new();
+    if manifest.serves_each() && !control.who().id().is_empty() {
+        let mine = copy_for(&id, control.who().id());
+        let taken = control.config();
+        let taken = taken.modules.get(&mine).is_some_and(|own| own.enabled);
+        rows.push(take(status, taken));
+    }
     if manifest.serves_house() {
         let open = settings.guest != Some(false);
         let module = id.clone();
@@ -475,8 +528,8 @@ fn sharing(control: &Control, status: &Status, settings: &Module) -> Option<Grou
         if settings.guest.is_none() {
             let module = id.clone();
             rows.push(Row::button(
-                tr!("Installé avant les profils, il est resté ouvert à tous."),
-                tr!("Le laisser ouvert"),
+                tr!("Installée avant les profils, elle est restée ouverte à tous."),
+                tr!("La laisser ouverte"),
                 move |context| {
                     let module = module.clone();
                     save(
@@ -503,7 +556,7 @@ fn sharing(control: &Control, status: &Status, settings: &Module) -> Option<Grou
                     },
                 );
                 if tool.private {
-                    row.hint(tr!("Le module le déconseille."))
+                    row.hint(tr!("L’application le déconseille."))
                 } else {
                     row
                 }
@@ -529,18 +582,10 @@ fn sharing(control: &Control, status: &Status, settings: &Module) -> Option<Grou
             *members = (!chosen.is_superset(&everyone)).then_some(chosen);
         }));
     }
-    if manifest.serves_each() && !control.who().id().is_empty() {
-        let mine = copy_for(&id, control.who().id());
-        let taken = control
-            .config()
-            .modules
-            .get(&mine)
-            .is_some_and(|own| own.enabled);
-        rows.push(take(status, taken));
-    }
     (!rows.is_empty()).then(|| {
-        Group::new(tr!("Qui s’en sert"), rows)
-            .about(tr!("Un administrateur peut toujours s’en servir."))
+        Group::new(tr!("Qui s’en sert"), rows).about(tr!(
+            "Chacun, ou seulement qui tu choisis. Un administrateur peut toujours s’en servir."
+        ))
     })
 }
 
@@ -619,7 +664,7 @@ fn setting(id: &str, item: &Setting, settings: &Module, all: &[Setting]) -> Row 
                 }
             })
             .hint(tr!(
-                "Le module pourra joindre cette adresse. En changer efface le jeton enregistré."
+                "L’application pourra joindre cette adresse. En changer efface le jeton enregistré."
             ))
             .example(item.default.as_str())
             .find(&item.find)
@@ -650,7 +695,7 @@ fn hosts(id: &str, manifest: &albertos_host::Manifest, settings: &Module) -> Gro
             let (module, host) = (id.to_owned(), access.host.clone());
             let on = allows(&settings.hosts, &host);
             let why = if access.why.is_empty() {
-                tr!("Le module ne dit pas à quoi sert cette adresse.").to_owned()
+                tr!("L’application ne dit pas à quoi sert cette adresse.").to_owned()
             } else {
                 access.why.clone()
             };
@@ -674,7 +719,7 @@ fn hosts(id: &str, manifest: &albertos_host::Manifest, settings: &Module) -> Gro
     let more = settings.hosts.iter().filter(|host| !known.contains(host));
     let more: Vec<&str> = more.map(String::as_str).collect();
     let about = if known.is_empty() {
-        tr!("Ce module ne demande aucune adresse fixe.")
+        tr!("Cette application ne demande aucune adresse fixe.")
     } else {
         tr!("Tout le reste est bloqué.")
     };
@@ -725,7 +770,10 @@ fn storage(id: &str, used: u64, settings: &Module) -> Group {
                 tr!("Effacer ses données"),
                 move |context| context.report(context.control.erase(&module)),
             )
-            .hint(tr!("{spent} Mo. Seul ce module lit ces données.", spent))
+            .hint(tr!(
+                "{spent} Mo. Seule cette application lit ces données.",
+                spent
+            ))
             .danger(tr!(
                 "Effacer ces données ? Impossible de revenir en arrière."
             )),
@@ -776,7 +824,7 @@ fn lent(control: &Control, id: &str) -> Option<Group> {
             row.status(tr!("À reconnecter"), Tone::Warning)
         }
     }));
-    (!rows.is_empty()).then(|| Group::new(tr!("Identifiants"), rows))
+    (!rows.is_empty()).then(|| Group::new(tr!("Comptes"), rows))
 }
 
 fn show_credentials(context: &Context) {
@@ -790,34 +838,62 @@ fn show(context: &Context, section: Section) {
     }
 }
 
+/// Qui se sert d'une application, en une phrase.
+fn served(manifest: &albertos_host::Manifest) -> &'static str {
+    if manifest.serves_house() {
+        tr!("Elle sert à toute la maison. Tu pourras choisir qui s’en sert.")
+    } else {
+        tr!(
+            "Chacun a la sienne, avec ses réglages et ses données. Tu auras la tienne tout de suite."
+        )
+    }
+}
+
 /// Page d'un module que l'appareil n'a pas encore.
 fn offered(control: &Control, offer: &Offered, shelf: &Shelf) -> Vec<Group> {
     let signed = if offer.signed {
-        Row::state(tr!("Signé par AlbertOS"), offer.author.as_str(), Tone::Good)
+        Row::state(
+            tr!("Signée par AlbertOS"),
+            offer.author.as_str(),
+            Tone::Good,
+        )
     } else {
-        Row::state(tr!("Non signé"), offer.author.as_str(), Tone::Warning)
-            .hint(tr!("Installe-le seulement si tu connais son auteur."))
+        Row::state(tr!("Non signée"), offer.author.as_str(), Tone::Warning)
+            .hint(tr!("Installe-la seulement si tu connais son auteur."))
     };
     let tenths = offer.size.div_ceil(100_000);
     let size = albertos_i18n::decimal(&format!("{}.{}", tenths / 10, tenths % 10));
     let about = tr!("Version {version}", version = offer.version);
-    let mut rows = vec![signed];
+    let mut rows = Vec::new();
+    if let Some(manifest) = &offer.manifest {
+        let asks = shelf::asks(manifest, &Module::default());
+        rows.push(Row::note(
+            tr!("Elle demande à :\n{asks}", asks),
+            Tone::Neutral,
+        ));
+        rows.push(Row::note(served(manifest), Tone::Neutral));
+    }
+    rows.push(signed);
     if offer.contract.support == Support::Supported {
         let (id, busy) = (offer.id.clone(), shelf.busy.contains(&offer.id));
+        // Ce qu'elle demande est écrit juste au-dessus : l'installer, c'est l'accepter.
+        let agreed = offer.manifest.is_some();
         let button = if busy {
-            tr!("Téléchargement…")
+            tr!("Installation…")
+        } else if agreed {
+            tr!("Installer et autoriser")
         } else {
             tr!("Installer")
         };
         let row = Row::button(about, button, move |context| {
-            shelf::fetch(&context.control, id.clone());
+            shelf::fetch(&context.control, id.clone(), agreed);
             context.redraw();
         });
         let size = tr!("{size} Mo à télécharger", size);
         rows.push(row.hint(size).main().busy(busy).guarded(&offer.id));
     } else {
         rows.push(
-            Row::state(about, tr!("Non pris en charge"), Tone::Danger)
+            Row::state(about, tr!("Non prise en charge"), Tone::Danger)
                 .hint(shelf::described(&offer.contract)),
         );
     }
@@ -825,14 +901,6 @@ fn offered(control: &Control, offer: &Offered, shelf: &Shelf) -> Vec<Group> {
         rows.push(Row::note(shelf.message.as_str(), Tone::Danger));
     }
     let mut groups = vec![Group::new(offer.name.as_str(), rows).about(offer.description.as_str())];
-    if let Some(manifest) = &offer.manifest {
-        let asks = shelf::asks(manifest, &Module::default());
-        let rows = vec![Row::note(asks, Tone::Neutral)];
-        groups.push(
-            Group::new(tr!("Ce module demande"), rows)
-                .about(tr!("Rien ne démarre avant ton accord, une fois installé.")),
-        );
-    }
     groups.extend(presented(control, offer));
     groups
 }
@@ -891,11 +959,11 @@ fn listed(shelf: &Shelf, installed: &[Status]) -> Vec<Row> {
         rows.push(if shelf.busy.contains(&offer.id) {
             row.status(tr!("Téléchargement…"), Tone::Neutral)
         } else if offer.contract.support != Support::Supported {
-            row.status(tr!("Non pris en charge"), Tone::Danger)
+            row.status(tr!("Non prise en charge"), Tone::Danger)
         } else if fresh {
             row.status(tr!("Mettre à jour"), Tone::Warning)
         } else if known.is_some() {
-            row.status(tr!("Installé"), Tone::Good)
+            row.status(tr!("Installée"), Tone::Good)
         } else {
             row
         });
@@ -913,7 +981,7 @@ fn listed(shelf: &Shelf, installed: &[Status]) -> Vec<Row> {
                 Row::open(title, move |context| enter(context, vec![id.clone()]))
                     .icon(&icon(status))
                     .hint(about)
-                    .status(tr!("Installé"), Tone::Good),
+                    .status(tr!("Installée"), Tone::Good),
             );
         }
     }
@@ -956,7 +1024,7 @@ fn awaited(shelf: &Shelf, installed: &[Status], config: &Config) -> Option<Group
         let waits = status.state == Condition::Waiting && !allowed(status, config) && !off;
         let next = shelf::next(status, &shelf.offers);
         let hint = match next {
-            _ if waits => tr!("Lis ce qu’il demande avant de le démarrer.").to_owned(),
+            _ if waits => tr!("Lis ce qu’elle demande avant de la démarrer.").to_owned(),
             Some(next) => tr!("Version {version} disponible", version = next.version),
             None => return None,
         };
@@ -983,15 +1051,14 @@ fn awaited(shelf: &Shelf, installed: &[Status], config: &Config) -> Option<Group
 pub(super) fn store(control: &Control, config: &Config, os: bool) -> (Vec<Group>, String) {
     let (shelf, installed, path) = (shelf::look(), control.installed(), inside());
     if let Some(id) = path.first() {
-        let mut own = installed.iter();
-        if let Some(status) = own.find(|status| status.identity == *id || status.id == *id) {
-            let title = name(status, &shelf);
-            if let [_, list, item @ ..] = path.as_slice()
-                && let Some(found) = lists::form(control, status, list, item.first())
-            {
+        let mut all = entries(control).into_iter();
+        let known = |entry: &Entry| entry.base.identity == *id || entry.base.id == base_of(id);
+        if let Some(entry) = all.find(known) {
+            let title = name(&entry.base, &shelf);
+            if let Some(found) = list_form(control, &entry, &path) {
                 return (found, title);
             }
-            return (detail(control, status, &shelf, config), title);
+            return (detail(control, &entry, &shelf, config), title);
         }
         if let Some(offer) = shelf.offers.iter().find(|offer| offer.id == *id) {
             return (offered(control, offer, &shelf), offer.name.clone());
@@ -1000,10 +1067,13 @@ pub(super) fn store(control: &Control, config: &Config, os: bool) -> (Vec<Group>
     let mut groups: Vec<Group> = awaited(&shelf, &installed, config).into_iter().collect();
     let mut rows = listed(&shelf, &installed);
     if rows.is_empty() && !shelf.offers.is_empty() {
-        rows.push(Row::note(tr!("Aucun module ne correspond."), Tone::Neutral));
+        rows.push(Row::note(
+            tr!("Aucune application ne correspond."),
+            Tone::Neutral,
+        ));
     } else if shelf.offers.is_empty() {
         let text = if config.update.url.is_empty() {
-            tr!("Indique l’adresse des versions pour voir les modules offerts.").to_owned()
+            tr!("Indique l’adresse des versions pour voir les applications offertes.").to_owned()
         } else if shelf.searching {
             tr!("Recherche en cours…").to_owned()
         } else if shelf.message.is_empty() {
@@ -1015,10 +1085,14 @@ pub(super) fn store(control: &Control, config: &Config, os: bool) -> (Vec<Group>
     } else if !shelf.message.is_empty() {
         rows.push(Row::note(shelf.message.as_str(), Tone::Danger));
     }
-    if !shelf.offers.is_empty() {
+    // Au premier démarrage, la liste suffit.
+    if !shelf.offers.is_empty() && config.welcomed {
         groups.push(Group::new("", finder(&shelf)));
     }
-    groups.push(Group::new(tr!("Modules"), rows));
+    groups.push(Group::new(tr!("Applications"), rows));
+    if !config.welcomed {
+        return (groups, String::new());
+    }
     let mut updates = vec![
         Row::toggle(
             tr!("Mettre à jour la nuit"),
@@ -1026,13 +1100,13 @@ pub(super) fn store(control: &Control, config: &Config, os: bool) -> (Vec<Group>
             |config, on| config.update.modules = on,
         )
         .hint(tr!(
-            "Seulement les modules signés par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
+            "Seulement les applications signées par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
         )),
     ];
     if !config.update.url.is_empty() {
         updates.push(
             Row::button(
-                tr!("Liste des modules"),
+                tr!("Liste des applications"),
                 if shelf.searching {
                     tr!("Recherche en cours…")
                 } else {
@@ -1050,7 +1124,7 @@ pub(super) fn store(control: &Control, config: &Config, os: bool) -> (Vec<Group>
     if !os || config.update.url.is_empty() {
         updates.push(device::address(config));
     }
-    groups.push(Group::new(tr!("Mises à jour des modules"), updates));
+    groups.push(Group::new(tr!("Mises à jour des applications"), updates));
     (groups, String::new())
 }
 

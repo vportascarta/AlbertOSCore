@@ -66,16 +66,6 @@ pub fn connect(window: &MainWindow, control: &Control) {
     connect_update(window, control);
     forms::connect(window, control);
     local::connect(window, control);
-    logic.on_factory_reset({
-        let control = control.clone();
-        // Seulement d'ici : une session volée dans un navigateur ne doit pas pouvoir
-        // tout effacer.
-        move || {
-            if let Err(error) = Helper::default().ask("reset", &[]) {
-                control.report(&error);
-            }
-        }
-    });
     fill(window, control, Section::Update);
     welcome::connect(window, control);
     // Après l'accueil, qui dit si l'image est complète : le menu en dépend.
@@ -199,7 +189,7 @@ pub fn mirror(window: &MainWindow, control: &Control) {
 pub fn refresh(window: &MainWindow, control: &Control) {
     welcome::refresh(window, control);
     let state = window.global::<State>();
-    if state.get_page() != Page::Settings {
+    if !matches!(state.get_page(), Page::Settings | Page::Welcome) {
         return;
     }
     let section = state.get_section();
@@ -251,6 +241,7 @@ fn fill(window: &MainWindow, control: &Control, section: Section) {
         | Section::Tasks
         | Section::Talks
         | Section::Journal
+        | Section::Start
         | Section::Hardware => {}
         Section::Screen => {
             if state.get_os()

@@ -150,7 +150,7 @@ export function conversations(root, { argument, actions }) {
   const older = h("wa-button", { size: "s", appearance: "plain", hidden: true, onclick: () => { limit = Math.min(limit * 2, 200); refresh(); } }, t("Afficher plus"));
   actions.append(h("wa-button", { appearance: "outlined", size: "s", onclick: async () => {
     const all = isAdmin();
-    if (!confirm(!all ? t("Effacer toutes tes conversations ? Impossible de revenir en arrière.") : t("Effacer toutes les conversations, et tout le journal des modules avec elles ? Impossible de revenir en arrière."))) return;
+    if (!confirm(!all ? t("Effacer toutes tes conversations ? Impossible de revenir en arrière.") : t("Effacer toutes les conversations, et tout le journal des applications avec elles ? Impossible de revenir en arrière."))) return;
     try { await api("DELETE", all ? "/api/journal" : "/api/conversations"); seen = shown = ""; location.hash = "#/conversations"; await refresh(); say(all ? t("Conversations et journal effacés.") : t("Conversations effacées.")); } catch (error) { say(error.message, true); }
   } }, start("trash"), isAdmin() ? t("Effacer conversations et journal") : t("Effacer mes conversations")));
   root.append(

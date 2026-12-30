@@ -14,8 +14,8 @@ use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
 use albertos::view::View;
 use albertos::{
-    attach, bluetooth, media, notices, past, profile, remote, screen, settings, sound, system,
-    update, works, zoom,
+    attach, bluetooth, link, media, notices, past, profile, remote, screen, settings, sound,
+    system, update, works, zoom,
 };
 use albertos_admin::Backend;
 use albertos_admin::device::Mode;
@@ -286,6 +286,7 @@ fn connect(
     past::connect(window, control, &view);
     profile::connect(window, control, commands, &view);
     notices::connect(window, control, commands);
+    tokio::spawn(link::follow(window.as_weak(), control.clone()));
     sound::connect(window, control, commands);
     media::connect(window, control);
     bluetooth::connect(window, control);

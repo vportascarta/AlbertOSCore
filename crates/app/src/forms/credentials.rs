@@ -234,6 +234,7 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
                 }
                 context.report(result);
             })
+            .guarded(&wanting.module)
         });
         groups.push(Group::new(tr!("Déjà enregistrés"), rows.collect()));
     }
@@ -280,14 +281,14 @@ fn asked(control: &Control, wanting: &Wanting) -> Vec<Group> {
 fn detail(control: &Control, known: &Credential, names: &dyn Fn(&str) -> String) -> Vec<Group> {
     let users = known.modules.iter().map(|id| names(id)).collect::<Vec<_>>();
     let users = if users.is_empty() {
-        tr!("Aucun module").to_owned()
+        tr!("Aucune application").to_owned()
     } else {
         users.join(", ")
     };
     let mut rows = vec![
         Row::value(tr!("Service"), known.service.as_str()),
         Row::value(tr!("Type"), nature(known.kind)),
-        Row::value(tr!("Modules qui s’en servent"), users),
+        Row::value(tr!("Applications qui s’en servent"), users),
         Row::value(
             tr!("Dernier usage"),
             known.used.map_or_else(|| tr!("Jamais").to_owned(), when),
@@ -314,8 +315,9 @@ fn detail(control: &Control, known: &Credential, names: &dyn Fn(&str) -> String)
             },
         )
         .danger(tr!(
-            "Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."
-        )),
+            "Supprimer cet identifiant ? Les applications qui s’en servent n’y auront plus accès."
+        ))
+        .guarded(&known.id),
     );
     if known.kind == Kind::Account {
         let asking = Asking {
@@ -344,7 +346,7 @@ fn detail(control: &Control, known: &Credential, names: &dyn Fn(&str) -> String)
     rows.push(Row::button("", tr!("Remplacer"), send.clone()).main());
     rows.push(by_phone(kind, &known.label, String::new(), false, send));
     groups.push(Group::new(tr!("Remplacer"), rows).about(tr!(
-        "Ce qui est enregistré ne se relit pas, mais se remplace pour tous les modules à la fois."
+        "Ce qui est enregistré ne se relit pas, mais se remplace pour toutes les applications à la fois."
     )));
     groups
 }
@@ -373,7 +375,7 @@ fn owner(control: &Control, known: &Credential) -> Option<Row> {
         },
     );
     Some(row.hint(tr!(
-        "Pris à la maison, les modules des autres ne s’en servent plus."
+        "Pris à la maison, les applications des autres ne s’en servent plus."
     )))
 }
 
@@ -395,7 +397,7 @@ fn services(config: &Config) -> Group {
             |config, text| text.clone_into(&mut config.accounts.server.name),
         )
         .hint(tr!(
-            "Celui que le module demande. Le service suit la norme OpenID Connect."
+            "Celui que l’application demande. Le service suit la norme OpenID Connect."
         )),
         Row::text(
             tr!("Autre service : adresse"),
@@ -501,7 +503,10 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
             .hint(one.why)
             .status(tr!("À décider"), Tone::Warning)
         });
-        groups.push(Group::new(tr!("Demandés par un module"), rows.collect()));
+        groups.push(Group::new(
+            tr!("Demandés par une application"),
+            rows.collect(),
+        ));
     }
     let rows: Vec<Row> = kept
         .iter()
@@ -527,14 +532,14 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
         .collect();
     let rows = if rows.is_empty() {
         vec![Row::note(
-            tr!("Rien pour l’instant. Un module qui a besoin d’un compte te le demandera."),
+            tr!("Rien pour l’instant. Une application qui a besoin d’un compte te le demandera."),
             Tone::Neutral,
         )]
     } else {
         rows
     };
     groups.push(Group::new(tr!("Gardés par AlbertOS"), rows).about(tr!(
-        "Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."
+        "Saisis une fois, ils servent aux applications que tu choisis. Aucune ne voit un mot de passe."
     )));
     if control.who().is_admin() {
         groups.push(services(config));
@@ -542,7 +547,7 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
     let own = elsewhere(control, config);
     if !own.is_empty() {
         groups.push(
-            Group::new(tr!("Dans les réglages d’un module"), own).about(tr!(
+            Group::new(tr!("Dans les réglages d’une application"), own).about(tr!(
                 "Ils ne servent qu’à lui, et il ne les voit pas non plus."
             )),
         );

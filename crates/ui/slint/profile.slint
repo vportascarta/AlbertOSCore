@@ -182,6 +182,8 @@ component Persons inherits VerticalLayout {
         overlay-scrollbars: true;
         VerticalLayout {
             alignment: start;
+            // Quatre personnes tiennent ; au-delà, la liste défile et s'arrête avant la barre.
+            padding-right: State.persons.length > 4 ? 4px + Look.bar : 0px;
             spacing: 4px;
             for person in State.persons: PersonRow { person: person; }
         }

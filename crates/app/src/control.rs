@@ -5,19 +5,23 @@ mod people;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::time::Duration;
 
 use albertos_admin::device::{Device, Hardware, Load, Mode, Offer, Request, Share, WidgetName};
 use albertos_admin::pass::Passes;
 use albertos_admin::store::Offered;
-use albertos_admin::{Backend, Change as PersonChange, Identity, Place, Recollection, Supply};
+use albertos_admin::{
+    Backend, Change as PersonChange, Identity, Place, Recollection, Supply, Todo,
+};
 use albertos_core::attachment::{Helpers, Reads};
 use albertos_core::clock;
 use albertos_core::config::{
-    Audio, Channel, Config, Consent, FollowUp, Secret, Slot, host_name, is_local,
+    Audio, Channel, Config, Consent, FollowUp, Module as Settings, Secret, Slot, host_name,
+    is_local,
 };
 use albertos_core::conversation::Conversations;
 use albertos_core::database::{Database, Search};
@@ -25,7 +29,7 @@ use albertos_core::discover::{self, Found, Sort};
 use albertos_core::journal::Journal;
 use albertos_core::memory::{Edit, Memory};
 use albertos_core::page::Pages;
-use albertos_core::people::{People, Who, base_of, owner_of};
+use albertos_core::people::{People, Who, base_of, copy_for, owner_of};
 use albertos_core::provider::LanguageModel;
 use albertos_core::reminder::{Action, Reminder, Reminders};
 use albertos_core::tool::{Builtin, ToolProvider};
@@ -36,7 +40,8 @@ use albertos_core::widget::Widget;
 use albertos_core::work::Work;
 use albertos_core::{Assistant, Error, Event};
 use albertos_host::{
-    Accounts, Asking, Gesture, Installed, Limits, Modules, Permission, Status, Wanting,
+    Accounts, Asking, Gesture, Installed, Limits, Manifest, Modules, Permission, State, Status,
+    Wanting,
 };
 use albertos_i18n::{Language, mark, set_language, tr, translate};
 use albertos_local::{Engines, Entry, Library};
@@ -50,6 +55,7 @@ use albertos_media::tools::{self, MediaTools};
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
+use tokio::time::sleep;
 
 use crate::audio::{Alsa, Direction, devices};
 use crate::bluetooth::Bluetooth;
@@ -59,9 +65,13 @@ use crate::history::{History, Item};
 use crate::line::LineIn;
 use crate::pieces::{Look, Pieces, Reader};
 use crate::{
-    bluetooth, hardware, layout, line, local, pieces, places, screen, shelf, ssh, store, system,
-    update, works,
+    bluetooth, hardware, home, layout, line, local, pieces, places, screen, shelf, ssh, store,
+    system, update, works,
 };
+
+/// Essais, d'un quart de seconde, pour lire un module qui vient d'arriver : l'appareil le
+/// compile d'abord.
+const COMPILING: usize = 240;
 
 struct Inner {
     folder: PathBuf,
@@ -84,6 +94,8 @@ struct Inner {
     pieces: Pieces,
     /// Ce que sait lire chaque modèle, une fois son service interrogé.
     reads: Mutex<BTreeMap<Slot, Reads>>,
+    /// Dernières fiches du magasin montrées : ce que la personne a lu avant d'installer.
+    shown: Mutex<BTreeMap<String, Offered>>,
     /// Change à chaque réglage appliqué : une réponse en retard ne compte plus.
     turn: AtomicU64,
     bluetooth: Bluetooth,
@@ -260,6 +272,7 @@ impl Control {
                 studio,
                 pieces,
                 reads: Mutex::default(),
+                shown: Mutex::default(),
                 turn: AtomicU64::new(0),
                 journal,
                 identity: Identity::open(folder)?,
@@ -477,7 +490,10 @@ impl Control {
     /// le NIP qui a ouvert la page.
     #[must_use]
     pub fn is_locked(&self) -> bool {
-        self.inner.people.is_empty() && !self.config().admin.code.is_empty() || self.left_open()
+        let config = self.config();
+        // Au premier démarrage, personne n'a encore vu ce code.
+        let coded = config.welcomed && !config.admin.code.is_empty();
+        self.inner.people.is_empty() && coded || self.left_open()
     }
 
     /// Vrai si un profil est laissé ouvert pour toujours : n'importe qui peut être devant, et ce
@@ -787,7 +803,7 @@ impl Control {
     pub fn accept_module(&self, id: &str, digest: &str) -> Result<(), Error> {
         let status = self.inner.modules.status();
         let status = status.iter().find(|status| status.id == id);
-        let mut done = Err(Error::config(tr!("Ce module n’est plus installé")));
+        let mut done = Err(Error::config(tr!("Cette application n’est plus installée")));
         self.change(|config| {
             if let (Some(status), Some(settings)) = (status, config.modules.get_mut(id)) {
                 done = shelf::accept(settings, status, digest);
@@ -795,6 +811,32 @@ impl Control {
         })?;
         done?;
         self.give_modules(&self.config());
+        Ok(())
+    }
+
+    fn shown(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, Offered>> {
+        let shown = self.inner.shown.lock();
+        shown.unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Autorise le module `id` qu'on vient d'installer, s'il ne demande rien de plus que `read`.
+    /// Sinon, il attend un accord comme un autre.
+    async fn agree_as_read(&self, id: &str, read: &Manifest) -> Result<(), Error> {
+        let asks = |manifest: &Manifest| shelf::asks(manifest, &Settings::default());
+        for _ in 0..COMPILING {
+            let all = self.inner.modules.status();
+            let status = all.into_iter().find(|status| status.id == id);
+            let Some(status) = status.filter(|status| status.state != State::Failed) else {
+                return Ok(());
+            };
+            if let Some(manifest) = &status.manifest {
+                if asks(manifest) == asks(read) {
+                    return self.agree(id, &status.digest);
+                }
+                return Ok(());
+            }
+            sleep(Duration::from_millis(250)).await;
+        }
         Ok(())
     }
 
@@ -1189,12 +1231,15 @@ impl Backend for Control {
         self.inner.modules.erase(id)
     }
 
-    async fn find(&self, sort: &Sort) -> Result<Vec<Found>, Error> {
+    async fn find(&self, sort: &Sort, at: Option<Ipv4Addr>) -> Result<Vec<Found>, Error> {
         // Ce que la maison a comme appareils ne regarde pas un invité.
         if self.who() == Who::Guest {
             return Err(Error::config(tr!("Ouvre d’abord ton profil")));
         }
-        discover::find(sort).await
+        match at {
+            Some(ip) => discover::ask(sort, ip).await,
+            None => discover::find(sort).await,
+        }
     }
 
     async fn edit(
@@ -1225,17 +1270,76 @@ impl Backend for Control {
 
     async fn store(&self) -> Result<Vec<Offered>, Error> {
         let config = self.config();
-        store::list(&config.update.url, &config.language).await
+        let offers = store::list(&config.update.url, &config.language).await?;
+        let shown = offers.iter().map(|offer| (offer.id.clone(), offer.clone()));
+        *self.shown() = shown.collect();
+        Ok(offers)
     }
 
     async fn store_image(&self, file: &str) -> Result<Vec<u8>, Error> {
         store::image(&self.config().update.url, file).await
     }
 
-    async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {
+    async fn install_from_store(&self, id: &str, agreed: bool) -> Result<Installed, Error> {
         self.need_admin()?;
-        let content = store::fetch(&self.config().update.url, id).await?;
-        self.inner.modules.install_expected(id, &content).await
+        let url = self.config().update.url;
+        // Jamais relue : le magasin a pu changer depuis que la personne l'a vue.
+        let shown = self.shown().get(id).cloned();
+        let content = match &shown {
+            Some(offer) if offer.signed => store::fetch_signed(&url, id, &offer.version).await?,
+            _ => store::fetch(&url, id).await?,
+        };
+        let read = shown.filter(|_| agreed).and_then(|offer| offer.manifest);
+        let installed = self.inner.modules.install_expected(id, &content).await?;
+        if let Some(read) = read.filter(|_| !installed.updated) {
+            self.agree_as_read(&installed.id, &read).await?;
+        }
+        Ok(installed)
+    }
+
+    fn todo(&self) -> Vec<Todo> {
+        home::list(self)
+    }
+
+    fn agree(&self, id: &str, digest: &str) -> Result<(), Error> {
+        self.need_admin()?;
+        let all = self.inner.modules.status();
+        let status = all.iter().find(|one| one.id == id && one.digest == digest);
+        let manifest = status.and_then(|status| status.manifest.as_ref());
+        // Seulement le fichier que la personne vient de lire.
+        let Some(manifest) = manifest.filter(|_| !digest.is_empty()) else {
+            return Err(Error::config(tr!(
+                "Cette application vient de changer : relis ce qu’elle demande"
+            )));
+        };
+        let who = self.who();
+        let known = self.config();
+        let new = known
+            .modules
+            .get(id)
+            .is_none_or(|own| own.approved.is_empty());
+        self.change(|config| {
+            let own = config.modules.entry(id.to_owned()).or_default();
+            // Rallumer la même version garde les adresses que la personne a choisies.
+            if own.approved != digest {
+                shelf::permit(&mut own.hosts, &manifest.hosts);
+            }
+            own.enabled = true;
+            digest.clone_into(&mut own.approved);
+            // L'installer, c'est s'en servir.
+            if new && manifest.serves_each() && !who.id().is_empty() {
+                let mine = copy_for(id, who.id());
+                config.modules.entry(mine).or_default().enabled = true;
+            }
+        })?;
+        self.give_modules(&self.config());
+        Ok(())
+    }
+
+    fn restart(&self, id: &str) -> Result<(), Error> {
+        self.may_rule(owner_of(id))?;
+        self.inner.modules.restart(id);
+        Ok(())
     }
 
     fn credentials(&self) -> Vec<Credential> {
@@ -1263,7 +1367,7 @@ impl Backend for Control {
             Supply::Known { id } => return self.inner.modules.lend(module, need, &id),
             Supply::New { label, content } => (label, content),
         };
-        let gone = || Error::tool(tr!("ce module n’attend plus cet identifiant"));
+        let gone = || Error::tool(tr!("cette application n’attend plus cet identifiant"));
         let mut all = self.wanting().into_iter();
         let wanting = all.find(|one| one.module == module && one.need.name == need);
         let need = wanting.ok_or_else(gone)?.need;
@@ -1315,7 +1419,9 @@ impl Backend for Control {
         let mut all = self.wanting().into_iter();
         let wanting = all.find(|one| one.module == asking.module && one.need.name == asking.need);
         if wanting.is_none() && !asking.module.is_empty() {
-            return Err(Error::tool(tr!("ce module n’attend plus cet identifiant")));
+            return Err(Error::tool(tr!(
+                "cette application n’attend plus cet identifiant"
+            )));
         }
         let need = wanting.map(|wanting| wanting.need);
         let mut asking = asking;

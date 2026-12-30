@@ -23,7 +23,7 @@ use albertos_core::voice::Command;
 use albertos_core::widget::Widget;
 use albertos_core::work::{Outcome, Work};
 use albertos_core::{Event, clock};
-use albertos_ui::{Logic, MainWindow, Page, ProfileStep, Section, State};
+use albertos_ui::{Logic, MainWindow, Page, ProfileStep, Section, State, WelcomeStep};
 use jiff::ToSpan;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -210,6 +210,7 @@ fn chacun_chez_soi() {
     let bench = Bench::new(folder.path());
     premier_profil(&bench);
     membre(&bench);
+    reprise(&bench);
     pages_et_tuiles(&bench);
     listes(&bench);
     memoire(&bench);
@@ -218,9 +219,43 @@ fn chacun_chez_soi() {
     depart(&bench, folder.path());
 }
 
+/// Un profil ouvert pendant le premier démarrage n'en fait pas sortir.
+fn reprise(bench: &Bench) {
+    let state = bench.state();
+    state.set_page(Page::Welcome);
+    state.set_section(Section::Profiles);
+    bench.enter("Léa", "482913");
+    assert_eq!(state.get_page(), Page::Welcome);
+    settings::refresh(&bench.ui, &bench.control);
+    state.set_page(Page::Home);
+    bench.enter("Tom", "2580");
+}
+
 /// Le code de l'appareil, un NIP tapé deux fois, puis le code de secours.
 fn premier_profil(bench: &Bench) {
     let state = bench.state();
+    // Au premier démarrage, personne n'a encore vu ce code : le NIP se choisit tout de suite.
+    bench
+        .control
+        .change(|config| config.welcomed = false)
+        .unwrap();
+    state.set_page(Page::Welcome);
+    state.set_welcome_step(WelcomeStep::Person);
+    state.set_section(Section::Profiles);
+    bench.logic().invoke_opened(Section::Profiles);
+    bench.pass(50);
+    settings::refresh(&bench.ui, &bench.control);
+    assert!(!state.get_welcome_done());
+    bench.act("Prénom", "Léa", 0);
+    bench.draw("accueil");
+    bench.act("Il ne reste que le NIP", "", 1);
+    assert!(state.get_profile_open());
+    state.set_profile_open(false);
+    bench
+        .control
+        .change(|config| config.welcomed = true)
+        .unwrap();
+    state.set_page(Page::Home);
     bench.draw("maison");
     // Le rond, à gauche sous le visage.
     bench.tap(56.0, 273.0);

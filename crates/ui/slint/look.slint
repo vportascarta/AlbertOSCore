@@ -27,6 +27,8 @@ export global Look {
     // Cible tactile minimale et marge des écrans.
     out property <length> touch: 48px;
     out property <length> margin: 16px;
+    // Place d'une barre de défilement : le contenu s'arrête avant elle, et sa marge s'y ajoute.
+    out property <length> bar: 12px;
 
     public pure function tint(tint: Tint) -> color {
         tint == Tint.light ? root.light

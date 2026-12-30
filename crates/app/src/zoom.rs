@@ -106,7 +106,7 @@ pub fn connect(window: &MainWindow) {
     let fit = Rc::new(move || {
         if let Some(window) = weak.upgrade() {
             let state = window.global::<State>();
-            let near = state.get_page() == Page::Settings;
+            let near = matches!(state.get_page(), Page::Settings | Page::Welcome);
             let chosen = if near {
                 SETTINGS.get()
             } else {

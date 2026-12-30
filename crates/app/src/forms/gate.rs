@@ -45,11 +45,20 @@ pub(super) fn forget() {
 impl Row {
     /// Demande le code avant d'agir, sauf pour refuser ou éteindre. `subject` dit sur quoi : le
     /// code vaut quelques minutes pour la même chose.
-    pub(super) fn guarded(mut self, subject: &str) -> Self {
+    pub(super) fn guarded(self, subject: &str) -> Self {
+        self.guard(subject, true)
+    }
+
+    /// Même chose, même pour le premier choix d'une liste, qui n'est pas un refus.
+    pub(super) fn always_guarded(self, subject: &str) -> Self {
+        self.guard(subject, false)
+    }
+
+    fn guard(mut self, subject: &str, refusal: bool) -> Self {
         if let Some(act) = self.act.take() {
             let subject = subject.to_owned();
             self.act = Some(Rc::new(move |context, input| {
-                let free = matches!(input, Input::Number(0))
+                let free = refusal && matches!(input, Input::Number(0))
                     || passed(&subject)
                     || !context.control.is_locked();
                 if free {
@@ -130,7 +139,7 @@ pub(super) fn page(open: bool) -> Option<(Vec<Group>, String)> {
     } else {
         (
             tr!("Réservé à qui a le code"),
-            tr!("Il est demandé pour installer, autoriser ou retirer un module."),
+            tr!("Il est demandé pour installer, autoriser ou retirer une application."),
         )
     };
     let group = Group::new(title, rows).about(about);

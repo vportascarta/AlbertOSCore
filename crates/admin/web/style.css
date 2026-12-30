@@ -44,6 +44,7 @@ button.section-title { cursor: pointer; }
 .pages:not(:empty) { display: flex; flex-direction: column; gap: 4px; margin: 0 0 4px 1.35rem; padding-inline-start: var(--wa-space-xs); border-inline-start: var(--wa-border-width-s) solid var(--wa-color-surface-border); }
 .found { display: flex; flex-direction: column; gap: 4px; }
 .item { display: flex; align-items: center; gap: var(--wa-space-s); min-height: 2.25rem; padding-inline: var(--row-pad); border-radius: var(--wa-border-radius-m); color: var(--wa-color-text-normal); text-decoration: none; }
+.lone .item { font-weight: var(--strong); min-height: 2.75rem; }
 .item[aria-current] { background: var(--wa-color-brand-fill-quiet); font-weight: var(--strong); }
 .item[aria-current] .drawing { color: var(--wa-color-brand-on-quiet); }
 #logout { align-self: start; }
@@ -124,6 +125,15 @@ button.section-title { cursor: pointer; }
   .line:not(.pick):has(> .line-end > :nth-child(2)) { flex-direction: column; align-items: stretch; }
   .line:not(.pick):has(> .line-end > :nth-child(2)) > .line-text { flex: none; }
 }
+
+/* Accueil : chaque grande entrée, avec toutes ses pages. */
+.doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--wa-space-m); }
+.door { gap: var(--wa-space-2xs); padding: var(--wa-space-m); }
+.door h2 { display: flex; align-items: center; gap: var(--wa-space-s); margin: 0 0 var(--wa-space-2xs); padding-inline: var(--row-pad); font-size: var(--wa-font-size-m); font-weight: var(--strong); }
+.door h2 .drawing { color: var(--wa-color-brand-on-quiet); }
+.door ul { list-style: none; margin: 0; padding: 0; }
+.door .item { min-height: 2.75rem; }
+.line-label wa-icon { color: var(--wa-color-danger-on-quiet); }
 
 /* Réglages peu utiles au quotidien */
 /* Web Awesome dessine les siens dans un cadre, avec une flèche à droite. */
@@ -288,7 +298,8 @@ progress { width: 100%; accent-color: var(--wa-color-brand-60); }
 .entries wa-details::part(content) { padding-inline: var(--wa-space-xs); }
 /* La même place que la flèche des lignes dépliables. */
 .plain { padding: var(--wa-space-xs); padding-inline-end: calc(var(--wa-space-xs) + var(--wa-space-xl)); }
-.row { display: grid; grid-template-columns: 4.5rem minmax(0, 12rem) 9rem minmax(0, 1fr) 4.5rem; gap: var(--wa-space-s); align-items: baseline; width: 100%; font-weight: var(--wa-font-weight-normal); font-size: var(--wa-font-size-s); }
+.row { display: grid; grid-template-columns: 8.5rem minmax(0, 12rem) 9rem minmax(0, 1fr) 4.5rem; gap: var(--wa-space-s); align-items: baseline; width: 100%; font-weight: var(--wa-font-weight-normal); font-size: var(--wa-font-size-s); }
+.when { white-space: nowrap; }
 .what, .from { overflow-wrap: anywhere; }
 .entries wa-details:not([open]) .what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .what wa-icon { margin-inline-end: var(--wa-space-2xs); }

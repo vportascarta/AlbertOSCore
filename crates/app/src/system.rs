@@ -51,7 +51,7 @@ pub fn version() -> String {
 pub fn about() -> Vec<Facts> {
     let mut software = vec![
         (tr!("Version"), version()),
-        (tr!("API des modules"), Contract::current().name),
+        (tr!("API des applications"), Contract::current().name),
     ];
     if mode() == Mode::App {
         // Le reste décrirait l'ordinateur, pas AlbertOS.
@@ -257,6 +257,26 @@ pub fn is_connected() -> bool {
         .is_some()
 }
 
+/// Vrai si un câble mène ailleurs que sur l'appareil.
+#[must_use]
+pub fn is_wired() -> bool {
+    read("/proc/net/route").is_some_and(|routes| {
+        ways_out(&routes).any(|name| {
+            let folder = Path::new("/sys/class/net").join(name);
+            !folder.join("wireless").exists() && !folder.join("phy80211").exists()
+        })
+    })
+}
+
+/// Interfaces qui ont une passerelle.
+fn ways_out(routes: &str) -> impl Iterator<Item = &str> {
+    routes
+        .lines()
+        .skip(1)
+        .filter(|line| gateway(&format!("\n{line}")).is_some())
+        .filter_map(|line| line.split_whitespace().next())
+}
+
 /// Passerelle par défaut, écrite en hexadécimal petit-boutiste par le noyau.
 fn gateway(routes: &str) -> Option<String> {
     routes.lines().skip(1).find_map(|line| {
@@ -287,6 +307,7 @@ mod tests {
                       ens3\t00000000\t0202000A\t0003\n";
         assert_eq!(gateway(routes).as_deref(), Some("10.0.2.2"));
         assert_eq!(gateway("Iface\n"), None);
+        assert_eq!(ways_out(routes).collect::<Vec<_>>(), ["ens3"]);
         let info = "MemTotal:  2048000 kB\nMemAvailable: 1024000 kB\n";
         assert_eq!(memory(info).unwrap().1, "1000 Mo utilisés sur 2000 Mo");
         assert_eq!(slot("ro rauc.slot=B quiet").as_deref(), Some("B"));

@@ -221,7 +221,9 @@ fn service(
     rows.extend(abilities(control, slot, llm, place));
     if preset.key && !preset.address {
         rows.push(Row::note(
-            tr!("Tes demandes et les réponses des modules partiront vers ce service en ligne."),
+            tr!(
+                "Tes demandes et les réponses des applications partiront vers ce service en ligne."
+            ),
             Tone::Neutral,
         ));
     }
@@ -327,7 +329,7 @@ fn abilities(
                 slot(config).files = on;
             })
             .hint(tr!(
-                "Photos, documents et images des modules sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
+                "Photos, documents et images des applications sortent alors de la maison. Éteint, rien n’en part, pas même leur description."
             )),
         );
     }
@@ -390,7 +392,9 @@ fn simple(llm: &Llm) -> Group {
     });
     if online(llm) {
         rows.push(Row::note(
-            tr!("Tes demandes et les réponses des modules partiront vers ce service en ligne."),
+            tr!(
+                "Tes demandes et les réponses des applications partiront vers ce service en ligne."
+            ),
             Tone::Neutral,
         ));
     }

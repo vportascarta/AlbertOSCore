@@ -6,7 +6,7 @@ use std::time::Duration;
 use albertos_core::Error;
 use albertos_core::config::{Secret, Slot};
 use albertos_core::database::Search;
-use albertos_core::discover::Sort;
+use albertos_core::discover::{self, Sort};
 use albertos_core::icon;
 use albertos_core::journal::Journal;
 use albertos_core::memory::Edit;
@@ -54,7 +54,7 @@ const COOKIE: &str = "albertos";
 const PASS: &str = "albertos-pass";
 
 /// Fichiers de la page ; ils ne contiennent aucune donnée de l'appareil.
-const FILES: [(&str, &str, &str); 21] = [
+const FILES: [(&str, &str, &str); 22] = [
     ("/", "text/html", include_str!("../web/index.html")),
     ("/pass", "text/html", include_str!("../web/pass.html")),
     ("/compte", "text/html", include_str!("../web/account.html")),
@@ -76,6 +76,11 @@ const FILES: [(&str, &str, &str); 21] = [
     ),
     ("/app.js", "text/javascript", include_str!("../web/app.js")),
     ("/ui.js", "text/javascript", include_str!("../web/ui.js")),
+    (
+        "/home.js",
+        "text/javascript",
+        include_str!("../web/home.js"),
+    ),
     (
         "/settings.js",
         "text/javascript",
@@ -269,6 +274,8 @@ pub async fn serve(
             post(supply).delete(refuse),
         )
         .route("/api/accounts", post(begin))
+        .route("/api/home", get(todo))
+        .route("/api/modules/{id}/restart", post(restart))
         .route("/api/works", get(works))
         .route("/api/works/{id}", delete(stop_work))
         .route("/api/reminders", get(reminders))
@@ -286,6 +293,7 @@ pub async fn serve(
                 .delete(uninstall)
                 .layer(DefaultBodyLimit::max(MAX_MODULE)),
         )
+        .route("/api/modules/{id}/agree", post(agree))
         .route("/api/store", get(store))
         .route("/api/store/images/{file}", get(store_image))
         .route("/api/store/{id}", post(install_from_store))
@@ -577,7 +585,10 @@ fn enter(backend: &dyn Backend, login: &Login) -> Result<(Key, Option<String>), 
     };
     // Ne dit pas lequel des deux est faux.
     let wrong = tr!("Ce prénom et ce mot de passe ne vont pas ensemble");
-    let person = people.named(name).ok_or_else(|| forbidden(wrong))?;
+    let person = people.named(name).ok_or_else(|| {
+        people.pretend();
+        forbidden(wrong)
+    })?;
     let code = match rescue {
         Some(code) => {
             let new = people.rescue(&person.id, code.reveal(), secret.reveal(), Where::Network);
@@ -663,13 +674,19 @@ async fn memory(Extension(backend): Seen) -> Response {
 #[derive(Deserialize)]
 struct Searched {
     find: String,
+    /// Adresse IP d'un seul appareil, qui ne s'annonce pas ou vit sur un autre réseau.
+    at: Option<String>,
 }
 
 async fn find(Extension(backend): Seen, Json(given): Json<Searched>) -> Response {
     let Some(sort) = Sort::parse(&given.find) else {
         return failure(StatusCode::BAD_REQUEST, tr!("Recherche inconnue."));
     };
-    match backend.find(&sort).await {
+    let at = match given.at.as_deref().map(discover::at).transpose() {
+        Ok(at) => at,
+        Err(error) => return failure(StatusCode::BAD_REQUEST, error.message()),
+    };
+    match backend.find(&sort, at).await {
         Ok(found) => Json(found).into_response(),
         Err(error) => refused(&error),
     }
@@ -1127,8 +1144,43 @@ async fn store_image(Extension(backend): Seen, Path(file): Path<String>) -> Resp
     }
 }
 
-async fn install_from_store(Extension(backend): Seen, Path(id): Path<String>) -> Response {
-    match backend.install_from_store(&id).await {
+/// Accord donné en même temps que l'installation, ou à une empreinte précise.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Agreement {
+    agreed: bool,
+    digest: String,
+}
+
+async fn todo(Extension(backend): Seen) -> Response {
+    Json(backend.todo()).into_response()
+}
+
+async fn agree(
+    Extension(backend): Seen,
+    Path(id): Path<String>,
+    Json(given): Json<Agreement>,
+) -> Response {
+    match backend.agree(&id, &given.digest) {
+        Ok(()) => Json(json!({})).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn restart(Extension(backend): Seen, Path(id): Path<String>) -> Response {
+    match backend.restart(&id) {
+        Ok(()) => Json(json!({})).into_response(),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn install_from_store(
+    Extension(backend): Seen,
+    Path(id): Path<String>,
+    given: Option<Json<Agreement>>,
+) -> Response {
+    let agreed = given.is_some_and(|Json(given)| given.agreed);
+    match backend.install_from_store(&id, agreed).await {
         Ok(installed) => Json(installed).into_response(),
         Err(error) => refused(&error),
     }

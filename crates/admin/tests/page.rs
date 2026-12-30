@@ -1,12 +1,15 @@
 //! Page servie pour vrai, jointe par un client HTTP.
 
 use std::collections::BTreeMap;
+use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
 
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
 use albertos_admin::pass::{Connect, Field, Passes, Stage, Task};
 use albertos_admin::store::Offered;
-use albertos_admin::{Backend, Change, Identity, Place, Recollection, Supply, new_code, serve};
+use albertos_admin::{
+    Backend, Change, Identity, Place, Recollection, Supply, Todo, new_code, serve,
+};
 use albertos_core::Error;
 use albertos_core::attachment::Reads;
 use albertos_core::config::{Config, Module, Position, Secret, Slot};
@@ -199,6 +202,28 @@ impl Backend for Fake {
         })
     }
 
+    fn todo(&self) -> Vec<Todo> {
+        vec![Todo {
+            page: "position",
+            inside: String::new(),
+            title: "Dis où est la maison".to_owned(),
+            about: String::new(),
+            button: "Indiquer".to_owned(),
+            broken: false,
+        }]
+    }
+
+    fn agree(&self, _: &str, digest: &str) -> Result<(), Error> {
+        if digest == "abc" {
+            return Ok(());
+        }
+        Err(Error::config("Changé"))
+    }
+
+    fn restart(&self, _: &str) -> Result<(), Error> {
+        Ok(())
+    }
+
     fn erase(&self, id: &str) -> Result<(), Error> {
         self.uninstall(id)
     }
@@ -217,7 +242,10 @@ impl Backend for Fake {
         }
     }
 
-    async fn find(&self, _: &Sort) -> Result<Vec<Found>, Error> {
+    async fn find(&self, _: &Sort, at: Option<Ipv4Addr>) -> Result<Vec<Found>, Error> {
+        if at.is_some() {
+            return Ok(Vec::new());
+        }
         Ok(vec![Found {
             name: "Maison".to_owned(),
             address: "http://192.168.1.20:8123".to_owned(),
@@ -239,7 +267,7 @@ impl Backend for Fake {
         Err(Error::config(file))
     }
 
-    async fn install_from_store(&self, id: &str) -> Result<Installed, Error> {
+    async fn install_from_store(&self, id: &str, _: bool) -> Result<Installed, Error> {
         if id != "albertos.meteo" {
             return Err(Error::config("Absent"));
         }
@@ -319,7 +347,7 @@ impl Backend for Fake {
     fn uninstall(&self, id: &str) -> Result<(), Error> {
         match id {
             "albertos.meteo" => Ok(()),
-            _ => Err(Error::tool("ce module n'est plus installé")),
+            _ => Err(Error::tool("cette application n’est plus installée")),
         }
     }
 }
@@ -563,7 +591,9 @@ async fn entree_lecture_et_enregistrement() {
     let device: Value = get("/api/device").await.json().await.unwrap();
     assert_eq!(device["mode"], "app");
     let menu: Vec<Value> = get("/api/menu").await.json().await.unwrap();
-    assert_eq!(menu[0]["pages"][0]["id"], "modele");
+    assert_eq!(menu[0]["pages"][0]["id"], "accueil");
+    let todo: Vec<Value> = get("/api/home").await.json().await.unwrap();
+    assert_eq!(todo[0]["page"], "position");
     assert!(menu[0]["icon"]["stroke"].is_string());
     let list: Vec<Value> = get("/api/conversations").await.json().await.unwrap();
     assert_eq!(list[0]["request"], "Bonjour");
@@ -756,6 +786,15 @@ async fn chacun_entre_avec_sa_cle() {
         .await
         .unwrap();
     assert_eq!(found[0]["address"], "http://192.168.1.20:8123");
+    // À une adresse précise, mais jamais hors de la maison.
+    for (at, status) in [("192.168.1.9", 200), ("8.8.8.8", 400), ("ailleurs", 400)] {
+        let asked = json!({ "find": "onvif", "at": at });
+        assert_eq!(
+            post("/api/find", &tom, asked).await.status(),
+            status,
+            "{at}"
+        );
+    }
     for (cookie, find) in [(&tom, "*"), (&String::new(), "onvif")] {
         let refused = post("/api/find", cookie, json!({ "find": find })).await;
         assert!(refused.status().is_client_error(), "{find}");

@@ -3,7 +3,7 @@ import { Reach } from "reach.slint";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { ActionButton } from "action.slint";
 import { Look, Phase } from "look.slint";
-import { Logic, Page, Section, State } from "state.slint";
+import { Link, Logic, Page, Section, State } from "state.slint";
 import { NoticeStatus } from "notices.slint";
 import { MediaReminder } from "media.slint";
 import { Selector } from "profile.slint";
@@ -202,6 +202,20 @@ export component VoicePanel inherits Rectangle {
                     accessible-label: @tr("Ne pas déranger");
                 }
             }
+            if State.link != Link.good: Rectangle {
+                private property <string> name: State.link == Link.none ? @tr("Aucun réseau") : @tr("Internet ne répond pas");
+                width: 24px;
+                accessible-role: button;
+                accessible-label: self.name;
+                accessible-action-default => { away.clicked(); }
+                KitIcon {
+                    control-size: ControlSize.medium;
+                    glyph: State.link == Link.none ? LucideIcons.wifi-off() : LucideIcons.cloud-off();
+                    ink: KitThemeContext.current.danger;
+                }
+                Reach { border-radius: 24px; pressed => { away.clicked(); } }
+                away := TouchArea { clicked => { State.section = Section.network; State.menu-open = false; State.page = Page.settings; Logic.opened(Section.network); Logic.touched(); } }
+            }
             Text {
                 text: State.date;
                 color: KitThemeContext.current.text-secondary;
@@ -217,9 +231,11 @@ export component VoicePanel inherits Rectangle {
         Rectangle {
             vertical-stretch: 1;
             min-height: 96px;
+            // Du centre du visage à celui d'un bouton rond, posé dans un coin du bas.
+            private property <float> reach: sqrt(pow(self.width / 2px - 24, 2) + pow(self.height / 2px - 24, 2));
             Face {
-                // Un peu d'air autour du visage.
-                width: 0.9 * min(parent.width, parent.height, 340px);
+                // De l'air autour du visage, et 14 pixels jusqu'aux deux boutons.
+                width: min(0.9 * min(parent.width, parent.height, 340px), max(72px, 2px * (parent.reach - 38)));
                 height: self.width;
             }
             Selector { x: 0px; y: parent.height - self.height; }

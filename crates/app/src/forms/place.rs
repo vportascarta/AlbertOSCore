@@ -1,4 +1,4 @@
-//! Page Position : où est la maison, saisi à la main ou choisi dans une liste de villes.
+//! Page Position : où est la maison, saisi à la main ou choisi parmi des adresses trouvées.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -53,6 +53,16 @@ fn look(context: &Context, text: String) {
     context.redraw();
 }
 
+/// La rue d'une adresse, ou le nom d'une ville ; le reste se lit dessous.
+fn first_line(position: &Position) -> String {
+    let street = position
+        .address
+        .split(&format!(", {}", position.place))
+        .next();
+    let street = street.filter(|street| !street.is_empty());
+    street.unwrap_or(&position.place).to_owned()
+}
+
 fn put(config: &mut Config, change: impl FnOnce(&mut Position)) {
     change(config.position.get_or_insert_default());
 }
@@ -67,21 +77,21 @@ fn read(text: &str) -> Option<Degrees> {
     number.is_finite().then(|| number.into())
 }
 
-/// Recherche d'une ville, et ce qu'elle a trouvé.
-fn towns() -> Vec<Row> {
+/// Recherche d'une adresse ou d'une ville, et ce qu'elle a trouvé.
+fn found() -> Vec<Row> {
     let search = SEARCH.with(Arc::clone);
     let now = search.lock().unwrap_or_else(PoisonError::into_inner);
     let mut rows = vec![
-        Row::text(tr!("Chercher une ville"), now.text.as_str(), |_, _| {})
+        Row::text(tr!("Adresse ou ville"), now.text.as_str(), |_, _| {})
             .act(|context, input| {
                 if let Input::Text(text) = input {
                     look(context, text.trim().to_owned());
                 }
             })
             .hint(tr!(
-                "Le nom saisi part vers Open-Meteo, seulement quand tu cherches."
+                "Avec l’adresse complète, un trajet part de chez toi ; une ville suffit pour la météo. Ce que tu écris part vers OpenStreetMap, seulement quand tu cherches."
             ))
-            .example(tr!("Montréal")),
+            .example(tr!("275, rue Notre-Dame Est, Montréal")),
     ];
     if now.busy {
         rows.push(Row::note(tr!("Recherche en cours…"), Tone::Neutral));
@@ -91,11 +101,14 @@ fn towns() -> Vec<Row> {
     }
     match &now.found {
         Some(found) if found.is_empty() => {
-            rows.push(Row::note(tr!("Aucune ville de ce nom."), Tone::Neutral));
+            rows.push(Row::note(
+                tr!("Rien trouvé. Essaie avec le numéro, la rue et la ville, ou la ville seule."),
+                Tone::Neutral,
+            ));
         }
         Some(found) => rows.extend(found.iter().cloned().map(|place| {
             Row::button(
-                place.position.place.clone(),
+                first_line(&place.position),
                 tr!("Choisir"),
                 move |context| {
                     SEARCH.with(|search| {
@@ -119,14 +132,12 @@ pub(super) fn page(config: &Config) -> Vec<Group> {
     let known = config.position.clone();
     let mut current = Vec::new();
     if let Some(position) = &known {
-        current.push(Row::value(
-            tr!("Ville ou lieu"),
-            [position.place.as_str(), position.country.as_str()]
-                .into_iter()
-                .filter(|part| !part.is_empty())
-                .collect::<Vec<_>>()
-                .join(", "),
-        ));
+        let label = if position.address.is_empty() {
+            tr!("Ville ou lieu")
+        } else {
+            tr!("Adresse")
+        };
+        current.push(Row::value(label, position.line()));
         current.push(
             Row::button(tr!("Oublier la position"), tr!("Effacer"), |context| {
                 save(context, std::rc::Rc::new(|config| config.position = None));
@@ -135,14 +146,26 @@ pub(super) fn page(config: &Config) -> Vec<Group> {
         );
     } else {
         current.push(Row::note(
-            tr!("Pas encore indiquée. Les modules qui en ont besoin te demanderont une ville."),
+            tr!(
+                "Pas encore indiquée. Les applications qui en ont besoin te demanderont une ville."
+            ),
             Tone::Neutral,
         ));
     }
     let position = known.unwrap_or_default();
     let manual = vec![
+        Row::text(
+            tr!("Adresse complète"),
+            position.address,
+            |config, text| {
+                put(config, |position| text.clone_into(&mut position.address));
+            },
+        ),
         Row::text(tr!("Nom du lieu"), position.place, |config, text| {
-            put(config, |position| text.clone_into(&mut position.place));
+            put(config, |position| {
+                text.clone_into(&mut position.place);
+                position.centre = None;
+            });
         }),
         Row::text(
             tr!("Pays, en deux lettres"),
@@ -158,7 +181,10 @@ pub(super) fn page(config: &Config) -> Vec<Group> {
             degrees(position.latitude),
             |config, text| {
                 if let Some(value) = read(text) {
-                    put(config, |position| position.latitude = value);
+                    put(config, |position| {
+                        position.latitude = value;
+                        position.centre = None;
+                    });
                 }
             },
         )
@@ -168,7 +194,10 @@ pub(super) fn page(config: &Config) -> Vec<Group> {
             degrees(position.longitude),
             |config, text| {
                 if let Some(value) = read(text) {
-                    put(config, |position| position.longitude = value);
+                    put(config, |position| {
+                        position.longitude = value;
+                        position.centre = None;
+                    });
                 }
             },
         )
@@ -176,10 +205,10 @@ pub(super) fn page(config: &Config) -> Vec<Group> {
     ];
     vec![
         Group::new(tr!("Où est la maison"), current).about(tr!(
-            "Un module ne la connaît que si tu le lui permets, à dix kilomètres près ou exactement. Voir Modules > Permissions."
+            "Elle reste ici. Une application ne la reçoit que si tu le lui permets : l’adresse, la ville, ou à dix kilomètres près. Voir Applications > Permissions."
         )),
-        Group::new(tr!("Choisir une ville"), towns()),
-        Group::new(tr!("Saisir les coordonnées"), manual).advanced(),
+        Group::new(tr!("Chercher"), found()),
+        Group::new(tr!("Saisir à la main"), manual).advanced(),
     ]
 }
 

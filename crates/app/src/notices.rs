@@ -10,7 +10,7 @@ use albertos_core::config::{Channel, ChannelMode, Rest, RestMode};
 use albertos_core::reminder::{Action, Kind, Reminder, State as Progress, wall};
 use albertos_core::voice::Command;
 use albertos_core::work::Work;
-use albertos_host::{State as Running, Topic};
+use albertos_host::{Consents, Modules, State as Running, Topic};
 use albertos_i18n::tr;
 use albertos_ui::{
     Channel as ChannelRow, Logic, MainWindow, Notice, NoticeAction, NoticeKind, Page,
@@ -438,6 +438,22 @@ fn connect_buttons(window: &MainWindow, control: &Control) {
             let button = usize::try_from(index)
                 .ok()
                 .and_then(|index| item.buttons.get(index));
+            // Un profil laissé ouvert, ou un appareil sans profil : la page redemande le NIP ou le
+            // code, qu'une notification ne demande pas.
+            let consents = button.and_then(|button| Modules::consents(&button.id));
+            if let Some(consents) = consents.filter(|_| control.is_locked()) {
+                if let Some(window) = weak.upgrade() {
+                    open(
+                        &window,
+                        match consents {
+                            Consents::Permission => Section::Permissions,
+                            Consents::Credential => Section::Credentials,
+                            Consents::Module => Section::Modules,
+                        },
+                    );
+                }
+                return;
+            }
             if let (Some(button), Some((module, _))) = (button, item.key.split_once('/')) {
                 control.modules().action(module, &button.id);
                 if let Some(window) = weak.upgrade() {

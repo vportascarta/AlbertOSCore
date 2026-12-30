@@ -171,13 +171,13 @@ component WidgetsPage inherits VerticalLayout {
     }
     if State.widget-groups.length == 0: Group {
         title: @tr("Widgets");
-        Full { Note { text: @tr("Aucun module n’affiche de widget pour l’instant. Autorise un module dans Modules."); } }
+        Full { Note { text: @tr("Aucune application n’affiche de widget pour l’instant."); } }
     }
     for group in State.widget-groups: Group {
         title: group.source;
         if group.widgets.length > 1: SettingSwitch {
             checked: group.shown;
-            label: @tr("Afficher ce module");
+            label: @tr("Afficher cette application");
             activated => { Logic.show-group(group.module, !group.shown); }
         }
         for widget in group.widgets: WidgetRow { module: group.module; widget: widget; }
@@ -703,7 +703,7 @@ component NoticesPage inherits VerticalLayout {
         }
     }
     if State.channels.length > 0: Group {
-        title: @tr("Par module");
+        title: @tr("Par application");
         for channel in State.channels: ChannelRow { channel: channel; }
     }
 }
@@ -734,14 +734,17 @@ component NameGroup inherits Group {
     init => { name.text = State.device-name; }
 }
 
-component NetworkPage inherits VerticalLayout {
+export component NetworkPage inherits VerticalLayout {
+    // Au premier démarrage : se relier d'abord, sans les détails.
+    in property <bool> brief;
     spacing: 28px;
-    if State.os: NameGroup { }
+    if State.os && !root.brief: NameGroup { }
     Group {
         title: @tr("Choisir un Wi-Fi");
         Full { WifiPicker { } }
     }
-    Facts { groups: State.network; }
+    if State.os && root.brief: NameGroup { }
+    if !root.brief: Facts { groups: State.network; }
 }
 
 component TimePage inherits VerticalLayout {
@@ -842,8 +845,8 @@ component ModulesPage inherits HorizontalLayout {
     spacing: 28px;
     if State.modules.length == 0: Group {
         horizontal-stretch: 1;
-        title: @tr("Aucun module installé");
-        about: @tr("Un module ajoute des outils à l’assistant et des widgets à l’écran.");
+        title: @tr("Aucune application installée");
+        about: @tr("Une application apprend de nouvelles choses à Albert, et ajoute des widgets à l’écran.");
         Pick { leads: true; label: @tr("Ouvrir le magasin"); chosen => { State.section = Section.store; Logic.opened(Section.store); } }
     }
     // Sur un petit écran, la page d'un module remplace la liste.
@@ -972,49 +975,10 @@ component AccessPage inherits VerticalLayout {
 }
 
 component AboutPage inherits VerticalLayout {
-    private property <bool> resetting;
     spacing: 28px;
     if State.os: PowerGroup { }
     Facts { groups: State.about; }
-    if State.os: Group {
-        title: @tr("Réinitialisation");
-        if !root.resetting: Line {
-            label: @tr("Tout effacer");
-            hint: @tr("Remet l’appareil comme à sa sortie d’usine. La version du système reste la même.");
-            KitButton {
-                control-size: ControlSize.comfortable;
-                intent: ButtonIntent.destructive;
-                text: @tr("Réinitialiser l’appareil");
-                activated => { root.resetting = true; }
-            }
-        }
-        if root.resetting: Full {
-            Text {
-                text: @tr("Tout effacer ? Réglages, conversations, jetons, modules ajoutés, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver.");
-                color: KitThemeContext.current.text-primary;
-                font-size: 17px;
-                wrap: word-wrap;
-            }
-            HorizontalLayout {
-                alignment: start;
-                spacing: 12px;
-                KitButton {
-                    control-size: ControlSize.comfortable;
-                    intent: ButtonIntent.secondary;
-                    text: @tr("Annuler");
-                    activated => { root.resetting = false; }
-                }
-                // Loin du premier bouton : un double toucher n'efface rien.
-                Rectangle { width: 120px; }
-                KitButton {
-                    control-size: ControlSize.comfortable;
-                    intent: ButtonIntent.destructive;
-                    text: @tr("Tout effacer et redémarrer");
-                    activated => { root.resetting = false; Logic.factory-reset(); }
-                }
-            }
-        }
-    }
+    FormPage { }
 }
 
 // Ouvre une page. Les conversations gardées ont la leur, à côté du visage.
@@ -1156,7 +1120,7 @@ component MenuPageView inherits Rectangle {
             overlay-scrollbars: true;
             VerticalLayout {
                 alignment: start;
-                padding-right: Look.margin;
+                padding-right: Look.margin + Look.bar;
                 padding-bottom: Look.margin;
                 spacing: 16px;
                 OpenProfile { }
@@ -1165,7 +1129,7 @@ component MenuPageView inherits Rectangle {
                 for group in State.menu: VerticalLayout {
                     if State.menu-query == "": VerticalLayout {
                         spacing: 8px;
-                        Text { text: group.title; color: KitThemeContext.current.accent-ink; font-size: 15px; font-weight: 600; }
+                        if group.pages.length > 1: Text { text: group.title; color: KitThemeContext.current.accent-ink; font-size: 15px; font-weight: 600; }
                         Tiles { pages: group.pages; across: root.across; }
                     }
                 }
@@ -1186,14 +1150,18 @@ component SideMenu inherits VerticalLayout {
         overlay-scrollbars: true;
         VerticalLayout {
             alignment: start;
+            // L'espace avant la barre, puis la barre : la page choisie ne passe pas dessous.
+            padding-right: 4px + Look.bar;
             spacing: 4px;
             OpenProfile { }
             if State.menu-query != "" && State.menu-found.length == 0: Nothing { }
             for page in State.menu-query == "" ? [] : State.menu-found: MenuItem { page: page; }
             for group in State.menu: VerticalLayout {
                 spacing: 4px;
-                if State.menu-query == "": MenuTitle { id: group.id; title: group.title; glyph: group.glyph; }
-                if State.menu-query == "" && State.menu-unfolded == group.id: HorizontalLayout {
+                // Une section d'une seule page est cette page.
+                if State.menu-query == "" && group.pages.length == 1: MenuItem { page: group.pages[0]; }
+                if State.menu-query == "" && group.pages.length > 1: MenuTitle { id: group.id; title: group.title; glyph: group.glyph; }
+                if State.menu-query == "" && group.pages.length > 1 && State.menu-unfolded == group.id: HorizontalLayout {
                     padding-left: 21px;
                     padding-bottom: 6px;
                     spacing: 10px;
@@ -1212,7 +1180,7 @@ component PageView inherits Rectangle {
     in property <Section> section;
     // Une page de module a sa liste à côté : elle prend toute la place.
     private property <bool> wide: root.section == Section.modules;
-    private property <length> room: root.width - (Look.compact ? 2 : 1) * Look.margin;
+    private property <length> room: root.width - (Look.compact ? 2 : 1) * Look.margin - Look.bar;
     private property <length> column: root.wide ? root.room : min(root.room, 960px);
     KitScrollArea {
         overlay-scrollbars: true;
@@ -1221,7 +1189,7 @@ component PageView inherits Rectangle {
             padding-top: Look.margin;
             padding-bottom: 2 * Look.margin;
             padding-left: Look.compact ? Look.margin : max(0px, (root.room - root.column) / 2);
-            padding-right: Look.margin + (Look.compact ? 0px : max(0px, (root.room - root.column) / 2));
+            padding-right: Look.bar + Look.margin + (Look.compact ? 0px : max(0px, (root.room - root.column) / 2));
             spacing: 22px;
             HorizontalLayout {
                 spacing: 14px;
@@ -1234,8 +1202,9 @@ component PageView inherits Rectangle {
                     }
                 }
                 VerticalLayout {
+                    alignment: center;
                     horizontal-stretch: 1;
-                    Text { text: State.section-group; color: KitThemeContext.current.text-secondary; font-size: 15px; }
+                    if State.section-group != State.section-title: Text { text: State.section-group; color: KitThemeContext.current.text-secondary; font-size: 15px; }
                     Text {
                         text: State.form-inside != "" && (Look.compact || !root.wide) ? State.form-inside : State.section-title;
                         color: KitThemeContext.current.text-primary;
@@ -1260,7 +1229,7 @@ component PageView inherits Rectangle {
             if root.section == Section.update: UpdatePage { }
             if root.section == Section.access: AccessPage { }
             if root.section == Section.about: AboutPage { }
-            if root.section == Section.model || root.section == Section.files || root.section == Section.online || root.section == Section.store
+            if root.section == Section.start || root.section == Section.model || root.section == Section.files || root.section == Section.online || root.section == Section.store
                 || root.section == Section.permissions || root.section == Section.credentials || root.section == Section.place
                 || root.section == Section.tasks || root.section == Section.journal || root.section == Section.hardware || root.section == Section.profiles || root.section == Section.memory: FormPage { }
         }

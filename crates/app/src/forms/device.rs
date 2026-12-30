@@ -87,13 +87,15 @@ pub(super) fn files(control: &Control, config: &Config, os: bool) -> Vec<Group> 
             tr!("Ouvrir le dossier sur le réseau de la maison"),
             config.share.enabled,
             |config, on| config.share.enabled = on,
-        ),
+        )
+        .guarded("share"),
         Row::secret(
             tr!("Mot de passe du dossier"),
             &config.share.password,
             |config, password| config.share.password = password,
         )
-        .hint(tr!("Au moins 8 signes. Le compte s’appelle « media ».")),
+        .hint(tr!("Au moins 8 signes. Le compte s’appelle « media »."))
+        .guarded("share"),
         Row::text(
             tr!("Place, en gigaoctets"),
             config.share.limit.to_string(),
@@ -178,6 +180,31 @@ pub(super) fn address(config: &Config) -> Row {
         "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
     ))
     .example("https://exemple.ca/albertos")
+}
+
+/// Fin de la page À propos : tout effacer. Seulement d'ici : une session volée dans un navigateur
+/// ne doit pas pouvoir le faire.
+pub(super) fn erase(os: bool) -> Vec<Group> {
+    if !os {
+        return Vec::new();
+    }
+    let row = Row::button(
+        tr!("Tout effacer"),
+        tr!("Réinitialiser l’appareil"),
+        |context| {
+            if let Err(error) = Helper::default().ask("reset", &[]) {
+                context.control.report(&error);
+            }
+        },
+    )
+    .hint(tr!(
+        "Remet l’appareil comme à sa sortie d’usine. La version du système reste la même."
+    ))
+    .danger(tr!(
+        "Tout effacer ? Réglages, conversations, jetons, applications ajoutées, fichiers du dossier partagé, réseaux Wi-Fi et clés SSH seront perdus. Rien ne permet de les retrouver."
+    ))
+    .always_guarded("reset");
+    vec![Group::new(tr!("Réinitialisation"), vec![row])]
 }
 
 /// Fin de la page Mises à jour.

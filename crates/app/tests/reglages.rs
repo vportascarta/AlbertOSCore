@@ -32,7 +32,8 @@ use slint::{
 use tokio::sync::mpsc;
 
 /// Pages dessinées par l'écran ; les conversations ont la leur, à côté du visage.
-const SECTIONS: [Section; 26] = [
+const SECTIONS: [Section; 27] = [
+    Section::Start,
     Section::Model,
     Section::Voice,
     Section::Talk,
@@ -231,13 +232,13 @@ fn menu_a_l_ecran(bench: &Bench) {
     state.set_menu_open(true);
     state.set_page(Page::Settings);
     bench.draw("menu");
-    // Le deuxième pavé : « Voix et réveil ».
-    bench.tap(400.0, 140.0);
+    // Le deuxième pavé d'Albert, sous l'accueil : « Voix et réveil ».
+    bench.tap(400.0, 212.0);
     assert_eq!(
         (state.get_section(), state.get_menu_open()),
         (Section::Voice, false)
     );
-    assert_eq!(state.get_section_group(), "Assistant");
+    assert_eq!(state.get_section_group(), "Albert");
     bench.draw("page");
     bench.tap(60.0, 42.0);
     assert!(state.get_menu_open());
@@ -483,7 +484,7 @@ fn un_module_se_regle_a_l_ecran() {
     logic.invoke_leave_form();
     bench.pass(50);
     // Retiré, il ne laisse ni réglage ni fichier.
-    bench.act("Retirer ce module", "", 1);
+    bench.act("Retirer cette application", "", 1);
     if own().is_some() {
         bench.act("Code d’administration", "ABCD2345", 0);
     }
@@ -590,7 +591,7 @@ fn magasin(bench: &Bench, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
             .any(|one| one.identity == "albertos.essai" && one.manifest.is_some())
     });
     settings::refresh(&bench.ui, &bench.control);
-    assert!(shows("Retirer ce module") && shows("Premier essai"));
+    assert!(shows("Retirer cette application") && shows("Premier essai"));
     bench.draw("magasin-installe");
 }
 

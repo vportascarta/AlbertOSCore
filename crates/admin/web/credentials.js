@@ -50,8 +50,8 @@ export function credentials(root) {
       line(t("Il servira vers"), need.hosts.join(", ")),
       fitting.map(({ id, label, ready, scopes = [] }) => (need.kind === "account" && !(ready && has(scopes, need))
         ? line(label, t("Il lui manque des droits, ou il est à reconnecter."), h("wa-button", { size: "s", variant: "brand", onclick: connect({ module, need: need.name, credential: id }) }, t("Compléter")))
-        : line(label, t("Déjà enregistré"), h("wa-button", { size: "s", variant: "brand", "aria-label": `${t("Utiliser")} : ${label}`, onclick: act(() => api("POST", at, { id }), t("Le module peut maintenant s’en servir.")) }, t("Utiliser"))))),
-      editing === key ? form(need.kind, true, t("Enregistrer et utiliser"), (given) => api("POST", at, given), t("Le module peut maintenant s’en servir."))
+        : line(label, t("Déjà enregistré"), h("wa-button", { size: "s", variant: "brand", "aria-label": `${t("Utiliser")} : ${label}`, onclick: act(() => api("POST", at, { id }), t("L’application peut maintenant s’en servir.")) }, t("Utiliser"))))),
+      editing === key ? form(need.kind, true, t("Enregistrer et utiliser"), (given) => api("POST", at, given), t("L’application peut maintenant s’en servir."))
         : h("div", { class: "line" }, need.kind === "account" ? h("wa-button", { variant: "brand", onclick: connect({ module, need: need.name }) }, t("Se connecter chez {service}", { service: need.service }))
           : h("wa-button", { appearance: "outlined", onclick: () => edit(key) }, t("Ajouter un identifiant")),
           h("wa-button", { appearance: "outlined", variant: "danger", onclick: act(() => api("DELETE", at), t("C’est refusé.")) }, start("ban"), t("Refuser"))));
@@ -59,15 +59,15 @@ export function credentials(root) {
 
   function known({ id, owner, label, service, kind, ready, used, modules }, names) {
     const at = path(id);
-    const remove = (event) => { if (confirm(t("Supprimer cet identifiant ? Les modules qui s’en servent n’y auront plus accès."))) act(() => api("DELETE", at), t("Identifiant supprimé."))(event); };
+    const remove = (event) => { if (confirm(t("Supprimer cet identifiant ? Les applications qui s’en servent n’y auront plus accès."))) act(() => api("DELETE", at), t("Identifiant supprimé."))(event); };
     const users = modules.map((module) => names[module] ?? module).join(", ");
     return [line([label, !ready && h("span", { class: "state danger" }, t("À refaire"))],
-      [h("div", {}, `${service} · ${KINDS[kind]}`), h("div", {}, users || t("Aucun module")), h("div", {}, used ? t("Dernier usage : {time}", { time: when(used) }) : t("Jamais utilisé"))],
+      [h("div", {}, `${service} · ${KINDS[kind]}`), h("div", {}, users || t("Aucune application")), h("div", {}, used ? t("Dernier usage : {time}", { time: when(used) }) : t("Jamais utilisé"))],
       kind === "account" ? h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Reconnecter")} : ${label}`, onclick: connect({ credential: id }) }, t("Reconnecter"))
         : h("wa-button", { size: "s", appearance: "outlined", "aria-label": `${t("Remplacer")} : ${label}`, onclick: () => edit(id) }, t("Remplacer")),
       h("wa-button", { size: "s", appearance: "outlined", variant: "danger", "aria-label": `${t("Supprimer")} : ${label}`, onclick: remove }, start("trash"), t("Supprimer"))),
     // Un administrateur prend celui de la maison, ou lui donne le sien.
-    me() && isAdmin() && h("wa-select", { label: `${t("À qui il est")} : ${label}`, value: owner ? "me" : "house", hint: t("Pris à la maison, les modules des autres ne s’en servent plus."), onchange: async (event) => {
+    me() && isAdmin() && h("wa-select", { label: `${t("À qui il est")} : ${label}`, value: owner ? "me" : "house", hint: t("Pris à la maison, les applications des autres ne s’en servent plus."), onchange: async (event) => {
       try { await api("PATCH", at, { owner: event.target.value === "me" ? me() : "" }); say(t("Identifiant déplacé.")); } catch (error) { say(error.message, true); }
       shown = "";
       refresh().catch(() => {});
@@ -91,9 +91,9 @@ export function credentials(root) {
     if (state === shown) return;
     shown = state;
     box.replaceChildren(...now.wanting.map((item) => asked(item, now.kept)),
-      now.kept.length ? group(t("Gardés par AlbertOS"), t("Saisis une fois, ils servent aux modules que tu choisis. Aucun module ne voit un mot de passe."), now.kept.flatMap((item) => known(item, names)))
-        : empty("lock", t("Aucun identifiant gardé"), t("Rien pour l’instant. Un module qui a besoin d’un compte te le demandera.")),
-      ...(own.length ? [group(t("Dans les réglages d’un module"), t("Ils ne servent qu’à lui, et il ne les voit pas non plus."), own.map(([id, labels]) => line(names[id], labels.join(", "), h("wa-button", { size: "s", appearance: "outlined", href: `#/modules/${encodeURIComponent(id)}` }, t("Ouvrir ses réglages")))))] : []));
+      now.kept.length ? group(t("Gardés par AlbertOS"), t("Saisis une fois, ils servent aux applications que tu choisis. Aucune ne voit un mot de passe."), now.kept.flatMap((item) => known(item, names)))
+        : empty("lock", t("Aucun identifiant gardé"), t("Rien pour l’instant. Une application qui a besoin d’un compte te le demandera.")),
+      ...(own.length ? [group(t("Dans les réglages d’une application"), t("Ils ne servent qu’à lui, et il ne les voit pas non plus."), own.map(([id, labels]) => line(names[id], labels.join(", "), h("wa-button", { size: "s", appearance: "outlined", href: `#/modules/${encodeURIComponent(id)}` }, t("Ouvrir ses réglages")))))] : []));
   }
   let failed = false;
   return every(3000, () => refresh().then(() => { failed = false; }, (error) => {

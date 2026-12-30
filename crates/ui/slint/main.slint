@@ -6,7 +6,7 @@ import { Card, CardAction, CardKind, Step, Tone } from "cards.slint";
 import { ControlGroup, Grip, IconAction, SliderItem } from "controls.slint";
 import { HomePage } from "home.slint";
 import { SettingsPage } from "settings.slint";
-import { BluetoothAction, BluetoothDevice, Board, BoardIcon, Channel, Entry, EntryKind, Fact, FactGroup, FollowUp, FormGroup, FormKind, FormRow, FormTone, Hearing, LocalModel, Logic, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, MenuGroup, MenuPage, ModulePick, Notice, NoticeAction, NoticeKind, Page, PastTalk, PersonChip, ProfileStep, RestMode, Section, SoundLevel, SoundPort, SoundStep, State, ThemeChoice, TuneStep, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
+import { BluetoothAction, BluetoothDevice, Board, BoardIcon, Channel, Entry, EntryKind, Fact, FactGroup, FollowUp, FormGroup, FormKind, FormRow, FormTone, Hearing, Link, LocalModel, Logic, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, MenuGroup, MenuPage, ModulePick, Notice, NoticeAction, NoticeKind, Page, PastTalk, PersonChip, ProfileStep, RestMode, Section, SoundLevel, SoundPort, SoundStep, State, ThemeChoice, TuneStep, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone } from "state.slint";
 import { TalkPage } from "talk.slint";
 import { ProfileWindow } from "profile.slint";
 import { VoicePanel } from "voice.slint";
@@ -18,7 +18,7 @@ import { Banner, Shade } from "notices.slint";
 import { MediaPage, PictureView } from "media.slint";
 import { BluetoothAsk } from "bluetooth.slint";
 
-export { BluetoothAction, BluetoothDevice, Board, BoardIcon, Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, ControlGroup, Entry, EntryKind, Fact, FactGroup, FollowUp, FormGroup, FormKind, FormRow, FormTone, Grip, Hearing, IconAction, LocalModel, Logic, Look, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, MenuGroup, MenuPage, ModulePick, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, RestMode, Section, SliderItem, SoundLevel, SoundPort, SoundStep, State, Step, ThemeChoice, Tint, Tone, TuneStep, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
+export { BluetoothAction, BluetoothDevice, Board, BoardIcon, Keys, Typing, Card, CardAction, CardKind, Channel, ChartEngine, ChartTheme, ControlGroup, Entry, EntryKind, Fact, FactGroup, FollowUp, FormGroup, FormKind, FormRow, FormTone, Grip, Hearing, IconAction, Link, LocalModel, Logic, Look, MediaKind, MediaLine, MediaNow, MediaOrder, MediaRow, MediaSource, MediaStep, MenuGroup, MenuPage, ModulePick, Notice, NoticeAction, NoticeKind, Page, PastTalk, Phase, RestMode, Section, SliderItem, SoundLevel, SoundPort, SoundStep, State, Step, ThemeChoice, Tint, Tone, TuneStep, UpdateInfo, UpdateStep, WelcomeStep, WidgetChoice, WidgetGroup, WifiNetwork, WifiStep, Zone }
 
 export component MainWindow inherits Window {
     private property <bool> compact: root.width < 1000px;
@@ -42,8 +42,8 @@ export component MainWindow inherits Window {
     changed height => { Logic.resized(); }
     changed compact => { Look.compact = root.compact; }
     // Les réglages ont leur propre taille : les colonnes de la page de repos n'en dépendent pas.
-    changed card-columns => { if State.page != Page.settings { Logic.columns-changed(root.card-columns); } }
-    private property <bool> settling: State.page == Page.settings;
+    changed card-columns => { if !root.settling { Logic.columns-changed(root.card-columns); } }
+    private property <bool> settling: State.page == Page.settings || State.page == Page.welcome;
     changed settling => { Logic.resized(); }
 
     if State.page == Page.welcome: WelcomePage { }
