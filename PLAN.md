@@ -77,6 +77,11 @@ Sur tout le projet, tel que publié dans la 0.16.0.
 - **Les mêmes mots** à l'écran, dans l'administration et dans le guide.
 - **« Fermer le profil : jamais ».** Aujourd'hui, il se ferme après 1 à 30 minutes sans geste. L'écran avertit que toute personne devant lui verra alors tes pages, tes rappels et tes conversations. L'administration et les actions sensibles demandent toujours le NIP. À trancher : le profil se rouvre-t-il seul après un redémarrage ?
 
+**Ajouté le 30 décembre 2026 :**
+
+- **Un mot de passe pour l'administration, à la place du NIP.** Aujourd'hui, le même NIP ouvre le profil à l'écran et l'administration dans un navigateur, d'où les 6 chiffres exigés d'un administrateur. Compris ainsi, à confirmer : un administrateur entre dans le navigateur avec un vrai mot de passe, et son NIP à l'écran revient à 4 chiffres comme pour tous. À trancher : ce que demandent les réglages de l'appareil à l'écran, et comment entre un membre. Un administrateur d'avant garde son NIP jusqu'à ce qu'il choisisse un mot de passe.
+- **Le NIP ne montre que les points tapés.** L'écran en dessine 4 vides d'avance (`profile.slint`), même quand il en faut 6 : on croit avoir fini. Les points paraissent un à un, et le nombre demandé est écrit au-dessus.
+
 **Fini quand :** une personne qui n'a jamais vu AlbertOS installe Agenda et y met son calendrier sans aide, à l'écran comme dans l'administration ; un profil laissé ouvert l'est encore le lendemain.
 
 ## 3. Recherche par adresse IP
@@ -157,6 +162,14 @@ Une étiquette Git construit, signe et prépare une version. La CI doit réunir 
 ## 8. Raspberry Pi
 
 En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ; le firmware ne compte pas les essais, d'où le besoin d'une surveillance au démarrage. À mesurer : le dessin de l'écran et du visage, et la voix.
+
+## Demandes de la 0.17
+
+Relevées à l'usage. Les profils et le NIP sont à l'[étape 2](#2-modules-et-profils-plus-simples).
+
+- [ ] **Home Assistant : scripts et scènes, même sans pièce.** Les scripts manquent parce que « Entités commandables » contient au départ `light.*, scene.*, fan.*`, sans `script.*`. Ce qui n'a pas de pièce est dans la dernière carte, « Autres », que les limites de 40 entités et de 24 blocs peuvent couper. À faire : ajouter `script.*`, aussi pour qui a gardé la valeur de départ, et une carte « Scènes et scripts » placée en tête. Lancer un script demande toujours l'accord à l'écran, sauf réglage contraire.
+- [ ] **Balados et livres audio : une icône « écouté » dans la liste.** L'appareil retient où l'on s'est arrêté, mais l'oublie à la fin : rien ne distingue un épisode fini d'un épisode jamais ouvert. À faire : garder « terminé » dans la base, et montrer « commencé » ou « écouté » sur la ligne.
+- [ ] **Une loupe pour reconnaître le morceau.** Shazam n'écoute que tout seul, et seulement si le réglage est allumé. À faire : un bouton dans le lecteur, qui lance une seule recherche sur ce qui joue et dit le résultat ou l'échec. Le premier toucher nomme le service et demande l'accord. À trancher : écouter aussi la pièce par le micro ? Aujourd'hui, rien n'en vient jamais.
 
 ## Petits défauts
 
