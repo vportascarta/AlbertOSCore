@@ -1,10 +1,11 @@
 //! Page Profils : les personnes de la maison, et ce que chacune peut faire.
 
 use std::cell::RefCell;
+use std::iter;
 
 use albertos_admin::{Backend, Change};
 use albertos_core::config::{Config, Secret};
-use albertos_core::people::{COLORS, Person};
+use albertos_core::people::{COLORS, Person, check_password};
 use albertos_i18n::{tr, trn};
 
 use super::{Context, Group, Input, Row, Tone, enter, inside};
@@ -22,6 +23,9 @@ struct Typed {
     name: String,
     color: u8,
     admin: bool,
+    password: Secret,
+    /// Pourquoi le mot de passe tapé est refusé.
+    refused: String,
 }
 
 thread_local! {
@@ -79,8 +83,16 @@ fn color_row(current: u8, choose: impl Fn(&Context, u8) + 'static) -> Row {
 
 /// Prénom, couleur et droits d'un nouveau profil ; le NIP se tape dans sa fenêtre.
 fn creation(first: bool) -> Group {
-    let (name, color, admin) =
-        TYPED.with_borrow(|typed| (typed.name.clone(), typed.color, typed.admin || first));
+    let (name, color, admin, password) = TYPED.with_borrow(|typed| {
+        let admin = typed.admin || first;
+        let password = admin.then(|| typed.password.clone());
+        (
+            typed.name.clone(),
+            typed.color,
+            admin,
+            password.unwrap_or_default(),
+        )
+    });
     let mut rows = vec![
         Row::text(tr!("Prénom"), name.as_str(), |_, _| {}).act(|context, input| {
             if let Input::Text(text) = input {
@@ -103,6 +115,10 @@ fn creation(first: bool) -> Group {
                 .hint(tr!("Il règle l’appareil, les applications et les profils.")),
         );
     }
+    if admin {
+        rows.push(new_password(&password));
+        rows.extend(refusal());
+    }
     let button = Row::button(
         tr!("Il ne reste que le NIP"),
         tr!("Choisir le NIP"),
@@ -110,14 +126,14 @@ fn creation(first: bool) -> Group {
             let Some(window) = context.window() else {
                 return;
             };
-            let (context, name) = (context.clone(), name.clone());
+            let (context, name, password) = (context.clone(), name.clone(), password.clone());
             profile::choose_pin(&window, None, move |pin| {
                 let change = Change::Add {
                     name: name.clone(),
                     pin: Secret::new(pin),
                     color,
                     admin,
-                    password: Secret::default(),
+                    password: password.clone(),
                 };
                 if first {
                     let code = context.control.alter_people(change)?;
@@ -144,25 +160,65 @@ fn creation(first: bool) -> Group {
     }
 }
 
+/// Vrai si ce mot de passe convient ; sinon, `refusal` dit pourquoi, sous le champ.
+fn accepted(text: &str) -> bool {
+    let refused = check_password(text).err();
+    let refused = refused.map_or_else(String::new, |error| error.message().to_owned());
+    let good = refused.is_empty();
+    TYPED.with_borrow_mut(|typed| typed.refused = refused);
+    good
+}
+
+fn refusal() -> Option<Row> {
+    let refused = TYPED.with_borrow(|typed| typed.refused.clone());
+    (!refused.is_empty()).then(|| Row::note(refused, Tone::Danger))
+}
+
+/// Mot de passe de l'administration, choisi avec le profil. Refusé, il se dit tout de suite, et
+/// non après le NIP.
+fn new_password(typed: &Secret) -> Row {
+    Row::secret(tr!("Mot de passe d’administration"), typed, |_, _| {})
+        .act(|context, input| {
+            match input {
+                Input::Text(text) => {
+                    let text = text.trim();
+                    if accepted(text) {
+                        TYPED.with_borrow_mut(|typed| typed.password = Secret::new(text));
+                    }
+                }
+                Input::Clear => TYPED.with_borrow_mut(|typed| typed.password = Secret::default()),
+                _ => return,
+            }
+            context.redraw();
+        })
+        .hint(tr!(
+            "Pour régler l’appareil dans un navigateur : 10 caractères au moins."
+        ))
+        .here()
+}
+
 /// Mot de passe de l'administration ; mieux tapé sur un téléphone.
 fn password(person: &Person) -> Row {
     let kept = if person.password { "x" } else { "" };
     let id = person.id.clone();
-    let row = Row::secret(
+    let mut row = Row::secret(
         tr!("Mot de passe d’administration"),
         &Secret::new(kept),
         |_, _| {},
     );
+    // Il se remplace, il ne s'efface pas : pas de corbeille.
+    row.shown.on = false;
     row.act(move |context, input| {
-        // Il se remplace, il ne s'efface pas.
         let Input::Text(text) = input else {
             return;
         };
-        let change = Change::Password {
-            id: id.clone(),
-            password: Secret::new(text.trim()),
-        };
-        context.report(alter(context, change));
+        if accepted(text.trim()) {
+            let change = Change::Password {
+                id: id.clone(),
+                password: Secret::new(text.trim()),
+            };
+            context.report(alter(context, change));
+        }
         context.redraw();
     })
     .hint(if person.password {
@@ -184,7 +240,7 @@ pub(super) fn finish(control: &Control) -> Vec<Group> {
     vec![
         Group::new(
             tr!("Régler depuis un téléphone ou un ordinateur"),
-            vec![password(&person)],
+            iter::once(password(&person)).chain(refusal()).collect(),
         )
         .about(tr!(
             "Choisis d’abord ton mot de passe. L’adresse à ouvrir s’affichera ensuite."
@@ -247,6 +303,7 @@ fn detail(person: &Person, admin: bool, me: bool) -> Vec<Group> {
     ];
     if admin && person.admin {
         rows.push(password(person));
+        rows.extend(refusal());
     }
     if admin {
         let grant = edited(|person, _, on| person.admin = on == 1);
@@ -342,6 +399,7 @@ pub(super) fn page(control: &Control, config: &Config) -> (Vec<Group>, String) {
                 tr!("Membre")
             };
             Row::open(person.name.as_str(), move |context| {
+                TYPED.take();
                 enter(context, vec![id.clone()]);
             })
             .hint(role)

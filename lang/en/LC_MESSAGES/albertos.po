@@ -1887,6 +1887,9 @@ msgstr "For the weather and trips. You choose what each application gets from it
 msgid "Pour le reconnaître, comme « Compte de Léa »."
 msgstr "To recognise it, like “Léa’s account”."
 
+msgid "Pour régler l’appareil dans un navigateur : 10 caractères au moins."
+msgstr "To set up the device in a browser: at least 10 characters."
+
 msgid "Pour régler l’appareil depuis un ordinateur ou un téléphone."
 msgstr "To set up the device from a computer or a phone."
 

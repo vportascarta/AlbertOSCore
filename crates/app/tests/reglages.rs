@@ -591,7 +591,12 @@ fn magasin(bench: &Bench, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
             .any(|one| one.identity == "albertos.essai" && one.manifest.is_some())
     });
     settings::refresh(&bench.ui, &bench.control);
-    assert!(shows("Retirer cette application") && shows("Premier essai"));
+    // Le module d'essai ne dit pas sa version : celle du magasin est proposée, avec ses nouveautés.
+    let news = state.get_form().iter().any(|group| {
+        let mut rows = group.rows.iter();
+        rows.any(|row| row.hint.contains("Premier essai"))
+    });
+    assert!(shows("Retirer cette application") && news);
     bench.draw("magasin-installe");
 }
 
@@ -658,6 +663,8 @@ fn demandes(bench: &Bench, id: &str, until: &dyn Fn(&str, &dyn Fn() -> bool)) {
     bench.act("léa", "", 1);
     bench.draw("identifiants-un");
     bench.act("Supprimer ce compte", "", 1);
+    assert_eq!(bench.control.credentials().len(), 1, "le code d'abord");
+    bench.act("Code d’administration", "abcd2345", 0);
     assert_eq!(bench.control.credentials().len(), 0);
 }
 

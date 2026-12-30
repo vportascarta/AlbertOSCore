@@ -1887,6 +1887,9 @@ msgstr "Per il meteo e i tragitti. Sei tu a scegliere che cosa ne riceve ogni ap
 msgid "Pour le reconnaître, comme « Compte de Léa »."
 msgstr "Per riconoscerla, come «Account di Léa»."
 
+msgid "Pour régler l’appareil dans un navigateur : 10 caractères au moins."
+msgstr "Per impostare il dispositivo in un browser: almeno 10 caratteri."
+
 msgid "Pour régler l’appareil depuis un ordinateur ou un téléphone."
 msgstr "Per configurare il dispositivo da un computer o un telefono."
 

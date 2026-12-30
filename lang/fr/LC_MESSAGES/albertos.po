@@ -1887,6 +1887,9 @@ msgstr "Pour la météo et les trajets. Tu choisis ce que chaque application en 
 msgid "Pour le reconnaître, comme « Compte de Léa »."
 msgstr "Pour le reconnaître, comme « Compte de Léa »."
 
+msgid "Pour régler l’appareil dans un navigateur : 10 caractères au moins."
+msgstr "Pour régler l’appareil dans un navigateur : 10 caractères au moins."
+
 msgid "Pour régler l’appareil depuis un ordinateur ou un téléphone."
 msgstr "Pour régler l’appareil depuis un ordinateur ou un téléphone."
 

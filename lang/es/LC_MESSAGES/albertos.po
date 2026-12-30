@@ -1887,6 +1887,9 @@ msgstr "Para el tiempo y los trayectos. Tú eliges qué recibe cada aplicación.
 msgid "Pour le reconnaître, comme « Compte de Léa »."
 msgstr "Para reconocerla, como «Cuenta de Léa»."
 
+msgid "Pour régler l’appareil dans un navigateur : 10 caractères au moins."
+msgstr "Para configurar el dispositivo en un navegador: 10 caracteres como mínimo."
+
 msgid "Pour régler l’appareil depuis un ordinateur ou un téléphone."
 msgstr "Para configurar el dispositivo desde un ordenador o un teléfono."
 

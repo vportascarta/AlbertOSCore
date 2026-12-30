@@ -214,9 +214,8 @@ fn chacun_chez_soi() {
     pages_et_tuiles(&bench);
     listes(&bench);
     memoire(&bench);
-    derniere_etape(&bench, false);
+    derniere_etape(&bench);
     jamais(&bench);
-    derniere_etape(&bench, true);
     presence(&bench);
     oubli(&bench);
     depart(&bench, folder.path());
@@ -268,6 +267,27 @@ fn premier_profil(bench: &Bench) {
     bench.pass(50);
     assert_eq!(state.get_section(), Section::Profiles);
     bench.act("Prénom", "Léa", 0);
+    bench.act("Mot de passe d’administration", "court", 0);
+    // La raison reste sur la page, sous le champ.
+    assert!(
+        bench
+            .labels()
+            .iter()
+            .any(|label| label.contains("10 caractères"))
+    );
+    bench.draw("mot-refuse");
+    // Retenu, il s'efface par la corbeille et se retape.
+    let kept = || {
+        state.get_form().iter().any(|group| {
+            let mut rows = group.rows.iter();
+            rows.any(|row| row.on && row.label == "Mot de passe d’administration")
+        })
+    };
+    bench.act("Mot de passe d’administration", "un chat blanc", 0);
+    assert!(kept());
+    bench.act("Mot de passe d’administration", "", -1);
+    assert!(!kept());
+    bench.act("Mot de passe d’administration", "un chat noir", 0);
     bench.draw("premier");
     bench.act("Il ne reste que le NIP", "", 1);
     assert!(!state.get_profile_open(), "le code d'abord");
@@ -286,6 +306,11 @@ fn premier_profil(bench: &Bench) {
     bench.type_pin("482913");
     bench.type_pin("482913");
     assert_eq!(state.get_person_name(), "Léa");
+    // Choisi avec le profil : l'administration est prête sans rien redemander.
+    let people = bench.control.people();
+    people
+        .verify_remote(&bench.id("Léa"), "un chat noir")
+        .unwrap();
     assert!(bench.control.config().admin.code.is_empty());
     assert_eq!(state.get_section(), Section::Profiles);
     assert!(bench.labels().contains(&"À noter maintenant".to_owned()));
@@ -656,7 +681,7 @@ fn jamais(bench: &Bench) {
     bench.act("Léa", "", 1);
     bench.act("Mot de passe d’administration", "un chat gris", 0);
     let lea = bench.id("Léa");
-    if !bench.control.people().find(&lea).unwrap().password {
+    if bench.labels()[0] == "NIP" {
         bench.act("NIP", "482913", 0);
     }
     let people = bench.control.people();
@@ -666,9 +691,9 @@ fn jamais(bench: &Bench) {
     bench.control.save(config).unwrap();
 }
 
-/// La fin du premier démarrage ne montre l'adresse de l'administration qu'une fois `ready` :
-/// protégée par un mot de passe.
-fn derniere_etape(bench: &Bench, ready: bool) {
+/// La fin du premier démarrage montre l'adresse de l'administration, déjà protégée, sans
+/// rien redemander.
+fn derniere_etape(bench: &Bench) {
     let state = bench.state();
     bench.enter("Léa", "482913");
     let welcomed = |on| bench.control.change(|config| config.welcomed = on).unwrap();
@@ -679,17 +704,13 @@ fn derniere_etape(bench: &Bench, ready: bool) {
     bench.logic().invoke_opened(Section::Access);
     bench.pass(50);
     settings::refresh(&bench.ui, &bench.control);
-    assert_eq!(state.get_admin_ready(), ready);
-    let asked = bench.labels();
-    assert_eq!(
-        asked.contains(&"Mot de passe d’administration".to_owned()),
-        !ready
+    assert!(state.get_admin_ready());
+    assert!(
+        !bench
+            .labels()
+            .contains(&"Mot de passe d’administration".to_owned())
     );
-    bench.draw(if ready {
-        "fin"
-    } else {
-        "fin-sans-mot-de-passe"
-    });
+    bench.draw("fin");
     welcomed(true);
     state.set_page(Page::Home);
 }
