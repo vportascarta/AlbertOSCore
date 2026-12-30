@@ -5,7 +5,10 @@ CollectMode=inactive-or-failed
 Before=albertos.service
 
 [Service]
-User=albertos
+# Pas le compte d'AlbertOS : un média piégé ne doit rien pouvoir contre lui. Le groupe lit
+# les médias.
+User=decodeur
+Group=albertos
 ExecStart=/usr/bin/albertos-decoder
 StandardInput=socket
 StandardOutput=journal
@@ -19,6 +22,10 @@ CPUWeight=40
 # conversations, ni réseau. Sa boucle locale est à lui seul, et mène à AlbertOS.
 TemporaryFileSystem=/data:ro
 BindReadOnlyPaths=-/data/media
+# Seul au monde : ni les autres programmes, ni ce qui commande le système.
+PrivatePIDs=yes
+InaccessiblePaths=-/run/dbus -/run/albertos
+TimeoutStopSec=5
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX AF_INET
 NoNewPrivileges=yes

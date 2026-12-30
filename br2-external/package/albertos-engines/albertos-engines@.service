@@ -19,6 +19,10 @@ CPUWeight=50
 # Il ne voit que les modèles : ni les réglages, ni les conversations, ni le réseau.
 TemporaryFileSystem=/data:ro
 BindReadOnlyPaths=-/data/albertos/voice
+# Même compte qu'AlbertOS, qui range les modèles : sans cela, il lirait sa mémoire.
+PrivatePIDs=yes
+InaccessiblePaths=-/run/dbus -/run/albertos
+TimeoutStopSec=5
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
 NoNewPrivileges=yes
