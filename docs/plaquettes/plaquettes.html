@@ -120,7 +120,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
 
 <section class="page">
   <h1>Voir vaut mieux qu’écouter.</h1>
-  <p class="chapeau">Huit sortes de widgets, sur la page de repos ou au milieu de la conversation. Leurs valeurs viennent des modules, pas du modèle, qui peut aussi écrire ses propres cartes.</p>
+  <p class="chapeau">Huit sortes de widgets, sur la page de repos ou au milieu de la conversation. Leurs valeurs viennent des applications, pas du modèle, qui peut aussi écrire ses propres cartes.</p>
   <div class="blocs">
     <div>
       <figure><img src="IMG/bloc-meteo.png" alt=""><figcaption><b>Valeur et courbe</b> pour un coup d’œil</figcaption></figure>
@@ -177,20 +177,20 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
 </section>
 
 <section class="page">
-  <h1>Des modules qui restent à leur place.</h1>
-  <p class="chapeau">Chaque module est un programme WebAssembly isolé, écrit en Rust, en JavaScript ou en Python. Il demande chaque permission avec sa raison, et ne voit aucun mot de passe.</p>
+  <h1>Des applications qui restent à leur place.</h1>
+  <p class="chapeau">Chaque application est un programme WebAssembly isolé, écrit en Rust, en JavaScript ou en Python. Elle demande chaque permission avec sa raison, et ne voit aucun mot de passe.</p>
   <div class="ecran" style="margin-top:9mm"><img src="IMG/conversation-accord.png" alt="Demande de confirmation avant de déverrouiller la porte"></div>
   <div class="cases" style="margin-top:8mm">
     <div><h2>Rien de sensible sans toi</h2><p>Serrures, alarmes et portes attendent ton doigt. Le modèle ne peut pas confirmer à ta place.</p></div>
-    <div><h2>Home Assistant</h2><p>Un module parmi d’autres, avec Météo, Agenda, Radios, Balados, Caméras et Google Maps : le modèle ne voit que ce que tu permets.</p></div>
-    <div><h2>Un module fautif ?</h2><p>Il est arrêté puis relancé, et le reste de l’appareil continue.</p></div>
+    <div><h2>Home Assistant</h2><p>Une application parmi d’autres, avec Météo, Agenda, Radios, Balados, Caméras et Google Maps : le modèle ne voit que ce que tu permets.</p></div>
+    <div><h2>Une application fautive ?</h2><p>Elle est arrêtée puis relancée, et le reste de l’appareil continue.</p></div>
   </div>
   <div class="rangee bas">
 <pre>{ <b>"type"</b>: "kpi",
   <b>"title"</b>: "Québec",
   <b>"value"</b>: "−3", <b>"unit"</b>: "°C",
   <b>"detail"</b>: "Peu nuageux" }</pre>
-    <div><h2>Écris le tien</h2><p class="doux">Un outil rend un résumé pour le modèle et des widgets en JSON pour l’écran. Dépose le fichier dans l’administration, autorise-le, et il répond sans redémarrer.</p></div>
+    <div><h2>Écris la tienne</h2><p class="doux">Un outil rend un résumé pour le modèle et des widgets en JSON pour l’écran. Dépose le fichier dans l’administration, autorise-la, et elle répond sans redémarrer.</p></div>
   </div>
 </section>
 
@@ -205,16 +205,16 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   </div>
   <div class="rangee bas" style="grid-template-columns:1.35fr 1fr">
     <div class="coupe" style="border:.3mm solid var(--trait)"><img src="IMG/reglages-notifications.png" alt="Réglage de chaque sorte de notification"></div>
-    <div><h2>Il trie ce qui arrive</h2><p class="doux">Tes modules te préviennent : rendez-vous, courriels, entretien. Pour chaque sorte, choisis de l’afficher, de la garder en silence, ou de la confier à l’assistant avec ta consigne. Il écarte la publicité et résume le reste, sans accès à tes outils.</p></div>
+    <div><h2>Il trie ce qui arrive</h2><p class="doux">Tes applications te préviennent : rendez-vous, courriels, entretien. Pour chaque sorte, choisis de l’afficher, de la garder en silence, ou de la confier à l’assistant avec ta consigne. Il écarte la publicité et résume le reste, sans accès à tes outils.</p></div>
   </div>
 </section>
 
 <section class="page">
-  <h1>Chez toi en quatre étapes.</h1>
-  <p class="chapeau">Un code, le réseau, le son, puis un code QR pour régler le reste depuis ton téléphone.</p>
+  <h1>Chez toi en huit étapes.</h1>
+  <p class="chapeau">La langue, le réseau, ton profil, la maison, l’intelligence, la voix et les applications. Rien n’est obligatoire : ce que tu passes t’attend dans les réglages.</p>
   <div class="themes" style="margin-top:8mm">
-    <figure><img src="IMG/accueil-code.png" alt=""><figcaption><b>Un code</b> protège les réglages</figcaption></figure>
-    <figure><img src="IMG/accueil-son.png" alt=""><figcaption><b>Le son</b> se choisit et s’essaie</figcaption></figure>
+    <figure><img src="IMG/accueil-langue.png" alt=""><figcaption><b>Ta langue</b> d’abord, parmi cinq</figcaption></figure>
+    <figure><img src="IMG/accueil-profil.png" alt=""><figcaption><b>Ton profil</b>, avec ton NIP</figcaption></figure>
     <figure><img src="IMG/accueil-fin.png" alt=""><figcaption><b>Ton téléphone</b> prend la suite</figcaption></figure>
   </div>
   <div class="blocs" style="margin-top:9mm">
@@ -238,7 +238,7 @@ ol.maj li b { display: block; color: var(--texte); font-weight: 600; }
   </div>
   <p class="doux" style="margin-top:2.5mm">Dix thèmes, cinq sombres et cinq clairs, tous vérifiés pour rester lisibles.</p>
   <div class="blocs" style="margin-top:7mm">
-    <figure><img src="IMG/reglages-widgets.png" alt=""><figcaption><b>Sur l’appareil</b> : tout, du modèle aux modules</figcaption></figure>
+    <figure><img src="IMG/reglages-widgets.png" alt=""><figcaption><b>Sur l’appareil</b> : tout, de l’intelligence aux applications</figcaption></figure>
     <figure><img src="IMG/admin-modules.png" alt=""><figcaption><b>Dans le navigateur</b> : la même chose, au clavier</figcaption></figure>
   </div>
   <div class="rangee bas" style="grid-template-columns:1.5fr 1fr">

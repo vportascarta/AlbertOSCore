@@ -673,6 +673,11 @@ impl Control {
         self.inner.assistant.abandon();
     }
 
+    /// Commence une nouvelle conversation, comme après un long silence. L'historique reste.
+    pub fn new_conversation(&self) {
+        self.inner.assistant.forget();
+    }
+
     /// Efface toutes les conversations de la personne : gardées, suivies par la page web, et
     /// celle dont l'assistant se souvient.
     pub fn forget_talks(&self) {

@@ -6,11 +6,11 @@ use std::time::Duration;
 
 use albertos::menu;
 use albertos::view::View;
-use albertos::{notices, past, settings};
+use albertos::{forms, notices, past, settings};
 use albertos_core::Event;
 use albertos_ui::{
-    Fact, FactGroup, FormTone, Grip, LocalModel, Logic, MainWindow, ModulePick, Section, State,
-    UpdateInfo, UpdateStep,
+    Fact, FactGroup, FormGroup, FormKind, FormRow, FormTone, Grip, LocalModel, Logic, MainWindow,
+    ModulePick, Section, State, UpdateInfo, UpdateStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -106,10 +106,14 @@ impl<'a> Camera<'a> {
         });
         // L'appareil filmé est imaginaire : rien du poste ne doit paraître.
         logic.on_opened({
-            let ui = self.ui.as_weak();
+            let (ui, control) = (self.ui.as_weak(), self.stage.control.clone());
             move |section| {
                 if let Some(ui) = ui.upgrade() {
                     pretend(&ui, section);
+                    // Ces pages ne montrent que la démonstration : ce sont les vraies.
+                    if matches!(section, Section::Start | Section::Profiles) {
+                        forms::open(&ui, &control, section);
+                    }
                 }
             }
         });
@@ -271,6 +275,7 @@ impl<'a> Camera<'a> {
 fn pretend(ui: &MainWindow, section: Section) {
     let state = ui.global::<State>();
     menu::place(ui, section);
+    state.set_form(ModelRc::default());
     match section {
         Section::Start
         | Section::Model
@@ -315,10 +320,39 @@ fn pretend(ui: &MainWindow, section: Section) {
                 glyph: albertos::view::glyph("puzzle"),
             };
             state.set_modules(ModelRc::from([
-                row("Météo", "0.4.0"),
-                row("Radios", "0.1.0"),
-                row("Caméras", "0.2.3"),
+                row("Météo", "0.6.0"),
+                row("Home Assistant", "0.6.0"),
+                row("Agenda", "0.2.0"),
+                row("Caméras", "0.4.0"),
+                row("Google Maps", "0.5.0"),
+                row("Radios", "0.3.0"),
+                row("Balados", "0.3.0"),
             ]));
+            // La première est ouverte.
+            let line = |label: &str, hint: &str, kind, value: &str| FormRow {
+                kind,
+                label: label.into(),
+                hint: hint.into(),
+                value: value.into(),
+                on: true,
+                tone: FormTone::Good,
+                ..FormRow::default()
+            };
+            state.set_form(ModelRc::from([FormGroup {
+                title: "Météo".into(),
+                about: "Le temps qu’il fait, et celui qui vient.".into(),
+                rows: ModelRc::from([
+                    line("État", "", FormKind::State, "En marche"),
+                    line(
+                        "Se servir de cette application",
+                        "Éteinte, elle ne fait plus rien, et garde ses réglages.",
+                        FormKind::Toggle,
+                        "",
+                    ),
+                    line("Position", "Permise : la ville", FormKind::Value, "Québec"),
+                ]),
+                ..FormGroup::default()
+            }]));
         }
         Section::Network => state.set_network(groups(&[
             (
@@ -380,6 +414,7 @@ fn voice(state: &State) {
         ("Siwis", "français · 64 Mo · CC BY 4.0"),
         ("Tom", "français · 64 Mo · CC0"),
     ]));
+    state.set_voice_place(0);
     state.set_word_local(true);
     state.set_speech_local(true);
     state.set_voice_local(true);

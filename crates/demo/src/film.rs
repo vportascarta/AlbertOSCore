@@ -52,20 +52,25 @@ const SWIPE: ((f32, f32), (f32, f32)) = ((1_130.0, 560.0), (560.0, 560.0));
 const FIRST_PAGE: (f32, f32) = (778.0, 705.0);
 // Menu des réglages : une seule section est dépliée à la fois, ce qui déplace les suivantes.
 /// « Écran », quand « Assistant » est déplié.
-const MENU_SCREEN: (f32, f32) = (100.0, 437.0);
+const MENU_SCREEN: (f32, f32) = (100.0, 647.0);
+/// La même, quand « Applications » est déplié, puis quand « Famille » l'est.
+const MENU_SCREEN_LOW: (f32, f32) = (100.0, 595.0);
+const MENU_SCREEN_MID: (f32, f32) = (100.0, 543.0);
+/// La même, une fois dépliée : le doigt la replie.
+const MENU_SCREEN_OPEN: (f32, f32) = (100.0, 380.0);
 /// « Activité », puis « Appareil », quand « Écran » est déplié.
-const MENU_ACTIVITY: (f32, f32) = (100.0, 594.0);
-const MENU_DEVICE: (f32, f32) = (100.0, 694.0);
-/// « Son et médias », quand « Activité » est déplié.
-const MENU_MEDIA: (f32, f32) = (110.0, 276.0);
+const MENU_FAMILY: (f32, f32) = (100.0, 328.0);
+const MENU_DEVICE: (f32, f32) = (100.0, 484.0);
 /// « Assistant », quand une autre section est dépliée.
-const MENU_ASSISTANT: (f32, f32) = (100.0, 172.0);
+const MENU_ASSISTANT: (f32, f32) = (100.0, 224.0);
 // Pages, une fois leur section dépliée.
-const NAV_WIDGETS: (f32, f32) = (150.0, 276.0);
-const NAV_THEMES: (f32, f32) = (130.0, 328.0);
-const NAV_NOTICES: (f32, f32) = (150.0, 432.0);
-const NAV_SOUND: (f32, f32) = (130.0, 328.0);
-const NAV_VOICE: (f32, f32) = (150.0, 276.0);
+const MENU_APPS: (f32, f32) = (110.0, 276.0);
+const NAV_APPS: (f32, f32) = (150.0, 328.0);
+const NAV_WIDGETS: (f32, f32) = (150.0, 432.0);
+const NAV_THEMES: (f32, f32) = (130.0, 484.0);
+const NAV_NOTICES: (f32, f32) = (150.0, 484.0);
+const NAV_SOUND: (f32, f32) = (130.0, 588.0);
+const NAV_VOICE: (f32, f32) = (150.0, 328.0);
 const NAV_UPDATE: (f32, f32) = (150.0, 588.0);
 const THEME_AMETHYST: (f32, f32) = (1_110.0, 149.0);
 const THEME_LIGHT: (f32, f32) = (1_110.0, 284.0);
@@ -175,7 +180,7 @@ impl Film<'_> {
         self.tap(TALK)?;
         self.caption(
             "Tableaux, graphiques, images…",
-            "Les valeurs affichées viennent du module, pas du modèle",
+            "Les valeurs affichées viennent de l’application, pas du modèle",
         );
         self.converse("Qui est à la porte ?")?;
         self.wait(1.8)?;
@@ -199,6 +204,8 @@ impl Film<'_> {
         self.remember()?;
         self.arrange()?;
 
+        // Repliée, la section laisse voir la dernière du menu.
+        self.unfold(MENU_SCREEN_OPEN, "")?;
         self.unfold(MENU_DEVICE, "appareil")?;
         self.open(NAV_UPDATE, Section::Update)?;
         self.caption(
@@ -306,6 +313,8 @@ impl Film<'_> {
 
     /// Mémoire, minuteur, tâche programmée et notifications des modules.
     fn remember(&mut self) -> anyhow::Result<()> {
+        // Rien ne se retient dans une conversation qui contient un texte venu d'ailleurs.
+        self.camera.stage.control.new_conversation();
         self.tap(TALK)?;
         self.caption(
             "Il retient ce que tu lui dis",
@@ -336,7 +345,7 @@ impl Film<'_> {
         self.wait(0.8)?;
 
         self.caption(
-            "Tes modules te préviennent",
+            "Tes applications te préviennent",
             "Un rendez-vous approche, un courriel arrive…",
         );
         self.notify("meeting")?;
@@ -385,8 +394,24 @@ impl Film<'_> {
         self.wait(0.6)?;
 
         self.tap(SETTINGS)?;
+        ensure!(
+            self.camera.ui.global::<State>().get_section() == Section::Start,
+            "les réglages ne s'ouvrent plus sur leur accueil"
+        );
+        self.caption(
+            "Des réglages qui te guident",
+            "L’accueil dit ce qui reste à faire, et t’y mène",
+        );
+        self.wait(3.0)?;
+        self.unfold(MENU_APPS, "applications")?;
+        self.open(NAV_APPS, Section::Modules)?;
+        self.caption(
+            "Ajoute ce qu’il te faut",
+            "Chaque application montre son état et ce qu’elle peut faire",
+        );
+        self.wait(3.0)?;
         self.caption("À ta façon", "Glisse les widgets où tu veux");
-        self.unfold(MENU_SCREEN, "ecran")?;
+        self.unfold(MENU_SCREEN_LOW, "ecran")?;
         self.open(NAV_WIDGETS, Section::Widgets)?;
         self.wait(1.0)?;
         self.tap(MOVE_WIDGETS)?;
@@ -402,17 +427,17 @@ impl Film<'_> {
             "À l’écran ou depuis un navigateur, avec le même menu",
         );
         self.wait(0.6)?;
-        self.unfold(MENU_ACTIVITY, "activite")?;
+        self.unfold(MENU_FAMILY, "famille")?;
         self.open(NAV_NOTICES, Section::Notices)?;
         self.wait(2.8)?;
-        self.unfold(MENU_MEDIA, "medias")?;
+        self.unfold(MENU_SCREEN_MID, "ecran")?;
         self.open(NAV_SOUND, Section::Sound)?;
         self.wait(2.0)?;
         self.caption(
             "La voix peut rester chez toi",
             "Mot de réveil, compréhension et parole dans l’appareil, sans serveur",
         );
-        self.unfold(MENU_ASSISTANT, "assistant")?;
+        self.unfold(MENU_ASSISTANT, "albert")?;
         self.open(NAV_VOICE, Section::Voice)?;
         self.wait(3.4)?;
         self.caption(

@@ -23,6 +23,8 @@ pub async fn run(stage: &mut Stage) -> anyhow::Result<()> {
         println!("{mark} {about:<24} {what:<42} {detail}");
     };
     for case in &CASES {
+        // Rien ne se retient après un texte venu d'ailleurs : chaque demande est à part.
+        stage.control.new_conversation();
         let events = stage.play(Command::Ask(case.ask.to_owned())).await;
         let result = events.and_then(|events| judge(case, &events));
         report(case.about, case.ask, result);

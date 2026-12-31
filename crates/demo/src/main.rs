@@ -68,6 +68,7 @@ fn main() -> anyhow::Result<()> {
             let mut stage = open(ADMIN)?;
             runtime.block_on(async {
                 for case in &scenario::CASES {
+                    stage.control.new_conversation();
                     stage.play(Command::Ask(case.ask.to_owned())).await?;
                     if case.waits() {
                         stage.control.press("Maison", "cancel");

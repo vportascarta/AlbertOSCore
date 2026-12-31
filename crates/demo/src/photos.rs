@@ -139,6 +139,8 @@ fn settings(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
     let screen = ui.global::<State>();
     screen.set_page(Page::Settings);
     for (name, section) in [
+        ("accueil", Section::Start),
+        ("applications", Section::Modules),
         ("widgets", Section::Widgets),
         ("notifications", Section::Notices),
         ("son", Section::Sound),
@@ -212,9 +214,14 @@ fn welcome(camera: &mut Camera, album: &mut Album) -> anyhow::Result<()> {
     state.set_page(Page::Welcome);
     for (name, step) in [
         ("langue", WelcomeStep::Language),
+        ("profil", WelcomeStep::Person),
         ("fin", WelcomeStep::Finish),
     ] {
         state.set_welcome_step(step);
+        if step == WelcomeStep::Person {
+            state.set_section(Section::Profiles);
+            ui.global::<Logic>().invoke_opened(Section::Profiles);
+        }
         if step == WelcomeStep::Finish {
             albertos::welcome::show_pairing(&ui, "https://192.168.1.42:8080");
             state.set_admin_ready(true);
