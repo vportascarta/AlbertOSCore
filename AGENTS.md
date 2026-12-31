@@ -51,7 +51,7 @@ l'API des modules ont leur propre version.
 ## Skills
 
 Les skills du projet sont dans `.claude/skills/` (origine dans `SOURCES.md`).
-Lis `publier-version` avant de publier une version ou de refaire la vidéo et les images (les modules et le site ont chacun leur skill, dans leur dépôt), `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
+Lis `publier-version` avant de publier une version ou de refaire la vidéo et les images (les modules et le site ont chacun leur skill, dans leur dépôt), `controler-failles` avant chaque version ou quand une faille est annoncée, `rust-guidelines` avant d'écrire ou de relire du Rust, `slint` avant de toucher à un fichier `.slint`, `webawesome` avant de toucher à la page
 d'administration (`crates/admin/web`), et `better-motion` et
 `better-accessibility` avant d'ajouter une animation. Ceux de Jakub Krehel visent
 le web : reprends les principes, pas les recettes CSS.

@@ -33,6 +33,8 @@ git diff --stat "$(git describe --tags --abbrev=0)" -- crates/ui crates/admin/we
 2. Ajoute la version à `nouveautes.json`, dans le dépôt du site, en fr, en, es, it et pt ; sans elles, il refusera de publier. Dis ce qui change pour la personne, pas dans le code.
 3. `scripts/version.sh X.Y.Z` change le numéro partout.
 
+4. Passe le skill `controler-failles` : rien ne doit rester à examiner, et `securite/corrigees.md` dit ce que cette version corrige.
+
 ## 3. Vidéo et images, pour une version stable
 
 **Jamais pour une bêta :** passe à l'étape 4. Pour une version stable, compare avec la dernière version stable, car les bêtas n'ont rien refait :
