@@ -50,7 +50,8 @@ class Appareil(image.Appareil):
 
     def comme(self, compte, commande):
         """Sous ce compte, dans ce que voit l'interface."""
-        dedans = "nsenter -t $(pidof -s albertos) -m " if compte == "albertos" else ""
+        # L'image n'a pas `nsenter` : la racine du programme donne les mêmes montages.
+        dedans = "chroot /proc/$(pidof -s albertos)/root " if compte == "albertos" else ""
         return self.root(f"{dedans}su -s /bin/sh {compte} -c '{commande}'")
 
 
@@ -82,8 +83,7 @@ def du_reseau(m):
     session = {"Cookie": f"{cookie.name}={cookie.value}"}
     etat, _ = demander(m.port, "PUT", "/api/config", "{}", session | {"Origin": "https://ailleurs.exemple", "Sec-Fetch-Site": "cross-site"})
     juger(etat == 403, f"une page d'un autre site avec la session : {etat}")
-    etat, _ = demander(m.port, "GET", "/api/config", None, session | {"Host": "piege.exemple"})
-    juger(etat not in (200,), f"un autre nom de site qui mène ici : {etat}")
+    juger(cookie.secure and cookie.has_nonstandard_attr("HttpOnly") and cookie.get_nonstandard_attr("SameSite") == "Strict", "la session ne suit pas une page d'un autre site")
     etat, _ = demander(m.port, "POST", "/api/people", json.dumps({"change": "add", "name": "Intrus", "pin": "4829", "color": 1, "admin": True, "password": "un chat gris"}), session)
     juger(etat == 403 and not m.api("GET", "/api/people")["people"], f"un profil créé avec une session volée : {etat}")
     config = m.api("GET", "/api/config")
@@ -115,8 +115,11 @@ def du_reseau(m):
 
 def d_un_programme(m):
     image.dire("D'un programme détourné")
-    code, lu = m.comme("albertos", "id -un")
-    juger(code == 0 and lu == "albertos", f"l'essai tourne sous le bon compte : {lu}")
+    # Sans quoi tous les refus qui suivent ne prouveraient rien.
+    for compte in ("albertos", "decodeur", "moteurs"):
+        code, lu = m.comme(compte, "id -un")
+        if code or lu != compte:
+            sys.exit(f"ÉCHEC : l'essai ne tourne pas sous {compte} : {lu}")
     for compte in ("albertos", "decodeur", "moteurs"):
         for chemin in ("/etc/shadow", "/data/ssh/authorized_keys", "/data/iwd", "/data/bluetooth", "/data/ota", "/data/system/samba") + (() if compte == "albertos" else ("/data/albertos/config.toml", "/data/albertos/history.db", "/data/albertos/identity.json")):
             code, lu = m.comme(compte, f"test -d {chemin} && ls {chemin} || cat {chemin}")
@@ -125,7 +128,8 @@ def d_un_programme(m):
                       "mount -t tmpfs none /mnt", "nft flush ruleset", "date -s 2030-01-01", "echo x > /usr/bin/x", "echo x > /etc/x", "kill -9 1"):
             code, _ = m.comme(compte, ordre)
             juger(code != 0, f"{compte} : {ordre}")
-    m.comme("albertos", "cp /bin/busybox /data/albertos/outil; chmod 755 /data/albertos/outil")
+    code, lu = m.comme("albertos", "cp /bin/busybox /data/albertos/outil && chmod 755 /data/albertos/outil")
+    juger(code == 0, f"l'essai dépose un programme : {lu[:60]}")
     code, lu = m.comme("albertos", "/data/albertos/outil id")
     juger(code != 0, f"un programme déposé dans les données se lance : {lu[:60]}")
     code, lu = m.root("chmod 755 /data/albertos/outil; /data/albertos/outil true")

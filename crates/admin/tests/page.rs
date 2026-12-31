@@ -370,6 +370,36 @@ async fn open(backend: &Arc<Fake>) -> (Client, String) {
 }
 
 #[tokio::test]
+async fn un_autre_site_ne_change_rien() {
+    let mut config = Config::default();
+    config.admin.code = Secret::new("ABCD2345");
+    let backend = fake(config, nobody());
+    let (http, base) = open(&backend).await;
+    let login = async |headers: &[(&'static str, &str)]| {
+        let mut request = http.post(format!("{base}/api/login"));
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let request = request.json(&json!({ "code": "ABCD2345" }));
+        request.send().await.unwrap().status()
+    };
+    for foreign in [
+        [("sec-fetch-site", "cross-site")],
+        [("sec-fetch-site", "same-site")],
+        [("origin", "https://ailleurs.exemple")],
+    ] {
+        assert_eq!(login(&foreign).await, StatusCode::FORBIDDEN, "{foreign:?}");
+    }
+    for ours in [
+        &[("sec-fetch-site", "same-origin"), ("origin", base.as_str())][..],
+        &[("origin", base.as_str())],
+        &[],
+    ] {
+        assert!(login(ours).await.is_success(), "{ours:?}");
+    }
+}
+
+#[tokio::test]
 async fn trop_d_essais_font_patienter() {
     let mut config = Config::default();
     config.admin.code = Secret::new("ABCD2345");

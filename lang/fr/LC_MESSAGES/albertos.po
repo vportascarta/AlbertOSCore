@@ -480,6 +480,9 @@ msgstr "Cette connexion n’a pas commencé ici, ou elle a expiré : recommence"
 msgid "Cette conversation n’est plus gardée"
 msgstr "Cette conversation n’est plus gardée"
 
+msgid "Cette demande vient d’un autre site"
+msgstr "Cette demande vient d’un autre site"
+
 msgid "Cette version n’a pas tenu au dernier essai."
 msgstr "Cette version n’a pas tenu au dernier essai."
 

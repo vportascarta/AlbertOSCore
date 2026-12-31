@@ -480,6 +480,9 @@ msgstr "Questo accesso non è iniziato qui, o è scaduto: ricomincia"
 msgid "Cette conversation n’est plus gardée"
 msgstr "Questa conversazione non è più conservata"
 
+msgid "Cette demande vient d’un autre site"
+msgstr "Questa richiesta arriva da un altro sito"
+
 msgid "Cette version n’a pas tenu au dernier essai."
 msgstr "Questa versione non ha retto all’ultimo tentativo."
 

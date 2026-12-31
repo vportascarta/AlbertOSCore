@@ -19,7 +19,8 @@ use albertos_i18n::{Language, tr};
 use albertos_local::WORD_MOST;
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::uri::Authority;
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
@@ -470,8 +471,30 @@ async fn places(Extension(backend): Seen, Json(lookup): Json<Lookup>) -> Respons
     }
 }
 
+/// Vrai si la page d'un autre site tente un changement. Le cookie ne la suit déjà pas ; ceci
+/// l'arrête avant toute lecture. Un programme sans navigateur n'envoie aucun de ces en-têtes.
+fn is_foreign(request: &Request) -> bool {
+    if matches!(*request.method(), Method::GET | Method::HEAD) {
+        return false;
+    }
+    let read = |name: &str| request.headers().get(name)?.to_str().ok();
+    if let Some(site) = read("sec-fetch-site") {
+        return !matches!(site, "same-origin" | "none");
+    }
+    let host = request.uri().authority().map(Authority::as_str);
+    let host = host.or_else(|| read("host"));
+    read("origin").is_some_and(|origin| origin.strip_prefix("https://") != host)
+}
+
 async fn harden(request: Request, next: Next) -> Response {
-    let mut response = next.run(request).await;
+    let mut response = if is_foreign(&request) {
+        failure(
+            StatusCode::FORBIDDEN,
+            tr!("Cette demande vient d’un autre site"),
+        )
+    } else {
+        next.run(request).await
+    };
     let headers = response.headers_mut();
     for (name, value) in [
         // Web Awesome insère ses styles et lit ses icônes internes en `data:`. Les

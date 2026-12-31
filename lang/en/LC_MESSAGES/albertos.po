@@ -480,6 +480,9 @@ msgstr "This sign-in did not start here, or it has expired: start again"
 msgid "Cette conversation n’est plus gardée"
 msgstr "This conversation is no longer kept"
 
+msgid "Cette demande vient d’un autre site"
+msgstr "This request comes from another site"
+
 msgid "Cette version n’a pas tenu au dernier essai."
 msgstr "This version didn’t hold up on the last try."
 
