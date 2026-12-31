@@ -86,7 +86,7 @@ En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ;
 | Numéro d'application Microsoft : commun à AlbertOS, ou un par personne ? | Avant d'essayer un compte | Commun, avec la possibilité de mettre le sien |
 | Connexion à Google ? | Après Microsoft | L'adresse iCal suffit pour l'agenda ; la connexion seulement pour Gmail |
 | La reconnaissance suffit-elle pour le contenu personnel ? | Étape 3 | Oui pour lire, jamais pour régler ; chacun peut exiger son NIP |
-| Quel micro, quel haut-parleur et quelle caméra conseiller ? | Avant l'étape 3 | |
+| Quel micro, quel haut-parleur et quelle caméra conseiller ? | Avant l'étape 2 | |
 
 ## Idées, sans engagement
 
