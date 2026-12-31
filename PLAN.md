@@ -1,6 +1,6 @@
 # Plan d'AlbertOS
 
-30 décembre 2026
+31 décembre 2026
 
 Ce plan ne contient que ce qui reste à faire et les décisions à respecter. Comment marche ce qui existe : [docs/core.md](docs/core.md). Ce que chaque version a apporté : les nouveautés, sur le site. Les deux plans précédents, avec leurs mesures et le détail des étapes finies, restent dans Git : `git show v0.16.0-beta.2:PLAN.md` et `git show v0.16.0-beta.2:PLAN2.md`. Les étapes finies de la 0.17 : `git show v0.17.0-beta.1:PLAN.md`.
 
@@ -8,33 +8,24 @@ Ce plan ne contient que ce qui reste à faire et les décisions à respecter. Co
 
 | | Version | État |
 | --- | --- | --- |
-| Stable | 0.16.0 | Publiée le 28 décembre 2026. Sa bêta tournait sur le mini PC sans défaut majeur |
-| Bêta | 0.17.0-beta.2 | Publiée le 30 décembre 2026. Essayée dans QEMU, attaques comprises, puis sur le mini PC : tout fonctionne |
+| Stable | 0.17.0 | Publiée le 31 décembre 2026. Ses deux bêtas tournaient sur le mini PC sans défaut |
+| Bêta | Aucune | La dernière, 0.17.0-beta.2, est devenue la 0.17.0 |
 | API des modules | v1.beta4 | Sept modules publiés : Météo, Home Assistant, Google Maps, Caméras, Radios, Balados, Agenda |
 
 La 0.17 apporte des réglages et un premier démarrage plus simples, les applications par personne, OpenRouter en un toucher, la voix prête dans les cinq langues, la position en quatre niveaux, la recherche par adresse IP et les corrections de l'analyse de sécurité.
 
-**Un appareil resté en 0.16 garde ses modules,** mais n'en installe plus du magasin jusqu'à la 0.17 stable.
+**Un appareil resté en 0.16 garde ses modules,** mais n'en installe plus du magasin tant qu'il n'est pas passé à la 0.17.
 
 ## Ce qui reste
 
 | Étape | Donne | Version |
 | --- | --- | --- |
-| [1. Sortir la 0.17 stable](#1-sortir-la-017-stable) | La bêta, une fois prouvée sur les mini PC | 0.17 |
-| [2. API v1](#2-api-v1) | Un contrat qui ne casse plus les modules | À décider |
-| [3. Reconnaissance](#3-reconnaissance) | Albert reconnaît qui parle, puis qui est devant l'écran | Plus tard |
-| [4. Publication par la CI](#4-publication-par-la-ci) | Une étiquette Git suffit à construire une version | Plus tard |
-| [5. Raspberry Pi](#5-raspberry-pi) | Une image de plus | En pause : pas de Pi pour l'essayer |
+| [1. API v1](#1-api-v1) | Un contrat qui ne casse plus les modules | À décider |
+| [2. Reconnaissance](#2-reconnaissance) | Albert reconnaît qui parle, puis qui est devant l'écran | Plus tard |
+| [3. Publication par la CI](#3-publication-par-la-ci) | Une étiquette Git suffit à construire une version | Plus tard |
+| [4. Raspberry Pi](#4-raspberry-pi) | Une image de plus | En pause : pas de Pi pour l'essayer |
 
-## 1. Sortir la 0.17 stable
-
-- [x] La bêta 1 tourne sur le mini PC sans défaut majeur.
-- [x] La bêta 2 tourne sur le mini PC, avec le vrai moniteur. Les essais avec de vrais appareils et services, restés de la 0.15, de la 0.16 et de la 0.17, sont réussis aussi (confirmé le 31 décembre 2026, sans mesures notées).
-- [x] **Analyse de sécurité :** faite et corrigée. `securite/corrigees.md` dit ce que chaque version corrige.
-- [x] **Contrôles de sécurité :** le skill `controler-failles` avant chaque version, `scripts/essayer-attaques.py` sur une image d'essai, données et module hostiles dans les essais.
-- [ ] Vidéo et images refaites : ce que l'on voit a changé.
-
-## 2. API v1
+## 1. API v1
 
 Tant que l'API est en bêta, une nouvelle version oblige à recompiler tous les modules, et un appareil resté sur l'ancienne n'en installe plus depuis le magasin. La v1 met fin à cela. Au plus tôt après l'analyse de sécurité, sur ta décision.
 
@@ -51,7 +42,7 @@ Tant que l'API est en bêta, une nouvelle version oblige à recompiler tous les 
 
 **À voir avant de figer :** une adresse entière gardée comme secret, dont l'agenda iCal aurait besoin.
 
-## 3. Reconnaissance
+## 2. Reconnaissance
 
 Aujourd'hui, un profil s'ouvre par un NIP. La voix d'abord, puisque le micro est déjà là ; le visage ensuite, avec une caméra.
 
@@ -69,11 +60,11 @@ Aujourd'hui, un profil s'ouvre par un NIP. La voix d'abord, puisque le micro est
 
 **Fini quand :** les erreurs sont mesurées avec les vraies personnes de la maison et des invités, et le seuil est choisi d'après ces mesures.
 
-## 4. Publication par la CI
+## 3. Publication par la CI
 
 Une étiquette Git construit, signe et prépare une version. La CI doit réunir les trois dépôts côte à côte, et une construction complète est lourde : un ordinateur à soi, avec son cache, conviendrait mieux. **À décider d'abord :** où garder la clé de signature.
 
-## 5. Raspberry Pi
+## 4. Raspberry Pi
 
 En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ; le firmware ne compte pas les essais, d'où le besoin d'une surveillance au démarrage. À mesurer : le dessin de l'écran et du visage, et la voix.
 
@@ -81,6 +72,7 @@ En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ;
 
 ## Petits défauts
 
+- [ ] **Rien ne commence une nouvelle conversation,** sauf dix minutes de silence. Or, après la réponse d'une application, Albert refuse de retenir un fait ou de programmer une tâche, et dit d'en commencer une nouvelle.
 - [ ] **À retirer quand Slint les publie :** les trois bibliothèques copiées dans `vendor/`.
 
 ## Essais qui restent
