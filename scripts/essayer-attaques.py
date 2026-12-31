@@ -8,9 +8,11 @@
 2. D'un programme détourné, sous le compte de l'interface, du décodeur ou des moteurs : rien de
    ce qui est à root ne se lit, rien de déposé ne se lance, et SSH ne s'ouvre pas.
 3. D'une clé USB : une clé SSH valable s'ouvre d'un toucher, une ligne piégée ne passe pas.
+4. Et ce qui protège n'empêche rien : un morceau du dossier partagé se lit encore.
 
 L'image doit laisser entrer CLE_PRIVEE : elle sert à l'essai, jamais à une publication.
 """
+import base64
 import http.client
 import importlib.util
 import json
@@ -21,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import wave
 
 ICI = pathlib.Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
@@ -181,6 +184,34 @@ def d_une_cle(m, dossier):
     juger(code != 0, "SSH fermé, plus personne n'entre")
 
 
+def toucher(m, x, y):
+    """Touche ce point de l'écran, en 1280 × 720."""
+    m.qmp("input-send-event", events=[{"type": "abs", "data": {"axis": axe, "value": int(v * 32767 / taille)}} for axe, v, taille in (("x", x, 1280), ("y", y, 720))])
+    for bas in (True, False):
+        time.sleep(0.2)
+        m.qmp("input-send-event", events=[{"type": "btn", "data": {"button": "left", "down": bas}}])
+
+
+def un_media_se_lit(m, dossier):
+    image.dire("Un média se lit encore")
+    son = dossier / "essai.wav"
+    with wave.open(str(son), "wb") as sortie:
+        sortie.setparams((1, 2, 8000, 0, "NONE", ""))
+        sortie.writeframes(bytes(2 * 8000 * 60))
+    m.root("base64 -d > /data/media/essai.wav; chown media:albertos /data/media/essai.wav; chmod 640 /data/media/essai.wav", base64.b64encode(son.read_bytes()).decode())
+    config = m.api("GET", "/api/config")
+    m.api("PUT", "/api/config", config | {"welcomed": True})
+    m.root("systemctl restart albertos")
+    time.sleep(5)
+    image.attendre("l'interface ne revient pas", lambda: demander(m.port, "GET", "/")[0] == 200, 40)
+    for x, y in ((147, 655), (818, 222), (700, 190)):
+        toucher(m, x, y)
+        time.sleep(3)
+    m.photo("essai-media.png")
+    code, vu = m.root("ps -o user,args | grep '[f]fmpeg'")
+    juger(vu.startswith("decodeur"), f"ffmpeg lit, sous son compte : {vu[:60]}")
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -188,6 +219,8 @@ def main():
         image.dire(f"Appareil en {m.demarrer()['version']}")
         image.attendre("SSH ne répond pas", lambda: m.root("true")[0] == 0, 40)
         d_un_programme(m)
+        m.entrer()
+        un_media_se_lit(m, pathlib.Path(dossier))
         m.entrer()
         du_reseau(m)
         d_une_cle(m, pathlib.Path(dossier))

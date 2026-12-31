@@ -30,8 +30,8 @@ La 0.17 apporte des réglages et un premier démarrage plus simples, les applica
 
 - [x] La bêta 1 tourne sur le mini PC sans défaut majeur.
 - [ ] [Demandes de la bêta 2](#demandes-de-la-bêta-2), puis le même essai.
-- [ ] **Analyse de sécurité :** faite par relecture, et corrigée dans la bêta sauf trois points, décidés et prévus pour la bêta 2. Le rapport ne va pas dans le dépôt public avant.
-- [ ] **Contrôles de sécurité qui manquent :** `zbus` à mettre à jour, failles connues des paquets de Buildroot, données au hasard envoyées à ce qui lit de l'extérieur, module d'essai hostile, attaques contre une image dans QEMU.
+- [x] **Analyse de sécurité :** faite et corrigée. `securite/corrigees.md` dit ce que chaque version corrige.
+- [x] **Contrôles de sécurité :** le skill `controler-failles` avant chaque version, `scripts/essayer-attaques.py` sur une image d'essai, données et module hostiles dans les essais.
 - [ ] Vidéo et images refaites : ce que l'on voit a changé.
 
 ## 2. API v1
@@ -86,7 +86,6 @@ Un champ se remplit au clavier fait pour lui (`docs/core.md`) ; l'heure se tape 
 
 ## Petits défauts
 
-- [ ] **Dossier partagé après la 0.17.0-beta.1** : sur un appareil venu de la 0.16, les sous-dossiers déjà là ne se modifient plus. Corrigé dans la bêta 2, à prouver par une mise à jour dans QEMU.
 - [ ] **Points des touches du clavier absents sur un petit écran** (800 × 480, 720p) : le rendu de Slint jette les traits de moins de 0,01 pixel. Rien de tel en 1080p.
 - [ ] **Aucun avertissement si la machine est trop faible** pour la voix dans l'appareil.
 - [ ] **L'adresse iCal d'un agenda** est dans la base privée de la personne, et non parmi les identifiants. Dépend de l'[étape 2](#2-api-v1).
