@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use albertos_core::Event;
-use albertos_core::config::{Config, Consent, Display, Module, Secret, ToolMode};
+use albertos_core::config::{Config, Consent, Display, Module, Position, Secret, ToolMode};
 use albertos_core::database::Database;
 use albertos_core::journal::Journal;
 use albertos_core::people::{Who, copy_for};
@@ -35,6 +35,7 @@ albertos module FICHIER.wasm [options] [outil '{\"argument\":1}']
 
   --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)
   --element LISTE={}     ajoute un élément à une liste : {\"url\":\"…\"} (répétable)
+  --position {}          où est la maison : {\"place\":\"Alma\",\"country\":\"CA\",\"address\":\"…\"}
   --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)
   --geste ID             touche un bouton après l'outil (répétable)
   --attendre SECONDES    laisse vivre le module avant de conclure
@@ -58,6 +59,8 @@ struct Request {
     settings: Vec<(String, String)>,
     /// Éléments à ajouter : le nom de la liste et ses champs.
     items: Vec<(String, Value)>,
+    /// Où est la maison.
+    position: Option<Position>,
     hosts: Vec<String>,
     gestures: Vec<String>,
     wait: u64,
@@ -100,6 +103,11 @@ impl Request {
                     let item = pair.split_once('=').and_then(read);
                     let item = item.context(tr!("écris --element liste={json}", json = "{…}"))?;
                     request.items.push(item);
+                }
+                "--position" => {
+                    let position = serde_json::from_str(&value()?);
+                    request.position =
+                        Some(position.context(tr!("écris --position {json}", json = "{…}"))?);
                 }
                 "--hote" => request.hosts.push(value()?),
                 "--geste" => request.gestures.push(value()?),
@@ -269,6 +277,7 @@ fn allow(
             theme: request.theme.clone(),
             ..Display::default()
         },
+        position: request.position.clone(),
         ..Config::default()
     };
     (who, own, config)

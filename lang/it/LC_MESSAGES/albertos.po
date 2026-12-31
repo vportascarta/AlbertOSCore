@@ -2697,8 +2697,8 @@ msgstr "schermo interrotto"
 msgid "ajouté par toi"
 msgstr "aggiunta da te"
 
-msgid "albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --element LISTE={}     ajoute un élément à une liste : {\"url\":\"…\"} (répétable)\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --theme NOM            thème de couleurs, comme clair ; sinon ocean\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
-msgstr "albertos module contrat     scrive l'API dei moduli, module.wit, da copiare nel tuo progetto\nalbertos module FILE.wasm [opzioni] [strumento '{\"argument\":1}']\n\n  --reglage CHIAVE=VALORE  valore di un'impostazione del modulo (ripetibile)\n  --element LISTA={}     aggiunge un elemento a una lista: {\"url\":\"…\"} (ripetibile)\n  --hote HOST            host consentito oltre a quelli dichiarati dal modulo (ripetibile)\n  --geste ID             tocca un pulsante dopo lo strumento (ripetibile)\n  --attendre SECONDI     lascia vivere il modulo prima di concludere\n  --langue CODICE        lingua del modulo, come en; altrimenti quella del sistema\n  --theme NOME           tema di colori, come clair; altrimenti ocean\n  --image FILE.png       disegna i widget come sullo schermo, in 1280 × 720\n  --petit                disegna in 800 × 480"
+msgid "albertos module contrat     écrit l’API des modules, module.wit, à copier dans ton projet\nalbertos module FICHIER.wasm [options] [outil '{\"argument\":1}']\n\n  --reglage CLE=VALEUR   valeur d'un réglage du module (répétable)\n  --element LISTE={}     ajoute un élément à une liste : {\"url\":\"…\"} (répétable)\n  --position {}          où est la maison : {\"place\":\"Alma\",\"country\":\"CA\",\"address\":\"…\"}\n  --hote HOTE            hôte permis en plus de ceux que le module déclare (répétable)\n  --geste ID             touche un bouton après l'outil (répétable)\n  --attendre SECONDES    laisse vivre le module avant de conclure\n  --langue CODE          langue du module, comme en ; sinon celle du système\n  --theme NOM            thème de couleurs, comme clair ; sinon ocean\n  --image FICHIER.png    dessine les widgets comme à l'écran, en 1280 × 720\n  --petit                dessine en 800 × 480"
+msgstr "albertos module contrat     scrive l'API dei moduli, module.wit, da copiare nel tuo progetto\nalbertos module FILE.wasm [opzioni] [strumento '{\"argument\":1}']\n\n  --reglage CHIAVE=VALORE  valore di un'impostazione del modulo (ripetibile)\n  --element LISTA={}     aggiunge un elemento a una lista: {\"url\":\"…\"} (ripetibile)\n  --position {}          dov'è la casa: {\"place\":\"Alma\",\"country\":\"CA\",\"address\":\"…\"}\n  --hote HOST            host consentito oltre a quelli dichiarati dal modulo (ripetibile)\n  --geste ID             tocca un pulsante dopo lo strumento (ripetibile)\n  --attendre SECONDI     lascia vivere il modulo prima di concludere\n  --langue CODICE        lingua del modulo, come en; altrimenti quella del sistema\n  --theme NOME           tema di colori, come clair; altrimenti ocean\n  --image FILE.png       disegna i widget come sullo schermo, in 1280 × 720\n  --petit                disegna in 800 × 480"
 
 msgid "aléa indisponible"
 msgstr "casualità non disponibile"
@@ -4330,6 +4330,9 @@ msgstr "ascoltare di nuovo, cronologia, microfono"
 
 msgid "écris --element liste={json}"
 msgstr "scrivi --element lista={json}"
+
+msgid "écris --position {json}"
+msgstr "scrivi --position {json}"
 
 msgid "écris --reglage clé=valeur"
 msgstr "scrivi --reglage chiave=valore"

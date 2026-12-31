@@ -73,6 +73,7 @@ En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ;
 ## Petits défauts
 
 - [ ] **Rien ne commence une nouvelle conversation,** sauf dix minutes de silence. Or, après la réponse d'une application, Albert refuse de retenir un fait ou de programmer une tâche, et dit d'en commencer une nouvelle.
+- [ ] **Page Position, sans position indiquée :** elle dit encore que les applications « te demanderont une ville ». Celles d'ici n'ont plus de réglage pour cela, et renvoient à cette page.
 - [ ] **À retirer quand Slint les publie :** les trois bibliothèques copiées dans `vendor/`.
 
 ## Essais qui restent
@@ -103,6 +104,7 @@ Prises en route, avec leur raison. Ne reviens pas dessus sans en parler.
 
 ### Principes
 
+- **Un réglage une seule fois.** Ce que l'appareil sait déjà (position, pays, fuseau horaire, langue, thème), une application le prend de lui, avec sa permission, sans le redemander.
 - **Local par défaut.** Un service en ligne ne sert que si la personne le choisit, et l'écran montre ce qui part.
 - **Le core seul** parle au modèle, au micro et au son, et cherche les appareils du réseau. Il ne connaît aucun service domotique : Home Assistant est un module.
 - **Un module n'a que ce qui est autorisé,** permission par permission, et ne voit jamais un secret. Il n'interroge pas le modèle lui-même.

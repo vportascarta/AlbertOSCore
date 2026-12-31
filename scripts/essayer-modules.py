@@ -225,6 +225,7 @@ def la_nuit(dossier, faites):
             r["welcomed"] = True
             # Sans cela, l'appareil reprend l'heure d'Internet, et la nuit ne vient jamais.
             r["clock"] |= {"automatic": False, "zone": "UTC"}
+            r["position"] = {"place": "Québec", "country": "CA", "latitude": 46.8, "longitude": -71.2}
             r["update"] |= {"url": site.adresse, "nightly": False, "beta": False, "modules": True}
         m.regler(premiers)
         m.api("POST", f"/api/store/{METEO}")
