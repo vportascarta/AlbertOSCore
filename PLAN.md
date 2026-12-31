@@ -9,7 +9,7 @@ Ce plan ne contient que ce qui reste à faire et les décisions à respecter. Co
 | | Version | État |
 | --- | --- | --- |
 | Stable | 0.16.0 | Publiée le 28 décembre 2026. Sa bêta tournait sur le mini PC sans défaut majeur |
-| Bêta | 0.17.0-beta.1 | Publiée le 30 décembre 2026, essayée dans QEMU ; à essayer sur les mini PC |
+| Bêta | 0.17.0-beta.1 | Publiée le 30 décembre 2026. Essayée dans QEMU, puis sur le mini PC : tout fonctionne |
 | API des modules | v1.beta4 | Sept modules publiés : Météo, Home Assistant, Google Maps, Caméras, Radios, Balados, Agenda |
 
 La 0.17 apporte des réglages et un premier démarrage plus simples, les applications par personne, OpenRouter en un toucher, la voix prête dans les cinq langues, la position en quatre niveaux, la recherche par adresse IP et les corrections de l'analyse de sécurité.
@@ -28,7 +28,7 @@ La 0.17 apporte des réglages et un premier démarrage plus simples, les applica
 
 ## 1. Sortir la 0.17 stable
 
-- [ ] La bêta tourne sur les mini PC sans défaut majeur.
+- [x] La bêta tourne sur le mini PC sans défaut majeur.
 - [ ] **Analyse de sécurité :** faite, et corrigée dans la bêta sauf trois points qui attendent ta décision. Le rapport ne va pas dans le dépôt public avant.
 - [ ] Vidéo et images refaites : ce que l'on voit a changé.
 
