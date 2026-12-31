@@ -30,7 +30,8 @@ La 0.17 apporte des réglages et un premier démarrage plus simples, les applica
 
 - [x] La bêta 1 tourne sur le mini PC sans défaut majeur.
 - [ ] [Demandes de la bêta 2](#demandes-de-la-bêta-2), puis le même essai.
-- [ ] **Analyse de sécurité :** faite, et corrigée dans la bêta sauf trois points, prévus pour la bêta 2. Le rapport ne va pas dans le dépôt public avant.
+- [ ] **Analyse de sécurité :** faite par relecture, et corrigée dans la bêta sauf trois points, décidés et prévus pour la bêta 2. Le rapport ne va pas dans le dépôt public avant.
+- [ ] **Contrôles de sécurité qui manquent :** `zbus` à mettre à jour, failles connues des paquets de Buildroot, données au hasard envoyées à ce qui lit de l'extérieur, module d'essai hostile, attaques contre une image dans QEMU.
 - [ ] Vidéo et images refaites : ce que l'on voit a changé.
 
 ## 2. API v1
