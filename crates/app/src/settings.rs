@@ -14,12 +14,15 @@ use crate::control::Control;
 use crate::helper::Helper;
 use crate::system;
 use crate::view::choose;
-use crate::{forms, local, menu, notices, past, profile, screen, sound, update, welcome, zoom};
+use crate::{
+    entry, forms, local, menu, notices, past, profile, screen, sound, update, welcome, zoom,
+};
 use albertos_admin::Backend;
 use albertos_admin::device::{Facts, Request, Step};
 
 /// Relie les commandes des paramètres.
 pub fn connect(window: &MainWindow, control: &Control) {
+    entry::connect(window);
     let logic = window.global::<Logic>();
     logic.on_opened({
         let (window, control) = (window.as_weak(), control.clone());
