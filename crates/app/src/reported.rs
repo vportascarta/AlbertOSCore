@@ -141,6 +141,14 @@ mod tests {
     use super::*;
     use crate::signature::tests::{keys, sign_text, trust};
 
+    #[test]
+    fn une_liste_piegee_n_est_jamais_acceptee() {
+        let good =
+            br#"{"liste":"{\"numero\":1,\"modules\":[]}","certificat":"MIID","signature":"AAAA"}"#;
+        let nobody = Trust::parse(b"");
+        albertos_hostile::feed(&[good], |file| assert!(open(file, &nobody).is_none()));
+    }
+
     fn list(number: u64, digests: &[&str]) -> String {
         let modules: Vec<_> = digests.iter().map(|one| json!({ "sha256": one })).collect();
         json!({ "numero": number, "modules": modules }).to_string()

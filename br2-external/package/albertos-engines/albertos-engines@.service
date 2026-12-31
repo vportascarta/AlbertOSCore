@@ -22,6 +22,9 @@ CPUWeight=50
 # Il ne voit que les modèles : ni les réglages, ni les conversations, ni le réseau.
 TemporaryFileSystem=/data:ro
 BindReadOnlyPaths=-/data/albertos/voice
+# Rien d'autre que les moteurs et leurs bibliothèques ne se lance.
+NoExecPaths=/
+ExecPaths=/usr/bin/albertos-engines /usr/lib
 # Seul au monde : ni les autres programmes, ni ce qui commande le système.
 PrivatePIDs=yes
 InaccessiblePaths=-/run/dbus -/run/albertos

@@ -88,6 +88,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn un_wav_piege_ne_l_arrete_pas() {
+        let good = include_bytes!("../sounds/listen.wav");
+        albertos_hostile::feed(&[&good[..200]], |file| drop(read(file)));
+    }
+
+    #[test]
     fn chaque_son_se_lit() {
         for sound in [
             Sound::Alarm,

@@ -24,7 +24,7 @@ use albertos_core::config::{
     is_local,
 };
 use albertos_core::conversation::Conversations;
-use albertos_core::database::{Database, Search};
+use albertos_core::database::{Database, Search, Talk};
 use albertos_core::discover::{self, Found, Sort};
 use albertos_core::journal::Journal;
 use albertos_core::memory::{Edit, Memory};
@@ -66,8 +66,8 @@ use crate::line::LineIn;
 use crate::pieces::{Look, Pieces, Reader};
 use crate::reported::Reported;
 use crate::{
-    bluetooth, hardware, home, layout, line, local, pieces, places, screen, shelf, ssh, store,
-    system, update, works,
+    bluetooth, hardware, home, layout, line, local, pieces, places, screen, shelf, store, system,
+    update, works,
 };
 
 /// Attente entre deux lectures de la liste des applications signalées.
@@ -395,7 +395,6 @@ impl Control {
             .transpose()?;
         let voice = self.voice(config)?;
         clock::set_zone(&config.clock.zone)?;
-        ssh::read_keys(&config.ssh.keys)?;
         update::save(&self.inner.folder, &config.update)?;
 
         let instructions = format!(
@@ -549,10 +548,13 @@ impl Control {
         } else {
             address.ip().to_string()
         };
-        (
-            format!("https://{host}:{}", address.port()),
-            admin.code.reveal().to_owned(),
-        )
+        // N'importe qui peut être devant l'écran : avec des profils, il ne montre aucun code.
+        let code = if self.inner.people.is_empty() {
+            admin.code.reveal().to_owned()
+        } else {
+            String::new()
+        };
+        (format!("https://{host}:{}", address.port()), code)
     }
 
     /// Vrai si l'administration est ouverte : un téléphone peut alors la joindre.
@@ -622,14 +624,18 @@ impl Control {
     /// Échoue si la base n'accepte plus d'écriture.
     pub fn forget_talk(&self, id: u64) -> Result<(), Error> {
         let traces = self.inner.journal.conversations();
-        let owner = self.who().id().to_owned();
-        match self.inner.history.read(&owner, id) {
-            Ok(Some((time, items))) => traces.forget(&followed(traces, time, &items)),
-            Ok(None) => {}
-            // Illisible, elle s'efface quand même.
-            Err(error) => tracing::warn!(%error, "{}", tr!("traces de la conversation inconnues")),
+        let who = self.who();
+        for owner in who.hears().into_iter().filter(|owner| who.rules(owner)) {
+            match self.inner.history.read(owner, id) {
+                Ok(Some((time, items))) => traces.forget(&followed(traces, time, &items)),
+                Ok(None) => {}
+                // Illisible, elle s'efface quand même.
+                Err(error) => {
+                    tracing::warn!(%error, "{}", tr!("traces de la conversation inconnues"));
+                }
+            }
+            self.inner.history.forget(owner, id)?;
         }
-        self.inner.history.forget(&owner, id)?;
         // L'assistant ne doit pas citer ce que l'on vient d'effacer.
         self.inner.assistant.forget();
         Ok(())
@@ -658,7 +664,45 @@ impl Control {
     /// Efface toutes les conversations de la personne : gardées, suivies par la page web, et
     /// celle dont l'assistant se souvient.
     pub fn forget_talks(&self) {
-        self.forget_talks_of(self.who().id());
+        let who = self.who();
+        let mut owners = who.hears().to_vec();
+        owners.dedup();
+        for owner in owners.into_iter().filter(|owner| who.rules(owner)) {
+            self.forget_talks_of(owner);
+        }
+    }
+
+    /// Conversations de la personne devant l'écran et de la maison qui contiennent `text`, la
+    /// plus récente d'abord ; vrai pour celles qu'elle peut effacer.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn talks(&self, text: &str) -> Result<Vec<(Talk, bool)>, Error> {
+        let who = self.who();
+        let mut owners = who.hears().to_vec();
+        owners.dedup();
+        let mut found = Vec::new();
+        for owner in owners {
+            let talks = self.inner.history.list(owner, text)?;
+            found.extend(talks.into_iter().map(|talk| (talk, who.rules(owner))));
+        }
+        found.sort_by_key(|(talk, _)| std::cmp::Reverse(talk.id));
+        Ok(found)
+    }
+
+    /// Moment et contenu de l'une d'elles, si elle n'est pas effacée.
+    ///
+    /// # Errors
+    ///
+    /// Échoue si la base est illisible.
+    pub fn talk(&self, id: u64) -> Result<Option<(u64, Vec<Item>)>, Error> {
+        let who = self.who();
+        let [house, own] = who.hears();
+        match self.inner.history.read(own, id)? {
+            None if house != own => self.inner.history.read(house, id),
+            found => Ok(found),
+        }
     }
 
     fn forget_talks_of(&self, owner: &str) {
@@ -1633,18 +1677,6 @@ fn tell_system(before: &Config, after: &Config) -> Result<(), Error> {
     let brightness = after.display.brightness;
     if before.display.brightness != brightness && brightness > 0 {
         screen::set_brightness(&helper, brightness)?;
-    }
-    if before.ssh != after.ssh {
-        let keys = ssh::read_keys(&after.ssh.keys)?;
-        if after.ssh.enabled && keys.is_empty() {
-            return Err(Error::config(tr!(
-                "Ajoute ta clé publique avant d’ouvrir SSH : il n’y a pas de mot de passe"
-            )));
-        }
-        let enabled = if after.ssh.enabled { "yes" } else { "no" };
-        let mut fields = vec![("enabled", enabled)];
-        fields.extend(keys.iter().map(|key| ("key", key.as_str())));
-        helper.ask("ssh", &fields)?;
     }
     Ok(())
 }

@@ -102,6 +102,22 @@ export function translate(root) {
 }
 
 /** Appelle l'appareil. Une session expirée ramène à l'écran d'entrée. */
+/** Demande son secret à qui est connecté : une page laissée ouverte ne suffit pas. `null` : il renonce. */
+export function confirmed(label) {
+  return new Promise((resolve) => {
+    let given = null;
+    const key = h("wa-input", { label, hint: t("Pour vérifier que c’est bien toi."), type: "password", "password-toggle": "", autocomplete: "current-password", required: true });
+    const send = (event) => { event.preventDefault(); given = (key.value ?? "").trim(); if (given) box.close(); };
+    const box = h("dialog", { class: "confirm", "aria-label": label, onclose: () => { box.remove(); resolve(given || null); } },
+      h("form", { onsubmit: send }, key, h("div", { class: "confirm-actions" },
+        h("wa-button", { appearance: "outlined", onclick: () => { given = null; box.close(); } }, t("Annuler")),
+        h("wa-button", { variant: "brand", type: "submit" }, t("Continuer")))));
+    document.body.append(box);
+    box.showModal();
+    key.updateComplete?.then(() => key.focus());
+  });
+}
+
 export async function api(method, path, body) {
   const raw = body instanceof Blob;
   let response;

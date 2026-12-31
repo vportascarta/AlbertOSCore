@@ -148,17 +148,11 @@ msgstr "Mostrati e letti all’ora indicata."
 msgid "Afrique"
 msgstr "Africa"
 
-msgid "Ajoute ta clé publique avant d’ouvrir SSH : il n’y a pas de mot de passe"
-msgstr "Aggiungi la tua chiave pubblica prima di aprire SSH: non c’è password"
-
 msgid "Ajouter"
 msgstr "Aggiungi"
 
 msgid "Ajouter un compte"
 msgstr "Aggiungi un account"
-
-msgid "Ajouter une clé publique"
-msgstr "Aggiungi una chiave pubblica"
 
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Aggiunte a quelle di AlbertOS a ogni richiesta."
@@ -405,6 +399,9 @@ msgstr "Non è il codice giusto."
 msgid "Ce n’est pas le même compte : reconnecte {name}"
 msgstr "Non è lo stesso account: ricollega {name}"
 
+msgid "Ce n’est pas ton mot de passe actuel."
+msgstr "Non è la tua password attuale."
+
 msgid "Ce n’est pas à toi"
 msgstr "Questo non è tuo"
 
@@ -596,9 +593,6 @@ msgstr "Codice di accesso"
 
 msgid "Code d’administration"
 msgstr "Codice di amministrazione"
-
-msgid "Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »"
-msgstr "Incolla una chiave pubblica SSH per riga, come «ssh-ed25519 AAAA…»"
 
 msgid "Commande le média ouvert. Le volume se règle par set_volume."
 msgstr "Controlla il contenuto aperto. Il volume si regola con set_volume."
@@ -948,6 +942,9 @@ msgstr "Famiglia"
 msgid "Fermer"
 msgstr "Chiudi"
 
+msgid "Fermer SSH"
+msgstr "Chiudi SSH"
+
 msgid "Fermer le profil"
 msgstr "Chiudi il profilo"
 
@@ -1268,6 +1265,9 @@ msgstr "Il decodificatore non si avvia"
 
 msgid "Le détail, et un rapport à copier, sont dans l’administration."
 msgstr "I dettagli, e un rapporto da copiare, sono nell’amministrazione."
+
+msgid "Le fermer retire aussi les clés autorisées."
+msgstr "Chiudendolo si tolgono anche le chiavi autorizzate."
 
 msgid "Le fichier du magasin est trop gros"
 msgstr "Il file del negozio è troppo grande"
@@ -1890,8 +1890,8 @@ msgstr "Per avanzare o tornare indietro; 30 se non precisato"
 msgid "Pour change et remove : le numéro entre crochets, comme m3"
 msgstr "Per change e remove: il numero tra parentesi quadre, come m3"
 
-msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
-msgstr "Per riparare il dispositivo da riga di comando, come root. Lascialo chiuso il resto del tempo."
+msgid "Pour dépanner l’appareil en ligne de commande, en tant que root, depuis le réseau de la maison. Laisse-le fermé le reste du temps."
+msgstr "Per riparare il dispositivo da riga di comando, come root, dalla rete di casa. Lascialo chiuso il resto del tempo."
 
 msgid "Pour la météo et les trajets. Tu choisis ce que chaque application en reçoit."
 msgstr "Per il meteo e i tragitti. Sei tu a scegliere che cosa ne riceve ogni applicazione."
@@ -2040,9 +2040,6 @@ msgstr "Rimuovi"
 msgid "Retirer cette application"
 msgstr "Rimuovi questa applicazione"
 
-msgid "Retirer toutes les clés et fermer SSH ?"
-msgstr "Togliere tutte le chiavi e chiudere SSH?"
-
 msgid "Retirer {name} ? Impossible de revenir en arrière."
 msgstr "Togliere {name}? Non si può tornare indietro."
 
@@ -2147,6 +2144,12 @@ msgstr "Riservato a un amministratore"
 
 msgid "Résumé pour le modèle : {summary}"
 msgstr "Riassunto per il modello: {summary}"
+
+msgid "SSH est fermé. Pour l’ouvrir, branche une clé USB qui contient ta clé publique, dans un fichier nommé « albertos-ssh.pub »."
+msgstr "SSH è chiuso. Per aprirlo, collega una chiavetta USB che contiene la tua chiave pubblica, in un file chiamato «albertos-ssh.pub»."
+
+msgid "SSH est ouvert"
+msgstr "SSH è aperto"
 
 msgid "Saisir à la main"
 msgstr "Scrivi a mano"
@@ -2316,6 +2319,9 @@ msgstr "Dimensione"
 msgid "Taille des réglages"
 msgstr "Dimensione delle impostazioni"
 
+msgid "Tape d’abord ton mot de passe actuel."
+msgstr "Scrivi prima la tua password attuale."
+
 msgid "Tape ton NIP"
 msgstr "Digita il tuo PIN"
 
@@ -2414,9 +2420,6 @@ msgstr "Tutto il resto è bloccato."
 
 msgid "Tout oublier"
 msgstr "Dimenticare tutto"
-
-msgid "Tout retirer"
-msgstr "Togli tutte"
 
 msgid "Tout, sons compris"
 msgstr "Tutto, suoni compresi"
@@ -4077,10 +4080,10 @@ msgstr "{name}, dalle {time}"
 msgid "{name}, {cores} cœurs logiques"
 msgstr "{name}, {cores} core logici"
 
-msgid "{n} clé autorisée"
-msgid_plural "{n} clés autorisées"
-msgstr[0] "{n} chiave autorizzata"
-msgstr[1] "{n} chiavi autorizzate"
+msgid "{n} clé publique sur la clé USB"
+msgid_plural "{n} clés publiques sur la clé USB"
+msgstr[0] "{n} chiave pubblica sulla chiavetta USB"
+msgstr[1] "{n} chiavi pubbliche sulla chiavetta USB"
 
 msgid "{n} erreur"
 msgid_plural "{n} erreurs"

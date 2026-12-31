@@ -190,6 +190,12 @@ struct Failures {
 }
 
 impl Admin {
+    /// Oublie les échecs d'un appareil qui vient de donner le bon secret.
+    fn forgive(&self, peer: IpAddr) {
+        let mut failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
+        failures.remove(&peer);
+    }
+
     /// Compte un essai avant de le juger : en envoyer cent à la fois n'aide pas.
     fn try_from(&self, peer: IpAddr) -> Result<(), Duration> {
         let now = Instant::now();
@@ -607,17 +613,21 @@ fn enter(backend: &dyn Backend, login: &Login) -> Result<(Key, Option<String>), 
     Ok((Key::Person(person.id, person.stamp), code))
 }
 
+fn too_many(wait: Duration) -> Response {
+    let message = tr!(
+        "Trop d'essais. Attends {seconds} s.",
+        seconds = wait.as_secs() + 1
+    );
+    failure(StatusCode::TOO_MANY_REQUESTS, &message)
+}
+
 async fn login(
     State(admin): Shared,
     ConnectInfo(Peer(peer)): ConnectInfo<Peer>,
     Json(login): Json<Login>,
 ) -> Response {
     if let Err(wait) = admin.try_from(peer) {
-        let message = tr!(
-            "Trop d'essais. Attends {seconds} s.",
-            seconds = wait.as_secs() + 1
-        );
-        return failure(StatusCode::TOO_MANY_REQUESTS, &message);
+        return too_many(wait);
     }
     sleep(LOGIN_DELAY).await;
     // Vérifier un NIP est lent exprès : hors des fils de tokio.
@@ -631,11 +641,7 @@ async fn login(
         }
         Err(error) => return failure(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
     };
-    admin
-        .failures
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .remove(&peer);
+    admin.forgive(peer);
     let token = new_token::<32>();
     let cookie = format!("{COOKIE}={token}; HttpOnly; Secure; SameSite=Strict; Path=/");
     let mut sessions = admin.sessions();
@@ -708,12 +714,99 @@ async fn retain(Extension(backend): Seen, Json(given): Json<Retained>) -> Respon
     }
 }
 
+/// Changement d'un profil, et le mot de passe de qui le demande.
+#[derive(Deserialize)]
+struct Altered {
+    #[serde(default)]
+    current: Secret,
+    #[serde(flatten)]
+    change: Change,
+}
+
+impl Change {
+    /// Vrai pour ce qui donnerait l'appareil à qui n'a qu'une session volée. Un prénom et une
+    /// couleur n'ouvrent rien.
+    fn is_grave(&self, backend: &dyn Backend) -> bool {
+        match self {
+            Self::Edit { id, admin, .. } => {
+                let known = backend.people().find(id);
+                known.is_none_or(|known| known.admin != *admin)
+            }
+            _ => true,
+        }
+    }
+}
+
+/// Redemande son secret à la personne : mot de passe, NIP d'un membre, ou code de l'appareil
+/// tant qu'aucun profil n'existe.
+fn confirm(backend: &dyn Backend, current: &Secret) -> Result<(), Response> {
+    let refuse = |message: &str| Err(failure(StatusCode::FORBIDDEN, message));
+    let people = backend.people();
+    if people.is_empty() {
+        let expected = backend.config().admin.code;
+        let good = !expected.is_empty()
+            && current
+                .reveal()
+                .trim()
+                .eq_ignore_ascii_case(expected.reveal());
+        return if good {
+            Ok(())
+        } else {
+            refuse(tr!("Ce code n'est pas le bon"))
+        };
+    }
+    match people.verify_remote(backend.who().id(), current.reveal()) {
+        Ok(_) => Ok(()),
+        Err(error) if error.message() == tr!("Ce n’est pas le bon NIP.") => {
+            refuse(tr!("Ce n’est pas ton mot de passe actuel."))
+        }
+        // Combien de temps attendre.
+        Err(error) => refuse(error.message()),
+    }
+}
+
+/// Comme `confirm`, avec les mêmes attentes qu'à l'entrée : une session volée ne devine pas plus
+/// vite.
+async fn prove(
+    admin: &Admin,
+    peer: IpAddr,
+    backend: &Arc<dyn Backend>,
+    current: Secret,
+) -> Result<(), Response> {
+    // Oublier de le taper n'est pas un essai.
+    if current.is_empty() {
+        let message = tr!("Tape d’abord ton mot de passe actuel.");
+        return Err(failure(StatusCode::FORBIDDEN, message));
+    }
+    admin.try_from(peer).map_err(too_many)?;
+    let asked = Arc::clone(backend);
+    // Vérifier un mot de passe est lent exprès : hors des fils de tokio.
+    let checked = tokio::task::spawn_blocking(move || confirm(&*asked, &current)).await;
+    match checked {
+        Ok(checked) => checked?,
+        Err(error) => {
+            return Err(failure(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                &error.to_string(),
+            ));
+        }
+    }
+    admin.forgive(peer);
+    Ok(())
+}
+
 async fn alter(
     State(admin): Shared,
+    ConnectInfo(Peer(peer)): ConnectInfo<Peer>,
     headers: HeaderMap,
     Extension(backend): Seen,
-    Json(change): Json<Change>,
+    Json(Altered { current, change }): Json<Altered>,
 ) -> Response {
+    if change.is_grave(&*backend)
+        && let Err(refused) = prove(&admin, peer, &backend, current).await
+    {
+        return refused;
+    }
     let me = backend.who().id().to_owned();
     // Le NIP d'une session volée ne doit pas suffire à en ouvrir une autre : seule celle-ci
     // continue, les autres se ferment avec l'ancienne marque.
@@ -881,11 +974,29 @@ async fn read(Extension(backend): Seen) -> Response {
     }
 }
 
-async fn write(Extension(backend): Seen, Json(value): Json<Value>) -> Response {
+async fn write(
+    State(admin): Shared,
+    ConnectInfo(Peer(peer)): ConnectInfo<Peer>,
+    Extension(backend): Seen,
+    Json(mut value): Json<Value>,
+) -> Response {
+    let given = value
+        .as_object_mut()
+        .and_then(|sent| sent.remove("current"));
+    let given = Secret::new(given.as_ref().and_then(Value::as_str).unwrap_or_default());
     let current = backend.config();
     let config = secrets::restore(value, &current, &backend.modules());
     let config = config.map(|sent| secrets::merge(&sent, &current, &backend.who()));
-    match config.and_then(|config| backend.save(config)) {
+    let config = match config {
+        Ok(config) => config,
+        Err(error) => return refused(&error),
+    };
+    if config.admin.code != current.admin.code
+        && let Err(refused) = prove(&admin, peer, &backend, given).await
+    {
+        return refused;
+    }
+    match backend.save(config) {
         Ok(()) => read(Extension(backend)).await,
         Err(error) => refused(&error),
     }
@@ -963,7 +1074,7 @@ async fn conversation(Extension(backend): Seen, Path(id): Path<u64>) -> Response
     let found = look(backend, move |journal| journal.conversations().get(id));
     match found
         .await
-        .filter(|talk| who.reads().contains(&talk.owner.as_str()))
+        .filter(|talk| who.hears().contains(&talk.owner.as_str()))
     {
         Some(conversation) => Json(conversation).into_response(),
         None => gone(),
@@ -973,7 +1084,7 @@ async fn conversation(Extension(backend): Seen, Path(id): Path<u64>) -> Response
 async fn sound(Extension(backend): Seen, Path(id): Path<u64>) -> Response {
     let (who, talks) = (backend.who(), backend.journal().conversations());
     let own = talks.get(id);
-    let own = own.filter(|talk| who.reads().contains(&talk.owner.as_str()));
+    let own = own.filter(|talk| who.hears().contains(&talk.owner.as_str()));
     match own.and_then(|_| talks.sound(id)) {
         Some(wav) => ([(header::CONTENT_TYPE, "audio/wav")], wav).into_response(),
         None => gone(),

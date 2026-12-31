@@ -111,7 +111,13 @@ impl Who {
         owner.is_empty() || owner == self.id()
     }
 
-    /// Propriétaires dont elle peut lire les échanges : elle seule, et la maison si elle règle
+    /// Propriétaires dont elle voit les conversations : la maison, qui est à tous, et elle.
+    #[must_use]
+    pub fn hears(&self) -> [&str; 2] {
+        ["", self.id()]
+    }
+
+    /// Propriétaires dont elle peut lire le journal : elle seule, et la maison si elle règle
     /// l'appareil.
     #[must_use]
     pub fn reads(&self) -> [&str; 2] {

@@ -148,17 +148,11 @@ msgstr "Affichés et lus à l’heure dite."
 msgid "Afrique"
 msgstr "Afrique"
 
-msgid "Ajoute ta clé publique avant d’ouvrir SSH : il n’y a pas de mot de passe"
-msgstr "Ajoute ta clé publique avant d’ouvrir SSH : il n’y a pas de mot de passe"
-
 msgid "Ajouter"
 msgstr "Ajouter"
 
 msgid "Ajouter un compte"
 msgstr "Ajouter un compte"
-
-msgid "Ajouter une clé publique"
-msgstr "Ajouter une clé publique"
 
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Ajoutées à celles d’AlbertOS à chaque demande."
@@ -405,6 +399,9 @@ msgstr "Ce n’est pas le bon code."
 msgid "Ce n’est pas le même compte : reconnecte {name}"
 msgstr "Ce n’est pas le même compte : reconnecte {name}"
 
+msgid "Ce n’est pas ton mot de passe actuel."
+msgstr "Ce n’est pas ton mot de passe actuel."
+
 msgid "Ce n’est pas à toi"
 msgstr "Ce n’est pas à toi"
 
@@ -596,9 +593,6 @@ msgstr "Code d’accès"
 
 msgid "Code d’administration"
 msgstr "Code d’administration"
-
-msgid "Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »"
-msgstr "Colle une clé publique SSH par ligne, comme « ssh-ed25519 AAAA… »"
 
 msgid "Commande le média ouvert. Le volume se règle par set_volume."
 msgstr "Commande le média ouvert. Le volume se règle par set_volume."
@@ -948,6 +942,9 @@ msgstr "Famille"
 msgid "Fermer"
 msgstr "Fermer"
 
+msgid "Fermer SSH"
+msgstr "Fermer SSH"
+
 msgid "Fermer le profil"
 msgstr "Fermer le profil"
 
@@ -1268,6 +1265,9 @@ msgstr "Le décodeur ne démarre pas"
 
 msgid "Le détail, et un rapport à copier, sont dans l’administration."
 msgstr "Le détail, et un rapport à copier, sont dans l’administration."
+
+msgid "Le fermer retire aussi les clés autorisées."
+msgstr "Le fermer retire aussi les clés autorisées."
 
 msgid "Le fichier du magasin est trop gros"
 msgstr "Le fichier du magasin est trop gros"
@@ -1890,8 +1890,8 @@ msgstr "Pour avancer ou reculer ; 30 sans précision"
 msgid "Pour change et remove : le numéro entre crochets, comme m3"
 msgstr "Pour change et remove : le numéro entre crochets, comme m3"
 
-msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
-msgstr "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
+msgid "Pour dépanner l’appareil en ligne de commande, en tant que root, depuis le réseau de la maison. Laisse-le fermé le reste du temps."
+msgstr "Pour dépanner l’appareil en ligne de commande, en tant que root, depuis le réseau de la maison. Laisse-le fermé le reste du temps."
 
 msgid "Pour la météo et les trajets. Tu choisis ce que chaque application en reçoit."
 msgstr "Pour la météo et les trajets. Tu choisis ce que chaque application en reçoit."
@@ -2040,9 +2040,6 @@ msgstr "Retirer"
 msgid "Retirer cette application"
 msgstr "Retirer cette application"
 
-msgid "Retirer toutes les clés et fermer SSH ?"
-msgstr "Retirer toutes les clés et fermer SSH ?"
-
 msgid "Retirer {name} ? Impossible de revenir en arrière."
 msgstr "Retirer {name} ? Impossible de revenir en arrière."
 
@@ -2147,6 +2144,12 @@ msgstr "Réservé à un administrateur"
 
 msgid "Résumé pour le modèle : {summary}"
 msgstr "Résumé pour le modèle : {summary}"
+
+msgid "SSH est fermé. Pour l’ouvrir, branche une clé USB qui contient ta clé publique, dans un fichier nommé « albertos-ssh.pub »."
+msgstr "SSH est fermé. Pour l’ouvrir, branche une clé USB qui contient ta clé publique, dans un fichier nommé « albertos-ssh.pub »."
+
+msgid "SSH est ouvert"
+msgstr "SSH est ouvert"
 
 msgid "Saisir à la main"
 msgstr "Saisir à la main"
@@ -2316,6 +2319,9 @@ msgstr "Taille"
 msgid "Taille des réglages"
 msgstr "Taille des réglages"
 
+msgid "Tape d’abord ton mot de passe actuel."
+msgstr "Tape d’abord ton mot de passe actuel."
+
 msgid "Tape ton NIP"
 msgstr "Tape ton NIP"
 
@@ -2414,9 +2420,6 @@ msgstr "Tout le reste est bloqué."
 
 msgid "Tout oublier"
 msgstr "Tout oublier"
-
-msgid "Tout retirer"
-msgstr "Tout retirer"
 
 msgid "Tout, sons compris"
 msgstr "Tout, sons compris"
@@ -4077,10 +4080,10 @@ msgstr "{name}, depuis {time}"
 msgid "{name}, {cores} cœurs logiques"
 msgstr "{name}, {cores} cœurs logiques"
 
-msgid "{n} clé autorisée"
-msgid_plural "{n} clés autorisées"
-msgstr[0] "{n} clé autorisée"
-msgstr[1] "{n} clés autorisées"
+msgid "{n} clé publique sur la clé USB"
+msgid_plural "{n} clés publiques sur la clé USB"
+msgstr[0] "{n} clé publique sur la clé USB"
+msgstr[1] "{n} clés publiques sur la clé USB"
 
 msgid "{n} erreur"
 msgid_plural "{n} erreurs"

@@ -1,7 +1,6 @@
 //! Pages de l'appareil : fichiers, accès, tâches, journal et matériel.
 
 use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_admin::Backend;
@@ -226,52 +225,50 @@ pub(super) fn access(config: &Config, os: bool, locked: bool) -> Vec<Group> {
         );
     }
     if os {
-        let keys = config.ssh.keys.lines().filter(|key| !key.trim().is_empty());
-        let count = u64::try_from(keys.count()).unwrap_or(0);
-        let mut rows = vec![
-            Row::toggle(tr!("Ouvrir SSH"), config.ssh.enabled, |config, on| {
-                config.ssh.enabled = on;
-            })
-            .guarded("ssh"),
-            Row::text(tr!("Ajouter une clé publique"), "", |config, text| {
-                if !text.is_empty() {
-                    let keys = config.ssh.keys.trim_end();
-                    config.ssh.keys = format!("{keys}\n{text}").trim_start().into();
-                }
-            })
-            .hint(tr!(
-                "Longue à taper : colle-la plutôt depuis l’administration."
-            ))
-            .guarded("ssh")
-            .example("ssh-ed25519 AAAA…"),
-        ];
-        if count > 0 {
-            rows.push(
-                Row::button(
-                    trn!(count, "{n} clé autorisée", "{n} clés autorisées"),
-                    tr!("Tout retirer"),
-                    |context| {
-                        super::save(
-                            context,
-                            Rc::new(|config| {
-                                config.ssh.keys.clear();
-                                config.ssh.enabled = false;
-                            }),
-                        );
-                    },
-                )
-                .danger(tr!("Retirer toutes les clés et fermer SSH ?")),
-            );
-        }
-        groups.push(
-            Group::new(tr!("Accès SSH"), rows)
-                .about(tr!(
-                    "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
-                ))
-                .advanced(),
-        );
+        groups.push(ssh(&Helper::default()));
     }
     groups
+}
+
+/// Accès de dépannage. Le système ne l'ouvre qu'avec une clé USB branchée, qu'il lit lui-même :
+/// ce programme demande, il n'autorise pas.
+fn ssh(helper: &Helper) -> Group {
+    // La réponse servira au prochain passage.
+    drop(helper.ask("ssh-status", &[]));
+    let report = helper.read("ssh");
+    let count = report.get("keys").parse::<u64>().unwrap_or(0);
+    let ask = |enabled: &'static str| {
+        move |context: &super::Context| {
+            context.report(Helper::default().ask("ssh", &[("enabled", enabled)]));
+        }
+    };
+    let row = if report.get("open") == "yes" {
+        Row::button(tr!("SSH est ouvert"), tr!("Fermer SSH"), ask("no"))
+            .hint(tr!("Le fermer retire aussi les clés autorisées."))
+    } else if count > 0 {
+        Row::button(
+            trn!(
+                count,
+                "{n} clé publique sur la clé USB",
+                "{n} clés publiques sur la clé USB"
+            ),
+            tr!("Ouvrir SSH"),
+            ask("yes"),
+        )
+        .guarded("ssh")
+    } else {
+        Row::note(
+            tr!(
+                "SSH est fermé. Pour l’ouvrir, branche une clé USB qui contient ta clé publique, dans un fichier nommé « albertos-ssh.pub »."
+            ),
+            Tone::Neutral,
+        )
+    };
+    Group::new(tr!("Accès SSH"), vec![row])
+        .about(tr!(
+            "Pour dépanner l’appareil en ligne de commande, en tant que root, depuis le réseau de la maison. Laisse-le fermé le reste du temps."
+        ))
+        .advanced()
 }
 
 /// Moment d'une échéance, et son rythme.

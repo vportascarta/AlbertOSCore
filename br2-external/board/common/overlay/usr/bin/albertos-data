@@ -49,8 +49,8 @@ ouvrir() {
     # Sans cette option, le quota compte la place sans rien limiter.
     limite=
     ! projets || limite=,prjquota
-    mount -t ext4 -o "noatime,nodev,nosuid$limite" "$volume" /data ||
-        mount -t ext4 -o noatime,nodev,nosuid "$volume" /data || return
+    mount -t ext4 -o "noatime,nodev,nosuid,noexec$limite" "$volume" /data ||
+        mount -t ext4 -o noatime,nodev,nosuid,noexec "$volume" /data || return
     # Lu par la page « À propos ».
     echo "$etat" > /run/albertos-data
 }

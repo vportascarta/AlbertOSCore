@@ -17,6 +17,7 @@ albertos-audio = { path = "crates/audio", version = "0.17.0-beta.1" }
 albertos-core = { path = "crates/core", version = "0.17.0-beta.1" }
 albertos-face = { path = "crates/face", version = "0.17.0-beta.1" }
 albertos-host = { path = "crates/host", version = "0.17.0-beta.1" }
+albertos-hostile = { path = "crates/hostile", version = "0.17.0-beta.1" }
 albertos-i18n = { path = "crates/i18n", version = "0.17.0-beta.1" }
 albertos-media = { path = "crates/media", version = "0.17.0-beta.1" }
 albertos-link = { path = "crates/link", version = "0.17.0-beta.1" }

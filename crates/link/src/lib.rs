@@ -185,6 +185,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn un_message_piege_ne_l_arrete_pas() {
+        let body = Reply::Text {
+            text: "Déjà".to_owned(),
+        };
+        let sound = vec![7; 40];
+        let good = Message {
+            job: 3,
+            body,
+            sound,
+        }
+        .encode()
+        .unwrap();
+        albertos_hostile::feed(&[&good, b"\xff\xff\xff\xff\xff\xff\xff\xff"], |wire| {
+            drop(read::<Reply>(&mut &*wire));
+            drop(read::<Ask>(&mut &*wire));
+        });
+    }
+
+    #[test]
     fn aller_retour() {
         let asks = [
             Ask::Open(Models {

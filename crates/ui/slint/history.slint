@@ -42,7 +42,7 @@ component TalkRow inherits Rectangle {
                 overflow: elide;
             }
         }
-        VerticalLayout {
+        if root.talk.mine: VerticalLayout {
             alignment: center;
             KitIconButton {
                 control-size: ControlSize.comfortable;
@@ -81,7 +81,7 @@ export component HistoryPage inherits VerticalLayout {
             overflow: elide;
         }
         ActionGroup {
-            if !root.reading && State.past-talks.length > 0 && !root.clearing: ActionButton {
+            if !root.reading && State.past-mine && !root.clearing: ActionButton {
                 joined: true;
                 first: true;
                 intent: ButtonIntent.destructive;
@@ -91,7 +91,7 @@ export component HistoryPage inherits VerticalLayout {
             }
             ActionButton {
                 joined: true;
-                first: root.reading || State.past-talks.length == 0 || root.clearing;
+                first: root.reading || !State.past-mine || root.clearing;
                 last: true;
                 glyph: LucideIcons.x();
                 label: @tr("Fermer");
@@ -152,6 +152,19 @@ export component HistoryPage inherits VerticalLayout {
             horizontal-alignment: center;
             wrap: word-wrap;
         }
+    }
+    // Sinon, une liste vide ferait croire que ses conversations sont perdues.
+    if !root.reading && !root.clearing && State.persons.length > 0 && State.person-name == "": HorizontalLayout {
+        alignment: center;
+        spacing: 12px;
+        Text {
+            text: @tr("Ouvre ton profil pour voir tes conversations.");
+            color: KitThemeContext.current.text-secondary;
+            font-size: 17px;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        KitButton { control-size: ControlSize.comfortable; text: @tr("Ouvrir un profil"); activated => { Logic.open-profiles(); } }
     }
     // Un défilement par contenu : chacun s'ouvre en haut.
     for title in [State.past-title]: Rectangle {

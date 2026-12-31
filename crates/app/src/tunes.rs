@@ -808,6 +808,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn une_reponse_piegee_ne_l_arrete_pas() {
+        let heard = r#"{"track":{"title":"Été","subtitle":"Léa","images":{"coverarthq":"https://a.ca/x.jpg"}}}"#;
+        let found = r#"{"recordings":[{"score":100,"title":"Été","artist-credit":[{"name":"Léa"}],"releases":[{"status":"Official","release-group":{"id":"a","primary-type":"Album","secondary-types":[]}}]}]}"#;
+        let song = Song::new("Été", "Léa").unwrap();
+        albertos_hostile::feed_text(&[heard, found], |text| {
+            if let Ok(answer) = serde_json::from_str::<Value>(text) {
+                drop((
+                    understand(&answer),
+                    albums(&answer, &song),
+                    own(&answer, &song),
+                ));
+            }
+        });
+    }
+
+    #[test]
     fn choisit_l_album_et_non_une_compilation() {
         let release = |id: &str, kind: &str, more: Value| {
             json!({

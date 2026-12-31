@@ -441,9 +441,6 @@ msgstr "Clave de API"
 msgid "Clé ou jeton"
 msgstr "Clave o token"
 
-msgid "Clés publiques autorisées"
-msgstr "Claves públicas autorizadas"
-
 msgid "Code"
 msgstr "Código"
 
@@ -452,6 +449,9 @@ msgstr "Código de recuperación"
 
 msgid "Code d’accès"
 msgstr "Código de acceso"
+
+msgid "Code d’accès actuel"
+msgstr "Código de acceso actual"
 
 msgid "Compléments en ligne"
 msgstr "Complementos en línea"
@@ -497,6 +497,9 @@ msgstr "Instrucciones adicionales"
 
 msgid "Contient"
 msgstr "Contiene"
+
+msgid "Continuer"
+msgstr "Continuar"
 
 msgid "Continuer chez {service}"
 msgstr "Continuar en {service}"
@@ -1386,9 +1389,6 @@ msgstr "Abre el micrófono sin tocar la pantalla. La escucha se queda en tu casa
 msgid "Ouvrir"
 msgstr "Abrir"
 
-msgid "Ouvrir SSH"
-msgstr "Abrir SSH"
-
 msgid "Ouvrir le dossier sur le réseau de la maison"
 msgstr "Abrir la carpeta en la red de casa"
 
@@ -1494,9 +1494,6 @@ msgstr "Más pequeño, la pantalla muestra más cosas a la vez."
 msgid "Pour Outlook et les autres services de Microsoft."
 msgstr "Para Outlook y los demás servicios de Microsoft."
 
-msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
-msgstr "Para reparar el dispositivo desde la línea de comandos, como root. Déjalo cerrado el resto del tiempo."
-
 msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
 msgstr "Para reproducir aquí la música de un teléfono, o la de aquí en un altavoz."
 
@@ -1511,6 +1508,9 @@ msgstr "Para reconocerla, como «Cuenta de Léa»."
 
 msgid "Pour les essayer, ouvre la même page sur l’écran."
 msgstr "Para probarlos, abre la misma página en la pantalla."
+
+msgid "Pour vérifier que c’est bien toi."
+msgstr "Para comprobar que eres tú."
 
 msgid "Premier profil"
 msgstr "Primer perfil"
@@ -1671,6 +1671,9 @@ msgstr "Nada responde en {ip}. Comprueba la dirección, que el dispositivo esté
 msgid "Rien ne t’attend."
 msgstr "No te espera nada."
 
+msgid "Rien n’est enregistré : il faut le code actuel pour le changer."
+msgstr "No se ha guardado nada: hace falta el código actual para cambiarlo."
+
 msgid "Rien pour l’instant."
 msgstr "Nada por ahora."
 
@@ -1730,6 +1733,9 @@ msgstr "Conseguida"
 
 msgid "Rôle"
 msgstr "Función"
+
+msgid "SSH s’ouvre sur l’écran, avec une clé USB, pour qu’une session volée ne puisse pas le faire."
+msgstr "SSH se abre en la pantalla, con una memoria USB, para que una sesión robada no pueda hacerlo."
 
 msgid "Saisir à la main"
 msgstr "Escribir a mano"
@@ -1793,6 +1799,9 @@ msgstr "Sus intercambios"
 
 msgid "Seul le bouton ouvre le micro."
 msgstr "Solo el botón abre el micrófono."
+
+msgid "Seulement devant l’appareil"
+msgstr "Solo delante del dispositivo"
 
 msgid "Seulement les applications signées par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Solo las aplicaciones firmadas por AlbertOS, y si la versión nueva no pide nada más. Las demás esperan tu autorización."
@@ -1920,8 +1929,14 @@ msgstr "Tema"
 msgid "Tokens"
 msgstr "Tokens"
 
+msgid "Ton NIP actuel"
+msgstr "Tu PIN actual"
+
 msgid "Ton compte est relié."
 msgstr "Tu cuenta está conectada."
+
+msgid "Ton mot de passe actuel"
+msgstr "Tu contraseña actual"
 
 msgid "Ton propre mot de réveil"
 msgstr "Tu propia palabra de activación"
@@ -2069,9 +2084,6 @@ msgstr "Una versión nueva espera tu autorización"
 
 msgid "Une nouvelle version qui demande plus attend ton accord avant de démarrer."
 msgstr "Una versión nueva que pida más espera tu autorización antes de arrancar."
-
-msgid "Une par ligne. Il n’y a pas de mot de passe."
-msgstr "Una por línea. No hay contraseña."
 
 msgid "Une personne de plus"
 msgstr "Una persona más"

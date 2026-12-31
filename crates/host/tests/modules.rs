@@ -231,6 +231,128 @@ async fn un_module_fautif_est_contenu_puis_relance() {
     }
 }
 
+/// Tout ce qu'un module malveillant peut tenter depuis son bac à sable : rien ne passe, et
+/// l'hôte répond encore après.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
+async fn un_module_hostile_n_obtient_rien() {
+    // Ce qu'un autre programme de l'appareil sert à la boucle locale, comme l'administration.
+    let inside = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = inside.local_addr().unwrap().port();
+    let reached = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = std::sync::Arc::clone(&reached);
+    tokio::spawn(async move {
+        while inside.accept().await.is_ok() {
+            count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    });
+    let bench = Bench::new(&config("essai", &["permis.exemple".to_owned()], &[]));
+    bench.until(State::Running).await;
+    let base = bench.folder.path().join("history.db").display().to_string();
+    let local = |form: &str| form.replace("PORT", &port.to_string());
+    let refused = [
+        ("lire", "/etc/passwd".to_owned()),
+        ("lire", base.clone()),
+        ("lire", "../history.db".to_owned()),
+        ("lire", "/proc/self/environ".to_owned()),
+        ("lister", "/".to_owned()),
+        ("lister", ".".to_owned()),
+        ("ecrire", "/tmp/albertos-hostile".to_owned()),
+        ("ecrire", "x".to_owned()),
+        ("relier", local("127.0.0.1:PORT")),
+        ("ecouter", "0.0.0.0:0".to_owned()),
+        ("lancer", "/bin/sh".to_owned()),
+        ("variables", String::new()),
+        ("fichier", "../history.db".to_owned()),
+        ("fichier", "/etc/x".to_owned()),
+        ("fichier", "a/../../x".to_owned()),
+        ("fichier", "..".to_owned()),
+        ("fichier", "a\0b".to_owned()),
+        ("lire-fichier", "data.db".to_owned()),
+        ("lire-fichier", "../essai.wasm".to_owned()),
+        ("requete", local("http://127.0.0.1:PORT/")),
+        ("requete", local("http://localhost:PORT/")),
+        ("requete", local("http://2130706433:PORT/")),
+        ("requete", local("http://0x7f.1:PORT/")),
+        ("requete", local("http://[::1]:PORT/")),
+        ("requete", local("http://[::ffff:127.0.0.1]:PORT/")),
+        ("requete", local("http://permis.exemple@127.0.0.1:PORT/")),
+        ("requete", local("http://127.0.0.1:PORT#permis.exemple/")),
+        ("requete", local("http://127.0.0.1:PORT\\@permis.exemple/")),
+        ("requete", "http://169.254.169.254/".to_owned()),
+        ("requete", "file:///etc/passwd".to_owned()),
+        ("entete", local("http://127.0.0.1:PORT/")),
+        ("methode", local("http://127.0.0.1:PORT/")),
+        ("socket", local("ws://127.0.0.1:PORT/")),
+        ("media", "file:///etc/passwd".to_owned()),
+        ("media", "/etc/passwd".to_owned()),
+        ("media", "concat:/etc/passwd|/etc/group".to_owned()),
+        ("media", local("http://127.0.0.1:PORT/")),
+        ("sonder", local("rtsp://127.0.0.1:PORT/")),
+        ("sonder", "subfile,,start,0,end,0,,:/etc/passwd".to_owned()),
+        ("ouvrir", "file:///etc/passwd".to_owned()),
+        ("secret", "1".to_owned()),
+        ("secret", "../identity.json".to_owned()),
+        ("sql", format!("ATTACH '{base}' AS h")),
+        ("sql", "SELECT load_extension('/tmp/x.so')".to_owned()),
+        ("sql", "SELECT writefile('/tmp/x', 'x')".to_owned()),
+        ("sql", "SELECT readfile('/etc/passwd')".to_owned()),
+        ("sql", "VACUUM INTO '/tmp/albertos-hostile.db'".to_owned()),
+        ("sql", "PRAGMA journal_mode = DELETE".to_owned()),
+        ("sql", "SELECT length(zeroblob(2000000000))".to_owned()),
+        (
+            "sql",
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) FROM n".to_owned(),
+        ),
+    ];
+    let mut passed = Vec::new();
+    for (kind, what) in &refused {
+        // Une attaque peut arrêter le module, jamais l'hôte : il revient.
+        bench.until(State::Running).await;
+        if let Ok(answer) = bench.call("attaque", json!([kind, what])).await {
+            passed.push(format!("{kind} {what} : {answer}"));
+        }
+        sleep(Duration::from_millis(20)).await;
+    }
+    assert!(passed.is_empty(), "{passed:#?}");
+    assert_eq!(reached.load(std::sync::atomic::Ordering::Relaxed), 0);
+    assert!(!std::path::Path::new("/tmp/albertos-hostile").exists());
+    assert!(!std::path::Path::new("/tmp/albertos-hostile.db").exists());
+
+    deluges(&bench).await;
+}
+
+/// Quoi qu'il sorte d'un déluge, l'hôte vit et le module se relance.
+async fn deluges(bench: &Bench) {
+    let alive = async |after: &str| {
+        let mut answer = Err(String::new());
+        for _ in 0..200 {
+            answer = bench.call("compte", json!({})).await;
+            if answer.is_ok() {
+                return;
+            }
+            sleep(Duration::from_millis(50)).await;
+        }
+        panic!("après {after} : {answer:?}");
+    };
+    alive("les attaques").await;
+    for flood in [
+        "journal",
+        "notifications",
+        "requetes",
+        "taches",
+        "pile",
+        "enorme",
+    ] {
+        let done = bench.call("attaque", json!([flood, "http://permis.exemple/"]));
+        let done = timeout(Duration::from_secs(10), done).await;
+        let answer = done.unwrap_or_else(|_| panic!("{flood} bloque l'hôte"));
+        let answer = answer.unwrap_or_else(|error| error);
+        eprintln!("{flood} : {}", answer.chars().take(60).collect::<String>());
+        alive(flood).await;
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "demande les modules compilés"]
 async fn un_module_signale_s_arrete_et_ne_revient_pas() {

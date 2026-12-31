@@ -706,6 +706,9 @@ msgstr "Opening"
 msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis l’administration."
 msgstr "Opens the microphone without touching the screen. Your own word is added from the admin page."
 
+msgid "Ouvre ton profil pour voir tes conversations."
+msgstr ""
+
 msgid "Ouvrir"
 msgstr "Open"
 

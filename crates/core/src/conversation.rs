@@ -271,7 +271,7 @@ impl Conversations {
             .records
             .iter()
             .map(|record| &record.public)
-            .filter(|talk| search.who.reads().contains(&talk.owner.as_str()))
+            .filter(|talk| search.who.hears().contains(&talk.owner.as_str()))
             .filter(|talk| search.accepts(talk.id, talk.time, &talk.words()))
             .map(|talk| Conversation {
                 steps: Vec::new(),

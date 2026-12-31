@@ -543,6 +543,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn des_widgets_pieges_ne_l_arretent_pas() {
+        let seeds = [
+            r#"[{"type":"chart","title":"t","labels":["a","b"],"values":[1,2.5]}]"#,
+            r#"[{"type":"table","title":"t","columns":["a","b"],"rows":[["1","2"]]}]"#,
+            r##"[{"type":"controls","groups":[{"sliders":[{"id":"a","label":"a","value":10,"step":5,"colors":["#ff0000","#00ff00"]}]}]}]"##,
+            r#"[{"type":"actions","actions":[{"id":"a","label":"Ouvrir"}]}]"#,
+        ];
+        albertos_hostile::feed_text(&seeds, |json| drop(parse(json)));
+    }
+
+    #[test]
     fn refuse_les_widgets_incoherents() {
         assert_eq!(parse("").unwrap(), []);
         for json in [

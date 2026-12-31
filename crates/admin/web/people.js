@@ -1,5 +1,5 @@
 // Profils : qui s'en sert, et le NIP de chacun. Tout s'enregistre aussitôt.
-import { api, group, h, line, say, start, t, tn } from "/ui.js";
+import { api, confirmed, group, h, line, say, start, t, tn } from "/ui.js";
 import { caution, choice, field, isAdmin, load } from "/settings.js";
 
 // Dans l'ordre de `Look.person`, à l'écran.
@@ -33,12 +33,13 @@ function twice(first, second) {
 }
 
 export function people(root, { argument }) {
-  let mine = "";
+  let mine = "", isFirst = false;
   const show = async () => {
     if (rescue) { root.replaceChildren(noted()); return; }
     const { me: id, admin, people: all } = await api("GET", "/api/people");
     mine = id;
-    if (!all.length) { root.replaceChildren(creation(true)); return; }
+    isFirst = !all.length;
+    if (isFirst) { root.replaceChildren(creation(true)); return; }
     const own = all.find((person) => person.id === id);
     if (!admin) { root.replaceChildren(detail(own, false, true)); return; }
     const wanted = decodeURIComponent(argument || "");
@@ -53,9 +54,14 @@ export function people(root, { argument }) {
   /** Fait un changement, puis montre ce qu'il laisse à voir. */
   const act = (make, done, away) => async (event) => {
     const button = event.currentTarget;
-    button.loading = true;
     try {
-      const { rescue: code } = await api("POST", "/api/people", make());
+      const change = make();
+      const light = change.change === "edit" && change.admin === change.was;
+      delete change.was;
+      const current = light ? "" : await confirmed(isFirst ? t("Code d’accès actuel") : isAdmin() ? t("Ton mot de passe actuel") : t("Ton NIP actuel"));
+      if (current === null) return;
+      button.loading = true;
+      const { rescue: code } = await api("POST", "/api/people", { ...change, current });
       showRescue(code);
       say(done);
       // Qui s'en sert, et qui l'on est, ont pu changer.
@@ -97,7 +103,7 @@ export function people(root, { argument }) {
     const one = pin(t("Nouveau NIP"), DIGITS), two = pin(t("Le même NIP"));
     return h("div", { class: "groups inner" },
       group([face(person), person.name], null, name, color, grant,
-        h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: act(() => ({ change: "edit", id: person.id, ...read(), admin: grant ? grant.checked : person.admin }), t("Profil enregistré.")) }, t("Enregistrer")))),
+        h("div", { class: "line" }, h("wa-button", { variant: "brand", onclick: act(() => ({ change: "edit", id: person.id, ...read(), admin: grant ? grant.checked : person.admin, was: person.admin }), t("Profil enregistré.")) }, t("Enregistrer")))),
       group(t("NIP"), t("Le changer ferme ses pages ouvertes dans un navigateur."), one, two,
         h("div", { class: "line" }, h("wa-button", { appearance: "outlined", onclick: act(() => ({ change: "pin", id: person.id, pin: twice(one, two) }), t("NIP changé.")) }, t("Changer le NIP")))),
       admin && person.admin && secret(person),

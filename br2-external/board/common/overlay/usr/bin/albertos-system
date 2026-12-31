@@ -33,6 +33,8 @@ publier() { cat > "$run/$1.new" && chmod 644 "$run/$1.new" && mv "$run/$1.new" "
 
 bundle=/data/ota/bundle.raucb
 cle=$run/usb
+# Clés SSH de la clé USB branchée. Dans un dossier de root : l'interface ne peut pas en ajouter.
+cles_usb=$run/ssh-usb
 cible=$(sed -n 's/^compatible=//p' /etc/rauc/system.conf)
 actuelle=$(cat /etc/albertos-version)
 publiee=
@@ -186,6 +188,13 @@ brancher() {
     type=$(udevadm info --query=property --property=ID_FS_TYPE --value "/dev/$1" 2>/dev/null)
     case $type in vfat | exfat | ext4) ;; *) return ;; esac
     mount -t "$type" -o ro,nosuid,nodev,noexec "/dev/$1" "$cle" || return
+    # Un lien d'une clé ext4 mènerait à un fichier du système.
+    if [ -f "$cle/albertos-ssh.pub" ] && [ ! -L "$cle/albertos-ssh.pub" ]; then
+        # Le type et la clé, rien d'autre : une option changerait ce que la session peut faire.
+        head -c 16384 "$cle/albertos-ssh.pub" | tr -d '\r' |
+            sed -nE 's#^((ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)) [A-Za-z0-9+/]+=*)( .*)?$#\1#p' > "$cles_usb"
+        montrer_ssh
+    fi
     trouve= retenue=
     for fichier in "$cle"/"$cible"-*.raucb; do
         [ -e "$fichier" ] || continue
@@ -202,6 +211,10 @@ brancher() {
 }
 
 debrancher() {
+    if [ -e "$cles_usb" ]; then
+        rm -f "$cles_usb"
+        montrer_ssh
+    fi
     [ -e "$run/usb-bundle" ] || return 0
     rm -f "$run/usb-bundle"
     umount -l "$cle" 2>/dev/null
@@ -392,18 +405,28 @@ regler_horloge() {
     esac
 }
 
+# SSH donne tous les droits : l'ouvrir demande une clé USB, que l'interface, même détournée,
+# ne peut pas brancher. Le fermer ne demande rien.
 regler_ssh() {
-    # Une clé, et rien d'autre : une option changerait ce que la session peut faire.
-    champ key | grep -E '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)) [A-Za-z0-9+/]+=*$' \
-        > /data/ssh/authorized_keys.new
-    mv /data/ssh/authorized_keys.new /data/ssh/authorized_keys
-    if [ "$(un enabled)" = yes ] && [ -s /data/ssh/authorized_keys ]; then
-        : > /data/ssh/enabled
-        systemctl restart dropbear
+    if [ "$(un enabled)" = yes ]; then
+        if [ -s "$cles_usb" ]; then
+            cp "$cles_usb" /data/ssh/authorized_keys
+            : > /data/ssh/enabled
+            systemctl restart dropbear
+        fi
     else
-        rm -f /data/ssh/enabled
+        rm -f /data/ssh/enabled /data/ssh/authorized_keys
         systemctl stop dropbear
+        # Une session déjà ouverte survit à l'arrêt du service.
+        killall -q dropbear
     fi
+    montrer_ssh
+}
+montrer_ssh() {
+    ouvert=no cles=0
+    [ ! -e /data/ssh/enabled ] || ouvert=yes
+    [ ! -s "$cles_usb" ] || cles=$(wc -l < "$cles_usb")
+    printf 'open=%s\nkeys=%s\n' "$ouvert" "$((cles))" | publier ssh
 }
 
 # Projet ext4 qui compte la place prise par /data/media.
@@ -512,6 +535,7 @@ case $demande in
         ;;
     brightness) regler_luminosite ;;
     ssh) regler_ssh ;;
+    ssh-status) montrer_ssh ;;
     hostname) nommer ;;
     hostname-status) montrer_nom ;;
     share) partager ;;

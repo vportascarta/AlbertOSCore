@@ -20,6 +20,7 @@ tracing = { workspace = true }
 wyoming = { workspace = true }
 
 [dev-dependencies]
+albertos-hostile = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread"] }
 
 [lints]

@@ -141,6 +141,15 @@ where
 mod tests {
     use super::*;
 
+    #[test]
+    fn un_message_piege_ne_l_arrete_pas() {
+        let wire = b"{\"type\":\"x\",\"data\":{\"a\":1},\"data_length\":7,\"payload_length\":3}\n{\"b\":2}abc";
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        albertos_hostile::feed(&[wire], |bytes| drop(runtime.block_on(read(bytes))));
+    }
+
     async fn read(bytes: &[u8]) -> Result<Option<Event>, Error> {
         let mut reader = bytes;
         read_event(&mut reader).await

@@ -55,6 +55,7 @@ zbus = { workspace = true }
 futures-util = { workspace = true }
 
 [dev-dependencies]
+albertos-hostile = { workspace = true }
 albertos-test = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }
 

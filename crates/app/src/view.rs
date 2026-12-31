@@ -1382,6 +1382,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn une_image_piegee_ne_l_arrete_pas() {
+        let mut seeds = Vec::new();
+        for format in [image::ImageFormat::Png, image::ImageFormat::Jpeg] {
+            let mut file = std::io::Cursor::new(Vec::new());
+            image::RgbImage::from_fn(24, 16, |x, y| {
+                let shade = |place: u32| u8::try_from(place * 9).unwrap_or(0);
+                image::Rgb([shade(x), shade(y), 40])
+            })
+            .write_to(&mut file, format)
+            .unwrap();
+            seeds.push(file.into_inner());
+        }
+        let seeds: Vec<&[u8]> = seeds.iter().map(Vec::as_slice).collect();
+        albertos_hostile::feed(&seeds, |file| drop(decode_pixels(file)));
+    }
+
+    #[test]
     fn image_illisible_devient_un_texte() {
         let wrong = Widget::Image {
             id: String::new(),

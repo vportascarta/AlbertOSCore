@@ -31,6 +31,7 @@ wasmtime = { workspace = true, features = ["async", "component-model", "cranelif
 wasmtime-wasi = { workspace = true, features = ["p2"] }
 
 [dev-dependencies]
+albertos-hostile = { workspace = true }
 albertos-test = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "rt-multi-thread"] }

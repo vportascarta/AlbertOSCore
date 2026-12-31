@@ -558,6 +558,39 @@ fn pairs(mut content: &[u8]) -> Vec<(String, String)> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn des_reponses_piegees_ne_l_arretent_pas() {
+        let mut answer = question(&[("Salon._home-assistant._tcp.local".to_owned(), PTR)]).unwrap();
+        answer[2] = 0x84;
+        answer[7] = 4;
+        for (kind, content) in [
+            (PTR, &b"\x05Salon\xc0\x12"[..]),
+            (SRV, b"\0\0\0\0\x1f\xbb\x02ha\xc0\x0c"),
+            (TXT, b"\x05a=b=c\x03d=e"),
+            (A, &[192, 168, 1, 9]),
+        ] {
+            answer.extend([0xC0, 12]);
+            answer.extend(kind.to_be_bytes());
+            answer.extend([0, 1, 0, 0, 0, 9, 0, u8::try_from(content.len()).unwrap()]);
+            answer.extend(content);
+        }
+        assert_eq!(records(&answer).len(), 4);
+        // Un nom qui se renvoie à lui-même.
+        let ring = b"\0\0\x84\0\0\0\0\x01\0\0\0\0\xc0\x0c\0\x0c\0\x01\0\0\0\0\0\x02\xc0\x0c";
+        albertos_hostile::feed(&[&answer, ring], |packet| drop(records(packet)));
+
+        let home = Ipv4Addr::new(192, 168, 1, 9);
+        let found = br#"<e:Envelope xmlns:e="e" xmlns:d="d"><e:Body><d:XAddrs>http://192.168.1.9/onvif</d:XAddrs>
+            <d:Scopes>onvif://www.onvif.org/name/Porte%20avant onvif://www.onvif.org/hardware/C100</d:Scopes></e:Body></e:Envelope>"#;
+        assert!(camera(found, home).is_some());
+        // Autant de niveaux qu'un paquet peut en porter, et des entités qui se multiplient.
+        let deep = "<a>".repeat(3_000);
+        let bomb = r#"<!DOCTYPE a [<!ENTITY b "bbbbbbbbbb"><!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;"><!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;">]><a>&d;&d;</a>"#;
+        albertos_hostile::feed(&[found, deep.as_bytes(), bomb.as_bytes()], |packet| {
+            drop(camera(packet, home));
+        });
+    }
+
     const HERE: Ipv4Addr = Ipv4Addr::new(192, 168, 1, 20);
 
     fn sort(text: &str) -> Sort {

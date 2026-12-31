@@ -44,7 +44,8 @@ export enum Hearing { none, started, done }
 export struct MediaRow { source: string, item: string, title: string, subtitle: string, folder: bool, available: bool, removable: bool, glyph: IconGlyph, hearing: Hearing }
 // Recherche du titre de ce qui joue : l'accord d'abord, puis la réponse.
 export enum TuneStep { idle, asking, listening, found, unknown, failed }
-export struct PastTalk { id: string, title: string, about: string }
+// `mine` : la personne présente peut l'effacer.
+export struct PastTalk { id: string, title: string, about: string, mine: bool }
 export enum FollowUp { off, question, always }
 // Une page de réglages. Le menu lui-même vient d'`albertos-core`, comme celui de
 // l'administration : voir `app/src/menu.rs`.
@@ -419,6 +420,8 @@ export global State {
     in-out property <string> media-search;
 
     in property <[PastTalk]> past-talks;
+    // Vrai si elle peut en effacer au moins une.
+    in property <bool> past-mine;
     // Conversation relue ; sans titre, la liste est montrée.
     in property <string> past-title;
     // Mots cherchés dans l'historique.

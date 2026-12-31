@@ -40,6 +40,8 @@ LimitNICE=31
 SystemCallArchitectures=native
 SystemCallFilter=~@clock @cpu-emulation @debug @module @mount @obsolete @raw-io @reboot @swap
 UMask=0077
+# Un fichier reçu, rangé ou déposé ne se lance jamais : seulement ce que l'image contient.
+NoExecPaths=/data /run /tmp /var/tmp /dev/shm
 # Pas de MemoryDenyWriteExecute : Wasmtime compile les modules en mémoire.
 
 [Install]

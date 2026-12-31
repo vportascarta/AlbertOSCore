@@ -244,6 +244,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn une_demande_piegee_ne_l_arrete_pas() {
+        let plain = b"GET http://a.ca:8000/flux?x=1 HTTP/1.1\r\nHost: a.ca:8000\r\n\r\n";
+        let secret = b"CONNECT [2001:41d0::1]:443 HTTP/1.1\r\n\r\n";
+        albertos_hostile::feed(&[plain, secret], |head| {
+            if let Some(request) = Request::read(head).filter(|request| !request.secure) {
+                // Une seule demande part, jamais une deuxième glissée dans la première.
+                assert_eq!(request.head.matches("\r\n\r\n").count(), 1);
+                assert!(request.head.ends_with("\r\n\r\n"));
+            }
+        });
+    }
+
+    #[test]
     fn lit_les_demandes_du_proxy() {
         let head = b"GET http://a.ca:8000/flux?x=1 HTTP/1.1\r\nHost: a.ca:8000\r\n\
                      Connection: keep-alive\r\nProxy-Authorization: x\r\nIcy-MetaData: 1\r\n\r\n";

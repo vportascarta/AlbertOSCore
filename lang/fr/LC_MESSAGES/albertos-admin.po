@@ -441,9 +441,6 @@ msgstr "Clé d’API"
 msgid "Clé ou jeton"
 msgstr "Clé ou jeton"
 
-msgid "Clés publiques autorisées"
-msgstr "Clés publiques autorisées"
-
 msgid "Code"
 msgstr "Code"
 
@@ -452,6 +449,9 @@ msgstr "Code de secours"
 
 msgid "Code d’accès"
 msgstr "Code d’accès"
+
+msgid "Code d’accès actuel"
+msgstr "Code d’accès actuel"
 
 msgid "Compléments en ligne"
 msgstr "Compléments en ligne"
@@ -497,6 +497,9 @@ msgstr "Consignes supplémentaires"
 
 msgid "Contient"
 msgstr "Contient"
+
+msgid "Continuer"
+msgstr "Continuer"
 
 msgid "Continuer chez {service}"
 msgstr "Continuer chez {service}"
@@ -1386,9 +1389,6 @@ msgstr "Ouvre le micro sans toucher l’écran. L’écoute reste chez toi."
 msgid "Ouvrir"
 msgstr "Ouvrir"
 
-msgid "Ouvrir SSH"
-msgstr "Ouvrir SSH"
-
 msgid "Ouvrir le dossier sur le réseau de la maison"
 msgstr "Ouvrir le dossier sur le réseau de la maison"
 
@@ -1494,9 +1494,6 @@ msgstr "Plus petit, l’écran montre plus de choses à la fois."
 msgid "Pour Outlook et les autres services de Microsoft."
 msgstr "Pour Outlook et les autres services de Microsoft."
 
-msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
-msgstr "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
-
 msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
 msgstr "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
 
@@ -1511,6 +1508,9 @@ msgstr "Pour le reconnaître, comme « Compte de Léa »."
 
 msgid "Pour les essayer, ouvre la même page sur l’écran."
 msgstr "Pour les essayer, ouvre la même page sur l’écran."
+
+msgid "Pour vérifier que c’est bien toi."
+msgstr "Pour vérifier que c’est bien toi."
 
 msgid "Premier profil"
 msgstr "Premier profil"
@@ -1671,6 +1671,9 @@ msgstr "Rien ne répond à {ip}. Vérifie l’adresse, que l’appareil est allu
 msgid "Rien ne t’attend."
 msgstr "Rien ne t’attend."
 
+msgid "Rien n’est enregistré : il faut le code actuel pour le changer."
+msgstr "Rien n’est enregistré : il faut le code actuel pour le changer."
+
 msgid "Rien pour l’instant."
 msgstr "Rien pour l’instant."
 
@@ -1730,6 +1733,9 @@ msgstr "Réussie"
 
 msgid "Rôle"
 msgstr "Rôle"
+
+msgid "SSH s’ouvre sur l’écran, avec une clé USB, pour qu’une session volée ne puisse pas le faire."
+msgstr "SSH s’ouvre sur l’écran, avec une clé USB, pour qu’une session volée ne puisse pas le faire."
 
 msgid "Saisir à la main"
 msgstr "Saisir à la main"
@@ -1793,6 +1799,9 @@ msgstr "Ses échanges"
 
 msgid "Seul le bouton ouvre le micro."
 msgstr "Seul le bouton ouvre le micro."
+
+msgid "Seulement devant l’appareil"
+msgstr "Seulement devant l’appareil"
 
 msgid "Seulement les applications signées par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Seulement les applications signées par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
@@ -1920,8 +1929,14 @@ msgstr "Thème"
 msgid "Tokens"
 msgstr "Tokens"
 
+msgid "Ton NIP actuel"
+msgstr "Ton NIP actuel"
+
 msgid "Ton compte est relié."
 msgstr "Ton compte est relié."
+
+msgid "Ton mot de passe actuel"
+msgstr "Ton mot de passe actuel"
 
 msgid "Ton propre mot de réveil"
 msgstr "Ton propre mot de réveil"
@@ -2069,9 +2084,6 @@ msgstr "Une nouvelle version attend ton accord"
 
 msgid "Une nouvelle version qui demande plus attend ton accord avant de démarrer."
 msgstr "Une nouvelle version qui demande plus attend ton accord avant de démarrer."
-
-msgid "Une par ligne. Il n’y a pas de mot de passe."
-msgstr "Une par ligne. Il n’y a pas de mot de passe."
 
 msgid "Une personne de plus"
 msgstr "Une personne de plus"

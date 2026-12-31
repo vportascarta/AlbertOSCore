@@ -441,9 +441,6 @@ msgstr "API key"
 msgid "Clé ou jeton"
 msgstr "Key or token"
 
-msgid "Clés publiques autorisées"
-msgstr "Allowed public keys"
-
 msgid "Code"
 msgstr "Code"
 
@@ -452,6 +449,9 @@ msgstr "Recovery code"
 
 msgid "Code d’accès"
 msgstr "Access code"
+
+msgid "Code d’accès actuel"
+msgstr "Current access code"
 
 msgid "Compléments en ligne"
 msgstr "Online extras"
@@ -497,6 +497,9 @@ msgstr "Extra instructions"
 
 msgid "Contient"
 msgstr "Contains"
+
+msgid "Continuer"
+msgstr "Continue"
 
 msgid "Continuer chez {service}"
 msgstr "Continue to {service}"
@@ -1386,9 +1389,6 @@ msgstr "Opens the microphone without touching the screen. Listening stays in you
 msgid "Ouvrir"
 msgstr "Open"
 
-msgid "Ouvrir SSH"
-msgstr "Open SSH"
-
 msgid "Ouvrir le dossier sur le réseau de la maison"
 msgstr "Open the folder on the home network"
 
@@ -1494,9 +1494,6 @@ msgstr "Smaller, the screen shows more at once."
 msgid "Pour Outlook et les autres services de Microsoft."
 msgstr "For Outlook and other Microsoft services."
 
-msgid "Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."
-msgstr "To troubleshoot the device from the command line, as root. Leave it closed the rest of the time."
-
 msgid "Pour jouer la musique d’un téléphone ici, ou celle d’ici sur une enceinte."
 msgstr "To play a phone's music here, or this device's music on a speaker."
 
@@ -1511,6 +1508,9 @@ msgstr "To recognise it, like “Léa’s account”."
 
 msgid "Pour les essayer, ouvre la même page sur l’écran."
 msgstr "To test them, open the same page on the screen."
+
+msgid "Pour vérifier que c’est bien toi."
+msgstr "To check that it is really you."
 
 msgid "Premier profil"
 msgstr "First profile"
@@ -1671,6 +1671,9 @@ msgstr "Nothing responds at {ip}. Check the address, that the device is on, and 
 msgid "Rien ne t’attend."
 msgstr "Nothing is waiting for you."
 
+msgid "Rien n’est enregistré : il faut le code actuel pour le changer."
+msgstr "Nothing was saved: the current code is needed to change it."
+
 msgid "Rien pour l’instant."
 msgstr "Nothing yet."
 
@@ -1730,6 +1733,9 @@ msgstr "Succeeded"
 
 msgid "Rôle"
 msgstr "Role"
+
+msgid "SSH s’ouvre sur l’écran, avec une clé USB, pour qu’une session volée ne puisse pas le faire."
+msgstr "SSH opens on the screen, with a USB stick, so that a stolen session cannot do it."
 
 msgid "Saisir à la main"
 msgstr "Enter manually"
@@ -1793,6 +1799,9 @@ msgstr "Its exchanges"
 
 msgid "Seul le bouton ouvre le micro."
 msgstr "Only the button opens the microphone."
+
+msgid "Seulement devant l’appareil"
+msgstr "Only in front of the device"
 
 msgid "Seulement les applications signées par AlbertOS, et si la nouvelle version ne demande rien de plus. Les autres attendent ton accord."
 msgstr "Only applications signed by AlbertOS, and only if the new version asks for nothing more. The others wait for your approval."
@@ -1920,8 +1929,14 @@ msgstr "Theme"
 msgid "Tokens"
 msgstr "Tokens"
 
+msgid "Ton NIP actuel"
+msgstr "Your current PIN"
+
 msgid "Ton compte est relié."
 msgstr "Your account is connected."
+
+msgid "Ton mot de passe actuel"
+msgstr "Your current password"
 
 msgid "Ton propre mot de réveil"
 msgstr "Your own wake word"
@@ -2069,9 +2084,6 @@ msgstr "A new version is waiting for your approval"
 
 msgid "Une nouvelle version qui demande plus attend ton accord avant de démarrer."
 msgstr "A new version that asks for more waits for your approval before starting."
-
-msgid "Une par ligne. Il n’y a pas de mot de passe."
-msgstr "One per line. There is no password."
 
 msgid "Une personne de plus"
 msgstr "One more person"

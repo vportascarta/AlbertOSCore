@@ -118,6 +118,16 @@ Compiler `engines/` demande g++ et l'archive `linux-x64-static-lib` de sherpa-on
 
 **Applications signalées :** `app/reported.rs` lit `signales.json` du magasin, une liste d'empreintes signée par la clé des modules sous un autre usage (`albertos-signales-1`), dont le numéro ne recule jamais. `Modules::set_reported` arrête celles qui tournent ; aucune ne se compile, ne se lance ni ne s'installe plus. La dernière liste reste sur l'appareil et sert avant le premier lancement, même sans réseau.
 
+**Changements graves :** l'administration redemande le mot de passe, le NIP d'un membre ou le code d'accès (`prove` dans `admin/server.rs`) pour un nouveau profil, des droits, un NIP, un mot de passe, le code de secours et le code d'accès. Les essais ratés attendent comme à l'entrée. L'écran ne montre plus le code d'accès dès qu'un profil existe.
+
+**SSH :** le programme ne peut que le demander. `albertos-system` ne l'ouvre que si une clé USB est branchée avec `albertos-ssh.pub`, qu'il lit lui-même, et garde ces clés dans un dossier de root. L'administration n'y touche pas, et `/run/albertos/ssh` dit s'il est ouvert.
+
+**Données piégées :** `crates/hostile` abîme de bons exemples au hasard, toujours le même, et les donne à ce qui lit le réseau, le magasin, les images, les modèles et les modules. `ALBERTOS_ACHARNE=60 cargo test pieg` y passe une minute par essai. Rien ne se lance depuis `/data` ni les dossiers temporaires (`noexec`, `NoExecPaths`) ; le décodeur et les moteurs ne peuvent lancer que leur propre programme.
+
+**Attaques :** `un_module_hostile_n_obtient_rien` tente ce que ferait un module malveillant. `scripts/essayer-attaques.py` attaque une image dans QEMU, du réseau, sous les comptes des programmes et par une clé USB.
+
+**Conversations :** celles tenues sans profil ouvert sont à la maison. Chaque profil les voit avec les siennes ; seul un administrateur les efface.
+
 **Deux modes :** `system::mode()` rend `Mode::Os` si `/etc/albertos-version` existe, donc dans l'image, et `Mode::App` sinon. L'écran le lit dans `State.os`, la page web dans `mode` de `/api/device`. Tout ce qui règle le système (réseau, horloge, SSH, mises à jour, retour à l'usine) n'est offert qu'en `Os`. `ALBERTOS_MODE=os` ou `app` force le mode pour un essai ; en `os` sur un PC, les demandes au système échouent, faute du service qui les traite.
 
 | Pour ajouter… | Touche à |
@@ -408,10 +418,10 @@ QEMU ne valide ni le tactile, ni le son, ni les pilotes d'un vrai appareil.
 Sur un appareil ouvert en SSH, après une construction :
 
 ```sh
-ssh -p 2222 root@localhost 'systemctl stop albertos; cat > /data/essai && chmod 755 /data/essai && mount --bind /data/essai /usr/bin/albertos && systemctl start albertos' < output/x86_64/build/albertos-local/target/x86_64-unknown-linux-gnu/release/albertos
+ssh -p 2222 root@localhost 'systemctl stop albertos; mkdir -p /run/essai && mount -t tmpfs none /run/essai && cat > /run/essai/albertos && chmod 755 /run/essai/albertos && mount --bind /run/essai/albertos /usr/bin/albertos && systemctl start albertos' < output/x86_64/build/albertos-local/target/x86_64-unknown-linux-gnu/release/albertos
 ```
 
-Un redémarrage remet le programme de l'image. Efface ensuite `/data/essai`.
+Un redémarrage remet le programme de l'image. Rien ne se lance depuis `/data`, montée sans exécution.
 
 ## Dépanner un appareil
 

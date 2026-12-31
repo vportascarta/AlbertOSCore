@@ -39,7 +39,7 @@ impl Trust {
         Self::parse(&fs::read(TRUST).unwrap_or_default())
     }
 
-    fn parse(pem: &[u8]) -> Self {
+    pub(crate) fn parse(pem: &[u8]) -> Self {
         Self {
             authority: CertificateDer::from_pem_slice(pem).ok(),
             revoked: CertificateRevocationListDer::pem_slice_iter(pem)

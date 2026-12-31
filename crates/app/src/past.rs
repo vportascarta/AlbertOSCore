@@ -53,7 +53,7 @@ pub fn connect(window: &MainWindow, control: &Control, view: &Rc<RefCell<View>>)
                 window.global::<State>().set_past_title("".into());
                 return;
             };
-            match control.history().read(control.who().id(), id) {
+            match control.talk(id) {
                 Ok(Some((time, items))) => {
                     let state = window.global::<State>();
                     state.set_past(View::replay(items));
@@ -338,14 +338,14 @@ pub fn show(window: &MainWindow, control: &Control) {
 
 fn list(window: &MainWindow, control: &Control) {
     let state = window.global::<State>();
-    let found = control
-        .history()
-        .list(control.who().id(), &state.get_past_search());
+    let found = control.talks(&state.get_past_search());
     let found = found.unwrap_or_else(|error| {
         control.report(&error);
         Vec::new()
     });
-    let talks = found.into_iter().map(|talk| PastTalk {
+    let any = found.iter().any(|(_, mine)| *mine);
+    let talks = found.into_iter().map(|(talk, mine)| PastTalk {
+        mine,
         id: talk.id.to_string().into(),
         title: talk.title.into(),
         about: match talk.requests {
@@ -360,6 +360,7 @@ fn list(window: &MainWindow, control: &Control) {
         .into(),
     });
     state.set_past_title("".into());
+    state.set_past_mine(any);
     state.set_past_talks(ModelRc::new(talks.collect::<VecModel<_>>()));
     window.global::<Logic>().invoke_touched();
 }

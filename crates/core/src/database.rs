@@ -159,6 +159,15 @@ fn failed(error: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Error {
     Error::config(tr!("Historique inaccessible")).with_source(error)
 }
 
+/// Vrai si `SQLite` dit que le fichier lui-même est abîmé.
+fn is_broken(error: &Error) -> bool {
+    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
+    std::error::Error::source(error)
+        .and_then(|cause| cause.downcast_ref::<rusqlite::Error>())
+        .and_then(rusqlite::Error::sqlite_error_code)
+        .is_some_and(|code| matches!(code, DatabaseCorrupt | NotADatabase))
+}
+
 fn signed(number: u64) -> i64 {
     i64::try_from(number).unwrap_or(i64::MAX)
 }
@@ -215,6 +224,8 @@ impl Database {
     pub fn open(path: &Path) -> Result<Self, Error> {
         let connection = match connect(path) {
             Ok(connection) => connection,
+            // Un disque plein ou occupé passera ; seul un fichier abîmé se remplace.
+            Err(error) if !is_broken(&error) => return Err(error),
             Err(error) => {
                 tracing::error!(%error, "{}", tr!("historique illisible, remplacé par un neuf"));
                 for suffix in ["", "-wal", "-shm"] {
@@ -373,7 +384,7 @@ impl Database {
                  ORDER BY id DESC LIMIT ?5",
             )
             .map_err(failed)?;
-        let [house, own] = search.who.reads();
+        let [house, own] = search.who.hears();
         let rows = query.query_map(
             params![
                 signed(search.before),
@@ -1319,6 +1330,40 @@ mod tests {
     }
 
     #[test]
+    fn une_panne_passagere_ne_vide_pas_l_historique() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("h.db");
+        let talk = Talk {
+            id: 0,
+            time: 1,
+            title: "gardée".to_owned(),
+            requests: 1,
+        };
+        let database = Database::open(&path).unwrap();
+        database.add_talk("", &talk, "", "[]").unwrap();
+        drop(database);
+        // Occupée par un autre : l'ouverture échoue, et la base reste où elle est.
+        let other = Connection::open(&path).unwrap();
+        other
+            .execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE")
+            .unwrap();
+        Database::open(&path).unwrap_err();
+        drop(other);
+        assert_eq!(
+            Database::open(&path).unwrap().talks("", "").unwrap().len(),
+            1
+        );
+        // Abîmée pour de bon : mise de côté.
+        fs::write(&path, "rien d'une base de données, vraiment rien du tout").unwrap();
+        for suffix in ["-wal", "-shm"] {
+            drop(fs::remove_file(folder.path().join(format!("h.db{suffix}"))));
+        }
+        let new = Database::open(&path).unwrap();
+        assert_eq!(new.talks("", "").unwrap(), []);
+        assert!(folder.path().join("h.db.abime").exists());
+    }
+
+    #[test]
     fn chacun_ne_lit_que_ce_qui_est_a_lui() {
         let folder = tempfile::tempdir().unwrap();
         let database = Database::open(&folder.path().join("h.db")).unwrap();
@@ -1389,7 +1434,11 @@ mod tests {
                     all(&["de p1", "de "])
                 )
             );
-            assert_eq!(seen[2], own("de p2"));
+            // La maison est à tous, mais son journal à qui règle l'appareil.
+            assert_eq!(
+                seen[2],
+                (all(&["de p2"]), all(&["de p2", "de "]), all(&["de p2"]))
+            );
         }
         let known = database.talks("p2", "").unwrap()[0].id;
         assert_eq!(database.talk("p1", known).unwrap(), None);
@@ -1403,7 +1452,8 @@ mod tests {
             who: people[2].clone(),
             ..Search::default()
         };
-        assert!(database.traces(&search).unwrap().is_empty());
+        let left = database.traces(&search).unwrap();
+        assert!(left.iter().all(|trace| trace.owner.is_empty()));
         assert_eq!(database.entries(&search).unwrap(), []);
     }
 }

@@ -32,7 +32,6 @@ pub mod settings;
 pub mod shelf;
 pub mod signature;
 pub mod sound;
-pub mod ssh;
 pub mod store;
 pub mod system;
 pub mod theme;

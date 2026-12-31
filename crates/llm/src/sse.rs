@@ -39,6 +39,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn un_flux_piege_ne_l_arrete_pas() {
+        albertos_hostile::feed(
+            &[b"data: {\"a\":\"\xc3\xa9\"}\r\n\r\nevent: x\ndata:[DONE]\n\n"],
+            |wire| {
+                let mut decoder = Decoder::default();
+                for part in wire.chunks(7) {
+                    drop(decoder.push(part));
+                }
+            },
+        );
+    }
+
+    #[test]
     fn recolle_les_morceaux() {
         let wire = ": commentaire\r\ndata: {\"a\":\"été\"}\r\n\r\nevent: x\ndata:[DONE]\n\n";
         for size in 1..wire.len() {

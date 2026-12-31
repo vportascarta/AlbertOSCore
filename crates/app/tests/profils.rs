@@ -8,6 +8,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use albertos::control::Control;
+use albertos::history::Item;
 use albertos::profile::{self, Tiles};
 use albertos::view::View;
 use albertos::{past, settings, zoom};
@@ -214,6 +215,7 @@ fn chacun_chez_soi() {
     pages_et_tuiles(&bench);
     listes(&bench);
     memoire(&bench);
+    conversations(&bench);
     derniere_etape(&bench);
     jamais(&bench);
     presence(&bench);
@@ -533,7 +535,7 @@ fn listes(bench: &Bench) {
         let found = control.journal().conversations().search(&search);
         sorted(found.into_iter().map(|talk| talk.request).collect())
     };
-    assert_eq!(search(&person(&tom)), ["tom"]);
+    assert_eq!(search(&person(&tom)), ["maison", "tom"]);
     assert_eq!(search(&person(&lea)), ["léa", "maison"]);
     // Un compte à quelqu'un ne se voit, ne se prend et ne s'efface que par lui.
     let account = Cell::new(String::new());
@@ -637,6 +639,48 @@ fn memoire(bench: &Bench) {
     // Fermée avec le profil, la page ne montre plus rien.
     assert!(!bench.labels().iter().any(|label| label.contains("bus")));
     assert_eq!(texts(control), Vec::<String>::new());
+}
+
+/// Les conversations d'avant le premier profil restent à la maison, que tout le monde voit et que
+/// seul un administrateur efface. L'écran dit pourquoi la liste est vide quand aucun profil n'est ouvert.
+fn conversations(bench: &Bench) {
+    let state = bench.state();
+    let (lea, tom) = (bench.id("Léa"), bench.id("Tom"));
+    let history = bench.control.history();
+    for (owner, title) in [("", "avant"), (&lea, "à Léa"), (&tom, "à Tom")] {
+        let text = title.to_owned();
+        let asked = Item::Request { text, trace: None };
+        history.save(owner, vec![asked]).unwrap();
+    }
+    let titles = || {
+        bench.logic().invoke_open_history();
+        let talks = state.get_past_talks();
+        let titles = talks.iter().map(|talk| talk.title.to_string());
+        titles.collect::<Vec<_>>()
+    };
+    bench.logic().invoke_leave_person();
+    bench.pass(50);
+    assert_eq!(titles(), ["avant"]);
+    assert!(!state.get_past_mine());
+    bench.draw("conversations-ferme");
+    bench.enter("Tom", "2580");
+    assert_eq!(titles(), ["à Tom", "avant"]);
+    let talks = state.get_past_talks();
+    assert!(talks.row_data(0).unwrap().mine && !talks.row_data(1).unwrap().mine);
+    bench
+        .logic()
+        .invoke_forget_talk(talks.row_data(1).unwrap().id);
+    assert_eq!(titles(), ["à Tom", "avant"]);
+    bench.enter("Léa", "482913");
+    assert_eq!(titles(), ["à Léa", "avant"]);
+    let old = state.get_past_talks().row_data(1).unwrap();
+    bench.logic().invoke_read_talk(old.id);
+    assert_eq!(state.get_past().row_count(), 1);
+    // Tout effacer : ce qui est montré, pas ce qui est à Tom.
+    bench.logic().invoke_forget_talks();
+    assert_eq!(titles(), [""; 0]);
+    assert_eq!(history.list(&tom, "").unwrap().len(), 1);
+    state.set_page(Page::Home);
 }
 
 /// Le code de secours, à l'écran, donne un nouveau NIP et un nouveau code.

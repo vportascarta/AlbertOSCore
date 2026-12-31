@@ -749,6 +749,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn un_manifeste_piege_ne_l_arrete_pas() {
+        let seeds = [
+            r#"{"name":"A","id":"a.b","version":"1.2.3","description":"é","tools":[{"name":"a","description":"","parameters":{}}],
+                "permissions":[{"name":"network","hosts":["a.ca","*.b.ca"]},{"name":"notifications"}],"channels":[{"name":"x"}]}"#,
+            r#"{"name":"A","settings":[{"key":"url","label":"Adresse","kind":"url"},{"key":"n","label":"N","kind":"secret"}]}"#,
+        ];
+        albertos_hostile::feed_text(&seeds, |json| drop(Manifest::parse(json, "fr")));
+    }
+
+    #[test]
     fn un_identifiant_dit_l_auteur_et_le_module() {
         for id in ["albertos.home-assistant", "a.b", "7up.x2"] {
             assert!(is_module_id(id), "{id}");

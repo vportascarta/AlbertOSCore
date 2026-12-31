@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use albertos_admin::device::{Device, Hardware, Load, Request, Service};
 use albertos_admin::pass::{Connect, Field, Passes, Stage, Task};
@@ -724,10 +725,10 @@ async fn chacun_entre_avec_sa_cle() {
         Err((status, body["error"].as_str().unwrap().to_owned()))
     };
     let first = enter(json!({ "code": "abcd2345" })).await.unwrap();
-    let add = |name: &str, pin: &str, admin| json!({ "change": "add", "name": name, "pin": pin, "color": 1, "admin": admin, "password": "un chat gris" });
+    let add = |name: &str, pin: &str, admin, current: &str| json!({ "current": current, "change": "add", "name": name, "pin": pin, "color": 1, "admin": admin, "password": "un chat gris" });
     // Le premier devient administrateur ; sa session continue, celle d'un autre se ferme.
     let other = enter(json!({ "code": "ABCD2345" })).await.unwrap();
-    let made: Value = post("/api/people", &first, add("Léa", "4829", false))
+    let made: Value = post("/api/people", &first, add("Léa", "4829", false, "abcd2345"))
         .await
         .json()
         .await
@@ -744,7 +745,12 @@ async fn chacun_entre_avec_sa_cle() {
         enter(json!({ "code": "ABCD2345" })).await.unwrap_err().0,
         StatusCode::FORBIDDEN
     );
-    post("/api/people", &first, add("Tom", "2580", false)).await;
+    post(
+        "/api/people",
+        &first,
+        add("Tom", "2580", false, "un chat gris"),
+    )
+    .await;
     let wrong = enter(json!({ "name": "Tom", "secret": "1379" }))
         .await
         .unwrap_err();
@@ -822,7 +828,24 @@ async fn chacun_entre_avec_sa_cle() {
         .await
         .unwrap();
     let id = me["me"].as_str().unwrap();
-    let change = json!({ "change": "pin", "id": id, "pin": "9517" });
+    // Une session volée ne change rien sans le secret de la personne.
+    for current in [json!(null), json!(""), json!("1379")] {
+        let mut change = json!({ "change": "pin", "id": id, "pin": "9517" });
+        if !current.is_null() {
+            change["current"] = current;
+        }
+        let refused = post("/api/people", &tom, change).await;
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+    }
+    // Un prénom et une couleur n'ouvrent rien : ils ne le demandent pas, et cet essai s'arrête là.
+    let look = json!({ "change": "edit", "id": id, "name": "Tom", "color": 2, "admin": false });
+    assert_ne!(
+        post("/api/people", &tom, look).await.status(),
+        StatusCode::FORBIDDEN
+    );
+    // Un mauvais essai fait attendre, comme à l'entrée.
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let change = json!({ "change": "pin", "id": id, "pin": "9517", "current": "2580" });
     assert_eq!(
         post("/api/people", &tom, change).await.status(),
         StatusCode::OK

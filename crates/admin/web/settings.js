@@ -2,7 +2,7 @@
 // avant « Enregistrer ».
 import { languages, locale } from "/lang.js";
 import { list } from "/lists.js";
-import { advanced, api, drawing, empty, every, finder, fold, group, h, icon, line, renew, rows, say, start, t, tn, when } from "/ui.js";
+import { advanced, api, confirmed, drawing, empty, every, finder, fold, group, h, icon, line, renew, rows, say, start, t, tn, when } from "/ui.js";
 
 let saved = null, draft = null, installed = [], known = [];
 // Qui s'en sert : son numéro, vide avec le code de l'écran, et les personnes qu'il peut voir.
@@ -69,7 +69,12 @@ async function refresh() {
 export async function apply() {
   // L'écran de l'appareil a pu changer un autre réglage entre-temps.
   await refresh();
-  const config = await api("PUT", "/api/config", draft);
+  const sent = structuredClone(draft);
+  if (typeof draft.admin?.code === "string") {
+    sent.current = await confirmed(t("Code d’accès actuel"));
+    if (!sent.current) throw new Error(t("Rien n’est enregistré : il faut le code actuel pour le changer."));
+  }
+  const config = await api("PUT", "/api/config", sent);
   const lost = forgotten(draft, config);
   // Laisse le temps aux modules de redémarrer avant de relire leur état.
   await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -1464,9 +1469,7 @@ export function access(root) {
     person.people.length ? group(t("Entrer dans ces pages"), null, line(t("Chacun entre avec son prénom"), t("Un administrateur ajoute son mot de passe, un membre son NIP. Un membre n’y règle que ce qui est à lui."), h("wa-button", { size: "s", appearance: "outlined", href: "#/profils" }, t("Ouvrir les profils"))))
       : group(t("Code d’accès"), t("Celui que l’on tape pour ouvrir cette page. Le changer déconnecte tous les navigateurs."),
       secret(["admin", "code"], t("Code"), t("Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."))),
-    ...(os ? [advanced(group(t("Accès SSH"), t("Pour dépanner l’appareil en ligne de commande, en tant que root. Laisse-le fermé le reste du temps."),
-      toggle(["ssh", "enabled"], t("Ouvrir SSH")),
-      field(["ssh", "keys"], t("Clés publiques autorisées"), { tag: "wa-textarea", rows: 3, resize: "auto", placeholder: "ssh-ed25519 AAAA… moi@poste", hint: t("Une par ligne. Il n’y a pas de mot de passe.") })))] : []));
+    ...(os ? [advanced(group(t("Accès SSH"), null, line(t("Seulement devant l’appareil"), t("SSH s’ouvre sur l’écran, avec une clé USB, pour qu’une session volée ne puisse pas le faire."))))] : []));
 }
 
 export function about(root) {

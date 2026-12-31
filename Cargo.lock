@@ -194,6 +194,7 @@ dependencies = [
  "albertos-core",
  "albertos-face",
  "albertos-host",
+ "albertos-hostile",
  "albertos-i18n",
  "albertos-link",
  "albertos-llm",
@@ -270,6 +271,7 @@ dependencies = [
 name = "albertos-core"
 version = "0.17.0-beta.1"
 dependencies = [
+ "albertos-hostile",
  "albertos-i18n",
  "async-trait",
  "aws-lc-rs",
@@ -337,6 +339,7 @@ name = "albertos-host"
 version = "0.17.0-beta.1"
 dependencies = [
  "albertos-core",
+ "albertos-hostile",
  "albertos-i18n",
  "albertos-media",
  "albertos-test",
@@ -362,6 +365,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "albertos-hostile"
+version = "0.17.0-beta.1"
+
+[[package]]
 name = "albertos-i18n"
 version = "0.17.0-beta.1"
 dependencies = [
@@ -372,6 +379,7 @@ dependencies = [
 name = "albertos-link"
 version = "0.17.0-beta.1"
 dependencies = [
+ "albertos-hostile",
  "serde",
  "serde_json",
 ]
@@ -381,6 +389,7 @@ name = "albertos-llm"
 version = "0.17.0-beta.1"
 dependencies = [
  "albertos-core",
+ "albertos-hostile",
  "albertos-i18n",
  "anthropic",
  "async-trait",
@@ -414,6 +423,7 @@ name = "albertos-media"
 version = "0.17.0-beta.1"
 dependencies = [
  "albertos-core",
+ "albertos-hostile",
  "albertos-i18n",
  "albertos-link",
  "async-trait",
@@ -8509,6 +8519,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 name = "wyoming"
 version = "0.17.0-beta.1"
 dependencies = [
+ "albertos-hostile",
  "albertos-i18n",
  "hound",
  "serde_json",

@@ -332,3 +332,9 @@ progress { width: 100%; accent-color: var(--wa-color-brand-60); }
 .many legend { float: inline-start; width: 100%; padding: 0; margin-block-end: var(--wa-space-xs); }
 .many label { display: inline-flex; align-items: center; gap: var(--wa-space-2xs); min-height: 2.5rem; padding-inline-end: var(--wa-space-s); cursor: pointer; }
 .groups > .back { align-self: start; justify-self: start; }
+
+/* Mot de passe redemandé avant un changement grave. */
+.confirm { box-sizing: border-box; width: min(24rem, calc(100vw - 2 * var(--wa-space-m))); padding: var(--wa-space-l); border: var(--wa-border-width-s) solid var(--wa-color-surface-border); border-radius: var(--wa-border-radius-l); background: var(--wa-color-surface-raised); color: inherit; }
+.confirm::backdrop { background: rgb(0 0 0 / 50%); }
+.confirm form { align-self: stretch; display: grid; gap: var(--wa-space-l); }
+.confirm-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--wa-space-s); }

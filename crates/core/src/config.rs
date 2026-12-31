@@ -666,16 +666,6 @@ impl Default for Clock {
     }
 }
 
-/// Accès de dépannage, fermé par défaut.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Ssh {
-    /// Ouvre le port 22.
-    pub enabled: bool,
-    /// Clés publiques, une par ligne ; il n'y a pas de mot de passe.
-    pub keys: String,
-}
-
 /// Dossier partagé avec les ordinateurs de la maison, fermé par défaut.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -876,8 +866,6 @@ pub struct Config {
     pub notify: Notify,
     /// Date et heure.
     pub clock: Clock,
-    /// Accès de dépannage.
-    pub ssh: Ssh,
     /// Dossier partagé.
     pub share: Share,
     /// Compléments en ligne de la page Média.
@@ -943,7 +931,6 @@ impl Default for Config {
             follow_up: FollowUp::default(),
             notify: Notify::default(),
             clock: Clock::default(),
-            ssh: Ssh::default(),
             share: Share::default(),
             online: Online::default(),
             accounts: Accounts::default(),
