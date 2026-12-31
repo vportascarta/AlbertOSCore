@@ -4,6 +4,10 @@
 //! part du micro ; l'extrait vient du son que le lecteur joue déjà, et seule son
 //! [empreinte](albertos_media::print) sort de l'appareil. Une panne ne se montre pas : la
 //! musique n'en dépend pas.
+//!
+//! Un seul service à la fois : Shazam d'abord quand il manque le titre ou l'artiste, `MusicBrainz`
+//! d'abord quand ils sont connus. L'autre ne sert que si le premier n'a pas donné de pochette, et
+//! aucun ne cherche une image quand il y en a déjà une.
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
@@ -114,23 +118,27 @@ pub async fn run(control: Control, folder: PathBuf, mut asked: mpsc::Receiver<As
         let Some(owner) = now.origin.as_ref().map(|origin| origin.source.clone()) else {
             continue;
         };
-        if online.recognize {
+        let turn = Turn::of(&now, listener.named.as_ref(), online.recognize);
+        if online.recognize && turn != Turn::Look {
             listener.listen(&player, &now, &owner).await;
         }
         if online.covers {
-            let song = song(&now);
+            let song = song(&now).filter(|_| turn == Turn::Look || turn == Turn::Bare);
             let key = song.clone().map(|song| (now.id, now.place, song));
             if key != seen {
                 seen = key;
-                // À la radio, l'image déjà là est celle de la station.
-                search = song
-                    .filter(|_| now.live || now.picture.is_none())
-                    .map(Search::new);
+                search = song.map(Search::new);
+            }
+            // Une image déjà là suffit, même celle de la station : rien ne part.
+            if now.picture.is_some() {
+                search = None;
             }
             if let Some(current) = &mut search
                 && Instant::now() >= current.next
             {
-                let hear = (online.recognize && now.live).then_some(&mut listener);
+                // Ce que Shazam a nommé sans image, il ne la trouvera pas mieux ensuite.
+                let hear = online.recognize && now.live && turn == Turn::Look;
+                let hear = hear.then_some(&mut listener);
                 let found = current.advance(&covers, hear, &player).await;
                 if let Some(picture) = found {
                     // Un autre morceau a pu commencer : le lecteur vérifie le titre.
@@ -142,6 +150,44 @@ pub async fn run(control: Control, folder: PathBuf, mut asked: mpsc::Receiver<As
             }
         }
     }
+}
+
+/// Quel service peut servir à ce morceau maintenant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Turn {
+    /// Il manque le titre ou l'artiste : Shazam seul.
+    Listen,
+    /// Shazam l'a nommé et a donné sa pochette : rien à chercher de plus.
+    Named,
+    /// Shazam l'a nommé, sans pochette : `MusicBrainz` la cherche avec ce nom.
+    Bare,
+    /// Titre et artiste viennent de la source : `MusicBrainz` d'abord.
+    Look,
+}
+
+impl Turn {
+    fn of(now: &Now, named: Option<&Named>, recognize: bool) -> Self {
+        match named.filter(|named| named.title == now.title) {
+            Some(named) if named.covered => Self::Named,
+            Some(_) => Self::Bare,
+            None if recognize && lacks_name(now) => Self::Listen,
+            None => Self::Look,
+        }
+    }
+}
+
+/// Vrai pour une radio ou une prise dont on ne sait pas le titre et l'artiste. Le téléphone et
+/// les fichiers disent déjà ce qu'ils jouent.
+fn lacks_name(now: &Now) -> bool {
+    now.genre == Genre::Radio && (!now.titled || song(now).is_none())
+}
+
+/// Titre que Shazam a donné à une radio.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Named {
+    title: String,
+    /// Vrai si la pochette est venue avec.
+    covered: bool,
 }
 
 /// Titre et artiste en cours, si l'on en est sûr. Une radio les donne ensemble.
@@ -332,6 +378,7 @@ struct Listener {
     next: Instant,
     /// Dernier morceau reconnu.
     found: Option<Instant>,
+    named: Option<Named>,
 }
 
 impl Listener {
@@ -341,6 +388,7 @@ impl Listener {
             current: None,
             next: Instant::now(),
             found: None,
+            named: None,
         }
     }
 
@@ -401,30 +449,35 @@ impl Listener {
         let Some(origin) = now.origin.as_ref().filter(|_| now.genre == Genre::Radio) else {
             return;
         };
-        if now.titled {
+        let ours = self.named.as_ref();
+        if !lacks_name(now) && ours.is_none_or(|named| named.title != now.title) {
             return;
         }
         self.found = Some(Instant::now());
         let title = format!("{} - {}", tune.artist, tune.title);
+        // Le même morceau, réentendu : son image est déjà là.
+        if ours.is_some_and(|named| named.covered && named.title == title) {
+            return;
+        }
         let about = About {
             title: title.clone(),
             subtitle: station(now),
             cover: None,
         };
         drop(player.update(&origin.source, now.id, about));
+        let mut covered = false;
         if let Some(picture) = fetch(&self.client, &tune.cover).await {
             drop(player.set_cover(&origin.source, now.id, now.place, &title, picture));
+            covered = true;
         }
+        self.named = Some(Named { title, covered });
     }
 
     async fn listen(&mut self, player: &Player, now: &Now, owner: &str) {
-        // Le téléphone et les fichiers disent déjà ce qu'ils jouent.
-        if now.genre != Genre::Radio || now.titled {
-            return;
-        }
         if self.current.is_none_or(|(id, _)| id != now.id) {
             self.current = Some((now.id, Instant::now()));
             self.found = None;
+            self.named = None;
             self.next = Instant::now() + HOPE;
         }
         if Instant::now() < self.next {
@@ -448,6 +501,7 @@ impl Listener {
             // Une publicité ou un animateur : le titre d'avant reste un moment.
             Ok(None) if self.found.is_some_and(|found| found.elapsed() > FORGET) => {
                 self.found = None;
+                self.named = None;
                 let about = About {
                     title: station(now),
                     subtitle: String::new(),
@@ -749,6 +803,8 @@ fn is_plain(group: &Value) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use albertos_core::media::Kind;
+
     use super::*;
 
     #[test]
@@ -788,6 +844,58 @@ mod tests {
         all.push(recording("Miles Davis", &[kind_of_blue]));
         assert_eq!(choose(&all), ["d", "e", "c"], "celui qui revient le plus");
         assert_eq!(albums(&json!({}), &wanted), Vec::<String>::new());
+    }
+
+    #[test]
+    fn un_seul_service_a_la_fois() {
+        let playing = |genre, title: &str, titled| Now {
+            id: 1,
+            kind: Kind::Sound,
+            genre,
+            title: title.to_owned(),
+            subtitle: String::new(),
+            source: String::new(),
+            picture: None,
+            live: true,
+            titled,
+            state: State::Playing,
+            position: 0.0,
+            length: None,
+            has_next: false,
+            has_previous: false,
+            has_sound: true,
+            muted: false,
+            origin: None,
+            favorite: false,
+            queue: Arc::default(),
+            place: 0,
+            chapters: Arc::default(),
+        };
+        let radio = |title: &str, titled| playing(Genre::Radio, title, titled);
+        let named = |covered| Named {
+            title: "Artiste - Titre".to_owned(),
+            covered,
+        };
+        // Sans titre, ou sans artiste : Shazam seul, même si le nom de la station a un tiret.
+        for (title, titled) in [
+            ("Radio X", false),
+            ("Radio - X", false),
+            ("Publicité", true),
+        ] {
+            let now = radio(title, titled);
+            assert_eq!(Turn::of(&now, None, true), Turn::Listen, "{title}");
+        }
+        let known = radio("Artiste - Titre", true);
+        assert_eq!(Turn::of(&known, None, true), Turn::Look);
+        // Nommé par Shazam : MusicBrainz ne sert que s'il manque la pochette.
+        let heard = radio("Artiste - Titre", false);
+        assert_eq!(Turn::of(&heard, Some(&named(true)), true), Turn::Named);
+        assert_eq!(Turn::of(&heard, Some(&named(false)), true), Turn::Bare);
+        // La station a changé de titre depuis.
+        let next = radio("Autre - Morceau", true);
+        assert_eq!(Turn::of(&next, Some(&named(true)), true), Turn::Look);
+        let file = playing(Genre::Song, "Piste 1", false);
+        assert_eq!(Turn::of(&file, None, true), Turn::Look);
     }
 
     #[test]
