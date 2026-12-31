@@ -310,50 +310,7 @@ fn pretend(ui: &MainWindow, section: Section) {
             state.set_sound_inputs(list(&["Choix du système", "Micro de table USB"]));
             state.set_sound_input(1);
         }
-        Section::Modules => {
-            let row = |name: &str, version: &str| ModulePick {
-                id: name.into(),
-                name: name.into(),
-                about: format!("Version {version}").into(),
-                status: "En marche".into(),
-                tone: FormTone::Good,
-                glyph: albertos::view::glyph("puzzle"),
-            };
-            state.set_modules(ModelRc::from([
-                row("Météo", "0.6.0"),
-                row("Home Assistant", "0.6.0"),
-                row("Agenda", "0.2.0"),
-                row("Caméras", "0.4.0"),
-                row("Google Maps", "0.5.0"),
-                row("Radios", "0.3.0"),
-                row("Balados", "0.3.0"),
-            ]));
-            // La première est ouverte.
-            let line = |label: &str, hint: &str, kind, value: &str| FormRow {
-                kind,
-                label: label.into(),
-                hint: hint.into(),
-                value: value.into(),
-                on: true,
-                tone: FormTone::Good,
-                ..FormRow::default()
-            };
-            state.set_form(ModelRc::from([FormGroup {
-                title: "Météo".into(),
-                about: "Le temps qu’il fait, et celui qui vient.".into(),
-                rows: ModelRc::from([
-                    line("État", "", FormKind::State, "En marche"),
-                    line(
-                        "Se servir de cette application",
-                        "Éteinte, elle ne fait plus rien, et garde ses réglages.",
-                        FormKind::Toggle,
-                        "",
-                    ),
-                    line("Position", "Permise : la ville", FormKind::Value, "Québec"),
-                ]),
-                ..FormGroup::default()
-            }]));
-        }
+        Section::Modules => applications(&state),
         Section::Network => state.set_network(groups(&[
             (
                 "Wi-Fi (wlan0)",
@@ -399,6 +356,51 @@ fn pretend(ui: &MainWindow, section: Section) {
         }
         Section::Update => update(ui, UpdateStep::Available, 0.0),
     }
+}
+
+/// Applications d'un appareil bien rempli ; la première est ouverte.
+fn applications(state: &State) {
+    let row = |name: &str, version: &str| ModulePick {
+        id: name.into(),
+        name: name.into(),
+        about: format!("Version {version}").into(),
+        status: "En marche".into(),
+        tone: FormTone::Good,
+        glyph: albertos::view::glyph("puzzle"),
+    };
+    state.set_modules(ModelRc::from([
+        row("Météo", "0.6.0"),
+        row("Home Assistant", "0.6.0"),
+        row("Agenda", "0.2.0"),
+        row("Caméras", "0.4.0"),
+        row("Google Maps", "0.5.0"),
+        row("Radios", "0.3.0"),
+        row("Balados", "0.3.0"),
+    ]));
+    let line = |label: &str, hint: &str, kind, value: &str| FormRow {
+        kind,
+        label: label.into(),
+        hint: hint.into(),
+        value: value.into(),
+        on: true,
+        tone: FormTone::Good,
+        ..FormRow::default()
+    };
+    state.set_form(ModelRc::from([FormGroup {
+        title: "Météo".into(),
+        about: "Le temps qu’il fait, et celui qui vient.".into(),
+        rows: ModelRc::from([
+            line("État", "", FormKind::State, "En marche"),
+            line(
+                "Se servir de cette application",
+                "Éteinte, elle ne fait plus rien, et garde ses réglages.",
+                FormKind::Toggle,
+                "",
+            ),
+            line("Position", "Permise : la ville", FormKind::Value, "Québec"),
+        ]),
+        ..FormGroup::default()
+    }]));
 }
 
 /// Voix dans l'appareil : un modèle installé pour chaque usage.
