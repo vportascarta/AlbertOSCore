@@ -28,8 +28,9 @@ La 0.17 apporte des réglages et un premier démarrage plus simples, les applica
 
 ## 1. Sortir la 0.17 stable
 
-- [x] La bêta tourne sur le mini PC sans défaut majeur.
-- [ ] **Analyse de sécurité :** faite, et corrigée dans la bêta sauf trois points qui attendent ta décision. Le rapport ne va pas dans le dépôt public avant.
+- [x] La bêta 1 tourne sur le mini PC sans défaut majeur.
+- [ ] [Demandes de la bêta 2](#demandes-de-la-bêta-2), puis le même essai.
+- [ ] **Analyse de sécurité :** faite, et corrigée dans la bêta sauf trois points, prévus pour la bêta 2. Le rapport ne va pas dans le dépôt public avant.
 - [ ] Vidéo et images refaites : ce que l'on voit a changé.
 
 ## 2. API v1
@@ -75,7 +76,9 @@ Une étiquette Git construit, signe et prépare une version. La CI doit réunir 
 
 En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ; le firmware ne compte pas les essais, d'où le besoin d'une surveillance au démarrage. À mesurer : le dessin de l'écran et du visage, et la voix.
 
-## Demandes de la version suivante
+## Demandes de la bêta 2
+
+Décidé le 30 décembre 2026 : la 0.17.0-beta.2 les réunit, avec les points de sécurité qui restent. La stable vient après.
 
 - [ ] **Assombrir l'écran pendant « Ne pas déranger », au lieu de seulement le couper.** Un moniteur HDMI tactile s'éteint quand le signal vidéo s'arrête. À faire : un choix entre « Assombrir » et « Éteindre ». Assombri, l'écran garde son signal ; un rétroéclairage ou un moniteur DDC/CI baisse au plus bas, et un voile presque noir est dessiné par-dessus, seul moyen pour un moniteur qui ne se règle pas. Le premier toucher rallume sans rien actionner. À vérifier sur le vrai moniteur : s'il répond encore au toucher une fois le signal coupé, et la lueur qui reste la nuit.
 - [ ] **Couper l'écoute pendant « Ne pas déranger ».** Une option à côté de l'écran, dans la même page, éteinte au départ : le micro ne guette plus le mot de réveil, et l'écran le montre. « Parler » marche toujours au toucher. L'écoute reprend seule à la fin de la période.
