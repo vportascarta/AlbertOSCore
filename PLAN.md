@@ -77,11 +77,10 @@ Une étiquette Git construit, signe et prépare une version. La CI doit réunir 
 
 En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ; le firmware ne compte pas les essais, d'où le besoin d'une surveillance au démarrage. À mesurer : le dessin de l'écran et du visage, et la voix.
 
+- [ ] **Avertir si la machine est trop faible** pour la voix dans l'appareil, avant de la télécharger, et proposer un service sur le réseau ou en ligne. Important ici : un Pi a bien moins de puissance qu'un mini PC. Le seuil se fixe sur la mesure de la voix.
+
 ## Petits défauts
 
-- [ ] **Points des touches du clavier absents sur un petit écran** (800 × 480, 720p) : le rendu de Slint jette les traits de moins de 0,01 pixel. Rien de tel en 1080p.
-- [ ] **Aucun avertissement si la machine est trop faible** pour la voix dans l'appareil.
-- [ ] **L'adresse iCal d'un agenda** est dans la base privée de la personne, et non parmi les identifiants. Dépend de l'[étape 2](#2-api-v1).
 - [ ] **À retirer quand Slint les publie :** les trois bibliothèques copiées dans `vendor/`.
 
 ## Essais qui restent
