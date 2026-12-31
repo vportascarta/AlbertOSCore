@@ -2,7 +2,7 @@
 // avant « Enregistrer ».
 import { languages, locale } from "/lang.js";
 import { list } from "/lists.js";
-import { advanced, api, confirmed, drawing, empty, every, finder, fold, group, h, icon, line, renew, rows, say, start, t, tn, when } from "/ui.js";
+import { advanced, api, confirmed, drawing, empty, every, finder, fold, group, h, icon, line, renew, rows, say, start, t, tn, when, typed } from "/ui.js";
 
 let saved = null, draft = null, installed = [], known = [];
 // Qui s'en sert : son numéro, vide avec le code de l'écran, et les personnes qu'il peut voir.
@@ -683,7 +683,7 @@ function setting(id, item, settings, draw) {
   if (item.kind === "choice") return choice(item.label, get(at) || item.default, item.options.map(({ value, label }) => [value, label]), (value) => set(at, value), { hint: item.hint });
   if (item.kind === "toggle") return h("wa-switch", { hint: item.hint, checked: (get(at) || item.default) === "yes", onchange: (event) => set(at, event.target.checked ? "yes" : "no") }, item.label);
   const secrets = settings.filter(({ kind }) => kind === "secret").map(({ key }) => ["modules", id, "settings", key]);
-  return finder(field(at, item.label, { placeholder: item.default, hint: item.hint, ...(item.kind === "url" ? { inputmode: "url", hint: t("L’application pourra joindre cette adresse. En changer efface le jeton enregistré."), ...moved(at, get(at), secrets, draw) } : {}) }), item.find);
+  return finder(field(at, item.label, { placeholder: item.default, hint: item.hint, ...typed(item.kind, item), ...(item.kind === "url" ? { hint: t("L’application pourra joindre cette adresse. En changer efface le jeton enregistré."), ...moved(at, get(at), secrets, draw) } : {}) }), item.find);
 }
 
 const wishOf = (manifest, name) => manifest?.permissions.find((wish) => wish.name === name);

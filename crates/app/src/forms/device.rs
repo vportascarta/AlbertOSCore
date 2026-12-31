@@ -14,7 +14,7 @@ use albertos_i18n::{tr, trn};
 use albertos_ui::{MainWindow, State};
 use slint::ComponentHandle;
 
-use super::{Group, Input, Row, Tone, enter, inside, rank, when};
+use super::{Group, Input, Nature, Row, Tone, enter, inside, rank, when};
 use crate::control::{self, Control};
 use crate::hardware as probe;
 use crate::helper::Helper;
@@ -100,6 +100,7 @@ pub(super) fn files(control: &Control, config: &Config, os: bool) -> Vec<Group> 
             config.share.limit.to_string(),
             |config, text| config.share.limit = text.parse().unwrap_or(config.share.limit),
         )
+        .typed(Nature::COUNT)
         .hint(tr!(
             "0 : la moitié du disque libre au moment de l’ouverture."
         )),
@@ -170,6 +171,7 @@ pub(super) fn address(config: &Config) -> Row {
     .hint(tr!(
         "Dossier où les versions sont publiées. La signature de chaque version est vérifiée."
     ))
+    .typed(Nature::Address)
     .example("https://exemple.ca/albertos")
 }
 

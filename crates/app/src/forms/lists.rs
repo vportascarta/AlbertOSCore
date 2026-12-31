@@ -9,7 +9,7 @@ use albertos_host::{Field, FieldKind, Gesture, List, Status};
 use albertos_i18n::tr;
 use serde_json::{Map, Value, json};
 
-use super::{Context, Group, Input, Row, Tone, enter};
+use super::{Context, Group, Input, Nature, Row, Tone, enter};
 use crate::control::Control;
 
 /// Élément que l'on ajoute ou que l'on change.
@@ -272,10 +272,18 @@ fn field(field: &Field, edit: &Edit, again: bool) -> Vec<Row> {
             let shown = albertos_core::config::Secret::new(if kept { "•" } else { "" });
             Row::secret(label, &shown, |_, _| {}).act(typed)
         }
-        FieldKind::Time => Row::text(label, text, |_, _| {})
-            .example("08:45")
-            .act(typed),
-        FieldKind::Text | FieldKind::Url => Row::text(label, text, |_, _| {})
+        kind => Row::text(label, text, |_, _| {})
+            .typed(match kind {
+                FieldKind::Url | FieldKind::Email => Nature::Address,
+                FieldKind::Number => Nature::Number(field.digits),
+                FieldKind::Time => Nature::Time,
+                FieldKind::Date => Nature::Date,
+                _ => Nature::Text,
+            })
+            .example(match kind {
+                FieldKind::Time => "08:45",
+                _ => "",
+            })
             .find(&field.find)
             .act(typed),
     };

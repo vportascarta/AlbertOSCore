@@ -17,7 +17,8 @@ use albertos_ui::{Logic, MainWindow, ModulePick, Section, State};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use super::{
-    Context, Group, Input, Row, Tone, device, enter, inside, lists, permissions, rank, save, tone,
+    Context, Group, Input, Nature, Row, Tone, device, enter, inside, lists, permissions, rank,
+    save, tone,
 };
 use crate::control::Control;
 use crate::shelf::{self, Shelf};
@@ -667,10 +668,22 @@ fn setting(id: &str, item: &Setting, settings: &Module, all: &[Setting]) -> Row 
                 "L’application pourra joindre cette adresse. En changer efface le jeton enregistré."
             ))
             .example(item.default.as_str())
+            .typed(Nature::Address)
             .find(&item.find)
         }
-        SettingKind::Text => Row::text(label, value, move |config, text| {
+        SettingKind::Text
+        | SettingKind::Email
+        | SettingKind::Number
+        | SettingKind::Time
+        | SettingKind::Date => Row::text(label, value, move |config, text| {
             put(config, Secret::new(text));
+        })
+        .typed(match item.kind {
+            SettingKind::Email => Nature::Address,
+            SettingKind::Number => Nature::Number(item.digits),
+            SettingKind::Time => Nature::Time,
+            SettingKind::Date => Nature::Date,
+            _ => Nature::Text,
         })
         .example(item.default.as_str()),
     };
@@ -735,6 +748,7 @@ fn hosts(id: &str, manifest: &albertos_host::Manifest, settings: &Module) -> Gro
             },
         )
         .hint(tr!("Séparés par des virgules."))
+        .typed(Nature::Address)
         .example("api.exemple.ca, serveur:8123"),
     );
     Group::new(tr!("Adresses permises"), rows).about(about)
@@ -753,6 +767,7 @@ fn storage(id: &str, used: u64, settings: &Module) -> Group {
                     .map_or(own.storage, |size: u32| size.clamp(1, 1_000));
             },
         )
+        .typed(Nature::COUNT)
         .hint(tr!("De 1 à 1000.")),
     ];
     let tenths = used / 100_000;

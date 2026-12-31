@@ -7,10 +7,10 @@ use albertos_admin::pass::{Connect, Field, Task};
 use albertos_admin::{Backend, Supply};
 use albertos_core::config::{Config, Secret};
 use albertos_core::vault::{Content, Credential, Kind};
-use albertos_host::{Asking, SettingKind, Wanting};
+use albertos_host::{Asking, Digits, SettingKind, Wanting};
 use albertos_i18n::tr;
 
-use super::{Context, Group, Input, Row, Tone, enter, inside, phone, when};
+use super::{Context, Group, Input, Nature, Row, Tone, enter, inside, phone, when};
 use crate::control::Control;
 
 /// Début du chemin d'une demande, qui n'est pas un numéro d'identifiant.
@@ -69,7 +69,8 @@ fn fields(kind: Kind, named: bool) -> Vec<Row> {
             rows.push(field(row, |typed, text| typed.label = text));
         }
         if kind == Kind::Login {
-            let row = Row::text(tr!("Compte"), typed.username.as_str(), |_, _| {});
+            let row =
+                Row::text(tr!("Compte"), typed.username.as_str(), |_, _| {}).typed(Nature::Address);
             let row = row.hint(tr!("Adresse de courriel ou nom d’utilisateur."));
             rows.push(field(row, |typed, text| typed.username = text));
         }
@@ -124,6 +125,8 @@ fn by_phone(
         label: label.to_owned(),
         hint: hint.to_owned(),
         secret,
+        kind: "text",
+        digits: Digits::default(),
         optional: false,
     };
     let mut fields = Vec::new();
@@ -136,7 +139,10 @@ fn by_phone(
     }
     if login {
         let hint = tr!("Adresse de courriel ou nom d’utilisateur.");
-        fields.push(field(tr!("Compte"), hint, false));
+        fields.push(Field {
+            kind: Nature::Address.name(),
+            ..field(tr!("Compte"), hint, false)
+        });
     }
     let secret = if login {
         tr!("Mot de passe")
@@ -410,6 +416,7 @@ fn services(config: &Config) -> Group {
                 text.clone_into(&mut config.accounts.server.issuer);
             },
         )
+        .typed(Nature::Address)
         .example("https://comptes.exemple.ca"),
         Row::text(
             tr!("Autre service : numéro d’application"),

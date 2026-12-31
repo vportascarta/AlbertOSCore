@@ -35,6 +35,7 @@ use jiff::Timestamp;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::control::Control;
+pub(crate) use crate::entry::Nature;
 use crate::view::glyph;
 use crate::{dates, shelf};
 
@@ -74,6 +75,7 @@ type Edit = Rc<dyn Fn(&mut Config)>;
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Shown {
     kind: Kind,
+    typed: Nature,
     label: String,
     hint: String,
     value: String,
@@ -334,6 +336,12 @@ impl Row {
         self
     }
 
+    /// Ce que le champ attend ; le reste est refusé.
+    pub(crate) fn typed(mut self, typed: Nature) -> Self {
+        self.shown.typed = typed;
+        self
+    }
+
     /// Bouton qui cherche `sort` sur le réseau, comme `_home-assistant._tcp`.
     pub(crate) fn find(mut self, sort: &str) -> Self {
         self.shown.find = Sort::parse(sort);
@@ -590,6 +598,7 @@ pub fn connect(window: &MainWindow, control: &Control) {
             match input {
                 Input::Phone => by_phone(&context, group, row, act),
                 Input::Find => by_search(&context, group, row, act),
+                Input::Text(text) => type_in(&context, group, row, &act, &text),
                 input => act(&context, input),
             }
         }
@@ -615,6 +624,19 @@ pub fn connect(window: &MainWindow, control: &Control) {
     });
 }
 
+/// Donne à `act` ce qui est saisi dans un champ, s'il convient à sa nature.
+fn type_in(context: &Context, group: usize, row: usize, act: &Act, text: &str) {
+    let typed = OPEN.with_borrow(|open| Some(open.drawn.get(group)?.3.get(row)?.typed));
+    if let Some(text) = typed.unwrap_or_default().read(text) {
+        act(context, Input::Text(text));
+    } else {
+        context.report(Err(albertos_core::Error::config(tr!(
+            "« {text} » ne convient pas à ce champ",
+            text
+        ))));
+    }
+}
+
 /// Fait remplir un champ depuis un téléphone ; `act` reçoit le texte comme s'il était tapé ici.
 fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
     let field = OPEN.with_borrow(|open| {
@@ -623,6 +645,8 @@ fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
             label: shown.label.clone(),
             hint: shown.hint.clone(),
             secret: shown.kind == Kind::Secret,
+            kind: shown.typed.name(),
+            digits: shown.typed.digits(),
             optional: false,
         })
     });
@@ -635,7 +659,7 @@ fn by_phone(context: &Context, group: usize, row: usize, act: Act) {
     };
     phone::ask(context, task, move |context, answers| {
         if let Some(answer) = answers.first() {
-            act(context, Input::Text(answer.reveal().to_owned()));
+            type_in(context, group, row, &act, answer.reveal());
         }
     });
 }

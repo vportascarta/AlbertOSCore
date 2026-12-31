@@ -8,7 +8,7 @@ use albertos_admin::Backend;
 use albertos_core::discover::{self, Found, Sort};
 use albertos_i18n::tr;
 
-use super::{Act, Context, Group, Input, OPEN, Row, Tone};
+use super::{Act, Context, Group, Input, Nature, OPEN, Row, Tone};
 
 /// Réponse d'une recherche ; rien tant qu'elle dure.
 type Answer = Arc<Mutex<Option<Result<Vec<Found>, String>>>>;
@@ -89,6 +89,7 @@ fn by_address(finder: &Finder) -> Row {
     let value = finder.at.map_or_else(String::new, |ip| ip.to_string());
     let finder = finder.clone();
     Row::text(tr!("Adresse IP de l’appareil"), value, |_, _| {})
+        .typed(Nature::Address)
         .example("192.168.1.20")
         .hint(tr!("S’il est sur un autre réseau de la maison"))
         .act(move |context, input| {

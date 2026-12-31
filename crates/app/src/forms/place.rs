@@ -4,10 +4,17 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use albertos_admin::Place;
 use albertos_core::config::{Config, Degrees, Position};
+use albertos_host::Digits;
 use albertos_i18n::tr;
 
-use super::{Context, Group, Input, Row, Tone, save};
+use super::{Context, Group, Input, Nature, Row, Tone, save};
 use crate::places;
+
+/// Une latitude ou une longitude.
+const DEGREES: Nature = Nature::Number(Digits {
+    decimal: true,
+    negative: true,
+});
 
 /// Recherche en cours, ou ce qu'elle a trouvé.
 #[derive(Default)]
@@ -188,6 +195,7 @@ pub(super) fn page(config: &Config) -> Vec<Group> {
                 }
             },
         )
+        .typed(DEGREES)
         .example("45.50884"),
         Row::text(
             tr!("Longitude"),
@@ -201,6 +209,7 @@ pub(super) fn page(config: &Config) -> Vec<Group> {
                 }
             },
         )
+        .typed(DEGREES)
         .example("-73.58781"),
     ];
     vec![

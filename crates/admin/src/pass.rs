@@ -9,7 +9,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use albertos_core::config::Secret;
-use albertos_host::Asking;
+use albertos_host::{Asking, Digits};
 use serde::Serialize;
 use tokio::time::Instant;
 
@@ -58,6 +58,11 @@ pub struct Field {
     pub hint: String,
     /// Vrai pour un texte à masquer.
     pub secret: bool,
+    /// Ce qu'il attend, pour le bon clavier : `url`, `number`, `time`, `date`, ou un texte.
+    pub kind: &'static str,
+    /// Ce qu'un nombre accepte.
+    #[serde(flatten)]
+    pub digits: Digits,
     /// Vrai s'il peut rester vide.
     pub optional: bool,
 }

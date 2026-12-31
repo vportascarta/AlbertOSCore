@@ -1,6 +1,6 @@
 // Page ouverte par un code QR : remplir ce que l'écran attend, et rien d'autre.
 import "/webawesome.js";
-import { api, h, t, translate } from "/ui.js";
+import { api, h, t, translate, typed } from "/ui.js";
 
 const box = document.querySelector("#task");
 
@@ -30,9 +30,9 @@ function connect({ about, connect: { service, sign_up: signUp } }) {
 function draw(task) {
   if (task.connect) { connect(task); return; }
   const { title, about, fields } = task;
-  const inputs = fields.map(({ label, hint, secret, optional }) => h("wa-input", {
+  const inputs = fields.map(({ label, hint, secret, kind, decimal, negative, optional }) => h("wa-input", {
     label, hint, required: !optional, autocomplete: "off", autocapitalize: "off", spellcheck: "false",
-    ...(secret ? { type: "password", "password-toggle": "", autocomplete: "new-password" } : {}),
+    ...(secret ? { type: "password", "password-toggle": "", autocomplete: "new-password" } : typed(kind, { decimal, negative })),
   }));
   const error = h("p", { class: "error", role: "alert" });
   const button = h("wa-button", { type: "submit", variant: "brand" }, t("Envoyer à l’écran"));

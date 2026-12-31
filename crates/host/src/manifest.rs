@@ -28,6 +28,14 @@ pub enum SettingKind {
     Secret,
     /// Adresse ; l'enregistrer approuve aussi son hôte.
     Url,
+    /// Adresse de courriel.
+    Email,
+    /// Nombre, avec un point pour les décimales ; voir [`Digits`].
+    Number,
+    /// Heure, comme `08:45`.
+    Time,
+    /// Jour, comme `2027-01-14`.
+    Date,
     /// Une valeur parmi [`Setting::options`].
     Choice,
     /// `yes` ou `no`.
@@ -116,6 +124,9 @@ pub struct Setting {
     /// Outil que ce réglage concerne ; vide pour tout le module.
     #[serde(default)]
     pub tool: String,
+    /// Ce qu'un nombre accepte.
+    #[serde(flatten)]
+    pub digits: Digits,
     /// Moyens de joindre l'hôte d'une adresse.
     #[serde(flatten)]
     pub link: Link,
@@ -123,6 +134,17 @@ pub struct Setting {
     /// service comme `_home-assistant._tcp`. Le module ne voit que celui qu'elle choisit.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub find: String,
+}
+
+/// Ce qu'un nombre accepte ; sans rien, il est entier et positif.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Digits {
+    /// Vrai s'il peut avoir des décimales.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub decimal: bool,
+    /// Vrai s'il peut être négatif.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub negative: bool,
 }
 
 /// Ce qu'enregistrer une adresse permet.
@@ -261,6 +283,9 @@ pub struct Field {
     /// Vrai s'il ne peut pas rester vide.
     #[serde(default)]
     pub required: bool,
+    /// Ce qu'un nombre accepte.
+    #[serde(flatten)]
+    pub digits: Digits,
     /// Moyens de joindre l'hôte d'une adresse.
     #[serde(flatten)]
     pub link: Link,
@@ -287,6 +312,12 @@ pub enum FieldKind {
     Toggle,
     /// Adresse ; l'enregistrer approuve aussi son hôte.
     Url,
+    /// Adresse de courriel.
+    Email,
+    /// Nombre, avec un point pour les décimales ; voir [`Digits`].
+    Number,
+    /// Jour, comme `2027-01-14`.
+    Date,
     /// Mot de passe : `AlbertOS` le garde, le module ne le rend jamais.
     Secret,
 }
@@ -802,6 +833,29 @@ mod tests {
             r#"{"name":"A","media":{"open":true}}"#,
         ] {
             assert!(Manifest::parse(json, "fr").unwrap_err().is_tool(), "{json}");
+        }
+    }
+
+    #[test]
+    fn un_nombre_dit_ce_qu_il_accepte() {
+        let read = |kind: &str| {
+            let text = format!(
+                r#"{{"name":"A","settings":[{{"key":"n","label":"N",{kind}}}],
+                "lists":[{{"name":"l","title":"L","fields":[{{"key":"n","label":"N",{kind}}}]}}]}}"#
+            );
+            Manifest::parse(&text, "fr").unwrap()
+        };
+        let count = read(r#""kind":"number""#);
+        assert_eq!(count.settings[0].digits, Digits::default());
+        let shift = read(r#""kind":"number","decimal":true,"negative":true"#);
+        let both = Digits {
+            decimal: true,
+            negative: true,
+        };
+        assert_eq!(shift.settings[0].digits, both);
+        assert_eq!(shift.lists[0].fields[0].digits, both);
+        for kind in ["email", "date", "time"] {
+            read(&format!(r#""kind":"{kind}""#));
         }
     }
 

@@ -52,6 +52,15 @@ export const date = (ms) => day.format(ms);
 export const when = (ms) => moment.format(ms);
 const moment = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" });
 
+/** Ce qu'attend un champ, dit au navigateur : il donne le bon clavier, le calendrier ou l'horloge. */
+export const typed = (kind, { decimal, negative } = {}) => ({
+  url: { inputmode: "url", autocapitalize: "off" },
+  email: { type: "email", autocapitalize: "off" },
+  number: { type: "number", step: decimal ? "any" : "1", ...(negative ? {} : { min: "0", inputmode: decimal ? "decimal" : "numeric" }) },
+  time: { type: "time" },
+  date: { type: "date" },
+})[kind] ?? {};
+
 /** Champ d'adresse, avec de quoi la choisir parmi les appareils du réseau qui s'annoncent. */
 export function finder(input, find) {
   if (!find) return input;

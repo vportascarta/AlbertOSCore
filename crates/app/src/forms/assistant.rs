@@ -10,7 +10,7 @@ use albertos_host::Asking;
 use albertos_i18n::tr;
 
 use super::credentials::connect;
-use super::{Group, Row, Tone, rank};
+use super::{Group, Nature, Row, Tone, rank};
 use crate::control::Control;
 use crate::home::is_unset;
 use crate::system;
@@ -196,6 +196,7 @@ fn service(
                 }
             })
             .example("http://serveur:11434/v1")
+            .typed(Nature::Address)
             .find(OLLAMA_SERVICE),
         );
     }
@@ -502,6 +503,7 @@ fn speech(speech: &Speech, slot: fn(&mut Config) -> &mut Speech, spoken: bool) -
         )
         .hint(tr!("Vide, ce serveur ne sert pas."))
         .example(example)
+        .typed(Nature::Address)
         .find(if wyoming { WYOMING } else { "" }),
     ];
     if !wyoming {
@@ -553,6 +555,7 @@ pub(super) fn servers(config: &Config) -> Vec<Group> {
         )
         .hint(tr!("Vide, ce serveur ne sert pas."))
         .example("serveur:10400")
+        .typed(Nature::Address)
         .find(WYOMING),
         Row::text(
             tr!("Mots écoutés"),
