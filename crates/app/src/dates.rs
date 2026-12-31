@@ -2,12 +2,11 @@
 
 use albertos_i18n::tr;
 use jiff::ZonedDateTime;
-use jiff::civil::Weekday;
+use jiff::civil::{Date, Weekday};
 
-/// Jour dans la langue de l'appareil, comme « mercredi 23 décembre ».
-#[must_use]
-pub fn day(date: &ZonedDateTime) -> String {
-    let weekday = match date.weekday() {
+/// Jour de la semaine, en toutes lettres.
+pub(crate) fn weekday(day: Weekday) -> &'static str {
+    match day {
         Weekday::Monday => tr!("lundi"),
         Weekday::Tuesday => tr!("mardi"),
         Weekday::Wednesday => tr!("mercredi"),
@@ -15,8 +14,12 @@ pub fn day(date: &ZonedDateTime) -> String {
         Weekday::Friday => tr!("vendredi"),
         Weekday::Saturday => tr!("samedi"),
         Weekday::Sunday => tr!("dimanche"),
-    };
-    let month = match date.month() {
+    }
+}
+
+/// Mois de 1 à 12, en toutes lettres.
+pub(crate) fn month(number: i8) -> &'static str {
+    match number {
         1 => tr!("janvier"),
         2 => tr!("février"),
         3 => tr!("mars"),
@@ -29,7 +32,18 @@ pub fn day(date: &ZonedDateTime) -> String {
         10 => tr!("octobre"),
         11 => tr!("novembre"),
         _ => tr!("décembre"),
-    };
+    }
+}
+
+/// Jour dans la langue de l'appareil, comme « mercredi 23 décembre ».
+#[must_use]
+pub fn day(date: &ZonedDateTime) -> String {
+    civil(date.date())
+}
+
+/// Le même, sans fuseau.
+pub(crate) fn civil(date: Date) -> String {
+    let (weekday, month) = (weekday(date.weekday()), month(date.month()));
     tr!("{weekday} {day} {month}", weekday, day = date.day(), month)
 }
 

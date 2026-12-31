@@ -91,6 +91,7 @@ impl Bench {
         slint::platform::set_platform(Box::new(platform)).unwrap();
         let ui = MainWindow::new().unwrap();
         albertos_ui::connect(&ui);
+        albertos::entry::connect(&ui);
         let view = Rc::new(RefCell::new(View::with_clock(&ui, {
             let clock = Rc::clone(&clock);
             move || clock.get()

@@ -7,6 +7,9 @@ msgstr ""
 msgid "+ 1 min"
 msgstr "+ 1 min"
 
+msgid "AAAA-MM-JJ"
+msgstr "YYYY-MM-DD"
+
 msgid "Accents"
 msgstr "Accents"
 
@@ -100,6 +103,9 @@ msgstr "None: the button only"
 msgid "Aucun : l’assistant reste à l’écrit"
 msgstr "None: the assistant stays in writing"
 
+msgid "Aucun jour choisi"
+msgstr "No day chosen"
+
 msgid "Aucun réglage ne correspond."
 msgstr "No setting matches."
 
@@ -135,6 +141,9 @@ msgstr "No source yet. Install Radios from the store, or put files in the shared
 
 msgid "Augmenter : {}"
 msgstr "Increase: {}"
+
+msgid "Aujourd’hui"
+msgstr "Today"
 
 msgid "Automatique"
 msgstr "Automatic"
@@ -223,6 +232,9 @@ msgstr "Find a speaker"
 msgid "Chiffres et symboles"
 msgstr "Numbers and symbols"
 
+msgid "Choisir dans le calendrier : {}"
+msgstr "Choose in the calendar: {}"
+
 msgid "Choisir quelqu’un d’autre"
 msgstr "Choose someone else"
 
@@ -310,8 +322,14 @@ msgstr "In Settings > Pages and widgets, choose this page for the widgets to sho
 msgid "Dans cet appareil"
 msgstr "On this device"
 
+msgid "Dans une semaine"
+msgstr "In one week"
+
 msgid "De"
 msgstr "From"
+
+msgid "Demain"
+msgstr "Tomorrow"
 
 msgid "Demande une synthèse vocale."
 msgstr "Requires speech synthesis."
@@ -327,6 +345,9 @@ msgstr "Recently played"
 
 msgid "Descendre {}"
 msgstr "Move {} down"
+
+msgid "Deux-points"
+msgstr "Colon"
 
 msgid "Diaporama"
 msgstr "Slideshow"
@@ -652,6 +673,12 @@ msgstr "Timer, {} left"
 msgid "Mois"
 msgstr "Month"
 
+msgid "Mois précédent"
+msgstr "Previous month"
+
+msgid "Mois suivant"
+msgstr "Next month"
+
 msgid "Monter {}"
 msgstr "Move {} up"
 
@@ -961,6 +988,9 @@ msgstr "Shazam does not know this track. Try again at another point in the track
 msgid "Si l’assistant pose une question"
 msgstr "If the assistant asks a question"
 
+msgid "Signe moins"
+msgstr "Minus sign"
+
 msgid "Son adresse sur le réseau : {}"
 msgstr "Its address on the network: {}"
 
@@ -1131,6 +1161,9 @@ msgstr "Version {} available"
 
 msgid "Version {} installée"
 msgstr "Version {} installed"
+
+msgid "Virgule"
+msgstr "Decimal point"
 
 msgid "Visible…"
 msgstr "Visible…"

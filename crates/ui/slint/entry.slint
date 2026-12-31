@@ -1,8 +1,10 @@
-import { ControlSize, KitKeyResult, KitPasswordField, KitTextField, KitThemeContext } from "@kit";
+import { ButtonIntent, ControlSize, KitIconButton, KitKeyResult, KitPasswordField, KitTextField, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Calendar } from "calendar.slint";
 import { Reach } from "reach.slint";
 import { Look } from "look.slint";
-import { Keyboard, Keys } from "keyboard.slint";
-import { State } from "state.slint";
+import { DigitPad, Keyboard, Keys } from "keyboard.slint";
+import { FieldKind, Logic, State } from "state.slint";
 
 // Saisie en cours au clavier de l'écran. Le champ touché n'est changé qu'à la
 // validation : fermer le clavier le laisse comme il était.
@@ -11,12 +13,22 @@ export global Typing {
     in-out property <string> name;
     in-out property <string> text;
     in-out property <bool> secret;
+    in-out property <FieldKind> kind;
+    in-out property <bool> decimal;
+    in-out property <bool> negative;
     // Numéro du champ qui attend, puis de celui qui reçoit.
     in-out property <int> last-id;
     in-out property <int> target;
     in-out property <int> done;
 
+    public function start-kind(id: int, name: string, text: string, kind: FieldKind, decimal: bool, negative: bool) {
+        root.start(id, name, text, false);
+        root.kind = kind;
+        root.decimal = decimal;
+        root.negative = negative;
+    }
     public function start(id: int, name: string, text: string, secret: bool) {
+        root.kind = FieldKind.text;
         root.target = id;
         root.name = name;
         root.text = text;
@@ -41,6 +53,9 @@ export component EntryField inherits VerticalLayout {
     in property <string> name;
     in property <string> placeholder;
     in property <bool> secret;
+    in property <FieldKind> kind;
+    in property <bool> decimal;
+    in property <bool> negative;
     // Prend le clavier dès l'affichage, pour un champ qui est le sujet de la page.
     in property <bool> eager: true;
     in-out property <string> text;
@@ -53,8 +68,11 @@ export component EntryField inherits VerticalLayout {
         root.id = Typing.last-id;
     }
     public function edit() {
-        if State.keyboard { Typing.start(root.id, root.name, root.text, root.secret); }
+        if root.secret { if State.keyboard { Typing.start(root.id, root.name, root.text, true); } }
+        else if State.keyboard || root.kind == FieldKind.date { Typing.start-kind(root.id, root.name, root.text, root.kind, root.decimal, root.negative); }
     }
+    // Un nombre et une date se lisent dans la langue de l'appareil.
+    private property <string> reading: root.kind == FieldKind.number || root.kind == FieldKind.date ? Logic.entry-shown(root.kind, root.text) : root.text;
     private property <int> done: Typing.done;
     changed done => {
         if root.done == root.id && root.id != 0 {
@@ -67,13 +85,25 @@ export component EntryField inherits VerticalLayout {
         return KitKeyResult.reject;
     }
 
-    if !State.keyboard && !root.secret: KitTextField {
-        control-size: ControlSize.comfortable;
-        accessible-name: root.name;
-        placeholder: root.placeholder;
-        text <=> root.text;
-        init => { if root.eager { self.take-focus(); } }
-        key-pressed(event) => { return root.pressed(event.text); }
+    // Avec un vrai clavier, une date se tape aussi : le bouton ouvre le calendrier.
+    if !State.keyboard && !root.secret: HorizontalLayout {
+        spacing: 8px;
+        KitTextField {
+            horizontal-stretch: 1;
+            control-size: ControlSize.comfortable;
+            accessible-name: root.name;
+            placeholder: root.placeholder != "" || root.kind != FieldKind.date ? root.placeholder : @tr("AAAA-MM-JJ");
+            text <=> root.text;
+            init => { if root.eager { self.take-focus(); } }
+            key-pressed(event) => { return root.pressed(event.text); }
+        }
+        if root.kind == FieldKind.date: KitIconButton {
+            control-size: ControlSize.comfortable;
+            intent: ButtonIntent.secondary;
+            glyph: LucideIcons.calendar-days();
+            accessible-name: @tr("Choisir dans le calendrier : {}", root.name);
+            activated => { root.edit(); }
+        }
     }
     if !State.keyboard && root.secret: KitPasswordField {
         control-size: ControlSize.comfortable;
@@ -91,13 +121,13 @@ export component EntryField inherits VerticalLayout {
         background: touch.pressed ? KitThemeContext.current.pressed : KitThemeContext.current.field-background;
         accessible-role: button;
         accessible-label: root.name;
-        accessible-value: root.secret ? "" : root.text;
+        accessible-value: root.secret ? "" : root.reading;
         accessible-action-default => { root.edit(); }
         HorizontalLayout {
             padding-left: 16px;
             padding-right: 16px;
             Text {
-                text: root.text == "" ? root.placeholder : root.secret ? "••••••••" : root.text;
+                text: root.text == "" ? root.placeholder : root.secret ? "••••••••" : root.reading;
                 color: root.text == "" ? KitThemeContext.current.placeholder : KitThemeContext.current.text-primary;
                 font-size: 17px;
                 vertical-alignment: center;
@@ -111,6 +141,7 @@ export component EntryField inherits VerticalLayout {
 
 component Panel inherits Rectangle {
     private property <float> arrival;
+    private property <bool> pad: Typing.kind == FieldKind.number || Typing.kind == FieldKind.time;
     init => { self.arrival = 1; }
     animate arrival { duration: Look.reduce-motion ? 0ms : 180ms; easing: ease-out; }
 
@@ -122,7 +153,7 @@ component Panel inherits Rectangle {
         height: content.preferred-height;
         background: KitThemeContext.current.surface;
         content := VerticalLayout {
-            VerticalLayout {
+            if Typing.kind != FieldKind.date: VerticalLayout {
                 padding-left: 12px;
                 padding-right: 12px;
                 padding-top: 10px;
@@ -134,22 +165,71 @@ component Panel inherits Rectangle {
                     font-size: 14px;
                     overflow: elide;
                 }
-                if !Typing.secret: KitTextField {
+                if root.pad: HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                    width: min(440px, root.width - 24px);
+                    height: 52px;
+                    border-radius: 14px;
+                    border-width: 2px;
+                    border-color: KitThemeContext.current.accent;
+                    background: KitThemeContext.current.field-background;
+                    accessible-role: text;
+                    accessible-label: Typing.name;
+                    accessible-value: value.text;
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        value := Text {
+                            text: Typing.kind == FieldKind.number ? Logic.entry-shown(FieldKind.number, Typing.text)
+                                : Typing.text == "" ? "– – : – –" : Typing.text;
+                            color: Typing.text == "" ? KitThemeContext.current.placeholder : KitThemeContext.current.text-primary;
+                            font-size: 24px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                }
+                // On continue ce qui est déjà écrit : le curseur va à la fin.
+                if !Typing.secret && !root.pad: KitTextField {
                     control-size: ControlSize.comfortable;
                     accessible-name: Typing.name;
                     text <=> Typing.text;
-                    init => { self.take-focus(); }
+                    init => { self.take-focus(); self.set-selection(100000, 100000); }
                     key-pressed(event) => { return root.pressed(event.text); }
                 }
                 if Typing.secret: KitPasswordField {
                     control-size: ControlSize.comfortable;
                     accessible-name: Typing.name;
                     text <=> Typing.text;
-                    init => { self.take-focus(); }
+                    init => { self.take-focus(); self.set-selection(100000, 100000); }
                     key-pressed(event) => { return root.pressed(event.text); }
                 }
             }
-            Keyboard {
+            // Sur un grand écran, les jours resteraient trop loin les uns des autres.
+            if Typing.kind == FieldKind.date: HorizontalLayout {
+                alignment: center;
+                Calendar {
+                width: min(800px, root.width);
+                name: Typing.name;
+                date <=> Typing.text;
+                accept => { Typing.finish(); }
+                hide => { Typing.cancel(); }
+            }
+            }
+            if root.pad: DigitPad {
+                kind: Typing.kind;
+                decimal: Typing.decimal;
+                negative: Typing.negative;
+                text <=> Typing.text;
+                accept => { Typing.finish(); }
+                hide => { Typing.cancel(); }
+            }
+            if !root.pad && Typing.kind != FieldKind.date: Keyboard {
+                address: Typing.kind == FieldKind.address;
+                digits: self.address || Typing.secret;
                 accept => { Typing.finish(); }
                 hide => { Typing.cancel(); }
             }

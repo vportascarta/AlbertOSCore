@@ -21,9 +21,9 @@ use albertos_core::reminder::{self, Kind, Reminder, Repeat, State as Progress};
 use albertos_core::{Event, Phase, widget};
 use albertos_i18n::Language;
 use albertos_ui::{
-    Card, Channel, EntryKind, Fact, FactGroup, FormTone, Grip, Keys, Link, Logic, MainWindow,
-    ModulePick, NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel, SoundStep, State,
-    Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
+    Card, Channel, EntryKind, Fact, FactGroup, FieldKind, FormTone, Grip, Keys, Link, Logic,
+    MainWindow, ModulePick, NoticeAction, Page, RestMode as RestChoice, Section, SoundLevel,
+    SoundStep, State, Typing, UpdateInfo, UpdateStep, WelcomeStep, WifiNetwork, WifiStep,
 };
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
@@ -99,6 +99,7 @@ impl Bench {
         slint::platform::set_platform(Box::new(platform)).unwrap();
         let ui = MainWindow::new().unwrap();
         albertos_ui::connect(&ui);
+        albertos::entry::connect(&ui);
         let view = Rc::new(RefCell::new(View::with_clock(&ui, {
             let clock = Rc::clone(&clock);
             move || clock.get()
@@ -1420,6 +1421,7 @@ fn accueil(bench: &Bench) {
     bench.draw("volume", 800, 480);
     regle_le_volume(bench);
     tape_un_nom(bench);
+    claviers(bench);
 }
 
 /// Le clavier de l'écran : ce qui est tapé n'entre dans le champ qu'à la validation.
@@ -1456,6 +1458,62 @@ fn tape_un_nom(bench: &Bench) {
     bench.tap(KEEP.0, KEEP.1);
     assert_eq!(named.borrow().as_str(), "albert");
     state.set_os(os);
+}
+
+/// Chaque nature de champ a son clavier, et n'enregistre que ce qui lui convient.
+fn claviers(bench: &Bench) {
+    let typing = bench.ui.global::<Typing>();
+    let open = |name: &str, text: &str, kind| {
+        typing.invoke_start_kind(99, name.into(), text.into(), kind, true, true);
+    };
+    let sizes = [(800, 480), (1280, 720), (1920, 1080)];
+    open("Adresse", "http://192.168.1.20:8123", FieldKind::Address);
+    for (width, height) in sizes {
+        bench.draw("clavier-adresse", width, height);
+    }
+    // La suite s'écrit après ce qui est déjà là.
+    bench.draw("clavier-adresse", 800, 480);
+    bench.tap(296.0, 448.0);
+    assert_eq!(typing.get_text(), "http://192.168.1.20:8123.");
+    typing.invoke_start(99, "Mot de passe du Wi-Fi".into(), "secret".into(), true);
+    bench.draw("clavier-secret", 800, 480);
+    // Du bas vers le haut du pavé, 440 pixels au milieu de l'écran.
+    let key = |column: f32, row: f32| {
+        bench.tap(
+            180.0 + 111.5 * column + 52.0,
+            480.0 - 8.0 - 62.0 * row - 28.0,
+        );
+    };
+    open("Décalage de la sonde", "", FieldKind::Number);
+    bench.draw("clavier-nombre", 800, 480);
+    for (column, row) in [(3.0, 2.0), (0.0, 1.0), (3.0, 1.0), (1.0, 2.0)] {
+        key(column, row);
+    }
+    assert_eq!(typing.get_text(), "-1.5");
+    for (width, height) in sizes {
+        bench.draw("clavier-nombre-saisi", width, height);
+    }
+    bench.draw("clavier-nombre-saisi", 800, 480);
+    key(2.5, 0.0);
+    assert!(!typing.get_open());
+    open("Départ", "", FieldKind::Time);
+    bench.draw("clavier-heure-vide", 800, 480);
+    key(0.0, 3.0);
+    key(2.0, 1.0);
+    // Une heure à moitié tapée ne se valide pas.
+    key(2.5, 0.0);
+    assert!(typing.get_open());
+    key(1.0, 0.0);
+    assert_eq!(typing.get_text(), "07:30");
+    bench.draw("clavier-heure", 800, 480);
+    key(2.5, 0.0);
+    assert!(!typing.get_open());
+    open("Date de début", "2027-01-14", FieldKind::Date);
+    for (width, height) in sizes {
+        bench.draw("clavier-date", width, height);
+    }
+    typing.invoke_cancel();
+    bench.draw("clavier-ferme", 800, 480);
 }
 
 /// Un toucher sur le curseur choisit le volume et le fait entendre.

@@ -7,6 +7,9 @@ msgstr ""
 msgid "+ 1 min"
 msgstr "+ 1 min"
 
+msgid "AAAA-MM-JJ"
+msgstr "AAAA-MM-JJ"
+
 msgid "Accents"
 msgstr "Accents"
 
@@ -100,6 +103,9 @@ msgstr "Aucun : le bouton seulement"
 msgid "Aucun : l’assistant reste à l’écrit"
 msgstr "Aucun : l’assistant reste à l’écrit"
 
+msgid "Aucun jour choisi"
+msgstr "Aucun jour choisi"
+
 msgid "Aucun réglage ne correspond."
 msgstr "Aucun réglage ne correspond."
 
@@ -135,6 +141,9 @@ msgstr "Aucune source pour l’instant. Installe Radios depuis le magasin, ou d�
 
 msgid "Augmenter : {}"
 msgstr "Augmenter : {}"
+
+msgid "Aujourd’hui"
+msgstr "Aujourd’hui"
 
 msgid "Automatique"
 msgstr "Automatique"
@@ -223,6 +232,9 @@ msgstr "Chercher une enceinte"
 msgid "Chiffres et symboles"
 msgstr "Chiffres et symboles"
 
+msgid "Choisir dans le calendrier : {}"
+msgstr "Choisir dans le calendrier : {}"
+
 msgid "Choisir quelqu’un d’autre"
 msgstr "Choisir quelqu’un d’autre"
 
@@ -310,8 +322,14 @@ msgstr "Dans Réglages > Pages et widgets, choisis cette page pour les widgets �
 msgid "Dans cet appareil"
 msgstr "Dans cet appareil"
 
+msgid "Dans une semaine"
+msgstr "Dans une semaine"
+
 msgid "De"
 msgstr "De"
+
+msgid "Demain"
+msgstr "Demain"
 
 msgid "Demande une synthèse vocale."
 msgstr "Demande une synthèse vocale."
@@ -327,6 +345,9 @@ msgstr "Derniers écoutés"
 
 msgid "Descendre {}"
 msgstr "Descendre {}"
+
+msgid "Deux-points"
+msgstr "Deux-points"
 
 msgid "Diaporama"
 msgstr "Diaporama"
@@ -652,6 +673,12 @@ msgstr "Minuteur, reste {}"
 msgid "Mois"
 msgstr "Mois"
 
+msgid "Mois précédent"
+msgstr "Mois précédent"
+
+msgid "Mois suivant"
+msgstr "Mois suivant"
+
 msgid "Monter {}"
 msgstr "Monter {}"
 
@@ -961,6 +988,9 @@ msgstr "Shazam ne connaît pas ce morceau. Réessaie à un autre moment du morce
 msgid "Si l’assistant pose une question"
 msgstr "Si l’assistant pose une question"
 
+msgid "Signe moins"
+msgstr "Signe moins"
+
 msgid "Son adresse sur le réseau : {}"
 msgstr "Son adresse sur le réseau : {}"
 
@@ -1131,6 +1161,9 @@ msgstr "Version {} disponible"
 
 msgid "Version {} installée"
 msgstr "Version {} installée"
+
+msgid "Virgule"
+msgstr "Virgule"
 
 msgid "Visible…"
 msgstr "Visible…"

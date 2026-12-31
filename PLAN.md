@@ -82,13 +82,7 @@ En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ;
 Décidé le 30 décembre 2026 : la 0.17.0-beta.2 les réunit, avec les points de sécurité qui restent. La stable vient après.
 
 - [ ] **Écran assombri, à vérifier sur le vrai moniteur :** la lueur qui reste la nuit, et s'il répond encore au toucher une fois le signal coupé.
-- [ ] **Un clavier qui suit le champ.** Aujourd'hui, le même clavier sert partout. À faire : chaque champ dit son type, et le clavier s'y adapte. Aperçu d'abord, en 800 × 480.
-  - **Texte :** le clavier actuel. **Adresse web, IP ou courriel :** `.`, `/`, `:`, `@` et `-` à portée, sans majuscule automatique.
-  - **Nombre :** un pavé de chiffres, avec la virgule et le signe seulement si le champ les accepte.
-  - **NIP :** le même pavé que pour ouvrir un profil, chiffres cachés.
-  - **Mot de passe :** le clavier de texte, avec un bouton pour voir ce qu'on tape.
-  - **Date et heure :** un choix au toucher, calendrier ou heures et minutes, selon la langue et le format 12 ou 24 h.
-  - Un module peut dire le type de ses réglages, sans rien changer pour ceux qui ne le disent pas. L'administration suit les mêmes types avec les champs du navigateur.
+Un champ se remplit au clavier fait pour lui (`docs/core.md`) ; l'heure se tape sur le pavé de chiffres, elle ne se choisit pas dans une grille.
 
 ## Petits défauts
 

@@ -7,6 +7,9 @@ msgstr ""
 msgid "+ 1 min"
 msgstr "+ 1 min"
 
+msgid "AAAA-MM-JJ"
+msgstr "AAAA-MM-DD"
+
 msgid "Accents"
 msgstr "Acentos"
 
@@ -100,6 +103,9 @@ msgstr "Nenhuma: só o botão"
 msgid "Aucun : l’assistant reste à l’écrit"
 msgstr "Nenhum: o assistente fica só por escrito"
 
+msgid "Aucun jour choisi"
+msgstr "Nenhum dia escolhido"
+
 msgid "Aucun réglage ne correspond."
 msgstr "Nenhuma configuração corresponde."
 
@@ -135,6 +141,9 @@ msgstr "Nenhuma fonte por enquanto. Instale Rádios pela loja, ou coloque arquiv
 
 msgid "Augmenter : {}"
 msgstr "Aumentar: {}"
+
+msgid "Aujourd’hui"
+msgstr "Hoje"
 
 msgid "Automatique"
 msgstr "Automático"
@@ -223,6 +232,9 @@ msgstr "Buscar uma caixa de som"
 msgid "Chiffres et symboles"
 msgstr "Números e símbolos"
 
+msgid "Choisir dans le calendrier : {}"
+msgstr "Escolher no calendário: {}"
+
 msgid "Choisir quelqu’un d’autre"
 msgstr "Escolher outra pessoa"
 
@@ -310,8 +322,14 @@ msgstr "Em Configurações > Páginas e widgets, escolha esta página para os wi
 msgid "Dans cet appareil"
 msgstr "Neste dispositivo"
 
+msgid "Dans une semaine"
+msgstr "Em uma semana"
+
 msgid "De"
 msgstr "Das"
+
+msgid "Demain"
+msgstr "Amanhã"
 
 msgid "Demande une synthèse vocale."
 msgstr "Requer síntese de voz."
@@ -327,6 +345,9 @@ msgstr "Ouvidos recentemente"
 
 msgid "Descendre {}"
 msgstr "Descer {}"
+
+msgid "Deux-points"
+msgstr "Dois-pontos"
 
 msgid "Diaporama"
 msgstr "Apresentação"
@@ -652,6 +673,12 @@ msgstr "Temporizador, restam {}"
 msgid "Mois"
 msgstr "Mês"
 
+msgid "Mois précédent"
+msgstr "Mês anterior"
+
+msgid "Mois suivant"
+msgstr "Próximo mês"
+
 msgid "Monter {}"
 msgstr "Subir {}"
 
@@ -961,6 +988,9 @@ msgstr "O Shazam não conhece esta música. Tente de novo em outro momento da m�
 msgid "Si l’assistant pose une question"
 msgstr "Se o assistente fizer uma pergunta"
 
+msgid "Signe moins"
+msgstr "Sinal de menos"
+
 msgid "Son adresse sur le réseau : {}"
 msgstr "Seu endereço na rede: {}"
 
@@ -1131,6 +1161,9 @@ msgstr "Versão {} disponível"
 
 msgid "Version {} installée"
 msgstr "Versão {} instalada"
+
+msgid "Virgule"
+msgstr "Vírgula"
 
 msgid "Visible…"
 msgstr "Visível…"

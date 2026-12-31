@@ -1,7 +1,7 @@
 import { IconGlyph, KitIcon, ControlSize, KitThemeContext } from "@kit";
 import { LucideIcons } from "@kit-icons/all.slint";
 import { Look } from "look.slint";
-import { State } from "state.slint";
+import { FieldKind, Logic, State } from "state.slint";
 
 // Les touches repartent vers la fenêtre comme celles d'un vrai clavier : Rust les
 // remet à Slint, qui les donne au champ actif.
@@ -12,33 +12,38 @@ export global Keys {
 
 enum Layer { letters, symbols, accents }
 
-component KeyCap inherits Rectangle {
+export component KeyCap inherits Rectangle {
     in property <string> label;
     in property <IconGlyph> glyph;
     in property <bool> has-glyph;
     in property <string> name: root.label;
     in property <bool> strong;
     in property <bool> active;
+    // Celle qui valide.
+    in property <bool> main;
     // Effacer se répète tant que le doigt reste posé.
     in property <bool> repeats;
     in property <float> size: 1;
+    in property <bool> disabled;
     callback tapped();
 
     horizontal-stretch: root.size;
     preferred-width: 0px;
     min-width: 0px;
     border-radius: 10px;
-    background: touch.pressed ? KitThemeContext.current.accent
+    background: touch.pressed || root.main ? KitThemeContext.current.accent
         : root.active ? KitThemeContext.current.accent-subtle
         : root.strong ? KitThemeContext.current.pressed
         : KitThemeContext.current.control-fill;
     accessible-role: button;
     accessible-label: root.name;
-    accessible-action-default => { root.tapped(); }
+    accessible-enabled: !root.disabled;
+    accessible-action-default => { if !root.disabled { root.tapped(); } }
+    opacity: root.disabled ? 0.45 : 1;
 
     if !root.has-glyph: Text {
         text: root.label;
-        color: touch.pressed ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary;
+        color: touch.pressed || root.main ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary;
         font-size: root.label.character-count > 1 ? 16px : 21px;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -50,11 +55,12 @@ component KeyCap inherits Rectangle {
             KitIcon {
                 control-size: ControlSize.comfortable;
                 glyph: root.glyph;
-                ink: touch.pressed ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary;
+                ink: touch.pressed || root.main ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary;
             }
         }
     }
     touch := TouchArea {
+        enabled: !root.disabled;
         // À l'appui et non au relâchement : on tape plus vite qu'on ne lève le doigt.
         pointer-event(event) => {
             if event.kind == PointerEventKind.down { root.tapped(); }
@@ -76,13 +82,16 @@ export component Keyboard inherits Rectangle {
     private property <bool> shift;
     private property <bool> locked;
     private property <bool> upper: root.shift || root.locked;
+    // Une adresse a ses signes à portée ; elle et un mot de passe ont aussi leurs chiffres.
+    in property <bool> address;
+    in property <bool> digits;
     private property <[[string]]> letters: [
         ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-        ["a", "s", "d", "f", "g", "h", "j", "k", "l", "é"],
-        ["z", "x", "c", "v", "b", "n", "m", ",", "."],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l", root.address ? "-" : "é"],
+        root.address ? ["z", "x", "c", "v", "b", "n", "m", "_"] : ["z", "x", "c", "v", "b", "n", "m", ",", "."],
     ];
     private property <[[string]]> symbols: [
-        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+        root.digits ? ["[", "]", "{", "}", "<", ">", "|", "~", "€", ","] : ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
         ["@", "#", "$", "%", "&", "*", "-", "_", "+", "="],
         ["(", ")", "/", "\\", ":", ";", "!", "?", "\""],
     ];
@@ -112,13 +121,17 @@ export component Keyboard inherits Rectangle {
         root.shift = false;
     }
 
-    height: 232px;
+    height: root.digits ? 285px : 232px;
     // Un doigt entre deux touches ne doit rien activer dessous.
     TouchArea { }
 
     VerticalLayout {
         padding: 8px;
         spacing: 6px;
+        if root.digits: HorizontalLayout {
+            spacing: 6px;
+            for key in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]: KeyCap { label: key; tapped => { Keys.pressed(key); } }
+        }
         for row[index] in root.rows: HorizontalLayout {
             spacing: 6px;
             if index == 2: KeyCap {
@@ -153,19 +166,20 @@ export component Keyboard inherits Rectangle {
             KeyCap {
                 size: 1.5;
                 strong: true;
-                label: root.layer == Layer.letters ? "123" : "abc";
+                label: root.layer != Layer.letters ? "abc" : root.digits ? "#+=" : "123";
                 name: root.layer == Layer.letters ? @tr("Chiffres et symboles") : @tr("Lettres");
                 tapped => { root.layer = root.layer == Layer.letters ? Layer.symbols : Layer.letters; }
             }
-            KeyCap {
+            if !root.address: KeyCap {
                 size: 1.5;
                 strong: true;
-                label: root.layer == Layer.accents ? "123" : "àéç";
+                label: root.layer != Layer.accents ? "àéç" : root.digits ? "#+=" : "123";
                 name: root.layer == Layer.accents ? @tr("Chiffres et symboles") : @tr("Accents");
                 tapped => { root.layer = root.layer == Layer.accents ? Layer.symbols : Layer.accents; }
             }
-            KeyCap { label: "'"; name: @tr("Apostrophe"); tapped => { root.type("'"); } }
-            KeyCap { size: 5; label: @tr("espace"); tapped => { Keys.pressed(" "); root.shift = false; } }
+            for key in root.address ? [":", "/", ".", "@"] : []: KeyCap { label: key; tapped => { Keys.pressed(key); } }
+            if !root.address: KeyCap { label: "'"; name: @tr("Apostrophe"); tapped => { root.type("'"); } }
+            KeyCap { size: root.address ? 2.5 : 5; label: @tr("espace"); tapped => { Keys.pressed(" "); root.shift = false; } }
             KeyCap {
                 size: 1.5;
                 strong: true;
@@ -178,10 +192,69 @@ export component Keyboard inherits Rectangle {
                 size: 1.5;
                 strong: true;
                 has-glyph: true;
-                active: true;
+                main: true;
                 name: @tr("Valider");
                 glyph: LucideIcons.check();
                 tapped => { root.accept(); }
+            }
+        }
+    }
+}
+
+// Nombre ou heure : de grosses touches, et le signe ou la virgule seulement s'ils servent.
+export component DigitPad inherits Rectangle {
+    in property <FieldKind> kind;
+    in property <bool> decimal;
+    in property <bool> negative;
+    in-out property <string> text;
+    callback accept();
+    callback hide();
+    private property <bool> ready: Logic.entry-ready(root.kind, root.text);
+    function type(key: string) { root.text = Logic.entry-key(root.kind, root.decimal, root.negative, root.text, key); }
+
+    height: 262px;
+    TouchArea { }
+
+    HorizontalLayout {
+        alignment: center;
+        padding: 8px;
+        VerticalLayout {
+            width: min(440px, root.width - 16px);
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 6px;
+                for key in ["7", "8", "9"]: KeyCap { label: key; tapped => { root.type(key); } }
+                KeyCap { strong: true; repeats: true; has-glyph: true; name: @tr("Effacer"); glyph: LucideIcons.delete(); tapped => { root.type("back"); } }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                for key in ["4", "5", "6"]: KeyCap { label: key; tapped => { root.type(key); } }
+                KeyCap {
+                    strong: true;
+                    label: root.kind == FieldKind.time ? ":" : "−";
+                    name: root.kind == FieldKind.time ? @tr("Deux-points") : @tr("Signe moins");
+                    disabled: root.kind == FieldKind.number && !root.negative;
+                    tapped => { root.type(root.kind == FieldKind.time ? ":" : "-"); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                for key in ["1", "2", "3"]: KeyCap { label: key; tapped => { root.type(key); } }
+                KeyCap {
+                    strong: true;
+                    visible: root.kind == FieldKind.number;
+                    label: Logic.entry-shown(FieldKind.number, ".");
+                    name: @tr("Virgule");
+                    disabled: !root.decimal;
+                    tapped => { root.type("."); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                KeyCap { strong: true; has-glyph: true; name: @tr("Fermer sans changer"); glyph: LucideIcons.keyboard-off(); tapped => { root.hide(); } }
+                KeyCap { label: "0"; tapped => { root.type("0"); } }
+                // Deux touches de large, avec l'espace entre elles.
+                KeyCap { size: 2.06; main: true; has-glyph: true; name: @tr("Valider"); glyph: LucideIcons.check(); disabled: !root.ready; tapped => { root.accept(); } }
             }
         }
     }

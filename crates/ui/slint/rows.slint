@@ -236,6 +236,9 @@ component FormLine inherits VerticalLayout {
                 eager: false;
                 name: root.item.label;
                 secret: root.kind == FormKind.secret;
+                kind: root.item.entry;
+                decimal: root.item.decimal;
+                negative: root.item.negative;
                 placeholder: root.item.placeholder;
                 text: root.item.value;
                 // Au clavier de l'écran, le texte n'arrive qu'à la validation.

@@ -59,8 +59,18 @@ export struct MenuGroup { id: string, title: string, glyph: IconGlyph, pages: [M
 // Ce qu'une ligne décrite par le programme permet de faire.
 export enum FormKind { text, secret, choice, toggle, value, state, open, button, progress, note, code, picture }
 export enum FormTone { neutral, good, warning, danger }
+// Ce qu'un champ attend : le clavier de l'écran s'y adapte.
+export enum FieldKind { text, address, number, time, date }
+// Un jour du calendrier ; `date` est vide hors du mois.
+export struct Day { date: string, number: string, name: string, chosen: bool, today: bool }
+export struct Month { title: string, weekdays: [string], days: [Day] }
+
 export struct FormRow {
     kind: FormKind,
+    entry: FieldKind,
+    // Un nombre peut avoir une virgule, ou un signe.
+    decimal: bool,
+    negative: bool,
     label: string,
     hint: string,
     // Texte saisi, valeur montrée, état, ou nom du bouton.
@@ -622,6 +632,14 @@ export global Logic {
     // Accueil, réseau et horloge.
     // Adresse que donnerait ce nom ; puis le garde.
     pure callback host-of(name: string) -> string;
+    // Saisie d'un nombre, d'une heure ou d'une date : voir `app/src/entry.rs`.
+    pure callback entry-shown(kind: FieldKind, text: string) -> string;
+    pure callback entry-ready(kind: FieldKind, text: string) -> bool;
+    pure callback entry-key(kind: FieldKind, decimal: bool, negative: bool, text: string, key: string) -> string;
+    // Mois à `shift` mois de celui de `date`, ou d'aujourd'hui si elle est vide.
+    pure callback month(date: string, shift: int) -> Month;
+    // Jour à `days` jours d'aujourd'hui.
+    pure callback day-from-today(days: int) -> string;
     callback name-device(name: string);
     callback prepare-address();
     callback finish-welcome();

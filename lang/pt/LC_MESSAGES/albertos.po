@@ -4190,6 +4190,9 @@ msgstr[1] "{when} · {n} pedidos"
 msgid "{why}\nIl servira seulement vers : {hosts}. {source} ne verra pas le mot de passe."
 msgstr "{why}\nServirá só para: {hosts}. {source} não verá a senha."
 
+msgid "« {text} » ne convient pas à ce champ"
+msgstr "“{text}” não serve para este campo"
+
 msgid "« {title} » s'ouvre, depuis {source}."
 msgstr "“{title}” está abrindo, de {source}."
 

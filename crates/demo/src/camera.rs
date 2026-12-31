@@ -69,6 +69,7 @@ impl<'a> Camera<'a> {
             .map_err(|error| anyhow::anyhow!("{error}"))?;
         let ui = MainWindow::new()?;
         albertos_ui::connect(&ui);
+        albertos::entry::connect(&ui);
         let time = Rc::clone(&clock);
         let view = Rc::new(RefCell::new(View::with_clock(&ui, move || time.get())));
         let mut camera = Self {

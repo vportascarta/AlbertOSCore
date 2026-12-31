@@ -1,0 +1,96 @@
+import { ButtonIntent, ControlSize, ControlWidth, KitButton, KitIconButton, KitThemeContext } from "@kit";
+import { LucideIcons } from "@kit-icons/all.slint";
+import { Look } from "look.slint";
+import { Day, FieldKind, Logic, Month } from "state.slint";
+
+component DayCell inherits Rectangle {
+    in property <Day> day;
+    callback chosen();
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    min-width: 0px;
+    height: 40px;
+    border-radius: 10px;
+    border-width: root.day.today && !root.day.chosen ? 1px : 0px;
+    border-color: KitThemeContext.current.accent;
+    background: root.day.chosen ? KitThemeContext.current.accent : touch.pressed ? KitThemeContext.current.pressed : transparent;
+    // Hors du mois, la place reste vide.
+    visible: root.day.date != "";
+    accessible-role: button;
+    accessible-label: root.day.name;
+    accessible-checkable: true;
+    accessible-checked: root.day.chosen;
+    accessible-action-default => { root.chosen(); }
+    Text {
+        text: root.day.number;
+        color: root.day.chosen ? KitThemeContext.current.on-accent : KitThemeContext.current.text-primary;
+        font-size: 17px;
+        font-weight: root.day.today || root.day.chosen ? 600 : 400;
+    }
+    touch := TouchArea { clicked => { root.chosen(); } }
+}
+
+// Choix d'un jour au toucher.
+export component Calendar inherits VerticalLayout {
+    in property <string> name;
+    in-out property <string> date;
+    callback accept();
+    callback hide();
+    private property <int> shift;
+    private property <string> from;
+    private property <Month> month: Logic.month(root.from, root.shift);
+    init => { root.from = root.date; }
+    function pick(date: string) { root.date = date; root.from = date; root.shift = 0; }
+
+    padding: Look.margin;
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 20px;
+        VerticalLayout {
+            width: 220px;
+            alignment: start;
+            spacing: 8px;
+            Text { text: root.name; color: KitThemeContext.current.text-secondary; font-size: 14px; overflow: elide; }
+            Text {
+                text: root.date == "" ? @tr("Aucun jour choisi") : Logic.entry-shown(FieldKind.date, root.date);
+                color: KitThemeContext.current.text-primary;
+                font-size: 22px;
+                font-weight: 600;
+                wrap: word-wrap;
+                min-height: 60px;
+                accessible-role: text;
+                accessible-label: self.text;
+            }
+            KitButton { control-size: ControlSize.comfortable; control-width: ControlWidth.fill; intent: ButtonIntent.secondary; text: @tr("Aujourd’hui"); activated => { root.pick(Logic.day-from-today(0)); } }
+            KitButton { control-size: ControlSize.comfortable; control-width: ControlWidth.fill; intent: ButtonIntent.secondary; text: @tr("Demain"); activated => { root.pick(Logic.day-from-today(1)); } }
+            KitButton { control-size: ControlSize.comfortable; control-width: ControlWidth.fill; intent: ButtonIntent.secondary; text: @tr("Dans une semaine"); activated => { root.pick(Logic.day-from-today(7)); } }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            spacing: 2px;
+            HorizontalLayout {
+                KitIconButton { control-size: ControlSize.comfortable; intent: ButtonIntent.secondary; glyph: LucideIcons.chevron-left(); accessible-name: @tr("Mois précédent"); activated => { root.shift -= 1; } }
+                Text { text: root.month.title; color: KitThemeContext.current.text-primary; font-size: 19px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; horizontal-stretch: 1; }
+                KitIconButton { control-size: ControlSize.comfortable; intent: ButtonIntent.secondary; glyph: LucideIcons.chevron-right(); accessible-name: @tr("Mois suivant"); activated => { root.shift += 1; } }
+            }
+            HorizontalLayout {
+                for day in root.month.weekdays: Text { text: day; color: KitThemeContext.current.text-secondary; font-size: 14px; horizontal-alignment: center; horizontal-stretch: 1; preferred-width: 0px; min-width: 0px; }
+            }
+            // Toujours six semaines : les boutons ne bougent pas d'un mois à l'autre.
+            for week in 6: HorizontalLayout {
+                spacing: 2px;
+                for place in 7: DayCell {
+                    day: root.month.days[week * 7 + place];
+                    chosen => { root.pick(self.day.date); }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 12px;
+        KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.secondary; text: @tr("Annuler"); activated => { root.hide(); } }
+        KitButton { control-size: ControlSize.comfortable; intent: ButtonIntent.primary; text: @tr("Valider"); disabled: root.date == ""; activated => { root.accept(); } }
+    }
+}

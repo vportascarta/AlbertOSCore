@@ -257,6 +257,7 @@ fn connect(
     mut events: mpsc::UnboundedReceiver<Event>,
 ) -> anyhow::Result<Rc<RefCell<View>>> {
     albertos_ui::connect(window);
+    albertos::entry::connect(window);
     let view = Rc::new(RefCell::new(View::new(window)));
     let logic = window.global::<Logic>();
     let send = |command: Command| {

@@ -7,7 +7,7 @@ pub mod bench;
 pub mod bluetooth;
 pub mod control;
 pub mod dates;
-mod entry;
+pub mod entry;
 pub mod forms;
 pub mod hardware;
 pub mod helper;
