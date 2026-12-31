@@ -9,7 +9,7 @@ Ce plan ne contient que ce qui reste à faire et les décisions à respecter. Co
 | | Version | État |
 | --- | --- | --- |
 | Stable | 0.16.0 | Publiée le 28 décembre 2026. Sa bêta tournait sur le mini PC sans défaut majeur |
-| Bêta | 0.17.0-beta.2 | Publiée le 30 décembre 2026. Essayée dans QEMU, attaques comprises ; pas encore sur le mini PC. La bêta 1 y tournait sans défaut |
+| Bêta | 0.17.0-beta.2 | Publiée le 30 décembre 2026. Essayée dans QEMU, attaques comprises, puis sur le mini PC : tout fonctionne |
 | API des modules | v1.beta4 | Sept modules publiés : Météo, Home Assistant, Google Maps, Caméras, Radios, Balados, Agenda |
 
 La 0.17 apporte des réglages et un premier démarrage plus simples, les applications par personne, OpenRouter en un toucher, la voix prête dans les cinq langues, la position en quatre niveaux, la recherche par adresse IP et les corrections de l'analyse de sécurité.
@@ -29,7 +29,7 @@ La 0.17 apporte des réglages et un premier démarrage plus simples, les applica
 ## 1. Sortir la 0.17 stable
 
 - [x] La bêta 1 tourne sur le mini PC sans défaut majeur.
-- [ ] La bêta 2 sur le mini PC, avec [ce qui se vérifie seulement là](#demandes-de-la-bêta-2).
+- [x] La bêta 2 tourne sur le mini PC, avec le vrai moniteur. Les essais avec de vrais appareils et services, restés de la 0.15, de la 0.16 et de la 0.17, sont réussis aussi (confirmé le 31 décembre 2026, sans mesures notées).
 - [x] **Analyse de sécurité :** faite et corrigée. `securite/corrigees.md` dit ce que chaque version corrige.
 - [x] **Contrôles de sécurité :** le skill `controler-failles` avant chaque version, `scripts/essayer-attaques.py` sur une image d'essai, données et module hostiles dans les essais.
 - [ ] Vidéo et images refaites : ce que l'on voit a changé.
@@ -77,13 +77,6 @@ Une étiquette Git construit, signe et prépare une version. La CI doit réunir 
 
 En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ; le firmware ne compte pas les essais, d'où le besoin d'une surveillance au démarrage. À mesurer : le dessin de l'écran et du visage, et la voix.
 
-## Demandes de la bêta 2
-
-Décidé le 30 décembre 2026 : la 0.17.0-beta.2 les réunit, avec les points de sécurité qui restent. La stable vient après.
-
-- [ ] **Écran assombri, à vérifier sur le vrai moniteur :** la lueur qui reste la nuit, et s'il répond encore au toucher une fois le signal coupé.
-Un champ se remplit au clavier fait pour lui (`docs/core.md`) ; l'heure se tape sur le pavé de chiffres, elle ne se choisit pas dans une grille.
-
 ## Petits défauts
 
 - [ ] **Points des touches du clavier absents sur un petit écran** (800 × 480, 720p) : le rendu de Slint jette les traits de moins de 0,01 pixel. Rien de tel en 1080p.
@@ -92,35 +85,6 @@ Un champ se remplit au clavier fait pour lui (`docs/core.md`) ; l'heure se tape 
 - [ ] **À retirer quand Slint les publie :** les trois bibliothèques copiées dans `vendor/`.
 
 ## Essais qui restent
-
-**Pour la 0.16, sur le mini PC ou avec un vrai service.** Elle est sortie sans eux :
-
-- [ ] C100 ajoutée par son adresse complète.
-- [ ] Question sur l'image d'une caméra avec un vrai modèle local, délai noté ; PDF avec un modèle qui les lit.
-- [ ] Alerte de caméra analysée par le modèle, avec son image.
-- [ ] Cinquante faits en mémoire avec un petit modèle.
-- [ ] Dix minutes de calcul d'un module pendant une conversation et de la musique.
-- [ ] Deux personnes, chacune avec son agenda ; mémoire prise par un exemplaire de module par personne.
-- [ ] Code QR vers l'administration avec un vrai téléphone.
-- [ ] Compte Microsoft : inscrire une application, puis relier un vrai compte.
-
-**Pour la 0.17 :**
-
-- [ ] C100 trouvée en ne tapant que son adresse IP.
-- [ ] Vrai compte OpenRouter relié depuis un téléphone.
-- [ ] Reconnaissance d'un vrai morceau, automatique puis par la loupe ; adresse exacte cherchée depuis l'appareil.
-- [ ] Alias d'un vrai Home Assistant, et son adresse en `.local`.
-- [ ] Voix de chaque langue sur des nombres, des heures et des noms propres.
-
-**Restés de la 0.15 :**
-
-- [ ] Enceinte Bluetooth, et charge avec le Wi-Fi.
-- [ ] Boutons du micro de conférence EMEET M1A, surtout « décrocher ».
-- [ ] Vidéo en 1080p, avec la charge du processeur.
-- [ ] Entrée ligne, avec un vrai appareil branché, et musique sur une autre sortie.
-- [ ] Dossier partagé depuis Windows et macOS.
-- [ ] Une heure de radio sans coupure, puis reprise après une panne du réseau.
-- [ ] Délais de la voix dans l'appareil ; charge avec deux, puis quatre cœurs.
 
 **Essais automatiques qui ne passent pas ici,** faute du nécessaire : trois sur la voix (moteurs et modèles), un sur la reconnaissance d'un morceau (extrait à fournir), un sur les pochettes (service en ligne indisponible ce jour-là).
 
@@ -161,6 +125,7 @@ Prises en route, avec leur raison. Ne reviens pas dessus sans en parler.
 - **Premier démarrage à l'écran, avec les pages mêmes des réglages.** Rien n'est obligatoire. L'adresse de l'administration ne se montre qu'une fois le mot de passe choisi.
 - **Des mots de tous les jours ;** ce qui est technique va sous « Avancé », au bas de chaque page.
 - **À partir de 800 × 480 ;** pas de disposition en portrait.
+- **Un champ se remplit au clavier fait pour lui.** L'heure se tape sur le pavé de chiffres, elle ne se choisit pas dans une grille.
 - **Aperçu avant de coder une page,** en 800 × 480 et en 1080p.
 - **Le français est la source des textes ;** cinq langues dans la même version.
 
