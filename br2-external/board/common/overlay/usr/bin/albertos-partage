@@ -5,6 +5,9 @@ set -u
 annonce=/run/systemd/dnssd/albertos-media.dnssd
 case ${1:-} in
     ouvrir)
+        # Une image dont les comptes ont changé de numéro laisserait des dossiers que le partage
+        # ne peut plus modifier : la 0.17.0-beta.1 l'a fait.
+        find /data/media -xdev ! -user media -exec chown -h media:albertos {} +
         nft add element inet albertos ouverts '{ 445 }' || exit 1
         mkdir -p "${annonce%/*}"
         chmod 755 "${annonce%/*}"

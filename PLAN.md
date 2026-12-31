@@ -93,6 +93,7 @@ Décidé le 30 décembre 2026 : la 0.17.0-beta.2 les réunit, avec les points de
 
 ## Petits défauts
 
+- [ ] **Dossier partagé après la 0.17.0-beta.1** : sur un appareil venu de la 0.16, les sous-dossiers déjà là ne se modifient plus. Corrigé dans la bêta 2, à prouver par une mise à jour dans QEMU.
 - [ ] **Points des touches du clavier absents sur un petit écran** (800 × 480, 720p) : le rendu de Slint jette les traits de moins de 0,01 pixel. Rien de tel en 1080p.
 - [ ] **Aucun avertissement si la machine est trop faible** pour la voix dans l'appareil.
 - [ ] **L'adresse iCal d'un agenda** est dans la base privée de la personne, et non parmi les identifiants. Dépend de l'[étape 2](#2-api-v1).

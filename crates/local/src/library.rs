@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::fs::Permissions;
 use std::io::Read;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
@@ -239,6 +241,7 @@ impl Library {
     /// Ce que les moteurs doivent charger pour ces réglages ; un modèle absent est ignoré.
     #[must_use]
     pub fn models(&self, chosen: &Local) -> Models {
+        lend(&self.inner.folder);
         let ready = |id: &str, kind| {
             let model = catalogue::find(id).filter(|model| model.kind == kind);
             model.filter(|model| self.is_here(model))
@@ -401,6 +404,27 @@ impl Library {
             before += file.size;
         }
         Ok(())
+    }
+}
+
+/// Laisse le groupe lire les modèles : les moteurs ont leur propre compte, qui en fait partie.
+/// Ce qui ne peut pas l'être se verra au chargement du modèle.
+fn lend(path: &Path) {
+    let Ok(about) = std::fs::symlink_metadata(path) else {
+        return;
+    };
+    let wanted = match about.file_type() {
+        kind if kind.is_dir() => 0o750,
+        kind if kind.is_file() => 0o640,
+        _ => return,
+    };
+    if about.permissions().mode() & 0o777 != wanted {
+        let _ = std::fs::set_permissions(path, Permissions::from_mode(wanted));
+    }
+    if about.is_dir() {
+        for entry in std::fs::read_dir(path).into_iter().flatten().flatten() {
+            lend(&entry.path());
+        }
     }
 }
 
@@ -698,6 +722,10 @@ mod tests {
         };
         let models = library.models(&chosen);
         assert_eq!(models.words.len(), 1);
+        // Le groupe des moteurs les lit, et personne d'autre.
+        let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&common), 0o750);
+        assert_eq!(mode(models.words.values().next().unwrap()), 0o640);
         assert!(models.voices.is_empty(), "la voix n'est pas téléchargée");
         for wrong in ["../config", "", "inconnu/x"] {
             assert!(!library.has(wrong));

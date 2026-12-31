@@ -43,10 +43,12 @@ define ALBERTOS_INSTALL_INIT_SYSTEMD
 		$(TARGET_DIR)/usr/lib/systemd/system/albertos-decoder@.service
 endef
 
+# Un compte de plus va à la fin : leurs numéros suivent cet ordre, et /data les garde.
 define ALBERTOS_USERS
 	albertos -1 albertos -1 * /data/albertos - audio,input,video AlbertOS
-	decodeur -1 albertos -1 * - - - Lecture des médias
 	media -1 albertos -1 * - - - Dossier partagé
+	decodeur -1 albertos -1 * - - - Lecture des médias
+	moteurs -1 albertos -1 * - - - Voix dans l'appareil
 endef
 
 $(eval $(generic-package))
