@@ -12,6 +12,7 @@ use albertos::local;
 use albertos::past;
 use albertos::view::View;
 use albertos_admin::Backend;
+use albertos_core::config::RestMode;
 use albertos_core::{Event, Phase, widget};
 use albertos_ui::{Grip, Logic, MainWindow, Page, Section, State};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
@@ -416,6 +417,25 @@ fn voix(bench: &Bench) {
     bench.draw("mot-coupe");
     bench.drag((240.0, 260.0), (240.0, 260.0), 16, 0);
     assert!(!bench.control.config().wake.paused);
+    // « Ne pas déranger » la coupe aussi, sans changer ce réglage ; la toucher la rend jusqu'à
+    // la fin de la période.
+    let rest = |mode| {
+        let set = bench.control.change(|config| {
+            config.notify.rest.mode = mode;
+            config.notify.rest.deaf = true;
+        });
+        set.unwrap();
+        bench.control.follow_rest()
+    };
+    assert!(rest(RestMode::Always) && bench.control.is_resting_deaf());
+    assert!(!bench.control.follow_rest());
+    albertos::local::show(&bench.ui, &bench.control);
+    assert!(state.get_wake_paused() && !bench.control.config().wake.paused);
+    bench.control.pause_wake(false).unwrap();
+    assert!(!bench.control.is_resting_deaf());
+    assert!(rest(RestMode::Off) && !bench.control.is_resting_deaf());
+    assert!(rest(RestMode::Always) && bench.control.is_resting_deaf());
+    assert!(rest(RestMode::Off));
 }
 
 /// Le même doigt défile, règle un curseur ou change de page.

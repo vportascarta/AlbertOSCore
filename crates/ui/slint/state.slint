@@ -93,6 +93,8 @@ export struct FormGroup { title: string, about: string, advanced: bool, rows: [F
 export struct ModulePick { id: string, name: string, about: string, status: string, tone: FormTone, glyph: IconGlyph }
 export enum WelcomeStep { language, network, person, home, model, voice, apps, finish }
 export enum RestMode { off, schedule, always }
+// L'écran pendant ce temps.
+export enum RestLight { on, dim, off }
 
 // Modèle de la voix dans l'appareil.
 export struct LocalModel {
@@ -355,10 +357,13 @@ export global State {
     in property <int> rest-start;
     in property <int> rest-end;
     in property <bool> rest-alarms;
-    in property <bool> rest-screen;
+    in property <RestLight> rest-light;
+    in property <bool> rest-deaf;
     in property <bool> resting;
     // Écran éteint ; le premier geste ne fait que le réveiller.
     in property <bool> asleep;
+    // Assombri plutôt qu'éteint : l'image et le signal restent.
+    in property <bool> dimmed;
     // Écran qui se rallume : les gestes restent ignorés, le temps que l'image revienne.
     in property <bool> waking;
     // Vrai tant qu'un doigt ou un bouton est tenu sur l'écran qui se réveille.
@@ -523,7 +528,9 @@ export global Logic {
     callback notice-button(id: string, index: int);
     callback clear-notices();
     callback notify(sound: bool, speak: bool);
-    callback rest(mode: RestMode, start: int, end: int, alarms: bool, screen: bool);
+    callback rest(mode: RestMode, start: int, end: int, alarms: bool);
+    callback rest-light(light: RestLight);
+    callback rest-deaf(deaf: bool);
     callback wake();
     // Le pointeur a bougé sur l'écran éteint.
     callback stir(x: length, y: length);

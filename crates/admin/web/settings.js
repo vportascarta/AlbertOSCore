@@ -1337,7 +1337,10 @@ export function notices(root) {
         choice(t("Quand"), rest.mode, [["off", t("Jamais")], ["schedule", t("Chaque jour, entre deux heures")], ["always", t("Maintenant, jusqu’à ce que je l’arrête")]], (mode) => { set(["notify", "rest", "mode"], mode); draw(); }),
         rest.mode === "schedule" && [hour(t("De"), "start"), hour(t("À"), "end")],
         rest.mode !== "off" && toggle(["notify", "rest", "alarms"], t("Laisser sonner minuteurs et rappels"), t("Tu en as choisi l’heure toi-même.")),
-        rest.mode !== "off" && toggle(["notify", "rest", "screen"], t("Éteindre l’écran"), t("Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."))),
+        rest.mode !== "off" && toggle(["notify", "rest", "deaf"], t("Couper l’écoute"), t("Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."))),
+      rest.mode !== "off" && group(t("Écran pendant « Ne pas déranger »"), t("Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille."),
+        choice(t("Écran"), !rest.screen ? "on" : rest.dim ? "dim" : "off", [["on", t("Le laisser allumé")], ["dim", t("L’assombrir")], ["off", t("L’éteindre")]], (light) => { set(["notify", "rest", "screen"], light !== "on"); set(["notify", "rest", "dim"], light === "dim"); }),
+        h("p", { class: "line about" }, t("Assombri, il reste presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."))),
       ...talking.map(told),
     ];
   });

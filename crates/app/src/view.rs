@@ -41,6 +41,8 @@ const MAX_IMAGE_SIDE: u32 = 4_096;
 const WATCH: Duration = Duration::from_mins(5);
 /// Calme après lequel la conversation laisse place à la page de repos.
 const LEAVE_AFTER: Duration = Duration::from_mins(1);
+/// Temps à ignorer les gestes quand un écran assombri revient.
+const DIMMED: Duration = Duration::from_millis(500);
 /// Calme avant d'éteindre l'écran, pendant « ne pas déranger ».
 const SLEEP_AFTER: Duration = Duration::from_mins(5);
 /// Temps sans effet après le réveil de l'écran, à moins d'en choisir un autre.
@@ -703,6 +705,7 @@ impl View {
             self.active = (self.clock)();
         }
         let calm = (self.clock)().saturating_sub(self.active);
+        state.set_dimmed(rest.dim);
         self.sleep(window, resting && rest.screen && calm > SLEEP_AFTER);
     }
 
@@ -716,7 +719,13 @@ impl View {
         if asleep && state.get_page() == Page::Media {
             window.global::<Logic>().invoke_leave_media();
         }
-        self.waking = (!asleep).then(|| (self.clock)() + self.guard);
+        // Assombri, l'écran montre aussitôt son image ; reste à avaler un double toucher.
+        let guard = if state.get_dimmed() {
+            self.guard.min(DIMMED)
+        } else {
+            self.guard
+        };
+        self.waking = (!asleep).then(|| (self.clock)() + guard);
         self.stirred = None;
         state.set_waking(!asleep);
         state.set_asleep(asleep);

@@ -95,6 +95,8 @@ struct Inner {
     /// Modèles de la voix dans l'appareil, et le programme qui les fait tourner.
     library: Library,
     engines: Engines,
+    /// Oreille pendant « Ne pas déranger ».
+    rest_ears: Mutex<RestEars>,
     /// Applications signalées comme malveillantes.
     reported: Reported,
     /// Décodeur et lecteur des médias.
@@ -121,6 +123,15 @@ struct Inner {
     /// Widgets proposés par chaque module, pour choisir ceux de la page de repos.
     widgets: Mutex<BTreeMap<String, Offer>>,
     events: mpsc::UnboundedSender<Event>,
+}
+
+/// Ce que « Ne pas déranger » fait de l'écoute.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct RestEars {
+    /// La période en cours coupe l'écoute.
+    cut: bool,
+    /// Quelqu'un l'a rétablie jusqu'à la fin de cette période.
+    lifted: bool,
 }
 
 /// Services de l'appareil, réglés par une même configuration.
@@ -275,6 +286,7 @@ impl Control {
                 audio,
                 library: Library::new(folder.join("voice")),
                 engines: Engines::new(),
+                rest_ears: Mutex::default(),
                 reported: Reported::new(folder),
                 bluetooth: start_bluetooth(&studio.catalog),
                 studio,
@@ -809,8 +821,9 @@ impl Control {
         let mut voice = albertos_llm::voice(config)?;
         local::complete(&mut voice, config, &self.inner.library, &self.inner.engines);
         // Oreille coupée, le micro ne s'ouvre jamais de lui-même.
-        voice.ring = !config.wake.paused;
-        if config.wake.paused {
+        let open = !config.wake.paused && !self.is_resting_deaf();
+        voice.ring = open;
+        if !open {
             voice.wake = None;
         }
         Ok(voice)
@@ -822,8 +835,39 @@ impl Control {
     ///
     /// Échoue si l'écriture échoue.
     pub fn pause_wake(&self, paused: bool) -> Result<(), Error> {
+        self.rest_ears().lifted = !paused;
         self.change(|config| config.wake.paused = paused)?;
         self.refresh_voice()
+    }
+
+    fn rest_ears(&self) -> MutexGuard<'_, RestEars> {
+        let ears = self.inner.rest_ears.lock();
+        ears.unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Vrai si « Ne pas déranger » coupe l'écoute en ce moment.
+    #[must_use]
+    pub fn is_resting_deaf(&self) -> bool {
+        let ears = *self.rest_ears();
+        ears.cut && !ears.lifted
+    }
+
+    /// Coupe ou rend l'écoute quand la période « Ne pas déranger » commence ou finit ; à appeler
+    /// chaque seconde. Vrai si quelque chose a changé.
+    #[must_use = "l’oreille montrée à l’écran a changé"]
+    pub fn follow_rest(&self) -> bool {
+        let rest = self.config().notify.rest;
+        let cut = rest.deaf && rest.is_active();
+        let was = std::mem::replace(&mut self.rest_ears().cut, cut);
+        if was == cut {
+            return false;
+        }
+        // Chaque période repart de son réglage.
+        self.rest_ears().lifted = false;
+        if let Err(error) = self.refresh_voice() {
+            self.report(&error);
+        }
+        true
     }
 
     /// Reprend les services vocaux : un modèle vient d'arriver, de partir ou d'être choisi.

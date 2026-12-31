@@ -106,6 +106,9 @@ msgstr "Añadir un archivo .onnx"
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Se añaden a las de AlbertOS en cada petición."
 
+msgid "Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."
+msgstr "Albert ya no espera la palabra de activación. «Hablar» sigue funcionando al tocarlo."
+
 msgid "Albert s’en sert dès maintenant."
 msgstr "Albert ya la usa."
 
@@ -176,6 +179,9 @@ msgstr "Detenida"
 
 msgid "Associer un appareil"
 msgstr "Vincular un dispositivo"
+
+msgid "Assombri, il reste presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."
+msgstr "Atenuada, queda casi negra. Para un monitor táctil que deja de responder una vez apagado."
 
 msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 msgstr "Al menos 6 letras o cifras, sin acentos. Las mayúsculas no cuentan."
@@ -539,6 +545,9 @@ msgstr "Color"
 
 msgid "Couleurs"
 msgstr "Colores"
+
+msgid "Couper l’écoute"
+msgstr "Desactivar la escucha"
 
 msgid "Créer le profil"
 msgstr "Crear el perfil"
@@ -1023,6 +1032,9 @@ msgstr "El repositorio en GitHub"
 msgid "Le détail est dans Conversations."
 msgstr "Los detalles están en Conversaciones."
 
+msgid "Le laisser allumé"
+msgstr "Dejarla encendida"
+
 msgid "Le magasin est vide."
 msgstr "La tienda está vacía."
 
@@ -1142,6 +1154,12 @@ msgstr "Se ha pedido que se detenga."
 
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "El asistente las hace solo, en silencio, y solo avisa si hay algo que señalar."
+
+msgid "L’assombrir"
+msgstr "Atenuarla"
+
+msgid "L’éteindre"
+msgstr "Apagarla"
 
 msgid "Magasin"
 msgstr "Tienda"
@@ -2416,6 +2434,9 @@ msgstr "Escuchar la palabra de activación"
 msgid "Écran"
 msgstr "Pantalla"
 
+msgid "Écran pendant « Ne pas déranger »"
+msgstr "Pantalla durante «No molestar»"
+
 msgid "Écrire une application"
 msgstr "Escribir una aplicación"
 
@@ -2433,9 +2454,6 @@ msgstr "Apagar"
 
 msgid "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
 msgstr "¿Apagar el dispositivo? Para volver a encenderlo, pulsa su botón. Hasta entonces, los temporizadores y recordatorios no sonarán."
-
-msgid "Éteindre l’écran"
-msgstr "Apagar la pantalla"
 
 msgid "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais corriger ni effacer."
 msgstr "Desactivado, Albert propone abrir un perfil. Un invitado nunca puede corregir ni borrar."

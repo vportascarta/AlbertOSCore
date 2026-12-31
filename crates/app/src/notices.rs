@@ -13,10 +13,10 @@ use albertos_core::work::Work;
 use albertos_host::{Consents, Modules, State as Running, Topic};
 use albertos_i18n::tr;
 use albertos_ui::{
-    Channel as ChannelRow, Logic, MainWindow, Notice, NoticeAction, NoticeKind, Page,
+    Channel as ChannelRow, Logic, MainWindow, Notice, NoticeAction, NoticeKind, Page, RestLight,
     RestMode as Mode, Section, State,
 };
-use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel, Weak};
 use tokio::sync::mpsc;
 
 use crate::control::Control;
@@ -525,7 +525,7 @@ fn connect_settings(window: &MainWindow, control: &Control) {
     });
     logic.on_rest({
         let (window, control) = (window.as_weak(), control.clone());
-        move |mode, start, end, alarms, screen| {
+        move |mode, start, end, alarms| {
             let minute = |value: i32| u16::try_from(value).unwrap_or(0);
             let rest = Rest {
                 mode: match mode {
@@ -536,16 +536,33 @@ fn connect_settings(window: &MainWindow, control: &Control) {
                 start: minute(start),
                 end: minute(end),
                 alarms,
-                screen,
+                ..control.config().notify.rest
             };
-            if let Err(error) = control.change(|config| config.notify.rest = rest) {
-                control.report(&error);
-            }
-            if let Some(window) = window.upgrade() {
-                show(&window, &control);
-            }
+            change_rest(&window, &control, |old| *old = rest);
         }
     });
+    logic.on_rest_light({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |light| {
+            change_rest(&window, &control, |rest| {
+                rest.screen = light != RestLight::On;
+                rest.dim = light == RestLight::Dim;
+            });
+        }
+    });
+    logic.on_rest_deaf({
+        let (window, control) = (window.as_weak(), control.clone());
+        move |deaf| change_rest(&window, &control, |rest| rest.deaf = deaf)
+    });
+}
+
+fn change_rest(window: &Weak<MainWindow>, control: &Control, change: impl FnOnce(&mut Rest)) {
+    if let Err(error) = control.change(|config| change(&mut config.notify.rest)) {
+        control.report(&error);
+    }
+    if let Some(window) = window.upgrade() {
+        show(&window, control);
+    }
 }
 
 /// Montre les réglages des notifications.
@@ -562,7 +579,12 @@ pub fn show(window: &MainWindow, control: &Control) {
     state.set_rest_start(rest.start.into());
     state.set_rest_end(rest.end.into());
     state.set_rest_alarms(rest.alarms);
-    state.set_rest_screen(rest.screen);
+    state.set_rest_light(match (rest.screen, rest.dim) {
+        (false, _) => RestLight::On,
+        (true, true) => RestLight::Dim,
+        (true, false) => RestLight::Off,
+    });
+    state.set_rest_deaf(rest.deaf);
     let names: BTreeMap<String, String> = control
         .installed()
         .into_iter()

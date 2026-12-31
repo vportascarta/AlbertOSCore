@@ -122,16 +122,16 @@ export component MainWindow inherits Window {
             Banner { width: min(600px, root.width - 2 * Look.margin); }
         }
     }
-    // Noir complet, au-dessus de tout, puis transparent le temps que l'écran se rallume.
+    // Noir complet, ou presque, au-dessus de tout, puis transparent le temps que l'écran se rallume.
     // Les gestes s'arrêtent ici : on ne veut pas allumer une lampe en réveillant l'écran.
     if State.asleep || State.waking: FocusScope {
         init => { State.held = false; self.focus(); }
         key-pressed => { Logic.wake(); accept }
         key-released => { accept }
         Rectangle {
-            background: State.asleep ? #000000 : transparent;
+            background: !State.asleep ? transparent : State.dimmed ? #000000f0 : #000000;
             accessible-role: button;
-            accessible-label: @tr("Écran éteint. Touche pour le réveiller");
+            accessible-label: State.dimmed ? @tr("Écran assombri. Touche pour le réveiller") : @tr("Écran éteint. Touche pour le réveiller");
             accessible-action-default => { Logic.wake(); }
         }
         touch := TouchArea {

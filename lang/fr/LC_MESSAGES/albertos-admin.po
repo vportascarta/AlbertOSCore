@@ -106,6 +106,9 @@ msgstr "Ajouter un fichier .onnx"
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Ajoutées à celles d’AlbertOS à chaque demande."
 
+msgid "Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."
+msgstr "Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."
+
 msgid "Albert s’en sert dès maintenant."
 msgstr "Albert s’en sert dès maintenant."
 
@@ -176,6 +179,9 @@ msgstr "Arrêtée"
 
 msgid "Associer un appareil"
 msgstr "Associer un appareil"
+
+msgid "Assombri, il reste presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."
+msgstr "Assombri, il reste presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."
 
 msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 msgstr "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
@@ -539,6 +545,9 @@ msgstr "Couleur"
 
 msgid "Couleurs"
 msgstr "Couleurs"
+
+msgid "Couper l’écoute"
+msgstr "Couper l’écoute"
 
 msgid "Créer le profil"
 msgstr "Créer le profil"
@@ -1023,6 +1032,9 @@ msgstr "Le dépôt sur GitHub"
 msgid "Le détail est dans Conversations."
 msgstr "Le détail est dans Conversations."
 
+msgid "Le laisser allumé"
+msgstr "Le laisser allumé"
+
 msgid "Le magasin est vide."
 msgstr "Le magasin est vide."
 
@@ -1142,6 +1154,12 @@ msgstr "L’arrêt est demandé."
 
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
+
+msgid "L’assombrir"
+msgstr "L’assombrir"
+
+msgid "L’éteindre"
+msgstr "L’éteindre"
 
 msgid "Magasin"
 msgstr "Magasin"
@@ -2416,6 +2434,9 @@ msgstr "Écouter le mot de réveil"
 msgid "Écran"
 msgstr "Écran"
 
+msgid "Écran pendant « Ne pas déranger »"
+msgstr "Écran pendant « Ne pas déranger »"
+
 msgid "Écrire une application"
 msgstr "Écrire une application"
 
@@ -2433,9 +2454,6 @@ msgstr "Éteindre"
 
 msgid "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
 msgstr "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
-
-msgid "Éteindre l’écran"
-msgstr "Éteindre l’écran"
 
 msgid "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais corriger ni effacer."
 msgstr "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais corriger ni effacer."

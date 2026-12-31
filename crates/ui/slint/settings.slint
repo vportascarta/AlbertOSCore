@@ -12,7 +12,7 @@ import { Reach } from "reach.slint";
 import { Advanced, FormPage, Full, Group, Line, Note, Pick, SettingSwitch } from "rows.slint";
 import { SoundStatus, SpeakerTest, VolumeSlider } from "sound.slint";
 import { WifiPicker } from "wifi.slint";
-import { Board, Channel, FactGroup, FollowUp, LocalModel, Logic, MenuPage, Page, RestMode, Section, SoundLevel, SoundPort, State, ThemeChoice, UpdateStep, WidgetChoice } from "state.slint";
+import { Board, Channel, FactGroup, FollowUp, LocalModel, Logic, MenuPage, Page, RestMode, RestLight, Section, SoundLevel, SoundPort, State, ThemeChoice, UpdateStep, WidgetChoice } from "state.slint";
 
 component Facts inherits VerticalLayout {
     in property <[FactGroup]> groups;
@@ -654,7 +654,7 @@ component HourRow inherits Line {
 
 component NoticesPage inherits VerticalLayout {
     function rest(mode: RestMode, start: int, end: int) {
-        Logic.rest(mode, start, end, State.rest-alarms, State.rest-screen);
+        Logic.rest(mode, start, end, State.rest-alarms);
     }
     spacing: 28px;
     Group {
@@ -697,14 +697,21 @@ component NoticesPage inherits VerticalLayout {
             checked: State.rest-alarms;
             label: @tr("Laisser sonner minuteurs et rappels");
             description: @tr("Tu en as choisi l’heure toi-même.");
-            activated => { Logic.rest(State.rest-mode, State.rest-start, State.rest-end, !State.rest-alarms, State.rest-screen); }
+            activated => { Logic.rest(State.rest-mode, State.rest-start, State.rest-end, !State.rest-alarms); }
         }
         if State.rest-mode != RestMode.off: SettingSwitch {
-            checked: State.rest-screen;
-            label: @tr("Éteindre l’écran");
-            description: @tr("Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille.");
-            activated => { Logic.rest(State.rest-mode, State.rest-start, State.rest-end, State.rest-alarms, !State.rest-screen); }
+            checked: State.rest-deaf;
+            label: @tr("Couper l’écoute");
+            description: @tr("Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher.");
+            activated => { Logic.rest-deaf(!State.rest-deaf); }
         }
+    }
+    if State.rest-mode != RestMode.off: Group {
+        title: @tr("Écran pendant « Ne pas déranger »");
+        about: @tr("Après 5 minutes sans toucher. Un toucher, ta voix ou un minuteur le réveille.");
+        Pick { label: @tr("Le laisser allumé"); current: State.rest-light == RestLight.on; chosen => { Logic.rest-light(RestLight.on); } }
+        Pick { label: @tr("L’assombrir"); hint: @tr("Presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."); current: State.rest-light == RestLight.dim; chosen => { Logic.rest-light(RestLight.dim); } }
+        Pick { label: @tr("L’éteindre"); hint: @tr("Aucune lueur."); current: State.rest-light == RestLight.off; chosen => { Logic.rest-light(RestLight.off); } }
     }
     if State.channels.length > 0: Group {
         title: @tr("Par application");

@@ -28,6 +28,9 @@ msgstr "Aggiungi ai preferiti"
 msgid "Ajouter une page"
 msgstr "Aggiungi una pagina"
 
+msgid "Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."
+msgstr "Albert non attende più la parola di attivazione. «Parla» funziona sempre al tocco."
+
 msgid "Albert t’attend sur la page de repos."
 msgstr "Albert ti aspetta nella pagina di riposo."
 
@@ -120,6 +123,9 @@ msgstr "Nessuna conversazione contiene «{}»"
 
 msgid "Aucune conversation pour l’instant"
 msgstr "Ancora nessuna conversazione"
+
+msgid "Aucune lueur."
+msgstr "Nessun bagliore."
 
 msgid "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
 msgstr "Nessuna notifica. Chiedi ad Albert un timer, un promemoria o un controllo regolare."
@@ -279,6 +285,9 @@ msgstr "Scollega"
 
 msgid "Couper le son"
 msgstr "Disattiva l'audio"
+
+msgid "Couper l’écoute"
+msgstr "Disattiva l’ascolto"
 
 msgid "Crée ton profil"
 msgstr "Crea il tuo profilo"
@@ -550,6 +559,9 @@ msgstr "Lascia suonare timer e promemoria"
 msgid "Langue"
 msgstr "Lingua"
 
+msgid "Le laisser allumé"
+msgstr "Lascialo acceso"
+
 msgid "Le même code doit s’afficher sur l’autre appareil."
 msgstr "Lo stesso codice deve apparire sull'altro dispositivo."
 
@@ -595,8 +607,14 @@ msgstr "Il dispositivo è collegato via cavo."
 msgid "L’appareil revient en moins d’une minute."
 msgstr "Il dispositivo torna in meno di un minuto."
 
+msgid "L’assombrir"
+msgstr "Oscuralo"
+
 msgid "L’historique est désactivé dans les réglages"
 msgstr "La cronologia è disattivata nelle impostazioni"
+
+msgid "L’éteindre"
+msgstr "Spegnilo"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Adesso, finché non lo disattivo"
@@ -707,7 +725,7 @@ msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis 
 msgstr "Apre il microfono senza toccare lo schermo. La tua parola si aggiunge dall’amministrazione."
 
 msgid "Ouvre ton profil pour voir tes conversations."
-msgstr ""
+msgstr "Apri il tuo profilo per vedere le tue conversazioni."
 
 msgid "Ouvrir"
 msgstr "Apri"
@@ -789,6 +807,9 @@ msgstr "Per il meteo e i tragitti. L’indirizzo resta nel dispositivo."
 
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "Per riaccenderlo, premi il suo pulsante."
+
+msgid "Presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."
+msgstr "Quasi nero. Per un monitor touch che non risponde più una volta spento."
 
 msgid "Problème"
 msgstr "Problema"
@@ -1185,6 +1206,12 @@ msgstr "Ascolta la parola di attivazione"
 msgid "Écouté"
 msgstr "Ascoltato"
 
+msgid "Écran assombri. Touche pour le réveiller"
+msgstr "Schermo oscurato. Tocca per risvegliarlo"
+
+msgid "Écran pendant « Ne pas déranger »"
+msgstr "Schermo durante «Non disturbare»"
+
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Schermo spento. Tocca per risvegliarlo"
 
@@ -1208,9 +1235,6 @@ msgstr "Spegni"
 
 msgid "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
 msgstr "Spegnere il dispositivo? Per riaccenderlo, premi il suo pulsante. Fino ad allora, timer e promemoria non suoneranno."
-
-msgid "Éteindre l’écran"
-msgstr "Spegni lo schermo"
 
 msgid "Éteindre {}"
 msgstr "Spegni {}"

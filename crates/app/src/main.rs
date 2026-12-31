@@ -12,9 +12,10 @@ use albertos::dates::day;
 use albertos::helper::Helper;
 use albertos::logs::Logs;
 use albertos::notify::{ALIVE, Notifier, READY};
+use albertos::screen::Light;
 use albertos::view::View;
 use albertos::{
-    attach, bluetooth, link, media, notices, past, profile, remote, screen, settings, sound,
+    attach, bluetooth, link, local, media, notices, past, profile, remote, screen, settings, sound,
     system, update, works, zoom,
 };
 use albertos_admin::Backend;
@@ -82,13 +83,12 @@ fn main() -> anyhow::Result<()> {
     let face = slint::Timer::default();
     face.start(slint::TimerMode::Repeated, FRAME, {
         let (window, view) = (window.as_weak(), Rc::clone(&view));
-        let mut asleep = false;
+        let (control, mut light) = (control.clone(), Light::On);
         move || {
             if let Some(window) = window.upgrade() {
                 // Ici plutôt qu'à chaque seconde : l'écran se rallume dès le premier geste.
-                let dark = window.global::<State>().get_asleep();
-                if mode == Mode::Os && std::mem::replace(&mut asleep, dark) != dark {
-                    screen::light(!dark);
+                if mode == Mode::Os {
+                    light = follow_light(&window, &control, light);
                 }
                 view.borrow_mut().animate(&window);
             }
@@ -109,6 +109,9 @@ fn main() -> anyhow::Result<()> {
                 show_time(&window);
                 view.borrow_mut().set_rest(control.config().notify.rest);
                 view.borrow_mut().tick(&window);
+                if control.follow_rest() {
+                    local::show(&window, &control);
+                }
                 profile::tick(&control, &view);
                 settings::refresh(&window, &control);
                 // Avant la recherche de version, qui peut redémarrer l'appareil.
@@ -151,6 +154,34 @@ fn main() -> anyhow::Result<()> {
 
 /// Remet la luminosité choisie : l'écran peut l'avoir oubliée avec le courant. Sans choix,
 /// la lit seulement, pour la page d'administration.
+/// Passe l'écran de `old` à ce que demande l'interface, qu'elle rend.
+fn follow_light(window: &MainWindow, control: &Control, old: Light) -> Light {
+    let state = window.global::<State>();
+    let new = match (state.get_asleep(), state.get_dimmed()) {
+        (false, _) => Light::On,
+        (true, true) => Light::Dim,
+        (true, false) => Light::Off,
+    };
+    if old != new {
+        screen::turn(&Helper::default(), old, new, brightness(control));
+    }
+    new
+}
+
+/// Luminosité à retrouver après un écran assombri. Celle que l'on vient de lire est retenue : un
+/// redémarrage pendant la nuit garderait sinon la plus basse.
+fn brightness(control: &Control) -> Option<u8> {
+    let chosen = control.config().display.brightness;
+    if chosen > 0 {
+        return Some(chosen);
+    }
+    let read = screen::brightness(&Helper::default())?.max(screen::DIMMEST);
+    let kept = control.change(|config| config.display.brightness = read);
+    kept.inspect_err(|error| tracing::warn!(%error, "{}", tr!("luminosité inchangée")))
+        .ok()?;
+    Some(read)
+}
+
 fn restore_brightness(control: &Control) {
     let helper = Helper::default();
     let done = match control.config().display.brightness {

@@ -28,6 +28,9 @@ msgstr "Ajouter aux favoris"
 msgid "Ajouter une page"
 msgstr "Ajouter une page"
 
+msgid "Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."
+msgstr "Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."
+
 msgid "Albert t’attend sur la page de repos."
 msgstr "Albert t’attend sur la page de repos."
 
@@ -120,6 +123,9 @@ msgstr "Aucune conversation ne contient « {} »"
 
 msgid "Aucune conversation pour l’instant"
 msgstr "Aucune conversation pour l’instant"
+
+msgid "Aucune lueur."
+msgstr "Aucune lueur."
 
 msgid "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
 msgstr "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
@@ -279,6 +285,9 @@ msgstr "Couper"
 
 msgid "Couper le son"
 msgstr "Couper le son"
+
+msgid "Couper l’écoute"
+msgstr "Couper l’écoute"
 
 msgid "Crée ton profil"
 msgstr "Crée ton profil"
@@ -550,6 +559,9 @@ msgstr "Laisser sonner minuteurs et rappels"
 msgid "Langue"
 msgstr "Langue"
 
+msgid "Le laisser allumé"
+msgstr "Le laisser allumé"
+
 msgid "Le même code doit s’afficher sur l’autre appareil."
 msgstr "Le même code doit s’afficher sur l’autre appareil."
 
@@ -595,8 +607,14 @@ msgstr "L’appareil est relié par câble."
 msgid "L’appareil revient en moins d’une minute."
 msgstr "L’appareil revient en moins d’une minute."
 
+msgid "L’assombrir"
+msgstr "L’assombrir"
+
 msgid "L’historique est désactivé dans les réglages"
 msgstr "L’historique est désactivé dans les réglages"
+
+msgid "L’éteindre"
+msgstr "L’éteindre"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Maintenant, jusqu’à ce que je l’arrête"
@@ -789,6 +807,9 @@ msgstr "Pour la météo et les trajets. L’adresse reste dans l’appareil."
 
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "Pour le rallumer, appuie sur son bouton."
+
+msgid "Presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."
+msgstr "Presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."
 
 msgid "Problème"
 msgstr "Problème"
@@ -1185,6 +1206,12 @@ msgstr "Écouter le mot de réveil"
 msgid "Écouté"
 msgstr "Écouté"
 
+msgid "Écran assombri. Touche pour le réveiller"
+msgstr "Écran assombri. Touche pour le réveiller"
+
+msgid "Écran pendant « Ne pas déranger »"
+msgstr "Écran pendant « Ne pas déranger »"
+
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Écran éteint. Touche pour le réveiller"
 
@@ -1208,9 +1235,6 @@ msgstr "Éteindre"
 
 msgid "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
 msgstr "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
-
-msgid "Éteindre l’écran"
-msgstr "Éteindre l’écran"
 
 msgid "Éteindre {}"
 msgstr "Éteindre {}"

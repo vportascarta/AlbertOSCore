@@ -44,8 +44,34 @@ pub fn brightness(helper: &Helper) -> Option<u8> {
     (value <= 100).then_some(value)
 }
 
+/// Ce que montre l'écran.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Light {
+    /// L'image, à sa luminosité.
+    On,
+    /// Un voile presque noir, et la luminosité au plus bas si l'écran la règle.
+    Dim,
+    /// Rien, et plus de signal vers un moniteur.
+    Off,
+}
+
+/// Passe l'écran de `old` à `new`. `bright` est la luminosité à retrouver, si on la connaît.
+pub fn turn(helper: &Helper, old: Light, new: Light, bright: Option<u8>) {
+    if (old == Light::Off) != (new == Light::Off) {
+        light(new != Light::Off);
+    }
+    if (old == Light::Dim) != (new == Light::Dim)
+        && let Some(bright) = bright
+    {
+        let percent = if new == Light::Dim { DIMMEST } else { bright };
+        if let Err(error) = set_brightness(helper, percent) {
+            tracing::warn!(%error, "{}", tr!("luminosité inchangée"));
+        }
+    }
+}
+
 /// Allume ou éteint l'écran.
-pub fn light(on: bool) {
+fn light(on: bool) {
     if is_monitor() {
         signal(on);
         return;

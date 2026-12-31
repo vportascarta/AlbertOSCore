@@ -879,6 +879,27 @@ fn repos(bench: &Bench) {
     view.borrow_mut().leave_talk(&bench.ui);
     pass(301);
     assert!(state.get_asleep());
+    // Le minuteur fini, plus rien ne retient l'écran allumé.
+    bench.apply(Event::Reminders(vec![]));
+    // Assombri : l'image reste, presque noire, et le premier toucher ne commande rien non plus.
+    view.borrow_mut().touch(&bench.ui);
+    view.borrow_mut().wake(&bench.ui);
+    bench.draw("avant-sombre", 1280, 720);
+    view.borrow_mut().set_rest(Rest {
+        dim: true,
+        ..rest(true)
+    });
+    pass(301);
+    assert!(state.get_asleep() && state.get_dimmed());
+    let dim = bench.draw("assombri", 1280, 720);
+    let brightest = dim.iter().max().copied();
+    assert!((1..=20).contains(&brightest.unwrap()), "{brightest:?}");
+    let before = pressed.get();
+    bench.tap(420.0, 398.0);
+    assert!(!state.get_asleep());
+    assert_eq!(pressed.get(), before);
+    pass(302);
+    assert!(state.get_asleep());
     view.borrow_mut().set_rest(Rest {
         mode: RestMode::Off,
         ..Rest::default()

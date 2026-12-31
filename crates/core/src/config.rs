@@ -579,6 +579,10 @@ pub enum RestMode {
 }
 
 /// Ne pas déranger : les notifications attendent dans le volet, sans bannière ni bruit.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "des réglages indépendants, relus par une version précédente"
+)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Rest {
@@ -592,6 +596,10 @@ pub struct Rest {
     pub alarms: bool,
     /// Éteint l'écran quand personne ne le touche.
     pub screen: bool,
+    /// L'assombrit au lieu de l'éteindre : un moniteur tactile sans signal n'obéit plus.
+    pub dim: bool,
+    /// Ne guette plus le mot de réveil. « Parler » marche toujours au toucher.
+    pub deaf: bool,
 }
 
 impl Default for Rest {
@@ -602,6 +610,8 @@ impl Default for Rest {
             end: 7 * 60,
             alarms: true,
             screen: false,
+            dim: false,
+            deaf: false,
         }
     }
 }

@@ -350,7 +350,7 @@ pub fn show(window: &MainWindow, control: &Control) {
     state.set_wake_word(word.map_or_default(|entry| entry.name.clone()).into());
     let wakes = word.is_some() || !config.wake.address.is_empty();
     state.set_wake_possible(wakes);
-    state.set_wake_paused(config.wake.paused);
+    state.set_wake_paused(config.wake.paused || control.is_resting_deaf());
     let of = |kind| {
         let mut local = config.local.clone();
         let chosen = std::mem::take(slot(&mut local, kind));

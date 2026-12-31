@@ -106,6 +106,9 @@ msgstr "Aggiungi un file .onnx"
 msgid "Ajoutées à celles d’AlbertOS à chaque demande."
 msgstr "Aggiunte a quelle di AlbertOS a ogni richiesta."
 
+msgid "Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."
+msgstr "Albert non attende più la parola di attivazione. «Parla» funziona sempre al tocco."
+
 msgid "Albert s’en sert dès maintenant."
 msgstr "Albert lo usa già da ora."
 
@@ -176,6 +179,9 @@ msgstr "Fermata"
 
 msgid "Associer un appareil"
 msgstr "Associa un dispositivo"
+
+msgid "Assombri, il reste presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."
+msgstr "Oscurato, resta quasi nero. Per un monitor touch che non risponde più una volta spento."
 
 msgid "Au moins 6 lettres ou chiffres, sans accent. Les majuscules ne comptent pas."
 msgstr "Almeno 6 lettere o cifre, senza accenti. Le maiuscole non contano."
@@ -539,6 +545,9 @@ msgstr "Colore"
 
 msgid "Couleurs"
 msgstr "Colori"
+
+msgid "Couper l’écoute"
+msgstr "Disattiva l’ascolto"
 
 msgid "Créer le profil"
 msgstr "Crea il profilo"
@@ -1023,6 +1032,9 @@ msgstr "Il repository su GitHub"
 msgid "Le détail est dans Conversations."
 msgstr "I dettagli sono in Conversazioni."
 
+msgid "Le laisser allumé"
+msgstr "Lascialo acceso"
+
 msgid "Le magasin est vide."
 msgstr "Il negozio è vuoto."
 
@@ -1142,6 +1154,12 @@ msgstr "È stato chiesto di fermarsi."
 
 msgid "L’assistant les fait seul, en silence, et ne prévient que s’il y a quelque chose à signaler."
 msgstr "L’assistente le esegue da solo, in silenzio, e avvisa solo se c’è qualcosa da segnalare."
+
+msgid "L’assombrir"
+msgstr "Oscuralo"
+
+msgid "L’éteindre"
+msgstr "Spegnilo"
 
 msgid "Magasin"
 msgstr "Negozio"
@@ -2416,6 +2434,9 @@ msgstr "Ascolta la parola di attivazione"
 msgid "Écran"
 msgstr "Schermo"
 
+msgid "Écran pendant « Ne pas déranger »"
+msgstr "Schermo durante «Non disturbare»"
+
 msgid "Écrire une application"
 msgstr "Scrivere un’applicazione"
 
@@ -2433,9 +2454,6 @@ msgstr "Spegni"
 
 msgid "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
 msgstr "Spegnere il dispositivo? Per riaccenderlo, premi il suo pulsante. Fino ad allora, timer e promemoria non suoneranno."
-
-msgid "Éteindre l’écran"
-msgstr "Spegni lo schermo"
 
 msgid "Éteint, Albert propose d’ouvrir un profil. Un invité ne peut jamais corriger ni effacer."
 msgstr "Se disattivato, Albert propone di aprire un profilo. Un ospite non può mai correggere né cancellare."

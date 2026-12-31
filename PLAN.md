@@ -81,8 +81,7 @@ En pause, faute de Pi 4 ou 5. Le démarrage passerait par `tryboot`, avec RAUC ;
 
 Décidé le 30 décembre 2026 : la 0.17.0-beta.2 les réunit, avec les points de sécurité qui restent. La stable vient après.
 
-- [ ] **Assombrir l'écran pendant « Ne pas déranger », au lieu de seulement le couper.** Un moniteur HDMI tactile s'éteint quand le signal vidéo s'arrête. À faire : un choix entre « Assombrir » et « Éteindre ». Assombri, l'écran garde son signal ; un rétroéclairage ou un moniteur DDC/CI baisse au plus bas, et un voile presque noir est dessiné par-dessus, seul moyen pour un moniteur qui ne se règle pas. Le premier toucher rallume sans rien actionner. À vérifier sur le vrai moniteur : s'il répond encore au toucher une fois le signal coupé, et la lueur qui reste la nuit.
-- [ ] **Couper l'écoute pendant « Ne pas déranger ».** Une option à côté de l'écran, dans la même page, éteinte au départ : le micro ne guette plus le mot de réveil, et l'écran le montre. « Parler » marche toujours au toucher. L'écoute reprend seule à la fin de la période.
+- [ ] **Écran assombri, à vérifier sur le vrai moniteur :** la lueur qui reste la nuit, et s'il répond encore au toucher une fois le signal coupé.
 - [ ] **Un clavier qui suit le champ.** Aujourd'hui, le même clavier sert partout. À faire : chaque champ dit son type, et le clavier s'y adapte. Aperçu d'abord, en 800 × 480.
   - **Texte :** le clavier actuel. **Adresse web, IP ou courriel :** `.`, `/`, `:`, `@` et `-` à portée, sans majuscule automatique.
   - **Nombre :** un pavé de chiffres, avec la virgule et le signe seulement si le champ les accepte.

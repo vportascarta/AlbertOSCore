@@ -28,6 +28,9 @@ msgstr "Add to favorites"
 msgid "Ajouter une page"
 msgstr "Add a page"
 
+msgid "Albert ne guette plus le mot de réveil. « Parler » marche toujours au toucher."
+msgstr "Albert no longer waits for the wake word. “Talk” still works by touch."
+
 msgid "Albert t’attend sur la page de repos."
 msgstr "Albert is waiting for you on the home page."
 
@@ -120,6 +123,9 @@ msgstr "No conversation contains “{}”"
 
 msgid "Aucune conversation pour l’instant"
 msgstr "No conversations yet"
+
+msgid "Aucune lueur."
+msgstr "No glow."
 
 msgid "Aucune notification. Demande à Albert un minuteur, un rappel ou une vérification régulière."
 msgstr "No notifications. Ask Albert for a timer, a reminder or a regular check."
@@ -279,6 +285,9 @@ msgstr "Disconnect"
 
 msgid "Couper le son"
 msgstr "Mute"
+
+msgid "Couper l’écoute"
+msgstr "Turn off listening"
 
 msgid "Crée ton profil"
 msgstr "Create your profile"
@@ -550,6 +559,9 @@ msgstr "Let timers and reminders ring"
 msgid "Langue"
 msgstr "Language"
 
+msgid "Le laisser allumé"
+msgstr "Leave it on"
+
 msgid "Le même code doit s’afficher sur l’autre appareil."
 msgstr "The same code must show on the other device."
 
@@ -595,8 +607,14 @@ msgstr "The device is connected by cable."
 msgid "L’appareil revient en moins d’une minute."
 msgstr "The device is back in under a minute."
 
+msgid "L’assombrir"
+msgstr "Dim it"
+
 msgid "L’historique est désactivé dans les réglages"
 msgstr "History is turned off in settings"
+
+msgid "L’éteindre"
+msgstr "Turn it off"
 
 msgid "Maintenant, jusqu’à ce que je l’arrête"
 msgstr "Now, until I turn it off"
@@ -707,7 +725,7 @@ msgid "Ouvre le micro sans toucher l’écran. Ton propre mot s’ajoute depuis 
 msgstr "Opens the microphone without touching the screen. Your own word is added from the admin page."
 
 msgid "Ouvre ton profil pour voir tes conversations."
-msgstr ""
+msgstr "Open your profile to see your conversations."
 
 msgid "Ouvrir"
 msgstr "Open"
@@ -789,6 +807,9 @@ msgstr "For the weather and trips. The address stays on the device."
 
 msgid "Pour le rallumer, appuie sur son bouton."
 msgstr "To turn it back on, press its button."
+
+msgid "Presque noir. Pour un moniteur tactile qui ne répond plus une fois éteint."
+msgstr "Almost black. For a touch monitor that stops responding once off."
 
 msgid "Problème"
 msgstr "Problem"
@@ -1185,6 +1206,12 @@ msgstr "Listen for the wake word"
 msgid "Écouté"
 msgstr "Played"
 
+msgid "Écran assombri. Touche pour le réveiller"
+msgstr "Screen dimmed. Touch to wake it"
+
+msgid "Écran pendant « Ne pas déranger »"
+msgstr "Screen during “Do not disturb”"
+
 msgid "Écran éteint. Touche pour le réveiller"
 msgstr "Screen off. Touch to wake it"
 
@@ -1208,9 +1235,6 @@ msgstr "Shut down"
 
 msgid "Éteindre l’appareil ? Pour le rallumer, appuie sur son bouton. D’ici là, minuteurs et rappels ne sonneront pas."
 msgstr "Shut down the device? To turn it back on, press its button. Until then, timers and reminders will not ring."
-
-msgid "Éteindre l’écran"
-msgstr "Turn off the screen"
 
 msgid "Éteindre {}"
 msgstr "Turn off {}"
