@@ -233,6 +233,30 @@ async fn un_module_fautif_est_contenu_puis_relance() {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "demande les modules compilés"]
+async fn un_module_signale_s_arrete_et_ne_revient_pas() {
+    let bench = Bench::new(&config("essai", &[], &[]));
+    bench.until(State::Running).await;
+    let content = std::fs::read(bench.folder.path().join("essai.wasm")).unwrap();
+    let digest = albertos_host::digest(&content);
+    bench.modules.set_reported([digest].into());
+    bench.until(State::Failed).await;
+    bench.call("compte", json!({})).await.unwrap_err();
+    assert_eq!(bench.modules.specs(&Who::Anyone).len(), 0);
+    let error = bench.modules.status()[0].error.clone().unwrap();
+    assert!(error.contains("malveillante"), "{error}");
+    // Ni réinstallé, ni relancé à la main.
+    bench.modules.install("essai", &content).await.unwrap_err();
+    bench.modules.restart("essai");
+    sleep(Duration::from_millis(300)).await;
+    bench.call("compte", json!({})).await.unwrap_err();
+    // Signalé par erreur, il revient.
+    bench.modules.set_reported([].into());
+    bench.until(State::Running).await;
+    assert_eq!(bench.call("compte", json!({})).await.unwrap(), "1");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "demande les modules compilés"]
 async fn rechargement_a_chaud() {
     let bench = Bench::new(&config("essai", &[], &[]));
     bench.until(State::Running).await;

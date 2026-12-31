@@ -153,6 +153,11 @@ pub async fn image(base: &str, file: &str) -> Result<Vec<u8>, Error> {
     Ok(content)
 }
 
+/// Liste `file` des applications signalées, à contrôler.
+pub(crate) async fn reported(base: &str, file: &str) -> Result<Vec<u8>, Error> {
+    download(base, file, crate::reported::MOST).await
+}
+
 /// Un nom, jamais un chemin ni une autre adresse.
 fn is_plain(file: &str) -> bool {
     let plain = |byte: u8| byte.is_ascii_alphanumeric() || b".-_".contains(&byte);

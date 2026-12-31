@@ -26,6 +26,7 @@ pub mod pieces;
 mod places;
 pub mod profile;
 pub mod remote;
+mod reported;
 pub mod screen;
 pub mod settings;
 pub mod shelf;

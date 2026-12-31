@@ -52,10 +52,15 @@ impl Trust {
     /// module s'installe quand même, mais à la main.
     #[must_use]
     pub fn accepts(&self, file: &Signed<'_>, proof: &Proof<'_>) -> bool {
-        self.check(file, proof).is_some()
+        self.vouches(&file.message(), proof)
     }
 
-    fn check(&self, file: &Signed<'_>, proof: &Proof<'_>) -> Option<()> {
+    /// Vrai si la clé des modules a signé `message`, dont la première ligne dit l'usage.
+    pub(crate) fn vouches(&self, message: &str, proof: &Proof<'_>) -> bool {
+        self.check(message, proof).is_some()
+    }
+
+    fn check(&self, message: &str, proof: &Proof<'_>) -> Option<()> {
         let anchor = anchor_from_trusted_cert(self.authority.as_ref()?).ok()?;
         let certificate = CertificateDer::from(STANDARD.decode(proof.certificate).ok()?);
         let signature = STANDARD.decode(proof.signature).ok()?;
@@ -76,7 +81,6 @@ impl Trust {
                 None,
             )
             .ok()?;
-        let message = file.message();
         signer
             .verify_signature(ED25519, message.as_bytes(), &signature)
             .ok()
@@ -117,7 +121,7 @@ impl Signed<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::path::Path;
     use std::process::Command;
 
@@ -131,7 +135,7 @@ mod tests {
     };
 
     /// Lance le vrai script des clés dans `folder`.
-    fn keys(folder: &Path, action: &str) {
+    pub(crate) fn keys(folder: &Path, action: &str) {
         let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/gen-keys.sh");
         let done = Command::new(script)
             .arg(action)
@@ -143,7 +147,7 @@ mod tests {
         assert!(done.status.success(), "{action} : {errors}");
     }
 
-    fn trust(folder: &Path) -> Trust {
+    pub(crate) fn trust(folder: &Path) -> Trust {
         let mut pem = fs::read(folder.join("ca.cert.pem")).unwrap();
         pem.extend(fs::read(folder.join("crl.pem")).unwrap());
         Trust::parse(&pem)
@@ -151,8 +155,12 @@ mod tests {
 
     /// Certificat `name` et signature de `file` par sa clé.
     fn sign(folder: &Path, name: &str, file: &Signed<'_>) -> (String, String) {
+        sign_text(folder, name, &file.message())
+    }
+
+    pub(crate) fn sign_text(folder: &Path, name: &str, text: &str) -> (String, String) {
         let message = folder.join("message");
-        fs::write(&message, file.message()).unwrap();
+        fs::write(&message, text).unwrap();
         let done = Command::new("openssl")
             .args(["pkeyutl", "-sign", "-rawin", "-inkey"])
             .arg(folder.join(format!("{name}.key.pem")))

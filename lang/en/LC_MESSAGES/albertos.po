@@ -166,6 +166,9 @@ msgstr "Added to AlbertOS’s own with every request."
 msgid "Albert"
 msgstr "Albert"
 
+msgid "AlbertOS l’a signalée : elle ne se lancera plus. Retire-la, puis change les mots de passe que tu lui avais confiés."
+msgstr "AlbertOS reported it: it will no longer run. Remove it, then change the passwords you gave it."
+
 msgid "Allumé depuis"
 msgstr "On for"
 
@@ -192,6 +195,9 @@ msgstr "Devices found"
 
 msgid "Application"
 msgstr "Application"
+
+msgid "Application malveillante arrêtée : {id}"
+msgstr "Malicious app stopped: {id}"
 
 msgid "Application à mettre à jour : {id}"
 msgstr "Application to update: {id}"
@@ -1181,6 +1187,12 @@ msgstr "Leave it open"
 
 msgid "La lecture s’est arrêtée"
 msgstr "Playback stopped"
+
+msgid "La liste des applications signalées ne s’enregistre pas"
+msgstr "The list of reported apps cannot be saved"
+
+msgid "La liste des applications signalées n’est pas signée par AlbertOS"
+msgstr "The list of reported apps is not signed by AlbertOS"
 
 msgid "La liste n’a pas pu être lue."
 msgstr "The list could not be read."
@@ -2693,6 +2705,12 @@ msgstr "August"
 
 msgid "appel d'outil"
 msgstr "tool call"
+
+msgid "application signalée comme malveillante : AlbertOS refuse de la lancer"
+msgstr "app reported as malicious: AlbertOS refuses to run it"
+
+msgid "applications signalées inconnues"
+msgstr "reported apps unknown"
 
 msgid "arguments invalides : un objet JSON est attendu"
 msgstr "invalid arguments: a JSON object is expected"

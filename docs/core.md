@@ -116,6 +116,8 @@ Compiler `engines/` demande g++ et l'archive `linux-x64-static-lib` de sherpa-on
 
 **Droits :** le programme tourne sans privilège. Le décodeur de médias et les moteurs vocaux ont chacun leur compte, `decodeur` et `moteurs`, et leur propre espace de processus ; le groupe `albertos` leur laisse lire les médias, ou les modèles. Un compte de plus s'ajoute à la fin d'`ALBERTOS_USERS` : les numéros suivent cet ordre, et `/data` les garde. Aucun des deux ne voit les réglages, les conversations ni les demandes au système. Pour une mise à jour, le Wi-Fi, l'heure, SSH ou le retour à l'usine, `app/helper.rs` dépose une demande dans `/run/albertos/requests`. Le script `albertos-system`, en root, vérifie chaque champ avant d'agir. Une nouvelle action privilégiée suit ce chemin.
 
+**Applications signalées :** `app/reported.rs` lit `signales.json` du magasin, une liste d'empreintes signée par la clé des modules sous un autre usage (`albertos-signales-1`), dont le numéro ne recule jamais. `Modules::set_reported` arrête celles qui tournent ; aucune ne se compile, ne se lance ni ne s'installe plus. La dernière liste reste sur l'appareil et sert avant le premier lancement, même sans réseau.
+
 **Deux modes :** `system::mode()` rend `Mode::Os` si `/etc/albertos-version` existe, donc dans l'image, et `Mode::App` sinon. L'écran le lit dans `State.os`, la page web dans `mode` de `/api/device`. Tout ce qui règle le système (réseau, horloge, SSH, mises à jour, retour à l'usine) n'est offert qu'en `Os`. `ALBERTOS_MODE=os` ou `app` force le mode pour un essai ; en `os` sur un PC, les demandes au système échouent, faute du service qui les traite.
 
 | Pour ajouter… | Touche à |

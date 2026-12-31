@@ -64,10 +64,16 @@ use crate::helper::Helper;
 use crate::history::{History, Item};
 use crate::line::LineIn;
 use crate::pieces::{Look, Pieces, Reader};
+use crate::reported::Reported;
 use crate::{
     bluetooth, hardware, home, layout, line, local, pieces, places, screen, shelf, ssh, store,
     system, update, works,
 };
+
+/// Attente entre deux lectures de la liste des applications signalées.
+const REPORTED: Duration = Duration::from_hours(6);
+/// Même chose quand elle n'est pas arrivée : le réseau vient souvent après le démarrage.
+const REPORTED_RETRY: Duration = Duration::from_mins(10);
 
 /// Essais, d'un quart de seconde, pour lire un module qui vient d'arriver : l'appareil le
 /// compile d'abord.
@@ -89,6 +95,8 @@ struct Inner {
     /// Modèles de la voix dans l'appareil, et le programme qui les fait tourner.
     library: Library,
     engines: Engines,
+    /// Applications signalées comme malveillantes.
+    reported: Reported,
     /// Décodeur et lecteur des médias.
     studio: Studio,
     pieces: Pieces,
@@ -267,6 +275,7 @@ impl Control {
                 audio,
                 library: Library::new(folder.join("voice")),
                 engines: Engines::new(),
+                reported: Reported::new(folder),
                 bluetooth: start_bluetooth(&studio.catalog),
                 studio,
                 pieces,
@@ -286,6 +295,9 @@ impl Control {
             }),
         };
         control.relate(&volumes, &pages);
+        // Avant le premier lancement, et même sans réseau.
+        let known = control.inner.reported.digests();
+        control.inner.modules.set_reported(known);
         control.inner.bluetooth.set(config.bluetooth, &config.name);
         if let Err(error) = control.apply(&config) {
             tracing::error!(%error, "{}", tr!("réglage inutilisable"));
@@ -567,7 +579,34 @@ impl Control {
         tokio::join!(
             albertos_core::background::run(session, reminders, || self.config().notify),
             self.inner.engines.clone().run(),
+            self.watch_reported(),
         );
+    }
+
+    /// Demande de temps en temps quelles applications sont signalées comme malveillantes.
+    async fn watch_reported(&self) {
+        loop {
+            let known = self.learn_reported().await;
+            sleep(if known { REPORTED } else { REPORTED_RETRY }).await;
+        }
+    }
+
+    /// Lit la liste des applications signalées ; faux si elle n'est pas arrivée. Celle d'avant
+    /// sert alors toujours.
+    async fn learn_reported(&self) -> bool {
+        let url = self.config().update.url;
+        if url.is_empty() {
+            return true;
+        }
+        match self.inner.reported.refresh(&url).await {
+            Ok(Some(digests)) => self.inner.modules.set_reported(digests),
+            Ok(None) => {}
+            Err(error) => {
+                tracing::warn!(%error, "{}", tr!("applications signalées inconnues"));
+                return false;
+            }
+        }
+        true
     }
 
     /// Conversations gardées sur l'appareil.
@@ -1288,6 +1327,8 @@ impl Backend for Control {
             Some(offer) if offer.signed => store::fetch_signed(&url, id, &offer.version).await?,
             _ => store::fetch(&url, id).await?,
         };
+        // Le signalement a pu paraître depuis la dernière lecture.
+        self.learn_reported().await;
         let read = shown.filter(|_| agreed).and_then(|offer| offer.manifest);
         let installed = self.inner.modules.install_expected(id, &content).await?;
         if let Some(read) = read.filter(|_| !installed.updated) {

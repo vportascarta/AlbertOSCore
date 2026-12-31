@@ -66,6 +66,10 @@ fn is_reserved(id: &str) -> bool {
 fn bad_name() -> &'static str {
     tr!("nom de module invalide : lettres, chiffres, « - » et « _ », 30 au plus")
 }
+
+fn malicious() -> &'static str {
+    tr!("application signalée comme malveillante : AlbertOS refuse de la lancer")
+}
 /// Taille maximale d'un fichier `.wasm`.
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 
@@ -183,6 +187,8 @@ impl Unread {
 
 /// Canal des notifications d'AlbertOS sur les contrats.
 const CONTRACTS: &str = "contract";
+/// Celui des applications signalées.
+const REPORTED: &str = "reported";
 
 /// Fichier compilé et ce qu'il dit de lui-même.
 #[derive(Clone)]
@@ -207,6 +213,8 @@ struct Slot {
     error: Option<String>,
     /// Contrat du dernier fichier lu, même refusé.
     contract: Option<Contract>,
+    /// Vrai si le dernier fichier lu est signalé comme malveillant.
+    reported: bool,
 }
 
 /// Ce que l'appareil dit à ses modules, en plus de leurs réglages.
@@ -264,6 +272,8 @@ struct Inner {
     studio: OnceLock<Studio>,
     /// Personne devant l'écran.
     here: Mutex<Who>,
+    /// Empreintes des fichiers signalés comme malveillants.
+    reported: Mutex<BTreeSet<String>>,
 }
 
 /// Ensemble des modules installés.
@@ -325,6 +335,7 @@ impl Modules {
                 reminders,
                 studio: OnceLock::new(),
                 here: Mutex::default(),
+                reported: Mutex::default(),
             }),
         })
     }
@@ -475,6 +486,35 @@ impl Modules {
     pub fn set_config(&self, config: &Config) {
         *lock(&self.inner.wanted) = (assemble(&config.modules), Surroundings::new(config));
         self.inner.changed.notify_one();
+    }
+
+    /// Retient les fichiers signalés comme malveillants : ceux qui tournent s'arrêtent, et
+    /// aucun ne se lance ni ne s'installe plus.
+    pub fn set_reported(&self, digests: BTreeSet<String>) {
+        *lock(&self.inner.reported) = digests;
+        let touched: Vec<(String, Option<Handle>)> = {
+            let mut slots = lock(&self.inner.slots);
+            let touched = slots.iter_mut().filter(|(_, slot)| {
+                let loaded = slot.loaded.as_ref();
+                // Un signalement retiré laisse aussi revenir le module.
+                slot.reported || loaded.is_some_and(|loaded| self.is_reported(&loaded.digest))
+            });
+            touched
+                .map(|(id, slot)| {
+                    slot.stamp = None;
+                    slot.loaded = None;
+                    (id.clone(), slot.handle.take())
+                })
+                .collect()
+        };
+        for (id, handle) in touched {
+            self.clear(&id, handle);
+        }
+        self.inner.changed.notify_one();
+    }
+
+    fn is_reported(&self, digest: &str) -> bool {
+        lock(&self.inner.reported).contains(digest)
     }
 
     /// Décrit chaque module trouvé.
@@ -1011,8 +1051,9 @@ impl Modules {
                         None,
                     );
                     slot.error = Some(error.message().to_owned());
-                    // L'ancienne version continue, sauf si on vient de la désactiver.
-                    if settings.0.enabled {
+                    // L'ancienne version continue, sauf si on vient de la désactiver ou si elle
+                    // est signalée.
+                    if settings.0.enabled && !slot.reported {
                         return;
                     }
                     slot.handle.take()
@@ -1059,9 +1100,20 @@ impl Modules {
     async fn load(&self, id: &str, language: &str) -> Result<Loaded, Error> {
         if !owner_of(id).is_empty() {
             // Même fichier que celui de la maison, lu juste avant.
-            let slots = lock(&self.inner.slots);
-            let base = slots.get(base_of(id)).and_then(|slot| slot.loaded.clone());
-            return base.ok_or_else(|| Error::tool(tr!("fichier de module illisible")));
+            let mut slots = lock(&self.inner.slots);
+            let base = slots.get(base_of(id));
+            let reported = base.is_some_and(|slot| slot.reported);
+            let base = base.and_then(|slot| slot.loaded.clone());
+            if let Some(slot) = slots.get_mut(id) {
+                slot.reported = reported;
+            }
+            return base.ok_or_else(|| {
+                Error::tool(if reported {
+                    malicious()
+                } else {
+                    tr!("fichier de module illisible")
+                })
+            });
         }
         if !is_identifier(id) && !is_module_id(id) || is_reserved(id) {
             return Err(Error::tool(bad_name()));
@@ -1081,7 +1133,9 @@ impl Modules {
         let bytes = tokio::fs::read(self.file(id))
             .await
             .map_err(|error| Error::tool(tr!("fichier de module illisible")).with_source(error))?;
+        let reported = self.is_reported(&digest(&bytes));
         let read = self.read(id, bytes, language).await;
+        self.tell_reported(id, reported);
         let contract = match &read {
             Ok(_) => Some(Contract::current()),
             Err(unread) => unread.contract.clone(),
@@ -1089,6 +1143,7 @@ impl Modules {
         self.tell_contract(id, contract.as_ref());
         if let Some(slot) = lock(&self.inner.slots).get_mut(id) {
             slot.contract = contract;
+            slot.reported = reported;
         }
         read.map_err(|unread| unread.error)
     }
@@ -1097,6 +1152,10 @@ impl Modules {
     async fn read(&self, id: &str, bytes: Vec<u8>, language: &str) -> Result<Loaded, Box<Unread>> {
         let runtime = &self.inner.runtime;
         let digest = digest(&bytes);
+        // Avant de le compiler : même se décrire, c'est déjà s'exécuter.
+        if self.is_reported(&digest) {
+            return Err(Unread::unknown(Error::tool(malicious())));
+        }
         let component = runtime.compile(bytes).await.map_err(Unread::unknown)?;
         let contract = runtime.contract(&component).map_err(Unread::unknown)?;
         let describe = async {
@@ -1161,6 +1220,27 @@ impl Modules {
         }
     }
 
+    /// Dit une fois à la personne pourquoi son application s'est arrêtée.
+    fn tell_reported(&self, id: &str, reported: bool) {
+        let told = if reported {
+            let post = Post {
+                module: "albertos".to_owned(),
+                source: "AlbertOS".to_owned(),
+                channel: REPORTED.to_owned(),
+                id: id.to_owned(),
+                title: tr!("Application malveillante arrêtée : {id}", id),
+                body: tr!("AlbertOS l’a signalée : elle ne se lancera plus. Retire-la, puis change les mots de passe que tu lui avais confiés.").to_owned(),
+                ..Post::default()
+            };
+            self.inner.reminders.post(post, &Channel::default())
+        } else {
+            self.inner.reminders.withdraw("albertos", REPORTED, id)
+        };
+        if let Err(error) = told {
+            tracing::warn!(module = id, %error, "{}", tr!("notification perdue"));
+        }
+    }
+
     async fn launch(
         &self,
         id: &str,
@@ -1175,6 +1255,10 @@ impl Modules {
         // L'accord vaut pour ce fichier, pas pour ce qui le remplacerait.
         if !settings.enabled || settings.approved != *digest {
             return Ok(None);
+        }
+        // Signalé pendant qu'on le lisait.
+        if self.is_reported(digest) {
+            return Err(Error::tool(malicious()));
         }
         let serves = if owner_of(id).is_empty() {
             manifest.serves_house()
